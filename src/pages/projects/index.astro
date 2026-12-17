@@ -56,14 +56,25 @@ const breadcrumbSchema = {
     <div class="mx-auto max-w-6xl px-5 sm:px-8">
       <div class="grid gap-8 md:grid-cols-2 lg:grid-cols-3">
         {allProjects.map((project, index) => (
-          <article class="group flex flex-col justify-between rounded-sm border border-sand-200 bg-white transition-all hover:border-navy-800 hover:shadow-sm">
+          <article class="group flex flex-col justify-between overflow-hidden rounded-sm border border-sand-200 bg-white transition-all hover:border-navy-800 hover:shadow-sm">
+            {project.data.coverImage && (
+              <a href={`/projects/${project.id}`} class="block aspect-[16/10] w-full overflow-hidden bg-navy-950">
+                <img
+                  src={project.data.coverImage}
+                  alt={project.data.coverAlt ?? project.data.title}
+                  loading="lazy"
+                  decoding="async"
+                  class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+                />
+              </a>
+            )}
             <div class="border-b border-sand-200 bg-navy-950 px-6 py-5 text-sand-50">
               <div class="flex items-center justify-between text-xs">
                 <span class="rounded-sm bg-wood-500/20 px-2.5 py-1 font-semibold text-wood-300 ring-1 ring-wood-400/35">
                   {project.data.category}
                 </span>
                 <span class="font-mono text-slate-400">
-                  CASE 0{index + 1} · {project.data.completedDate}
+                  CASE {String(index + 1).padStart(2, '0')} · {project.data.completedDate}
                 </span>
               </div>
               <h2 class="mt-4 text-lg font-bold leading-snug tracking-tight text-white">

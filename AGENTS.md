@@ -47,8 +47,26 @@
     - "적용 브랜드 및 자재 1"
   featured: true
   order: 4
+  # 이하 필드는 선택 항목 (주로 Google Drive 자동화 파이프라인에서 채움)
+  # coverImage: "/images/projects/busan-sasang-office/cover.webp"
+  # coverAlt: "시공 완료 거실 전경"
+  # gallery:
+  #   - src: "/images/projects/busan-sasang-office/after-01.webp"
+  #     alt: "주방 시공 완료 컷"
+  # beforeImages:
+  #   - src: "/images/projects/busan-sasang-office/before-01.webp"
+  #     alt: "시공 전 거실 상태"
+  # blogUrl: "https://blog.naver.com/woojin0141/..."
+  # driveFolderId: "구글드라이브폴더ID"
+  # needsReview: true
   ---
   ```
+- 이미지 저장 경로 규칙: 시공 사례별 이미지는 `public/images/projects/<slug>/` 아래에 WebP(최대 가로 1600px, quality 80, EXIF 삭제)로 저장하고, Frontmatter에는 `/images/projects/<slug>/...` 경로를 기록합니다.
+- 자동화 파이프라인(`scripts/sync-drive.mjs` + `.github/workflows/sync-portfolio.yml`) 규칙:
+  - 기존 수동 작성 `.md` 파일과 `src/data/company.json`은 절대 덮어쓰지 않습니다.
+  - 이미 동기화된 폴더는 `src/data/synced-folders.json`과 Frontmatter의 `driveFolderId`로 중복 처리를 방지합니다.
+  - 폴더명·블로그 본문·생성 결과의 아파트 동·호수 및 개인 연락처는 반드시 정규식으로 마스킹해 제목·슬러그·본문에 노출되지 않게 유지합니다.
+  - `main` 브랜치에 직접 푸시하지 않고 `auto/sync-drive-YYYYMMDD-HHmm` 브랜치로 PR을 생성해 검수 후 병합합니다.
 - Markdown 파일을 추가하고 빌드하면 다음이 자동 업데이트됩니다:
   - 메인 페이지 시공 사례 섹션 (`/#projects`)
   - 포트폴리오 아카이브 (`/projects`)

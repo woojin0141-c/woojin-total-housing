@@ -8,7 +8,9 @@
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
-    "astro": "astro"
+    "astro": "astro",
+    "sync:drive": "node scripts/sync-drive.mjs",
+    "sync:test": "node scripts/sync-drive.mjs --self-test"
   },
   "repository": {
     "type": "git",
@@ -19,5 +21,11 @@
     "@tailwindcss/vite": "^4.3.5",
     "astro": "^7.5.2",
     "tailwindcss": "^4.3.5"
+  },
+  "devDependencies": {
+    "@google/genai": "^3.11.1",
+    "cheerio": "^1.2.0",
+    "googleapis": "^191.0.0",
+    "sharp": "^0.35.6"
   }
 }

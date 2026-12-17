@@ -1,0 +1,1487 @@
+#!/usr/bin/env node
+/**
+ * 우진토탈하우징 포트폴리오 자동 동기화 스크립트
+ *
+ * Google Drive ('woojinhome') 신규 시공 현장 폴더 →
+ * 개인정보(동·호수) 마스킹 → Gemini Vision + sharp 사진 분류/WebP 변환 →
+ * 네이버 블로그(link.txt 우선 / RSS 유사도 매칭 / 폴백) 본문 요약 →
+ * Astro Content Collection Markdown(src/content/projects/*.md) 자동 생성
+ *
+ * 필수 환경변수 (모두 process.env로 주입, 코드 내 하드코딩 금지):
+ * - GOOGLE_SERVICE_ACCOUNT_JSON
+ * - GOOGLE_DRIVE_FOLDER_ID
+ * - GEMINI_API_KEY
+ *
+ * 선택 환경변수:
+ * - GEMINI_MODEL (기본값: gemini-2.5-flash)
+ * - NAVER_BLOG_ID (기본값: woojin0141)
+ * - MAX_PROJECTS_PER_RUN (기본값: 2)
+ * - TARGET_FOLDER_NAME (특정 폴더명 1건만 지정 테스트)
+ * - SYNC_REPORT_PATH (기본값: .sync-report.json)
+ * - DRY_RUN ('true' 설정 시 파일 미생성 드라이런)
+ */
+
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { google } from 'googleapis';
+import { GoogleGenAI } from '@google/genai';
+import sharp from 'sharp';
+import * as cheerio from 'cheerio';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const ROOT_DIR = path.resolve(__dirname, '..');
+
+const PROJECTS_DIR = path.join(ROOT_DIR, 'src', 'content', 'projects');
+const IMAGES_BASE_DIR = path.join(ROOT_DIR, 'public', 'images', 'projects');
+const SYNCED_RECORD_PATH = path.join(ROOT_DIR, 'src', 'data', 'synced-folders.json');
+
+const ALLOWED_IMAGE_MIME_TYPES = new Set([
+  'image/jpeg',
+  'image/jpg',
+  'image/png',
+  'image/webp',
+]);
+const ALLOWED_IMAGE_EXT_RE = /\.(jpe?g|png|webp)$/i;
+const VALID_CATEGORIES = new Set(['주거 리모델링', '상업 공간', '관공서·공공기관']);
+
+// ---------------------------------------------------------------------------
+// 1. 유틸리티 & 개인정보(동·호수) 자동 마스킹
+// ---------------------------------------------------------------------------
+
+function sleep(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function redactTokenForLog(raw) {
+  const trimmed = raw.trim();
+  if (trimmed.length <= 2) return '***';
+  return `${trimmed[0]}${'*'.repeat(Math.max(1, trimmed.length - 2))}${trimmed[trimmed.length - 1]}`;
+}
+
+/**
+ * 아파트 동·호수 및 고객 휴대전화 번호 등 개인정보를 정규식으로 제거합니다.
+ * 부산 지역 행정동(예: 우동, 좌동, 감전동, 주례동)이나 날짜(2026-12),
+ * 대표전화(051-311-0141), 평형(32-34평)은 오탐하지 않도록 정교하게 구성합니다.
+ */
+export function maskPersonalInfo(input) {
+  if (!input || typeof input !== 'string') {
+    return { cleaned: '', maskedItems: [] };
+  }
+
+  let text = input;
+  const maskedItems = [];
+
+  const applyPattern = (regex, label) => {
+    text = text.replace(regex, (match) => {
+      maskedItems.push({
+        label,
+        redacted: redactTokenForLog(match),
+      });
+      return ' ';
+    });
+  };
+
+  // 1) "101동 1203호", "제101동 502호", "A동 1203호", "101동-1203호"
+  applyPattern(
+    /(?<![가-힣0-9A-Za-z])(?:제\s*)?(?:\d{1,4}|[A-Za-z])\s*동\s*[-/~,\s]*\d{2,4}\s*호(?![가-힣0-9])/g,
+    '동·호수'
+  );
+
+  // 2) "101동", "제203동" (숫자+동 형태만 매칭해 '감전동', '해운대동' 등 지명 보존)
+  applyPattern(
+    /(?<![가-힣0-9A-Za-z])(?:제\s*)?\d{1,4}\s*동(?![가-힣0-9])/g,
+    '동 번호'
+  );
+
+  // 3) "1203호", "B102호", "제302호" (2~4자리 호수; '1호선' 등 제외)
+  applyPattern(
+    /(?<![가-힣0-9A-Za-z])(?:제\s*)?[A-Za-z]?\d{2,4}\s*호(?![가-힣0-9선])/g,
+    '호수'
+  );
+
+  // 4) 하이픈/슬래시 결합형 동-호수: "101-1203", "205-804", "101/1203"
+  //    단, 4자리 연도(2024-1203 등), 전화번호 일부(051-311-0141), 단위 앞(32-34평) 제외
+  applyPattern(
+    /(?<![0-9-])(?!19\d{2}|20\d{2})\d{3,4}\s*[-/]\s*\d{3,4}(?!\s*[-0-9]|\s*(?:평|㎡|m2|mm|cm|년|월|일|주))/g,
+    '동-호수'
+  );
+
+  // 5) 개인 휴대전화 번호 (010-XXXX-XXXX)
+  applyPattern(/(?<!\d)01[016789][-\s.]?\d{3,4}[-\s.]?\d{4}(?!\d)/g, '개인 연락처');
+
+  // 마스킹 후 남은 빈 괄호·중복 공백·구분자 정리
+  const cleaned = text
+    .replace(/\(\s*\)/g, '')
+    .replace(/\[\s*\]/g, '')
+    .replace(/[ \t]{2,}/g, ' ')
+    .replace(/\s+([,.)\]])/g, '$1')
+    .replace(/([(\[])\s+/g, '$1')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+
+  return { cleaned, maskedItems };
+}
+
+function summarizeMaskedItems(items) {
+  if (!items || items.length === 0) return '해당 없음';
+  const counts = new Map();
+  for (const item of items) {
+    counts.set(item.label, (counts.get(item.label) || 0) + 1);
+  }
+  const summary = [...counts.entries()].map(([label, count]) => `${label} ${count}건`).join(', ');
+  const samples = [...new Set(items.map((i) => i.redacted))].slice(0, 4).join(', ');
+  return `${summary} 제거 (${samples})`;
+}
+
+/**
+ * YAML 문자열 안전 이스케이프
+ */
+function yamlString(value) {
+  const safe = String(value ?? '')
+    .replace(/\r?\n/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  return JSON.stringify(safe);
+}
+
+/**
+ * 파일명·URL에 사용할 안전한 ASCII 슬러그 생성
+ */
+export function buildSafeSlug(candidateSlug, fallbackDate, folderId) {
+  const cleaned = String(candidateSlug || '')
+    .toLowerCase()
+    .replace(/[^a-z0-9-]+/g, '-')
+    .replace(/-{2,}/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 60);
+
+  if (cleaned && cleaned.length >= 4) {
+    return cleaned;
+  }
+
+  const datePart = String(fallbackDate || new Date().toISOString().slice(0, 7)).replace(/[^0-9]/g, '');
+  const idPart = String(folderId || 'site')
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, '')
+    .slice(0, 8);
+  return `project-${datePart}-${idPart || 'new'}`;
+}
+
+function stripJsonFence(text) {
+  const trimmed = String(text || '').trim();
+  const fenced = trimmed.match(/```(?:json)?\s*([\s\S]*?)\s*```/i);
+  return fenced ? fenced[1].trim() : trimmed;
+}
+
+function parseJsonSafely(text) {
+  const raw = stripJsonFence(text);
+  try {
+    return JSON.parse(raw);
+  } catch {
+    const startObj = raw.indexOf('{');
+    const startArr = raw.indexOf('[');
+    const start =
+      startObj === -1 ? startArr : startArr === -1 ? startObj : Math.min(startObj, startArr);
+    if (start === -1) throw new Error(`JSON 파싱 실패: ${raw.slice(0, 200)}`);
+    const end = Math.max(raw.lastIndexOf('}'), raw.lastIndexOf(']'));
+    return JSON.parse(raw.slice(start, end + 1));
+  }
+}
+
+// ---------------------------------------------------------------------------
+// 2. 기존 프로젝트 및 동기화 이력 로딩 (중복 방지 + 수동 작성 파일 보호)
+// ---------------------------------------------------------------------------
+
+async function loadSyncState() {
+  let syncedData = { synced: [] };
+  try {
+    const raw = (await fs.readFile(SYNCED_RECORD_PATH, 'utf8')).replace(/^\uFEFF/, '');
+    const parsed = JSON.parse(raw);
+    if (parsed && Array.isArray(parsed.synced)) {
+      syncedData = parsed;
+    }
+  } catch {
+    syncedData = { synced: [] };
+  }
+
+  const syncedFolderIds = new Set();
+  const syncedFolderNames = new Set();
+  for (const entry of syncedData.synced) {
+    if (entry.folderId) syncedFolderIds.add(entry.folderId);
+    if (entry.maskedFolderName) syncedFolderNames.add(entry.maskedFolderName.toLowerCase());
+  }
+
+  const existingSlugs = new Set();
+  let maxOrder = 0;
+
+  try {
+    const files = await fs.readdir(PROJECTS_DIR);
+    for (const file of files) {
+      if (!file.endsWith('.md')) continue;
+      existingSlugs.add(file.replace(/\.md$/i, ''));
+      const content = await fs.readFile(path.join(PROJECTS_DIR, file), 'utf8');
+      const fmMatch = content.match(/^---\r?\n([\s\S]*?)\r?\n---/);
+      if (fmMatch) {
+        const fm = fmMatch[1];
+        const driveIdMatch = fm.match(/^driveFolderId:\s*["']?([^"'\r\n]+)["']?/m);
+        if (driveIdMatch) {
+          syncedFolderIds.add(driveIdMatch[1].trim());
+        }
+        const orderMatch = fm.match(/^order:\s*(\d+)/m);
+        if (orderMatch) {
+          const val = Number.parseInt(orderMatch[1], 10);
+          if (!Number.isNaN(val) && val > maxOrder) maxOrder = val;
+        }
+      }
+    }
+  } catch {
+    // src/content/projects 디렉터리가 아직 없는 경우
+  }
+
+  return { syncedData, syncedFolderIds, syncedFolderNames, existingSlugs, maxOrder };
+}
+
+function ensureUniqueSlug(baseSlug, existingSlugs) {
+  let candidate = baseSlug;
+  let suffix = 2;
+  while (existingSlugs.has(candidate)) {
+    candidate = `${baseSlug}-${suffix}`;
+    suffix += 1;
+  }
+  existingSlugs.add(candidate);
+  return candidate;
+}
+
+// ---------------------------------------------------------------------------
+// 3. Google Drive API 클라이언트
+// ---------------------------------------------------------------------------
+
+function createDriveClient(serviceAccountJsonRaw) {
+  let credentials;
+  const normalized = String(serviceAccountJsonRaw || '').replace(/^\uFEFF/, '').trim();
+  try {
+    credentials = JSON.parse(normalized);
+  } catch {
+    // Base64로 인코딩된 JSON 문자열도 호환 지원
+    const decoded = Buffer.from(normalized, 'base64').toString('utf8').replace(/^\uFEFF/, '');
+    credentials = JSON.parse(decoded);
+  }
+
+  const auth = new google.auth.GoogleAuth({
+    credentials,
+    scopes: ['https://www.googleapis.com/auth/drive.readonly'],
+  });
+
+  return google.drive({ version: 'v3', auth });
+}
+
+async function listDriveSubfolders(drive, parentFolderId) {
+  const folders = [];
+  let pageToken = undefined;
+
+  do {
+    const res = await drive.files.list({
+      q: `'${parentFolderId}' in parents and mimeType = 'application/vnd.google-apps.folder' and trashed = false`,
+      fields: 'nextPageToken, files(id, name, createdTime, modifiedTime)',
+      orderBy: 'createdTime desc',
+      pageSize: 100,
+      pageToken,
+      supportsAllDrives: true,
+      includeItemsFromAllDrives: true,
+    });
+    if (res.data.files) folders.push(...res.data.files);
+    pageToken = res.data.nextPageToken || undefined;
+  } while (pageToken);
+
+  return folders;
+}
+
+/**
+ * 현장 폴더 내 파일(이미지 및 link.txt)을 조회합니다.
+ * 현장 폴더 안에 '시공전', '시공후' 등 1단계 하위 폴더가 있는 경우까지 함께 탐색합니다.
+ */
+async function listProjectFolderAssets(drive, folderId) {
+  const images = [];
+  let linkTxtFile = null;
+
+  async function scanFolder(targetId, depth, hintPrefix) {
+    let pageToken = undefined;
+    const childFolders = [];
+
+    do {
+      const res = await drive.files.list({
+        q: `'${targetId}' in parents and trashed = false`,
+        fields: 'nextPageToken, files(id, name, mimeType, size, createdTime)',
+        orderBy: 'name asc',
+        pageSize: 200,
+        pageToken,
+        supportsAllDrives: true,
+        includeItemsFromAllDrives: true,
+      });
+
+      for (const file of res.data.files || []) {
+        if (file.mimeType === 'application/vnd.google-apps.folder') {
+          if (depth < 1) childFolders.push(file);
+          continue;
+        }
+
+        if (!linkTxtFile && /^link\.txt$/i.test(file.name || '')) {
+          linkTxtFile = file;
+          continue;
+        }
+
+        const isImageMime = ALLOWED_IMAGE_MIME_TYPES.has((file.mimeType || '').toLowerCase());
+        const isImageExt = ALLOWED_IMAGE_EXT_RE.test(file.name || '');
+        if (isImageMime || isImageExt) {
+          images.push({
+            id: file.id,
+            name: file.name,
+            mimeType: file.mimeType,
+            hint: hintPrefix ? `${hintPrefix}/${file.name}` : file.name,
+            createdTime: file.createdTime,
+          });
+        }
+      }
+
+      pageToken = res.data.nextPageToken || undefined;
+    } while (pageToken);
+
+    for (const sub of childFolders) {
+      await scanFolder(sub.id, depth + 1, sub.name);
+    }
+  }
+
+  await scanFolder(folderId, 0, '');
+  return { images, linkTxtFile };
+}
+
+async function downloadDriveFileBuffer(drive, fileId) {
+  const res = await drive.files.get(
+    { fileId, alt: 'media', supportsAllDrives: true },
+    { responseType: 'arraybuffer' }
+  );
+  return Buffer.from(res.data);
+}
+
+// ---------------------------------------------------------------------------
+// 4. Gemini Vision + sharp 사진 분류 및 WebP 변환
+// ---------------------------------------------------------------------------
+
+/**
+ * Gemini Vision 토큰 절감을 위한 저해상도 임시 썸네일(최대 가로 512px JPEG) 생성
+ */
+async function createVisionThumbnail(originalBuffer) {
+  return sharp(originalBuffer)
+    .rotate()
+    .resize({ width: 512, height: 512, fit: 'inside', withoutEnlargement: true })
+    .jpeg({ quality: 65 })
+    .toBuffer();
+}
+
+/**
+ * 선별된 원본 이미지를 WebP(최대 가로 1600px, quality 80, EXIF 메타데이터 삭제)로 변환
+ * sharp에서 .withMetadata()를 호출하지 않으면 EXIF/GPS 등 메타데이터가 기본 삭제됩니다.
+ */
+export async function convertOriginalToWebp(originalBuffer, outputPath) {
+  await fs.mkdir(path.dirname(outputPath), { recursive: true });
+  await sharp(originalBuffer)
+    .rotate()
+    .resize({ width: 1600, withoutEnlargement: true })
+    .webp({ quality: 80 })
+    .toFile(outputPath);
+}
+
+async function classifyImagesWithGemini(ai, model, maskedFolderName, imageEntries) {
+  const BATCH_SIZE = 6;
+  const results = [];
+
+  for (let i = 0; i < imageEntries.length; i += BATCH_SIZE) {
+    const batch = imageEntries.slice(i, i + BATCH_SIZE);
+    const parts = [
+      {
+        text: `당신은 인테리어 리모델링 포트폴리오 전문 사진 검수자입니다.
+현장명(동·호수 제거됨): "${maskedFolderName}"
+
+아래 ${batch.length}장의 사진을 순서대로 분석하여 JSON 배열로만 응답하세요.
+각 사진의 분류 기준:
+1. "after_best": 시공이 완료된 상태이며 수평·밝기·구도가 좋고 포트폴리오에 올리기 적합한 완성 컷
+2. "before": 철거·보양·공사 전 상태이며 비교용으로 공간이 명확하게 보이는 컷
+3. "exclude": 흔들림, 초점 불량, 중복 구도, 너무 어둡거나 어수선한 미완성 컷, 인물 얼굴·차량 번호판·견적서·서류·주소 등 민감 정보가 노출된 컷
+
+반드시 아래 JSON 배열 스키마로만 출력하세요:
+[
+  {
+    "index": 0,
+    "category": "after_best" | "before" | "exclude",
+    "score": 1~10 (품질 및 구도 점수, 숫자),
+    "space": "거실" | "주방" | "욕실" | "현관" | "침실" | "드레스룸" | "상업공간" | "사무공간" | "외부" | "기타",
+    "isCoverCandidate": true | false (대표 커버에 적합한 넓고 밝은 완성 컷 여부),
+    "alt": "사진 내용을 설명하는 간결한 한국어 대체 텍스트 (아파트 동·호수 및 개인정보 절대 금지)",
+    "reason": "분류 사유 1줄 요약"
+  }
+]`,
+      },
+    ];
+
+    batch.forEach((entry, localIdx) => {
+      const maskedHint = maskPersonalInfo(entry.hint).cleaned;
+      parts.push({ text: `[사진 index=${localIdx}] 파일 힌트: ${maskedHint}` });
+      parts.push({
+        inlineData: {
+          mimeType: 'image/jpeg',
+          data: entry.thumbBuffer.toString('base64'),
+        },
+      });
+    });
+
+    try {
+      const response = await ai.models.generateContent({
+        model,
+        contents: [{ role: 'user', parts }],
+        config: {
+          responseMimeType: 'application/json',
+          temperature: 0.1,
+        },
+      });
+
+      const parsed = parseJsonSafely(response.text || '[]');
+      const items = Array.isArray(parsed) ? parsed : [];
+
+      for (let localIdx = 0; localIdx < batch.length; localIdx += 1) {
+        const match = items.find((item) => Number(item.index) === localIdx) || items[localIdx];
+        const category =
+          match && ['after_best', 'before', 'exclude'].includes(match.category)
+            ? match.category
+            : 'exclude';
+        results.push({
+          ...batch[localIdx],
+          category,
+          score: Number(match?.score) || 5,
+          space: String(match?.space || '기타'),
+          isCoverCandidate: Boolean(match?.isCoverCandidate),
+          alt: maskPersonalInfo(String(match?.alt || `${maskedFolderName} 시공 사진`)).cleaned,
+          reason: String(match?.reason || ''),
+        });
+      }
+    } catch (error) {
+      console.warn(`[경고] 이미지 배치(${i}~${i + batch.length - 1}) Gemini 분류 실패:`, error.message);
+      for (const entry of batch) {
+        results.push({
+          ...entry,
+          category: 'exclude',
+          score: 0,
+          space: '기타',
+          isCoverCandidate: false,
+          alt: `${maskedFolderName} 시공 사진`,
+          reason: '분류 API 오류로 제외',
+        });
+      }
+    }
+  }
+
+  return results;
+}
+
+/**
+ * 분류 결과에서 대표 커버 1장 + 상세 5~8장 + 시공전 최대 2장을 공간 다양성을 고려해 선별합니다.
+ */
+export function selectPortfolioPhotos(classifiedImages) {
+  const afterBest = classifiedImages
+    .filter((img) => img.category === 'after_best')
+    .sort((a, b) => {
+      if (a.isCoverCandidate !== b.isCoverCandidate) return a.isCoverCandidate ? -1 : 1;
+      return b.score - a.score;
+    });
+
+  const beforeCandidates = classifiedImages
+    .filter((img) => img.category === 'before')
+    .sort((a, b) => b.score - a.score);
+
+  const cover = afterBest[0] || null;
+  const remainingAfter = afterBest.slice(1);
+
+  // 상세 컷 5~8장 선별 (공간 유형 다양성 우선 반영 후 점수순 보충)
+  const selectedDetail = [];
+  const usedSpaces = new Set(cover ? [cover.space] : []);
+  const overflow = [];
+
+  for (const img of remainingAfter) {
+    if (selectedDetail.length >= 8) break;
+    if (!usedSpaces.has(img.space)) {
+      selectedDetail.push(img);
+      usedSpaces.add(img.space);
+    } else {
+      overflow.push(img);
+    }
+  }
+
+  for (const img of overflow) {
+    if (selectedDetail.length >= 8) break;
+    selectedDetail.push(img);
+  }
+
+  const selectedBefore = beforeCandidates.slice(0, 2);
+
+  return {
+    cover,
+    details: selectedDetail,
+    befores: selectedBefore,
+    excludedCount: classifiedImages.filter((img) => img.category === 'exclude').length,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// 5. 네이버 블로그 매칭 (link.txt 우선 → RSS 유사도 → 안전 본문 크롤링)
+// ---------------------------------------------------------------------------
+
+function extractNaverBlogUrl(text) {
+  const match = String(text || '').match(/https?:\/\/(?:m\.)?blog\.naver\.com\/[^\s"'<>]+/i);
+  return match ? match[0].trim() : null;
+}
+
+export function toMobileNaverBlogUrl(rawUrl) {
+  try {
+    const u = new URL(rawUrl);
+    if (u.hostname === 'm.blog.naver.com') return u.toString();
+
+    if (u.hostname.endsWith('blog.naver.com')) {
+      const blogIdParam = u.searchParams.get('blogId');
+      const logNoParam = u.searchParams.get('logNo');
+      if (blogIdParam && logNoParam) {
+        return `https://m.blog.naver.com/${blogIdParam}/${logNoParam}`;
+      }
+      const segments = u.pathname.split('/').filter(Boolean);
+      if (segments.length >= 2) {
+        return `https://m.blog.naver.com/${segments[0]}/${segments[1]}`;
+      }
+    }
+  } catch {
+    // URL 파싱 실패 시 원본 반환
+  }
+  return rawUrl;
+}
+
+function tokenizeKorean(text) {
+  const stopWords = new Set([
+    '인테리어',
+    '리모델링',
+    '시공',
+    '현장',
+    '완료',
+    '사례',
+    '부산',
+    '경남',
+    '우진토탈하우징',
+    '우진인테리어디자인',
+    '아파트',
+    '주택',
+    '상가',
+    '공사',
+  ]);
+
+  return String(text || '')
+    .toLowerCase()
+    .replace(/[^0-9a-z가-힣]+/g, ' ')
+    .split(/\s+/)
+    .filter((token) => token.length >= 2 && !stopWords.has(token));
+}
+
+function bigrams(str) {
+  const clean = String(str || '')
+    .toLowerCase()
+    .replace(/[^0-9a-z가-힣]+/g, '');
+  const set = new Set();
+  for (let i = 0; i < clean.length - 1; i += 1) {
+    set.add(clean.slice(i, i + 2));
+  }
+  return set;
+}
+
+export function scoreBlogSimilarity(maskedFolderName, postTitle, postDescription) {
+  const folderTokens = tokenizeKorean(maskedFolderName);
+  const postText = `${postTitle} ${postDescription}`.toLowerCase();
+  const postTokens = new Set(tokenizeKorean(postText));
+
+  if (folderTokens.length === 0) return 0;
+
+  let matchedTokens = 0;
+  let exactSubstringHits = 0;
+  for (const token of folderTokens) {
+    if (postTokens.has(token)) {
+      matchedTokens += 1;
+    } else if (postText.includes(token)) {
+      matchedTokens += 0.8;
+    }
+    if (token.length >= 2 && postTitle.toLowerCase().includes(token)) {
+      exactSubstringHits += 1;
+    }
+  }
+
+  const tokenRecall = matchedTokens / folderTokens.length;
+
+  const folderBi = bigrams(maskedFolderName);
+  const titleBi = bigrams(postTitle);
+  let biIntersect = 0;
+  for (const b of folderBi) {
+    if (titleBi.has(b)) biIntersect += 1;
+  }
+  const dice = folderBi.size + titleBi.size > 0 ? (2 * biIntersect) / (folderBi.size + titleBi.size) : 0;
+
+  const bonus = Math.min(0.25, exactSubstringHits * 0.1);
+  return Number((tokenRecall * 0.6 + dice * 0.25 + bonus).toFixed(4));
+}
+
+async function fetchNaverRssPosts(blogId) {
+  const rssUrl = `https://rss.blog.naver.com/${encodeURIComponent(blogId)}.xml`;
+  try {
+    const res = await fetch(rssUrl, {
+      headers: {
+        'User-Agent': 'Mozilla/5.0 (compatible; WoojinPortfolioSync/1.0)',
+        Accept: 'application/rss+xml, application/xml, text/xml',
+      },
+      signal: AbortSignal.timeout(15000),
+    });
+    if (!res.ok) {
+      console.warn(`[경고] 네이버 RSS 응답 오류 (${res.status}): ${rssUrl}`);
+      return [];
+    }
+
+    const xml = await res.text();
+    const $ = cheerio.load(xml, { xmlMode: true });
+    const posts = [];
+
+    $('item').each((_, el) => {
+      const title = $(el).find('title').first().text().trim();
+      const link = $(el).find('link').first().text().trim();
+      const description = $(el)
+        .find('description')
+        .first()
+        .text()
+        .replace(/<[^>]+>/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+      const pubDate = $(el).find('pubDate').first().text().trim();
+      if (title && link) {
+        posts.push({ title, link, description, pubDate });
+      }
+    });
+
+    return posts;
+  } catch (error) {
+    console.warn(`[경고] 네이버 RSS 조회 실패 (폴백 진행):`, error.message);
+    return [];
+  }
+}
+
+export function findBestMatchingBlogPost(maskedFolderName, rssPosts) {
+  let best = null;
+  let bestScore = 0;
+
+  for (const post of rssPosts) {
+    const score = scoreBlogSimilarity(maskedFolderName, post.title, post.description);
+    if (score > bestScore) {
+      bestScore = score;
+      best = post;
+    }
+  }
+
+  // 오매칭 방지를 위한 보수적 임계값
+  if (best && bestScore >= 0.42) {
+    return { post: best, score: bestScore };
+  }
+  return null;
+}
+
+async function fetchNaverMobileBlogBody(blogUrl) {
+  const mobileUrl = toMobileNaverBlogUrl(blogUrl);
+  // 네이버 블로그 요청 간 2~3초 안전 대기
+  const delayMs = 2000 + Math.floor(Math.random() * 1000);
+  await sleep(delayMs);
+
+  try {
+    const res = await fetch(mobileUrl, {
+      headers: {
+        'User-Agent':
+          'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1',
+        'Accept-Language': 'ko-KR,ko;q=0.9',
+      },
+      signal: AbortSignal.timeout(15000),
+    });
+
+    if (!res.ok) {
+      console.warn(`[경고] 모바일 블로그 본문 요청 실패 (${res.status}): ${mobileUrl}`);
+      return null;
+    }
+
+    const html = await res.text();
+    const $ = cheerio.load(html);
+    $('script, style, noscript, iframe, .se-sticker, .blog_tag').remove();
+
+    const title =
+      $('.se-title-text').first().text().trim() ||
+      $('meta[property="og:title"]').attr('content')?.trim() ||
+      $('title').first().text().trim();
+
+    const container =
+      $('.se-main-container').first().length > 0
+        ? $('.se-main-container').first()
+        : $('#postViewArea').first().length > 0
+          ? $('#postViewArea').first()
+          : $('.post_ct').first();
+
+    const rawText = (container.length > 0 ? container.text() : $('body').text())
+      .replace(/\r/g, '')
+      .replace(/[ \t]+/g, ' ')
+      .replace(/\n{3,}/g, '\n\n')
+      .trim();
+
+    if (!rawText || rawText.length < 40) {
+      console.warn(`[경고] 블로그 본문 추출 결과가 너무 짧아 폴백 처리합니다: ${mobileUrl}`);
+      return null;
+    }
+
+    return {
+      title,
+      text: rawText.slice(0, 12000),
+      canonicalUrl: blogUrl,
+    };
+  } catch (error) {
+    console.warn(`[경고] 모바일 블로그 본문 조회 오류 (폴백 진행):`, error.message);
+    return null;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// 6. Gemini 포트폴리오 콘텐츠 정리 (블로그 매칭 모드 / 폴백 모드)
+// ---------------------------------------------------------------------------
+
+async function generatePortfolioDraftWithGemini(ai, model, context) {
+  const { maskedFolderName, folderDate, selectedPhotos, blogContent } = context;
+
+  const photoSummaryLines = [
+    selectedPhotos.cover
+      ? `- [대표 커버] 공간: ${selectedPhotos.cover.space} / 설명: ${selectedPhotos.cover.alt}`
+      : null,
+    ...selectedPhotos.details.map(
+      (p, idx) => `- [시공완료 ${idx + 1}] 공간: ${p.space} / 설명: ${p.alt}`
+    ),
+    ...selectedPhotos.befores.map(
+      (p, idx) => `- [시공전 ${idx + 1}] 공간: ${p.space} / 설명: ${p.alt}`
+    ),
+  ]
+    .filter(Boolean)
+    .join('\n');
+
+  const isMatched = Boolean(blogContent && blogContent.text);
+
+  const prompt = isMatched
+    ? `당신은 부산·경남 인테리어 리모델링 전문 업체 '우진토탈하우징(우진인테리어디자인)'의 콘텐츠 에디터입니다.
+아래 현장 정보와 네이버 블로그 본문을 바탕으로 공식 홈페이지 포트폴리오용 JSON 데이터를 작성하세요.
+
+[필수 준수 규칙]
+1. 아파트 동·호수(예: 101동, 1203호, 101-1203) 및 개인 이름·연락처는 절대 포함하지 마세요.
+2. 과장된 광고 문구 대신 사실 위주로 간결하고 신뢰감 있게 작성하세요.
+3. 확인되지 않은 자재 브랜드, 모델명, 시공 금액은 절대 지어내지 마세요.
+4. category는 반드시 다음 3개 중 하나만 선택: "주거 리모델링", "상업 공간", "관공서·공공기관"
+
+[입력 데이터]
+- 드라이브 폴더명(마스킹 완료): ${maskedFolderName}
+- 기준 준공 시기(추정): ${folderDate}
+- 선별된 사진 정보:
+${photoSummaryLines || '- (사진 정보 없음)'}
+- 네이버 블로그 제목: ${blogContent.title}
+- 네이버 블로그 본문(마스킹 완료):
+${blogContent.text}
+
+[출력 JSON 스키마]
+{
+  "slug": "영문 소문자와 하이픈만 사용한 URL 슬러그 (예: busan-sasang-34py-remodeling, 동호수 금지)",
+  "title": "홈페이지용 간결한 제목 (동·호수 금지)",
+  "category": "주거 리모델링" | "상업 공간" | "관공서·공공기관",
+  "location": "시/구 단위 위치 (예: 부산광역시 사상구, 미확인 시 '부산·경남')",
+  "area": "면적 및 평형 (예: 112㎡ (34평형), 미확인 시 '현장 맞춤 시공')",
+  "duration": "시공 기간 (예: 4주, 미확인 시 '공정별 협의')",
+  "completedDate": "YYYY-MM 형식",
+  "scope": "시공 범위 요약 (예: 전체 리모델링 / 주방·욕실·도배·바닥 등)",
+  "summary": "2줄 이내(80~140자)의 간결한 핵심 요약",
+  "highlights": ["핵심 시공 포인트 3~5개 (배열)"],
+  "materials": ["본문에서 확인된 적용 브랜드 및 자재 목록 (미확인 시 ['현장 맞춤 정품 자재 적용'])"],
+  "overview": "프로젝트 개요 1~2문단 (사실 위주)",
+  "keyPoints": ["핵심 시공 포인트 상세 설명 항목 3~5개 (각 항목은 '**소제목**: 설명' 형태)"],
+  "result": "시공 결과 요약 1문단"
+}`
+    : `당신은 부산·경남 인테리어 리모델링 전문 업체 '우진토탈하우징(우진인테리어디자인)'의 콘텐츠 에디터입니다.
+이번 현장은 매칭되는 네이버 블로그 글이 없는 [폴백 초안 모드]입니다.
+오직 폴더명과 선별된 사진에서 확인되는 사실만으로 간결한 초안을 작성하세요.
+
+[매우 중요한 금지 규칙]
+1. 확인되지 않은 자재 브랜드(현대리바트, LX, 보닥필름 등), 정확한 모델명, 시공 금액, 공사 기간은 절대 추측해 적지 마세요!
+2. 아파트 동·호수(101동, 1203호 등) 및 개인정보는 절대 포함하지 마세요.
+3. 확인되지 않은 항목은 "현장 확인 필요" 또는 사진에서 확인된 일반 표현(예: "현장 확인 필요 (블로그 미매칭)")으로 정직하게 기재하세요.
+4. category는 반드시 "주거 리모델링", "상업 공간", "관공서·공공기관" 중 하나만 선택하세요.
+
+[입력 데이터]
+- 드라이브 폴더명(마스킹 완료): ${maskedFolderName}
+- 기준 준공 시기(폴더 생성 기준): ${folderDate}
+- 선별된 사진 관찰 내용:
+${photoSummaryLines || '- (선별된 사진 없음)'}
+
+[출력 JSON 스키마]
+{
+  "slug": "영문 소문자와 하이픈만 사용한 URL 슬러그 (동호수 금지)",
+  "title": "폴더명 기반 간결한 제목 (동·호수 금지)",
+  "category": "주거 리모델링" | "상업 공간" | "관공서·공공기관",
+  "location": "폴더명에서 확인된 지역 (미확인 시 '부산·경남')",
+  "area": "폴더명에서 확인된 평형 (미확인 시 '현장 확인 필요')",
+  "duration": "현장 확인 필요",
+  "completedDate": "YYYY-MM 형식",
+  "scope": "폴더명과 사진에서 확인되는 시공 범위 요약",
+  "summary": "2줄 이내의 사실 기반 간결한 요약 (추측 금지)",
+  "highlights": ["사진 및 폴더명에서 확인되는 사실 위주 포인트 2~4개"],
+  "materials": ["현장 확인 필요 (블로그 미매칭 - 담당자 검수 후 기입)"],
+  "overview": "폴더명과 선별된 사진 기준으로 확인되는 사실만 간결히 정리한 1문단",
+  "keyPoints": ["사진에서 확인되는 공간별 마감 특징 2~4개 ('**공간명**: 설명' 형태, 미확인 브랜드 추측 금지)"],
+  "result": "시공 완료 사진 기준 정리 문장 1문단 (추후 담당자 검수 후 세부 스펙 보완 가능)"
+}`;
+
+  const response = await ai.models.generateContent({
+    model,
+    contents: prompt,
+    config: {
+      responseMimeType: 'application/json',
+      temperature: 0.2,
+    },
+  });
+
+  const data = parseJsonSafely(response.text || '{}');
+
+  // Gemini 출력값 전체에도 2차 개인정보 마스킹 적용
+  const allExtraMasked = [];
+  const cleanText = (val, fallback = '') => {
+    const { cleaned, maskedItems } = maskPersonalInfo(String(val ?? fallback));
+    allExtraMasked.push(...maskedItems);
+    return cleaned || fallback;
+  };
+  const cleanArray = (arr, fallbackArr) => {
+    const list = Array.isArray(arr)
+      ? arr.map((item) => cleanText(item)).filter(Boolean)
+      : [];
+    return list.length > 0 ? list : fallbackArr;
+  };
+
+  const category = VALID_CATEGORIES.has(data.category) ? data.category : '주거 리모델링';
+  const completedDateMatch = String(data.completedDate || folderDate).match(/\d{4}-\d{2}/);
+  const completedDate = completedDateMatch ? completedDateMatch[0] : folderDate;
+
+  return {
+    draft: {
+      slug: cleanText(data.slug, ''),
+      title: cleanText(data.title, `${maskedFolderName} 시공 사례`),
+      category,
+      location: cleanText(data.location, '부산·경남'),
+      area: cleanText(data.area, isMatched ? '현장 맞춤 시공' : '현장 확인 필요'),
+      duration: cleanText(data.duration, isMatched ? '공정별 협의' : '현장 확인 필요'),
+      completedDate,
+      scope: cleanText(data.scope, '인테리어 리모델링 시공'),
+      summary: cleanText(
+        data.summary,
+        `${maskedFolderName} 현장의 인테리어 리모델링 시공 사례입니다.`
+      ),
+      highlights: cleanArray(data.highlights, ['현장 맞춤 공정 진행 및 마감 완료']),
+      materials: cleanArray(
+        data.materials,
+        isMatched
+          ? ['현장 맞춤 정품 자재 적용']
+          : ['현장 확인 필요 (블로그 미매칭 - 담당자 검수 후 기입)']
+      ),
+      overview: cleanText(
+        data.overview,
+        `${maskedFolderName} 현장의 인테리어 리모델링 시공 기록입니다.`
+      ),
+      keyPoints: cleanArray(data.keyPoints, ['**공간 마감**: 현장 여건에 맞춘 깔끔한 마감 시공']),
+      result: cleanText(
+        data.result,
+        '공정별 검수를 거쳐 깔끔하게 시공을 마무리했습니다.'
+      ),
+    },
+    extraMasked: allExtraMasked,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// 7. Astro Content Collection Markdown 생성 (기존 스키마 100% 호환)
+// ---------------------------------------------------------------------------
+
+export function renderProjectMarkdown({
+  draft,
+  order,
+  folderId,
+  coverImagePath,
+  coverAlt,
+  galleryItems,
+  beforeItems,
+  blogUrl,
+  blogMatched,
+}) {
+  const fmLines = [
+    '---',
+    `title: ${yamlString(draft.title)}`,
+    `category: ${yamlString(draft.category)}`,
+    `location: ${yamlString(draft.location)}`,
+    `area: ${yamlString(draft.area)}`,
+    `duration: ${yamlString(draft.duration)}`,
+    `completedDate: ${yamlString(draft.completedDate)}`,
+    `summary: ${yamlString(draft.summary)}`,
+    'highlights:',
+    ...draft.highlights.map((h) => `  - ${yamlString(h)}`),
+    'materials:',
+    ...draft.materials.map((m) => `  - ${yamlString(m)}`),
+    'featured: true',
+    `order: ${order}`,
+  ];
+
+  if (coverImagePath) {
+    fmLines.push(`coverImage: ${yamlString(coverImagePath)}`);
+    if (coverAlt) fmLines.push(`coverAlt: ${yamlString(coverAlt)}`);
+  }
+
+  if (galleryItems.length > 0) {
+    fmLines.push('gallery:');
+    for (const item of galleryItems) {
+      fmLines.push(`  - src: ${yamlString(item.src)}`);
+      fmLines.push(`    alt: ${yamlString(item.alt)}`);
+    }
+  }
+
+  if (beforeItems.length > 0) {
+    fmLines.push('beforeImages:');
+    for (const item of beforeItems) {
+      fmLines.push(`  - src: ${yamlString(item.src)}`);
+      fmLines.push(`    alt: ${yamlString(item.alt)}`);
+    }
+  }
+
+  if (blogUrl) {
+    fmLines.push(`blogUrl: ${yamlString(blogUrl)}`);
+  }
+
+  if (folderId) {
+    fmLines.push(`driveFolderId: ${yamlString(folderId)}`);
+  }
+
+  if (!blogMatched) {
+    fmLines.push('needsReview: true');
+  }
+
+  fmLines.push('---');
+
+  const escapePipe = (s) => String(s || '').replace(/\|/g, '\\|');
+
+  const bodyLines = [
+    '',
+    '## 프로젝트 개요',
+    '',
+    draft.overview,
+    '',
+    '## 시공 스펙 요약',
+    '',
+    '| 항목 | 내용 |',
+    '| --- | --- |',
+    `| 시공 지역 | ${escapePipe(draft.location)} |`,
+    `| 면적 · 평형 | ${escapePipe(draft.area)} |`,
+    `| 시공 범위 | ${escapePipe(draft.scope)} |`,
+    `| 주요 자재 | ${escapePipe(draft.materials.join(', '))} |`,
+    '',
+    '## 핵심 시공 포인트',
+    '',
+    ...draft.keyPoints.map((pt) => `- ${pt.replace(/^[-*]\s*/, '')}`),
+    '',
+    '## 시공 결과',
+    '',
+    draft.result,
+  ];
+
+  if (blogUrl) {
+    bodyLines.push(
+      '',
+      `> 자세한 현장 이야기는 [우진토탈하우징 네이버 블로그 원문](${blogUrl})에서도 확인하실 수 있습니다.`
+    );
+  } else {
+    bodyLines.push(
+      '',
+      '> ※ 본 글은 드라이브 현장 사진 기반으로 자동 생성된 초안(블로그 미매칭)입니다. 담당자 검수 후 세부 자재 및 시공 내용을 보완해 주세요.'
+    );
+  }
+
+  return `${fmLines.join('\n')}\n${bodyLines.join('\n')}\n`;
+}
+
+// ---------------------------------------------------------------------------
+// 8. 메인 파이프라인 실행
+// ---------------------------------------------------------------------------
+
+async function runSyncPipeline() {
+  const dryRun = process.env.DRY_RUN === 'true' || process.argv.includes('--dry-run');
+  const serviceAccountJson = process.env.GOOGLE_SERVICE_ACCOUNT_JSON;
+  const rootFolderId = process.env.GOOGLE_DRIVE_FOLDER_ID;
+  const geminiApiKey = process.env.GEMINI_API_KEY;
+  const geminiModel = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
+  const naverBlogId = process.env.NAVER_BLOG_ID || 'woojin0141';
+  const maxProjectsPerRun = Math.max(
+    1,
+    Number.parseInt(process.env.MAX_PROJECTS_PER_RUN || '2', 10) || 2
+  );
+  const targetFolderName = (process.env.TARGET_FOLDER_NAME || '').trim();
+  const reportPath = path.resolve(ROOT_DIR, process.env.SYNC_REPORT_PATH || '.sync-report.json');
+
+  const missingEnv = [];
+  if (!serviceAccountJson) missingEnv.push('GOOGLE_SERVICE_ACCOUNT_JSON');
+  if (!rootFolderId) missingEnv.push('GOOGLE_DRIVE_FOLDER_ID');
+  if (!geminiApiKey) missingEnv.push('GEMINI_API_KEY');
+
+  if (missingEnv.length > 0) {
+    console.error(`[오류] 필수 환경변수가 설정되지 않았습니다: ${missingEnv.join(', ')}`);
+    process.exit(1);
+  }
+
+  console.log('=== 우진토탈하우징 드라이브 포트폴리오 동기화 시작 ===');
+  console.log(`- Gemini 모델: ${geminiModel}`);
+  console.log(`- 네이버 블로그 ID: ${naverBlogId}`);
+  console.log(
+    `- 처리 제한: ${targetFolderName ? `지정 폴더("${targetFolderName}") 1건` : `최대 ${maxProjectsPerRun}건`}`
+  );
+  if (dryRun) console.log('- 실행 모드: DRY_RUN (파일 저장 생략)');
+
+  const drive = createDriveClient(serviceAccountJson);
+  const ai = new GoogleGenAI({ apiKey: geminiApiKey });
+
+  const state = await loadSyncState();
+  const allFolders = await listDriveSubfolders(drive, rootFolderId);
+  console.log(`- 드라이브 최상위 현장 폴더 조회 완료: 총 ${allFolders.length}개`);
+
+  // 대상 폴더 필터링
+  let candidateFolders = [];
+  if (targetFolderName) {
+    const exact = allFolders.filter((f) => (f.name || '').trim() === targetFolderName);
+    const partial =
+      exact.length > 0
+        ? exact
+        : allFolders.filter((f) =>
+            (f.name || '').toLowerCase().includes(targetFolderName.toLowerCase())
+          );
+
+    if (partial.length === 0) {
+      console.log(`[안내] TARGET_FOLDER_NAME("${targetFolderName}")에 해당하는 폴더를 찾지 못했습니다.`);
+      await writeReport(reportPath, { processed: [], skipped: [] });
+      return;
+    }
+
+    const chosen = partial[0];
+    if (state.syncedFolderIds.has(chosen.id)) {
+      console.log(`[건너뜀] 지정한 폴더("${maskPersonalInfo(chosen.name).cleaned}")는 이미 동기화되어 있습니다.`);
+      await writeReport(reportPath, { processed: [], skipped: [chosen.id] });
+      return;
+    }
+    candidateFolders = [chosen];
+  } else {
+    for (const folder of allFolders) {
+      const maskedName = maskPersonalInfo(folder.name || '').cleaned;
+      const alreadySynced =
+        state.syncedFolderIds.has(folder.id) ||
+        state.syncedFolderNames.has(maskedName.toLowerCase());
+      if (!alreadySynced) {
+        candidateFolders.push(folder);
+      }
+      if (candidateFolders.length >= maxProjectsPerRun) break;
+    }
+  }
+
+  if (candidateFolders.length === 0) {
+    console.log('[안내] 새롭게 동기화할 미반영 현장 폴더가 없습니다.');
+    await writeReport(reportPath, { processed: [], skipped: [] });
+    return;
+  }
+
+  // RSS 피드는 1회만 조회해 재사용
+  const rssPosts = await fetchNaverRssPosts(naverBlogId);
+  console.log(`- 네이버 블로그 RSS 최근 글 조회: ${rssPosts.length}건`);
+
+  const report = {
+    executedAt: new Date().toISOString(),
+    model: geminiModel,
+    processed: [],
+    skipped: [],
+  };
+
+  let nextOrder = state.maxOrder + 1;
+
+  for (const folder of candidateFolders) {
+    const folderMask = maskPersonalInfo(folder.name || '');
+    const maskedFolderName = folderMask.cleaned || `시공현장-${folder.id.slice(0, 6)}`;
+    const allMaskedForFolder = [...folderMask.maskedItems];
+    const folderDate = (folder.createdTime || new Date().toISOString()).slice(0, 7);
+
+    console.log(`\n▶ 현장 처리 시작: "${maskedFolderName}" (ID: ${folder.id})`);
+
+    // 1) 이미지 및 link.txt 조회
+    const { images, linkTxtFile } = await listProjectFolderAssets(drive, folder.id);
+    console.log(`  - 이미지 파일 ${images.length}장 발견 / link.txt: ${linkTxtFile ? '있음' : '없음'}`);
+
+    if (images.length === 0) {
+      console.warn(`  [건너뜀] "${maskedFolderName}" 폴더에 지원 이미지(JPG/PNG/WEBP)가 없어 건너뜁니다.`);
+      report.skipped.push({
+        folderId: folder.id,
+        folderName: maskedFolderName,
+        reason: '이미지 파일 없음',
+      });
+      continue;
+    }
+
+    // 2) 이미지 다운로드 & 저해상도 썸네일 생성
+    const imageEntries = [];
+    for (const img of images) {
+      try {
+        const originalBuffer = await downloadDriveFileBuffer(drive, img.id);
+        const thumbBuffer = await createVisionThumbnail(originalBuffer);
+        imageEntries.push({ ...img, originalBuffer, thumbBuffer });
+      } catch (error) {
+        console.warn(`  [경고] 이미지 다운로드/썸네일 변환 실패 (${img.name}):`, error.message);
+      }
+    }
+
+    if (imageEntries.length === 0) {
+      console.warn(`  [건너뜀] 처리 가능한 이미지가 없어 건너뜁니다.`);
+      report.skipped.push({
+        folderId: folder.id,
+        folderName: maskedFolderName,
+        reason: '이미지 처리 실패',
+      });
+      continue;
+    }
+
+    // 3) Gemini Vision으로 사진 분류 및 베스트 컷 선별
+    const classified = await classifyImagesWithGemini(ai, geminiModel, maskedFolderName, imageEntries);
+    const selected = selectPortfolioPhotos(classified);
+
+    console.log(
+      `  - 사진 선별 결과: 커버 ${selected.cover ? 1 : 0}장 / 상세 ${selected.details.length}장 / 시공전 ${selected.befores.length}장 / 제외 ${selected.excludedCount}장`
+    );
+
+    if (!selected.cover && selected.details.length === 0) {
+      console.warn(`  [건너뜀] after_best로 선별된 완성 사진이 없어 건너뜁니다.`);
+      report.skipped.push({
+        folderId: folder.id,
+        folderName: maskedFolderName,
+        reason: 'after_best 사진 없음',
+      });
+      continue;
+    }
+
+    // 4) 네이버 블로그 매칭 (link.txt 우선 → RSS 유사도)
+    let matchedBlogUrl = null;
+    let blogMatchSource = '미매칭';
+
+    if (linkTxtFile) {
+      try {
+        const linkBuf = await downloadDriveFileBuffer(drive, linkTxtFile.id);
+        const extracted = extractNaverBlogUrl(linkBuf.toString('utf8'));
+        if (extracted) {
+          matchedBlogUrl = extracted;
+          blogMatchSource = 'link.txt 지정';
+          console.log(`  - link.txt 블로그 URL 확인: ${matchedBlogUrl}`);
+        }
+      } catch (error) {
+        console.warn(`  [경고] link.txt 읽기 실패:`, error.message);
+      }
+    }
+
+    if (!matchedBlogUrl && rssPosts.length > 0) {
+      const rssMatch = findBestMatchingBlogPost(maskedFolderName, rssPosts);
+      if (rssMatch) {
+        matchedBlogUrl = rssMatch.post.link;
+        blogMatchSource = `RSS 자동 매칭 (유사도 ${rssMatch.score})`;
+        console.log(`  - RSS 블로그 매칭 성공: "${rssMatch.post.title}" (${blogMatchSource})`);
+      } else {
+        console.log(`  - RSS 매칭 글 없음 → 폴백 초안 모드로 진행`);
+      }
+    }
+
+    // 5) 모바일 블로그 본문 안전 조회 + 개인정보 마스킹
+    let blogContent = null;
+    if (matchedBlogUrl) {
+      const fetched = await fetchNaverMobileBlogBody(matchedBlogUrl);
+      if (fetched) {
+        const titleMask = maskPersonalInfo(fetched.title);
+        const bodyMask = maskPersonalInfo(fetched.text);
+        allMaskedForFolder.push(...titleMask.maskedItems, ...bodyMask.maskedItems);
+        blogContent = {
+          title: titleMask.cleaned,
+          text: bodyMask.cleaned,
+          canonicalUrl: matchedBlogUrl,
+        };
+      } else {
+        blogMatchSource = `${blogMatchSource} (본문 읽기 실패 → 폴백 초안)`;
+      }
+    }
+
+    // 6) Gemini 콘텐츠 생성
+    const { draft, extraMasked } = await generatePortfolioDraftWithGemini(ai, geminiModel, {
+      maskedFolderName,
+      folderDate,
+      selectedPhotos: selected,
+      blogContent,
+    });
+    allMaskedForFolder.push(...extraMasked);
+
+    const baseSlug = buildSafeSlug(draft.slug, draft.completedDate, folder.id);
+    const slug = ensureUniqueSlug(baseSlug, state.existingSlugs);
+    const projectImageDir = path.join(IMAGES_BASE_DIR, slug);
+    const projectMarkdownPath = path.join(PROJECTS_DIR, `${slug}.md`);
+
+    // 7) 선별된 원본 사진 WebP 변환 저장 (최대 1600px, quality 80, EXIF 삭제)
+    let coverImagePath = null;
+    let coverAlt = null;
+    const galleryItems = [];
+    const beforeItems = [];
+
+    if (!dryRun) {
+      if (selected.cover) {
+        const outPath = path.join(projectImageDir, 'cover.webp');
+        await convertOriginalToWebp(selected.cover.originalBuffer, outPath);
+        coverImagePath = `/images/projects/${slug}/cover.webp`;
+        coverAlt = selected.cover.alt;
+      }
+
+      for (let idx = 0; idx < selected.details.length; idx += 1) {
+        const item = selected.details[idx];
+        const filename = `after-${String(idx + 1).padStart(2, '0')}.webp`;
+        const outPath = path.join(projectImageDir, filename);
+        await convertOriginalToWebp(item.originalBuffer, outPath);
+        galleryItems.push({
+          src: `/images/projects/${slug}/${filename}`,
+          alt: item.alt,
+        });
+      }
+
+      for (let idx = 0; idx < selected.befores.length; idx += 1) {
+        const item = selected.befores[idx];
+        const filename = `before-${String(idx + 1).padStart(2, '0')}.webp`;
+        const outPath = path.join(projectImageDir, filename);
+        await convertOriginalToWebp(item.originalBuffer, outPath);
+        beforeItems.push({
+          src: `/images/projects/${slug}/${filename}`,
+          alt: item.alt,
+        });
+      }
+
+      // 8) Markdown 생성 (기존 파일 덮어쓰기 절대 방지)
+      const mdContent = renderProjectMarkdown({
+        draft,
+        order: nextOrder,
+        folderId: folder.id,
+        coverImagePath,
+        coverAlt,
+        galleryItems,
+        beforeItems,
+        blogUrl: matchedBlogUrl || undefined,
+        blogMatched: Boolean(blogContent),
+      });
+
+      await fs.writeFile(projectMarkdownPath, mdContent, { encoding: 'utf8', flag: 'wx' });
+
+      // 9) synced-folders.json 기록 갱신
+      state.syncedData.synced.push({
+        folderId: folder.id,
+        maskedFolderName,
+        slug,
+        title: draft.title,
+        markdownPath: `src/content/projects/${slug}.md`,
+        blogMatched: Boolean(blogContent),
+        blogUrl: matchedBlogUrl || null,
+        imageCounts: {
+          cover: selected.cover ? 1 : 0,
+          detail: galleryItems.length,
+          before: beforeItems.length,
+          excluded: selected.excludedCount,
+        },
+        syncedAt: new Date().toISOString(),
+      });
+
+      await fs.writeFile(
+        SYNCED_RECORD_PATH,
+        `${JSON.stringify(state.syncedData, null, 2)}\n`,
+        'utf8'
+      );
+    }
+
+    nextOrder += 1;
+
+    const projectReport = {
+      folderId: folder.id,
+      maskedFolderName,
+      slug,
+      title: draft.title,
+      markdownPath: `src/content/projects/${slug}.md`,
+      photoCounts: {
+        cover: selected.cover ? 1 : 0,
+        detail: selected.details.length,
+        before: selected.befores.length,
+        excluded: selected.excludedCount,
+        totalSelected: (selected.cover ? 1 : 0) + selected.details.length + selected.befores.length,
+      },
+      blogMatched: Boolean(blogContent),
+      blogUrl: matchedBlogUrl || null,
+      blogMatchSource,
+      reviewNote: blogContent ? '정상 매칭 (최종 검수 권장)' : '블로그 미매칭 - 내용 검수 필요',
+      maskedSummary: summarizeMaskedItems(allMaskedForFolder),
+    };
+
+    report.processed.push(projectReport);
+    console.log(`  ✓ 완료: ${projectReport.markdownPath} (${projectReport.reviewNote})`);
+  }
+
+  await writeReport(reportPath, report);
+  console.log(`\n=== 동기화 완료: 총 ${report.processed.length}건 반영 ===`);
+}
+
+async function writeReport(reportPath, report) {
+  await fs.writeFile(reportPath, `${JSON.stringify(report, null, 2)}\n`, 'utf8');
+}
+
+// ---------------------------------------------------------------------------
+// 9. 로컬 자체 검증 모드 (--self-test: 자격증명 없이 핵심 로직 검증)
+// ---------------------------------------------------------------------------
+
+async function runSelfTest() {
+  console.log('=== scripts/sync-drive.mjs 로컬 자체 검증 (--self-test) ===');
+
+  // 1) 개인정보(동·호수) 마스킹 테스트
+  const samples = [
+    {
+      input: '부산 해운대 센텀파크 101동 1203호 34평 미니멀 리모델링',
+      mustNotInclude: ['101동', '1203호'],
+      mustInclude: ['부산', '해운대', '센텀파크', '34평'],
+    },
+    {
+      input: '사상구 감전동 OO아파트 105-804 전체 시공 (010-1234-5678)',
+      mustNotInclude: ['105-804', '010-1234-5678'],
+      mustInclude: ['사상구', '감전동', 'OO아파트'],
+    },
+    {
+      input: '우동 마린시티 A동 2402호 2026-12 완공 32-34평 051-311-0141',
+      mustNotInclude: ['2402호', 'A동'],
+      mustInclude: ['우동', '마린시티', '2026-12', '32-34평', '051-311-0141'],
+    },
+  ];
+
+  for (const s of samples) {
+    const { cleaned, maskedItems } = maskPersonalInfo(s.input);
+    for (const forbidden of s.mustNotInclude) {
+      if (cleaned.includes(forbidden)) {
+        throw new Error(`마스킹 누락: "${forbidden}"가 결과에 남아있음 -> "${cleaned}"`);
+      }
+    }
+    for (const expected of s.mustInclude) {
+      if (!cleaned.includes(expected)) {
+        throw new Error(`오탐 제거: "${expected}"가 결과에서 사라짐 -> "${cleaned}"`);
+      }
+    }
+    console.log(`  ✓ 마스킹 통과: "${cleaned}" (${summarizeMaskedItems(maskedItems)})`);
+  }
+
+  // 2) RSS 유사도 매칭 테스트
+  const fakePosts = [
+    {
+      title: '해운대 센텀파크 34평 무몰딩 히든도어 미니멀 인테리어 후기',
+      link: 'https://blog.naver.com/woojin0141/223000000001',
+      description: '부산 해운대 센텀파크 34평 현대리바트 주방 시공 완료',
+    },
+    {
+      title: '김해 장유 상가 현대보닥월 준불연 벽면재 시공',
+      link: 'https://blog.naver.com/woojin0141/223000000002',
+      description: '경남 김해 오피스 인테리어',
+    },
+  ];
+  const matched = findBestMatchingBlogPost('부산 해운대 센텀파크 34평 리모델링', fakePosts);
+  if (!matched || matched.post.link !== fakePosts[0].link) {
+    throw new Error('RSS 유사도 매칭 실패');
+  }
+  console.log(`  ✓ RSS 매칭 통과: "${matched.post.title}" (유사도 ${matched.score})`);
+
+  // 3) 모바일 블로그 URL 변환 테스트
+  const mobileUrl = toMobileNaverBlogUrl('https://blog.naver.com/woojin0141/223000000001');
+  if (mobileUrl !== 'https://m.blog.naver.com/woojin0141/223000000001') {
+    throw new Error(`모바일 URL 변환 실패: ${mobileUrl}`);
+  }
+  console.log(`  ✓ 모바일 URL 변환 통과: ${mobileUrl}`);
+
+  // 4) sharp WebP 변환 및 EXIF 메타데이터 삭제 테스트 (메모리 내 테스트 이미지)
+  const sampleBuf = await sharp({
+    create: { width: 2000, height: 1200, channels: 3, background: { r: 22, g: 32, b: 50 } },
+  })
+    .jpeg()
+    .toBuffer();
+
+  const webpBuf = await sharp(sampleBuf)
+    .rotate()
+    .resize({ width: 1600, withoutEnlargement: true })
+    .webp({ quality: 80 })
+    .toBuffer();
+  const meta = await sharp(webpBuf).metadata();
+  if (meta.format !== 'webp' || meta.width !== 1600 || meta.exif) {
+    throw new Error(`sharp WebP/리사이즈/EXIF 삭제 검증 실패: ${JSON.stringify(meta)}`);
+  }
+  console.log(`  ✓ sharp WebP 변환 통과: format=${meta.format}, width=${meta.width}, exif=${Boolean(meta.exif)}`);
+
+  // 5) Markdown 출력 포맷 테스트
+  const md = renderProjectMarkdown({
+    draft: {
+      slug: 'busan-centum-34py',
+      title: '부산 해운대 센텀파크 34평 미니멀 리모델링',
+      category: '주거 리모델링',
+      location: '부산광역시 해운대구',
+      area: '112㎡ (34평형)',
+      duration: '4주',
+      completedDate: '2026-12',
+      scope: '전체 리모델링',
+      summary: '무몰딩과 히든도어로 완성한 해운대 34평 미니멀 주거 리모델링입니다.',
+      highlights: ['무몰딩 천장 시공', '9mm 문선 및 히든도어'],
+      materials: ['현대리바트 주방', 'LX 디아망 벽지'],
+      overview: '현장 개요 테스트입니다.',
+      keyPoints: ['**미니멀 마감**: 깔끔한 직선 라인을 구현했습니다.'],
+      result: '성공적으로 준공했습니다.',
+    },
+    order: 4,
+    folderId: 'test-folder-id',
+    coverImagePath: '/images/projects/busan-centum-34py/cover.webp',
+    coverAlt: '거실 시공 완료 전경',
+    galleryItems: [{ src: '/images/projects/busan-centum-34py/after-01.webp', alt: '주방 마감 컷' }],
+    beforeItems: [{ src: '/images/projects/busan-centum-34py/before-01.webp', alt: '시공 전 거실' }],
+    blogUrl: 'https://blog.naver.com/woojin0141/223000000001',
+    blogMatched: true,
+  });
+
+  if (!md.includes('driveFolderId: "test-folder-id"') || !md.includes('| 시공 지역 | 부산광역시 해운대구 |')) {
+    throw new Error('Markdown 렌더링 형식 검증 실패');
+  }
+  console.log('  ✓ Markdown 스키마 및 스펙 표 렌더링 통과');
+
+  console.log('=== 모든 자체 검증 항목 통과! ===');
+}
+
+// 직접 실행 시 진입점
+if (process.argv[1] && path.resolve(process.argv[1]) === __filename) {
+  if (process.argv.includes('--self-test')) {
+    runSelfTest().catch((err) => {
+      console.error('[자체 검증 실패]', err);
+      process.exit(1);
+    });
+  } else {
+    runSyncPipeline().catch((err) => {
+      console.error('[동기화 오류]', err);
+      process.exit(1);
+    });
+  }
+}

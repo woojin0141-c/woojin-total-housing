@@ -105,3 +105,44 @@
   color: var(--color-navy-950);
   font-weight: 600;
 }
+
+.project-prose table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 1rem;
+  margin-bottom: 1.75rem;
+  font-size: 0.9375rem;
+  border: 1px solid var(--color-sand-200);
+}
+
+.project-prose thead th {
+  background-color: var(--color-navy-950);
+  color: var(--color-sand-50);
+  text-align: left;
+  padding: 0.75rem 1rem;
+  font-weight: 600;
+}
+
+.project-prose tbody td,
+.project-prose tbody th {
+  padding: 0.75rem 1rem;
+  border-top: 1px solid var(--color-sand-200);
+  color: #334155;
+  vertical-align: top;
+}
+
+.project-prose tbody tr:nth-child(even) {
+  background-color: var(--color-sand-50);
+}
+
+.project-prose a {
+  color: var(--color-wood-600);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.project-prose a:hover {
+  color: var(--color-navy-950);
+}
+

@@ -21,3 +21,9 @@ pnpm-debug.log*
 .DS_Store
 Thumbs.db
 .vscode/
+
+# Sync automation temporary report
+.sync-report.json
+.sync-pr-body.md
+
+
