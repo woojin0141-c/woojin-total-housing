@@ -104,11 +104,11 @@ const extraSchemas = extraJsonLd
   : [];
 
 const navItems = [
-  { href: '/#services', label: '사업 영역' },
-  { href: '/#projects', label: '시공 사례' },
-  { href: '/#materials', label: '취급 자재' },
-  { href: '/#faq', label: '자주 묻는 질문' },
-  { href: '/#contact', label: '오시는 길 · 문의' },
+  { href: '/#projects', label: 'Works' },
+  { href: '/#services', label: 'Expertise' },
+  { href: '/#materials', label: 'Materials' },
+  { href: '/#faq', label: 'FAQ' },
+  { href: '/#contact', label: 'Contact' },
 ];
 ---
 
@@ -164,87 +164,75 @@ const navItems = [
     ))}
   </head>
 
-  <body class="bg-sand-50 text-navy-950 antialiased selection:bg-wood-300/40 selection:text-navy-950">
+  <body class="bg-studio-white text-studio-charcoal antialiased selection:bg-studio-charcoal selection:text-studio-white">
     <a
       href="#main-content"
-      class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded bg-navy-950 px-4 py-2 text-sm font-medium text-white"
+      class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:bg-studio-charcoal focus:px-4 focus:py-2 focus:text-xs focus:font-medium focus:text-studio-white"
     >
       본문 바로가기
     </a>
 
-    <header class="sticky top-0 z-40 border-b border-sand-200/90 bg-sand-50/92 backdrop-blur-md">
-      <div class="mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-4 sm:px-8">
-        <a href="/" class="group flex items-center gap-3">
-          <span
-            class="flex h-10 w-10 shrink-0 items-center justify-center rounded-sm bg-navy-950 text-sm font-bold tracking-tight text-sand-50 ring-1 ring-wood-400/40 transition-colors group-hover:bg-navy-800"
-            aria-hidden="true"
-          >
-            WJ
+    <header class="sticky top-0 z-40 border-b border-studio-line bg-studio-white/95 backdrop-blur-xs">
+      <div class="mx-auto flex max-w-[1320px] items-center justify-between gap-6 px-6 py-5 sm:px-10">
+        <a href="/" class="flex items-baseline gap-2.5">
+          <span class="text-base font-semibold tracking-[-0.03em] text-studio-charcoal sm:text-lg">
+            {company.name}
           </span>
-          <span class="flex flex-col leading-tight">
-            <span class="text-base font-bold tracking-tight text-navy-950 sm:text-lg">
-              {company.name}
-            </span>
-            <span class="text-[11px] font-medium tracking-wide text-slate-600">
-              {company.subName}
-            </span>
+          <span class="hidden text-[11px] tracking-[0.04em] text-studio-muted sm:inline">
+            {company.subName}
           </span>
         </a>
 
-        <nav aria-label="주요 메뉴" class="hidden items-center gap-7 lg:flex">
+        <nav aria-label="주요 메뉴" class="hidden items-center gap-9 lg:flex">
           {navItems.map((item) => (
             <a
               href={item.href}
-              class="text-sm font-medium text-slate-700 transition-colors hover:text-navy-950"
+              class="text-[13px] font-medium tracking-[0.04em] text-studio-muted transition-colors hover:text-studio-charcoal"
             >
               {item.label}
             </a>
           ))}
         </nav>
 
-        <div class="hidden items-center gap-3 md:flex">
+        <div class="hidden items-center gap-6 md:flex">
           <a
             href={`tel:${company.phone}`}
-            class="text-sm font-semibold tracking-tight text-navy-900 transition-colors hover:text-wood-600"
+            class="text-[13px] font-medium tracking-[-0.01em] text-studio-charcoal transition-opacity hover:opacity-60"
           >
             {company.phone}
           </a>
           <a
             href="/#contact"
-            class="inline-flex items-center justify-center rounded-sm bg-navy-950 px-4 py-2.5 text-sm font-semibold text-sand-50 transition-colors hover:bg-navy-800"
+            class="border border-studio-charcoal bg-studio-charcoal px-5 py-2.5 text-xs font-medium tracking-[0.02em] text-studio-white transition-colors hover:bg-studio-white hover:text-studio-charcoal"
           >
-            무료 상담 문의
+            상담 예약
           </a>
         </div>
 
         <!-- Mobile Menu -->
         <details class="relative lg:hidden">
           <summary
-            class="flex h-10 w-10 cursor-pointer list-none items-center justify-center rounded-sm border border-sand-300 bg-white text-navy-950 hover:bg-sand-100"
+            class="cursor-pointer list-none border border-studio-line px-3.5 py-2 text-xs font-medium tracking-[0.06em] text-studio-charcoal uppercase"
             aria-label="메뉴 열기"
           >
-            <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <path stroke-linecap="square" d="M4 7h16M4 12h16M4 17h16" />
-            </svg>
+            Menu
           </summary>
-          <div class="absolute right-0 mt-2 w-60 rounded-sm border border-sand-200 bg-white p-3 shadow-xl">
-            <nav aria-label="모바일 메뉴" class="flex flex-col gap-1">
+          <div class="absolute right-0 mt-2 w-56 border border-studio-line bg-studio-white p-4">
+            <nav aria-label="모바일 메뉴" class="flex flex-col divide-y divide-studio-line">
               {navItems.map((item) => (
                 <a
                   href={item.href}
-                  class="rounded-sm px-3 py-2.5 text-sm font-medium text-slate-700 hover:bg-sand-100 hover:text-navy-950"
+                  class="py-3 text-sm font-medium text-studio-charcoal hover:text-studio-muted"
                 >
                   {item.label}
                 </a>
               ))}
-              <div class="mt-2 border-t border-sand-200 pt-2">
-                <a
-                  href={`tel:${company.phone}`}
-                  class="flex items-center justify-center rounded-sm bg-navy-950 px-3 py-2.5 text-sm font-semibold text-sand-50"
-                >
-                  전화 상담 {company.phone}
-                </a>
-              </div>
+              <a
+                href={`tel:${company.phone}`}
+                class="pt-4 text-sm font-semibold text-studio-charcoal"
+              >
+                {company.phone}
+              </a>
             </nav>
           </div>
         </details>
@@ -255,91 +243,95 @@ const navItems = [
       <slot />
     </main>
 
-    <footer class="border-t border-navy-800 bg-navy-950 text-sand-100">
-      <div class="mx-auto max-w-6xl px-5 py-14 sm:px-8">
-        <div class="grid gap-10 md:grid-cols-12">
+    <footer class="border-t border-studio-line bg-studio-ivory text-studio-charcoal">
+      <div class="mx-auto max-w-[1320px] px-6 py-16 sm:px-10 sm:py-20">
+        <div class="grid gap-12 md:grid-cols-12">
           <div class="md:col-span-5">
-            <p class="text-xs font-semibold tracking-[0.2em] text-wood-300 uppercase">
-              Busan · Gyeongnam Interior &amp; Building Materials
+            <p class="text-[11px] font-medium tracking-[0.16em] text-studio-muted uppercase">
+              Busan · Gyeongnam Architecture &amp; Interior
             </p>
-            <h2 class="mt-2 text-xl font-bold tracking-tight text-white">
+            <h2 class="mt-3 text-xl font-semibold tracking-[-0.02em] text-studio-charcoal">
               {company.fullName}
             </h2>
-            <p class="mt-3 text-sm leading-relaxed text-slate-300">
+            <p class="mt-4 max-w-md text-sm leading-relaxed text-studio-muted">
               부산·경남 주거·상업·관공서 인테리어 리모델링부터 1층 건자재 도소매 매장,
-              2층 인테리어 상담 쇼룸까지 원스톱으로 함께합니다.
+              2층 인테리어 상담 쇼룸까지 직접 설계하고 마감합니다.
             </p>
-            <p class="mt-4 inline-block rounded-sm border border-wood-400/35 bg-navy-900 px-3 py-1.5 text-xs font-medium text-wood-300">
+            <p class="mt-5 inline-block border-t border-studio-line pt-4 text-xs text-studio-muted">
               중소벤처기업부 발급 여성기업확인서 보유 · 공공기관 수의계약 가능
             </p>
           </div>
 
           <div class="md:col-span-4">
-            <h3 class="text-sm font-semibold text-white">매장 및 쇼룸 안내</h3>
-            <dl class="mt-3 space-y-2.5 text-sm text-slate-300">
+            <h3 class="text-xs font-semibold tracking-[0.12em] text-studio-charcoal uppercase">
+              Showroom &amp; Contact
+            </h3>
+            <dl class="mt-4 space-y-3 text-sm text-studio-muted">
               <div>
                 <dt class="sr-only">주소</dt>
-                <dd>{company.address.full}</dd>
-                <dd class="mt-0.5 text-xs text-slate-400">{company.address.detail}</dd>
+                <dd class="text-studio-charcoal">{company.address.full}</dd>
+                <dd class="mt-1 text-xs text-studio-muted">{company.address.detail}</dd>
               </div>
               <div>
-                <dt class="inline font-medium text-sand-200">대표전화: </dt>
+                <dt class="inline text-studio-muted">Tel. </dt>
                 <dd class="inline">
-                  <a href={`tel:${company.phone}`} class="font-semibold text-wood-300 hover:underline">
+                  <a href={`tel:${company.phone}`} class="font-medium text-studio-charcoal hover:underline">
                     {company.phone}
                   </a>
                 </dd>
               </div>
               <div>
-                <dt class="inline font-medium text-sand-200">영업시간: </dt>
+                <dt class="inline text-studio-muted">Hours. </dt>
                 <dd class="inline">{company.hours.summary}</dd>
               </div>
             </dl>
           </div>
 
           <div class="md:col-span-3">
-            <h3 class="text-sm font-semibold text-white">바로가기</h3>
-            <ul class="mt-3 space-y-2 text-sm text-slate-300">
-              <li><a href="/#services" class="hover:text-wood-300">주요 사업 영역</a></li>
-              <li><a href="/projects" class="hover:text-wood-300">시공 사례 포트폴리오</a></li>
-              <li><a href="/#materials" class="hover:text-wood-300">취급 브랜드 및 자재</a></li>
-              <li><a href="/#faq" class="hover:text-wood-300">자주 묻는 질문 (FAQ)</a></li>
-              <li><a href="/#contact" class="hover:text-wood-300">오시는 길 및 상담 문의</a></li>
+            <h3 class="text-xs font-semibold tracking-[0.12em] text-studio-charcoal uppercase">
+              Index
+            </h3>
+            <ul class="mt-4 space-y-2.5 text-sm text-studio-muted">
+              <li><a href="/#projects" class="hover:text-studio-charcoal">시공 사례 포트폴리오</a></li>
+              <li><a href="/#services" class="hover:text-studio-charcoal">주요 사업 영역</a></li>
+              <li><a href="/#materials" class="hover:text-studio-charcoal">취급 브랜드 및 자재</a></li>
+              <li><a href="/#faq" class="hover:text-studio-charcoal">자주 묻는 질문 (FAQ)</a></li>
+              <li><a href="/#contact" class="hover:text-studio-charcoal">오시는 길 및 상담 문의</a></li>
             </ul>
           </div>
         </div>
 
-        <div class="mt-10 flex flex-col items-start justify-between gap-4 border-t border-navy-800 pt-6 text-xs text-slate-400 sm:flex-row sm:items-center">
+        <div class="mt-14 flex flex-col items-start justify-between gap-4 border-t border-studio-line pt-6 text-xs text-studio-muted sm:flex-row sm:items-center">
           <p>&copy; {new Date().getFullYear()} {company.fullName}. All rights reserved.</p>
-          <div class="flex flex-wrap items-center gap-4">
+          <div class="flex flex-wrap items-center gap-6">
             <a
               href={company.social.naverBlog.url}
               target="_blank"
               rel="noopener noreferrer"
-              class="hover:text-wood-300"
+              class="hover:text-studio-charcoal"
             >
-              네이버 블로그
+              Naver Blog
             </a>
             <a
               href={company.social.youtube.url}
               target="_blank"
               rel="noopener noreferrer"
-              class="hover:text-wood-300"
+              class="hover:text-studio-charcoal"
             >
-              유튜브 (인테리어실무반)
+              YouTube (인테리어실무반)
             </a>
             {company.social.instagram.url && (
               <a
                 href={company.social.instagram.url}
                 target="_blank"
                 rel="noopener noreferrer"
-                class="hover:text-wood-300"
+                class="hover:text-studio-charcoal"
               >
-                인스타그램
+                Instagram
               </a>
             )}
-            <a href="/llms.txt" class="hover:text-wood-300">llms.txt</a>
-            <a href="/sitemap-index.xml" class="hover:text-wood-300">Sitemap</a>
+            <a href="/llms.txt" class="hover:text-studio-charcoal">llms.txt</a>
+            <a href="/sitemap-index.xml" class="hover:text-studio-charcoal">Sitemap</a>
           </div>
         </div>
       </div>
