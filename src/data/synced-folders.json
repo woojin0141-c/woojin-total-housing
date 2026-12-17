@@ -1,3 +1,20 @@
 {
-  "synced": []
+  "synced": [
+    {
+      "folderId": "1xIayfG8CRTpbNQpxQ4BNDe7uY1VIz2KF",
+      "maskedFolderName": "울산_천성리버타운",
+      "slug": "ulsan-cheonseong-rivertown-remodeling",
+      "title": "울산 천성리버타운 주거 리모델링",
+      "markdownPath": "src/content/projects/ulsan-cheonseong-rivertown-remodeling.md",
+      "blogMatched": false,
+      "blogUrl": null,
+      "imageCounts": {
+        "cover": 1,
+        "detail": 1,
+        "before": 2,
+        "excluded": 14
+      },
+      "syncedAt": "2026-12-17T08:13:39.511Z"
+    }
+  ]
 }
