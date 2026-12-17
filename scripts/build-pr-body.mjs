@@ -26,7 +26,7 @@ async function main() {
     '## 자동 포트폴리오 동기화 요약',
     '',
     `- **실행 시각 (UTC)**: ${report.executedAt || new Date().toISOString()}`,
-    `- **사용 Gemini 모델**: \`${report.model || 'gemini-2.5-flash'}\``,
+    `- **사용 Gemini 모델**: \`${report.model || 'gemini-4-hydrogen'}\``,
     `- **신규 추가 현장 수**: **${processed.length}건**`,
     `- **Astro 빌드 · Sitemap · llms.txt 검증**: 통과 (\`npm run build\` 완료)`,
     '',

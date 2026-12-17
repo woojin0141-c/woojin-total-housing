@@ -31,14 +31,14 @@ jobs:
 
     steps:
       - name: 저장소 체크아웃
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
       - name: Node.js 설정
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
-          node-version: '22'
+          node-version: '24'
           cache: 'npm'
 
       - name: 의존성 설치 (npm ci)
@@ -49,7 +49,7 @@ jobs:
           GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
           GOOGLE_DRIVE_FOLDER_ID: ${{ secrets.GOOGLE_DRIVE_FOLDER_ID }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-2.5-flash' }}
+          GEMINI_MODEL: ${{ secrets.GEMINI_MODEL || vars.GEMINI_MODEL || 'gemini-4-hydrogen' }}
           NAVER_BLOG_ID: ${{ vars.NAVER_BLOG_ID || 'woojin0141' }}
           MAX_PROJECTS_PER_RUN: ${{ inputs.max_projects || vars.MAX_PROJECTS_PER_RUN || '2' }}
           TARGET_FOLDER_NAME: ${{ inputs.target_folder_name || '' }}
