@@ -1,22 +1,13 @@
 @import "tailwindcss";
 
 @theme {
-  /* Deep Navy / Charcoal & Warm Wood / Sand Minimal Architectural Palette */
-  --color-navy-950: #0f1623;
-  --color-navy-900: #162032;
-  --color-navy-800: #1f2d44;
-  --color-navy-700: #2e405e;
-
-  --color-wood-600: #8f6b43;
-  --color-wood-500: #ad8354;
-  --color-wood-400: #c59f72;
-  --color-wood-300: #d9bf9c;
-  --color-wood-100: #f3ece2;
-
-  --color-sand-50: #faf8f5;
-  --color-sand-100: #f4f0ea;
-  --color-sand-200: #e8e1d7;
-  --color-sand-300: #d7cdc0;
+  /* Minimal Architectural Studio Palette (White / Warm Ivory / Deep Charcoal) */
+  --color-studio-white: #ffffff;
+  --color-studio-ivory: #f8f7f4;
+  --color-studio-stone: #efede8;
+  --color-studio-line: #e5e3dd;
+  --color-studio-muted: #6b6a66;
+  --color-studio-charcoal: #181818;
 
   --font-sans: "Pretendard Variable", "Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
 }
@@ -25,8 +16,8 @@
   html {
     scroll-behavior: smooth;
     font-family: var(--font-sans);
-    background-color: var(--color-sand-50);
-    color: var(--color-navy-950);
+    background-color: var(--color-studio-white);
+    color: var(--color-studio-charcoal);
     word-break: keep-all;
     overflow-wrap: break-word;
   }
@@ -34,115 +25,125 @@
   body {
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    background-color: var(--color-studio-white);
+    color: var(--color-studio-charcoal);
   }
 
   :focus-visible {
-    outline: 2px solid var(--color-wood-500);
+    outline: 1px solid var(--color-studio-charcoal);
     outline-offset: 2px;
   }
 }
 
-/* Minimal architectural subtle grid pattern for hero / section accents */
-.arch-grid {
-  background-image:
-    linear-gradient(to right, rgba(217, 191, 156, 0.08) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(217, 191, 156, 0.08) 1px, transparent 1px);
-  background-size: 48px 48px;
+/* Minimal FAQ <details> marker reset */
+details.studio-faq > summary {
+  list-style: none;
+}
+details.studio-faq > summary::-webkit-details-marker {
+  display: none;
+}
+details.studio-faq[open] .faq-plus {
+  transform: rotate(45deg);
 }
 
-.arch-grid-light {
-  background-image:
-    linear-gradient(to right, rgba(22, 32, 50, 0.04) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(22, 32, 50, 0.04) 1px, transparent 1px);
-  background-size: 40px 40px;
-}
-
-/* Markdown prose styles for project detail pages */
+/* Editorial Markdown prose styles for project detail pages */
 .project-prose h2 {
-  font-size: 1.375rem;
-  font-weight: 700;
-  color: var(--color-navy-950);
-  margin-top: 2.25rem;
-  margin-bottom: 0.875rem;
-  padding-bottom: 0.5rem;
-  border-bottom: 1px solid var(--color-sand-200);
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: var(--color-studio-charcoal);
+  margin-top: 2.75rem;
+  margin-bottom: 1rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid var(--color-studio-line);
   letter-spacing: -0.02em;
 }
 
+.project-prose h2:first-child {
+  margin-top: 0;
+}
+
 .project-prose p {
-  color: #334155;
-  line-height: 1.85;
-  margin-bottom: 1rem;
+  color: #3a3a38;
+  line-height: 1.9;
+  margin-bottom: 1.125rem;
+  font-size: 0.96875rem;
 }
 
 .project-prose ul {
   list-style: none;
   padding-left: 0;
   margin-top: 0.75rem;
-  margin-bottom: 1.5rem;
+  margin-bottom: 1.75rem;
   display: grid;
   gap: 0.75rem;
 }
 
 .project-prose li {
   position: relative;
-  padding-left: 1.25rem;
-  color: #334155;
-  line-height: 1.75;
+  padding-left: 1rem;
+  color: #3a3a38;
+  line-height: 1.8;
+  font-size: 0.96875rem;
 }
 
 .project-prose li::before {
   content: "";
   position: absolute;
   left: 0;
-  top: 0.7em;
-  width: 6px;
-  height: 6px;
-  background-color: var(--color-wood-500);
+  top: 0.75em;
+  width: 4px;
+  height: 1px;
+  background-color: var(--color-studio-charcoal);
 }
 
 .project-prose strong {
-  color: var(--color-navy-950);
+  color: var(--color-studio-charcoal);
   font-weight: 600;
+}
+
+.project-prose blockquote {
+  margin-top: 1.75rem;
+  padding: 1rem 1.25rem;
+  border-left: 1px solid var(--color-studio-charcoal);
+  background-color: var(--color-studio-ivory);
+  color: var(--color-studio-muted);
+  font-size: 0.875rem;
 }
 
 .project-prose table {
   width: 100%;
   border-collapse: collapse;
   margin-top: 1rem;
-  margin-bottom: 1.75rem;
+  margin-bottom: 2rem;
   font-size: 0.9375rem;
-  border: 1px solid var(--color-sand-200);
+  border-top: 1px solid var(--color-studio-charcoal);
+  border-bottom: 1px solid var(--color-studio-line);
 }
 
 .project-prose thead th {
-  background-color: var(--color-navy-950);
-  color: var(--color-sand-50);
+  background-color: var(--color-studio-ivory);
+  color: var(--color-studio-charcoal);
   text-align: left;
-  padding: 0.75rem 1rem;
+  padding: 0.875rem 1rem;
   font-weight: 600;
+  border-bottom: 1px solid var(--color-studio-line);
 }
 
 .project-prose tbody td,
 .project-prose tbody th {
-  padding: 0.75rem 1rem;
-  border-top: 1px solid var(--color-sand-200);
-  color: #334155;
+  padding: 0.875rem 1rem;
+  border-top: 1px solid var(--color-studio-line);
+  color: #3a3a38;
   vertical-align: top;
 }
 
-.project-prose tbody tr:nth-child(even) {
-  background-color: var(--color-sand-50);
-}
-
 .project-prose a {
-  color: var(--color-wood-600);
+  color: var(--color-studio-charcoal);
   font-weight: 600;
   text-decoration: underline;
-  text-underline-offset: 3px;
+  text-underline-offset: 4px;
 }
 
 .project-prose a:hover {
-  color: var(--color-navy-950);
+  color: var(--color-studio-muted);
 }
-
