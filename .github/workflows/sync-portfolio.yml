@@ -1,0 +1,103 @@
+name: Google Drive 포트폴리오 자동 동기화
+
+on:
+  workflow_dispatch:
+    inputs:
+      target_folder_name:
+        description: '특정 드라이브 폴더명만 테스트 동기화 (비워두면 신규 폴더 자동 탐색)'
+        required: false
+        default: ''
+        type: string
+      max_projects:
+        description: '1회 실행당 최대 처리 현장 수'
+        required: false
+        default: '2'
+        type: string
+  schedule:
+    # 매일 한국시간 새벽 3시 (UTC 18:00) 자동 실행
+    - cron: '0 18 * * *'
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: sync-portfolio
+  cancel-in-progress: false
+
+jobs:
+  sync-drive-portfolio:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: 저장소 체크아웃
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Node.js 설정
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: 의존성 설치 (npm ci)
+        run: npm ci
+
+      - name: 드라이브 사진 · 네이버 블로그 자동 동기화 실행
+        env:
+          GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
+          GOOGLE_DRIVE_FOLDER_ID: ${{ secrets.GOOGLE_DRIVE_FOLDER_ID }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-2.5-flash' }}
+          NAVER_BLOG_ID: ${{ vars.NAVER_BLOG_ID || 'woojin0141' }}
+          MAX_PROJECTS_PER_RUN: ${{ inputs.max_projects || vars.MAX_PROJECTS_PER_RUN || '2' }}
+          TARGET_FOLDER_NAME: ${{ inputs.target_folder_name || '' }}
+          SYNC_REPORT_PATH: .sync-report.json
+        run: node scripts/sync-drive.mjs
+
+      - name: 변경된 포트폴리오 파일 여부 확인
+        id: changes
+        run: |
+          if [ -n "$(git status --porcelain -- src/content/projects public/images/projects src/data/synced-folders.json)" ]; then
+            echo "has_changes=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_changes=false" >> "$GITHUB_OUTPUT"
+            echo "신규로 반영된 포트폴리오 변경 사항이 없어 PR 생성을 건너뜁니다."
+          fi
+
+      - name: Astro 정적 빌드 및 GEO 산출물 검증
+        if: steps.changes.outputs.has_changes == 'true'
+        run: |
+          npm run build
+          test -f dist/index.html
+          test -f dist/sitemap-index.xml
+          test -f dist/llms.txt
+          test -f dist/robots.txt
+          echo "Astro 빌드 및 GEO 산출물 검증 완료"
+
+      - name: PR 본문 요약 표 생성
+        if: steps.changes.outputs.has_changes == 'true'
+        run: node scripts/build-pr-body.mjs .sync-report.json .sync-pr-body.md
+
+      - name: 새 브랜치 푸시 및 Pull Request 자동 생성
+        if: steps.changes.outputs.has_changes == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TIMESTAMP="$(TZ=Asia/Seoul date +%Y%m%d-%H%M)"
+          BRANCH_NAME="auto/sync-drive-${TIMESTAMP}"
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git checkout -b "${BRANCH_NAME}"
+          git add src/content/projects public/images/projects src/data/synced-folders.json
+          git commit -m "chore(portfolio): 드라이브 시공 사례 자동 동기화 (${TIMESTAMP})"
+          git push origin "${BRANCH_NAME}"
+
+          gh pr create \
+            --base main \
+            --head "${BRANCH_NAME}" \
+            --title "chore(portfolio): 신규 시공 사례 자동 동기화 (${TIMESTAMP})" \
+            --body-file .sync-pr-body.md

@@ -1,0 +1,31 @@
+{
+  "name": "woojin-total-housing",
+  "type": "module",
+  "version": "1.0.0",
+  "private": true,
+  "description": "우진토탈하우징(우진인테리어디자인) 공식 홍보 홈페이지 — 부산·경남 인테리어 리모델링 및 건자재 도소매·전시장",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "astro": "astro",
+    "sync:drive": "node scripts/sync-drive.mjs",
+    "sync:test": "node scripts/sync-drive.mjs --self-test"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/woojin0141-c/woojin-total-housing.git"
+  },
+  "dependencies": {
+    "@astrojs/sitemap": "^3.7.8",
+    "@tailwindcss/vite": "^4.3.5",
+    "astro": "^7.5.2",
+    "tailwindcss": "^4.3.5"
+  },
+  "devDependencies": {
+    "@google/genai": "^3.11.1",
+    "cheerio": "^1.2.0",
+    "googleapis": "^191.0.0",
+    "sharp": "^0.35.6"
+  }
+}
