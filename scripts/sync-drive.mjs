@@ -13,7 +13,7 @@
  * - GEMINI_API_KEY
  *
  * 선택 환경변수:
- * - GEMINI_MODEL (기본값: gemini-2.5-flash)
+ * - GEMINI_MODEL (기본값: gemini-4-hydrogen)
  * - NAVER_BLOG_ID (기본값: woojin0141)
  * - MAX_PROJECTS_PER_RUN (기본값: 2)
  * - TARGET_FOLDER_NAME (특정 폴더명 1건만 지정 테스트)
@@ -1022,12 +1022,83 @@ export function renderProjectMarkdown({
 // 8. 메인 파이프라인 실행
 // ---------------------------------------------------------------------------
 
+function normalizeForMatch(text) {
+  return String(text || '')
+    .toLowerCase()
+    .replace(/[^0-9a-z가-힣]+/g, '');
+}
+
+/**
+ * 사용자가 입력한 target_folder_name(전체 또는 일부)과 가장 유사한 폴더 1건을 찾습니다.
+ * 정확 일치 → 공백/기호 무시 부분 일치 → 토큰/바이그램 유사도 순으로 평가합니다.
+ */
+export function findBestMatchingFolder(targetName, folders) {
+  const rawQuery = String(targetName || '').trim();
+  if (!rawQuery || !Array.isArray(folders) || folders.length === 0) return null;
+
+  const queryLower = rawQuery.toLowerCase();
+  const queryNorm = normalizeForMatch(maskPersonalInfo(rawQuery).cleaned || rawQuery);
+  const queryBi = bigrams(queryNorm);
+  const queryTokens = rawQuery
+    .toLowerCase()
+    .replace(/[^0-9a-z가-힣]+/g, ' ')
+    .split(/\s+/)
+    .filter((t) => t.length >= 1);
+
+  let bestFolder = null;
+  let bestScore = 0;
+
+  for (const folder of folders) {
+    const rawName = String(folder.name || '').trim();
+    const maskedName = maskPersonalInfo(rawName).cleaned || rawName;
+    const nameLower = rawName.toLowerCase();
+    const nameNorm = normalizeForMatch(maskedName);
+
+    let score = 0;
+    if (nameLower === queryLower || nameNorm === queryNorm) {
+      score = 1.0;
+    } else if (queryNorm && nameNorm.includes(queryNorm)) {
+      score = 0.85 + Math.min(0.14, (queryNorm.length / Math.max(1, nameNorm.length)) * 0.14);
+    } else if (nameNorm && queryNorm.includes(nameNorm)) {
+      score = 0.8;
+    } else {
+      let tokenHits = 0;
+      for (const token of queryTokens) {
+        if (nameLower.includes(token) || nameNorm.includes(token)) {
+          tokenHits += 1;
+        }
+      }
+      const tokenScore = queryTokens.length > 0 ? tokenHits / queryTokens.length : 0;
+
+      const nameBi = bigrams(nameNorm);
+      let biIntersect = 0;
+      for (const b of queryBi) {
+        if (nameBi.has(b)) biIntersect += 1;
+      }
+      const dice =
+        queryBi.size + nameBi.size > 0 ? (2 * biIntersect) / (queryBi.size + nameBi.size) : 0;
+
+      score = tokenScore * 0.65 + dice * 0.35;
+    }
+
+    if (score > bestScore) {
+      bestScore = score;
+      bestFolder = folder;
+    }
+  }
+
+  if (bestFolder && bestScore >= 0.2) {
+    return { folder: bestFolder, score: Number(bestScore.toFixed(4)) };
+  }
+  return null;
+}
+
 async function runSyncPipeline() {
   const dryRun = process.env.DRY_RUN === 'true' || process.argv.includes('--dry-run');
   const serviceAccountJson = process.env.GOOGLE_SERVICE_ACCOUNT_JSON;
   const rootFolderId = process.env.GOOGLE_DRIVE_FOLDER_ID;
   const geminiApiKey = process.env.GEMINI_API_KEY;
-  const geminiModel = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
+  const geminiModel = process.env.GEMINI_MODEL || 'gemini-4-hydrogen';
   const naverBlogId = process.env.NAVER_BLOG_ID || 'woojin0141';
   const maxProjectsPerRun = Math.max(
     1,
@@ -1062,40 +1133,40 @@ async function runSyncPipeline() {
   console.log(`- 드라이브 최상위 현장 폴더 조회 완료: 총 ${allFolders.length}개`);
 
   // 대상 폴더 필터링
+  const unsyncedFolders = allFolders.filter((folder) => {
+    const maskedName = maskPersonalInfo(folder.name || '').cleaned;
+    return !(
+      state.syncedFolderIds.has(folder.id) ||
+      state.syncedFolderNames.has(maskedName.toLowerCase())
+    );
+  });
+
   let candidateFolders = [];
   if (targetFolderName) {
-    const exact = allFolders.filter((f) => (f.name || '').trim() === targetFolderName);
-    const partial =
-      exact.length > 0
-        ? exact
-        : allFolders.filter((f) =>
-            (f.name || '').toLowerCase().includes(targetFolderName.toLowerCase())
-          );
-
-    if (partial.length === 0) {
-      console.log(`[안내] TARGET_FOLDER_NAME("${targetFolderName}")에 해당하는 폴더를 찾지 못했습니다.`);
+    const bestUnsynced = findBestMatchingFolder(targetFolderName, unsyncedFolders);
+    if (bestUnsynced) {
+      const chosen = bestUnsynced.folder;
+      console.log(
+        `- 지정 폴더 유사도 매칭 성공: "${maskPersonalInfo(chosen.name).cleaned}" (유사도 ${bestUnsynced.score})`
+      );
+      candidateFolders = [chosen];
+    } else {
+      const bestAny = findBestMatchingFolder(targetFolderName, allFolders);
+      if (bestAny) {
+        console.log(
+          `[건너뜀] 지정한 폴더("${maskPersonalInfo(bestAny.folder.name).cleaned}")는 이미 동기화되어 있습니다.`
+        );
+        await writeReport(reportPath, { processed: [], skipped: [bestAny.folder.id] });
+        return;
+      }
+      console.log(
+        `[안내] TARGET_FOLDER_NAME("${targetFolderName}")과 유사한 폴더를 찾지 못했습니다.`
+      );
       await writeReport(reportPath, { processed: [], skipped: [] });
       return;
     }
-
-    const chosen = partial[0];
-    if (state.syncedFolderIds.has(chosen.id)) {
-      console.log(`[건너뜀] 지정한 폴더("${maskPersonalInfo(chosen.name).cleaned}")는 이미 동기화되어 있습니다.`);
-      await writeReport(reportPath, { processed: [], skipped: [chosen.id] });
-      return;
-    }
-    candidateFolders = [chosen];
   } else {
-    for (const folder of allFolders) {
-      const maskedName = maskPersonalInfo(folder.name || '').cleaned;
-      const alreadySynced =
-        state.syncedFolderIds.has(folder.id) ||
-        state.syncedFolderNames.has(maskedName.toLowerCase());
-      if (!alreadySynced) {
-        candidateFolders.push(folder);
-      }
-      if (candidateFolders.length >= maxProjectsPerRun) break;
-    }
+    candidateFolders = unsyncedFolders.slice(0, maxProjectsPerRun);
   }
 
   if (candidateFolders.length === 0) {
@@ -1390,6 +1461,17 @@ async function runSelfTest() {
     }
     console.log(`  ✓ 마스킹 통과: "${cleaned}" (${summarizeMaskedItems(maskedItems)})`);
   }
+
+  // 2-1) 폴더명 유사도 매칭 테스트 (일부 키워드/공백 차이 포함)
+  const fakeFolders = [
+    { id: 'f1', name: '2026_부산 해운대 센텀파크 101동 1203호 34평' },
+    { id: 'f2', name: '김해 장유 상가 현대보닥월 시공' },
+  ];
+  const folderMatch = findBestMatchingFolder('센텀파크 34평', fakeFolders);
+  if (!folderMatch || folderMatch.folder.id !== 'f1') {
+    throw new Error(`폴더명 유사도 매칭 실패: ${JSON.stringify(folderMatch)}`);
+  }
+  console.log(`  ✓ 폴더명 유사도 매칭 통과: "${maskPersonalInfo(folderMatch.folder.name).cleaned}" (유사도 ${folderMatch.score})`);
 
   // 2) RSS 유사도 매칭 테스트
   const fakePosts = [
