@@ -1,3 +1,36 @@
 {
-  "synced": []
+  "synced": [
+    {
+      "folderId": "1xIayfG8CRTpbNQpxQ4BNDe7uY1VIz2KF",
+      "maskedFolderName": "울산_천성리버타운",
+      "slug": "ulsan-cheonseong-rivertown",
+      "title": "울산 천성리버타운 주거 리모델링",
+      "markdownPath": "src/content/projects/ulsan-cheonseong-rivertown.md",
+      "blogMatched": false,
+      "blogUrl": null,
+      "imageCounts": {
+        "cover": 1,
+        "detail": 0,
+        "before": 2,
+        "excluded": 18
+      },
+      "syncedAt": "2026-12-17T21:48:55.243Z"
+    },
+    {
+      "folderId": "1JhurxYUw6Vt2KfKxn2h0BhE-4iSj9qpy",
+      "maskedFolderName": "시립미술관",
+      "slug": "busan-city-art-museum",
+      "title": "부산 시립미술관 전시 공간 인테리어 리모델링",
+      "markdownPath": "src/content/projects/busan-city-art-museum.md",
+      "blogMatched": false,
+      "blogUrl": null,
+      "imageCounts": {
+        "cover": 1,
+        "detail": 2,
+        "before": 0,
+        "excluded": 26
+      },
+      "syncedAt": "2026-12-17T21:59:09.786Z"
+    }
+  ]
 }
