@@ -1,0 +1,84 @@
+# AGENTS.md — 우진토탈하우징 공식 홈페이지 유지보수 및 GEO 규칙
+
+이 문서는 **우진토탈하우징 (우진인테리어디자인)** 공식 홍보 홈페이지 저장소에서 향후 시공 사례 추가, 업체 정보 수정, 디자인 및 기능 개선 작업을 수행하는 AI 에이전트와 개발자가 반드시 준수해야 할 아키텍처 및 GEO(AI 검색 최적화) 규칙을 정의합니다.
+
+---
+
+## 1. 기술 스택 및 배포 환경
+
+- **프레임워크**: Astro (정적 출력 `output: 'static'`)
+- **스타일링**: Tailwind CSS v4 (`@tailwindcss/vite`)
+- **사이트맵**: `@astrojs/sitemap` (`dist/sitemap-index.xml` 및 `dist/sitemap-0.xml` 자동 생성)
+- **호스팅**: Cloudflare Pages (`npm run build` → 출력 폴더 `dist`)
+
+---
+
+## 2. 데이터 분리 원칙 (필수 준수)
+
+업체 기본 정보와 시공 사례 콘텐츠는 페이지 코드(`.astro`)에 하드코딩하지 않고 아래 단일 소스 파일로 분리해 관리합니다.
+
+### A. 업체 기본 정보 (`src/data/company.json`)
+- **관리 항목**: 상호명, 대표전화, 주소(1층 도소매 / 2층 쇼룸 안내), 영업시간, 도메인(`siteUrl`), 시공 가능 지역, 핵심 자격/강점, SNS 링크(네이버 블로그, 유튜브, 인스타그램), 취급 브랜드·자재 표 데이터(`materials`), 자주 묻는 질문(`faqs`).
+- **연동 범위**: `src/data/company.json`을 수정하면 다음 항목이 빌드 시 자동 반영됩니다.
+  - `astro.config.mjs`의 `site` 설정 및 `@astrojs/sitemap` URL
+  - `src/layouts/BaseLayout.astro`의 `LocalBusiness`(`HomeAndConstructionBusiness`) 및 `FAQPage` JSON-LD
+  - 메인 페이지(`src/pages/index.astro`)의 헤더·푸터·자재 표·FAQ·연락처·SNS 링크
+  - AI 요약 파일 `src/pages/llms.txt.ts` (`/llms.txt`)
+- **도메인 변경 시 주의사항**: 추후 정식 도메인 연결 시 아래 두 곳을 함께 수정합니다.
+  1. `src/data/company.json`의 `"siteUrl"`
+  2. `public/robots.txt`의 `Sitemap:` URL (`https://새도메인/sitemap-index.xml`)
+
+### B. 시공 사례 포트폴리오 (`src/content/projects/*.md`)
+- 새로운 시공 사례는 페이지 코드를 직접 편집하지 말고 `src/content/projects/` 폴더에 영문 슬러그 기반 `.md` 파일을 추가합니다. (예: `busan-sasang-office.md`)
+- 스키마는 `src/content.config.ts`에서 검증됩니다. 필수 Frontmatter 필드:
+  ```yaml
+  ---
+  title: "시공 사례 제목"
+  category: "주거 리모델링" # 허용값: "주거 리모델링" | "상업 공간" | "관공서·공공기관"
+  location: "부산광역시 사상구"
+  area: "112㎡ (34평형)"
+  duration: "4주"
+  completedDate: "2026-11"
+  summary: "한두 문장 핵심 요약 (메타 description 및 llms.txt에 사용됨)"
+  highlights:
+    - "핵심 시공 포인트 1"
+    - "핵심 시공 포인트 2"
+  materials:
+    - "적용 브랜드 및 자재 1"
+  featured: true
+  order: 4
+  ---
+  ```
+- Markdown 파일을 추가하고 빌드하면 다음이 자동 업데이트됩니다:
+  - 메인 페이지 시공 사례 섹션 (`/#projects`)
+  - 포트폴리오 아카이브 (`/projects`)
+  - 개별 상세 페이지 (`/projects/[slug]`) + `Article` / `BreadcrumbList` JSON-LD
+  - `sitemap-index.xml` 및 `/llms.txt`
+
+---
+
+## 3. GEO (AI 검색 최적화) 필수 유지 규칙
+
+디자인이나 문구를 수정할 때 아래 GEO 규칙을 절대 훼손하지 않습니다.
+
+1. **시맨틱 HTML 텍스트 및 표 유지**
+   - 핵심 정보(상호, 주소, 전화번호, 취급 브랜드, 시공 스펙, FAQ)는 절대 텍스트가 포함된 이미지(JPG/PNG 배너)로 대체하지 않습니다.
+   - 취급 브랜드 및 자재 안내는 반드시 `<table>`, `<caption>`, `<thead>`, `<tbody>`, `<th scope="col|row">`를 갖춘 시맨틱 HTML 표로 유지합니다.
+   - FAQ 답변은 검색 및 AI 크롤러가 즉시 읽을 수 있도록 DOM에 평문 텍스트로 렌더링합니다.
+2. **구조화 데이터 (JSON-LD) 유지**
+   - 공통 레이아웃(`src/layouts/BaseLayout.astro`)의 `LocalBusiness` (`HomeAndConstructionBusiness`) 및 `FAQPage` JSON-LD를 유지합니다.
+   - 화면에 표시되는 정보와 JSON-LD 값이 어긋나지 않도록 항상 `src/data/company.json`에서 읽어 생성합니다.
+3. **크롤러 정책 (`public/robots.txt`) 유지**
+   - `Googlebot`, `Bingbot`, `OAI-SearchBot`, `PerplexityBot`의 `Allow: /` 정책을 유지합니다.
+   - `Sitemap:` 경로는 반드시 `@astrojs/sitemap`이 생성하는 `sitemap-index.xml`을 가리켜야 합니다.
+4. **AI 요약 파일 (`src/pages/llms.txt.ts` → `/llms.txt`) 유지**
+   - 업체 개요, 자격·강점, 취급 자재, 주요 페이지 경로, 시공 사례, FAQ가 마크다운 평문 형태로 `/llms.txt`에서 정상 응답되도록 유지합니다.
+
+---
+
+## 4. 디자인 및 작업 검증 규칙
+
+- **브랜드 톤앤매너**: 딥 네이비/차콜(`navy-950`, `navy-900`)과 따뜻한 우드/샌드(`wood-500`, `wood-300`, `sand-50`, `sand-100`) 중심의 깔끔한 미니멀 건축·인테리어 스타일을 유지합니다.
+- **작업 후 필수 검증**:
+  1. `npm run build` 실행 시 오류 없이 정적 파일이 `dist/`에 생성되는지 확인합니다.
+  2. `dist/robots.txt`, `dist/sitemap-index.xml`, `dist/llms.txt`, `dist/index.html` 내 JSON-LD 포함 여부를 확인합니다.

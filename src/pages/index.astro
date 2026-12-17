@@ -1,0 +1,697 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import company from '../data/company.json';
+
+const allProjects = (await getCollection('projects')).sort(
+  (a, b) => a.data.order - b.data.order
+);
+
+const services = [
+  {
+    number: '01',
+    tag: 'RESIDENTIAL & COMMERCIAL',
+    title: '아파트 · 주택 · 상가 리모델링',
+    summary:
+      '거주 목적과 상업 브랜드의 성격에 맞춰 구조 변경부터 설비, 목공, 마감까지 책임 시공합니다.',
+    points: [
+      '무몰딩 · 무걸레받이 · 9mm 슬림 문선 · 히든도어 등 미니멀 마감 특화',
+      '현대리바트 주방·바스·맞춤가구 및 삼성 파트너십 연계 원스톱 설계',
+      '1층 건자재 직접 공급을 통한 합리적이고 투명한 공정별 견적',
+    ],
+  },
+  {
+    number: '02',
+    tag: 'PUBLIC & GOVERNMENT',
+    title: '관공서 · 공공기관 수의계약 시공',
+    summary:
+      '중소벤처기업부 발급 여성기업확인서를 보유하여 관공서·공공기관·교육시설 환경개선 수의계약이 가능합니다.',
+    points: [
+      '여성기업확인서 기반 공공기관·관공서 수의계약 요건 충족',
+      '준불연 현대보닥월 등 시험성적서 구비 정품 자재 책임 시공',
+      '견적·착공·준공 행정 서류 및 주말·야간 공정 일정 맞춤 대응',
+    ],
+  },
+  {
+    number: '03',
+    tag: 'MATERIALS & SHOWROOM',
+    title: '1층 건자재 도소매 · 2층 자재 쇼룸',
+    summary:
+      '부산 건축자재단지 내 1층 도소매 매장과 2층 인테리어 상담 쇼룸을 함께 운영해 실물 확인 후 결정할 수 있습니다.',
+    points: [
+      '현대L&C 보닥필름 경남 총판/대리점 운영 및 다양한 컬러·패턴 재고 보유',
+      '1층: 인테리어 필름, 벽지, 바닥재, 부자재 도소매 신속 출고',
+      '2층: LX하우시스·현대리바트 등 실물 자재 비교 및 1:1 전담 상담 쇼룸',
+    ],
+  },
+];
+---
+
+<BaseLayout
+  title={`${company.fullName} | 부산·경남 인테리어 리모델링 · 건자재 도소매`}
+  description={company.description}
+  canonicalPath="/"
+  includeFaqSchema={true}
+>
+  <!-- 1. 메인 히어로 섹션 -->
+  <section class="relative overflow-hidden bg-navy-950 text-sand-50 arch-grid">
+    <div
+      class="pointer-events-none absolute inset-0 bg-gradient-to-br from-navy-950 via-navy-950/92 to-navy-900/85"
+      aria-hidden="true"
+    ></div>
+
+    <div class="relative mx-auto max-w-6xl px-5 py-20 sm:px-8 lg:py-28">
+      <div class="grid items-start gap-12 lg:grid-cols-12 lg:gap-10">
+        <div class="lg:col-span-7">
+          <p class="inline-flex items-center gap-2 rounded-sm border border-wood-400/40 bg-navy-900/80 px-3 py-1.5 text-xs font-semibold tracking-wider text-wood-300">
+            <span class="h-1.5 w-1.5 rounded-full bg-wood-400" aria-hidden="true"></span>
+            부산·경남 주거·상업·관공서 인테리어 · 건자재 도소매 및 쇼룸
+          </p>
+
+          <h1 class="mt-6 text-3xl font-bold tracking-tight text-white sm:text-4xl lg:text-[2.75rem] lg:leading-[1.22]">
+            선의 미학을 완성하는 미니멀 시공,<br class="hidden sm:inline" />
+            <span class="text-wood-300">우진토탈하우징</span>이 함께합니다.
+          </h1>
+
+          <p class="mt-6 max-w-2xl text-base leading-relaxed text-slate-300 sm:text-lg">
+            부산 건축자재단지 내 <strong class="font-semibold text-white">1층 건자재 도소매 매장</strong>과
+            <strong class="font-semibold text-white"> 2층 인테리어 상담 쇼룸</strong>을 직영하는
+            <strong class="font-semibold text-white"> {company.fullName}</strong>입니다.
+            아파트·상가 리모델링부터 여성기업확인서 기반 관공서 수의계약, 무몰딩·9mm 문선·히든도어
+            미니멀 마감까지 정품 자재와 실무 기술력으로 완성합니다.
+          </p>
+
+          <div class="mt-9 flex flex-col gap-3.5 sm:flex-row sm:items-center">
+            <a
+              href="#contact"
+              class="inline-flex items-center justify-center rounded-sm bg-wood-500 px-6 py-3.5 text-sm font-semibold text-white transition-colors hover:bg-wood-600 sm:text-base"
+            >
+              무료 상담 · 견적 문의하기
+            </a>
+            <a
+              href={`tel:${company.phone}`}
+              class="inline-flex items-center justify-center gap-2 rounded-sm border border-sand-200/30 bg-navy-900/70 px-6 py-3.5 text-sm font-semibold text-sand-50 transition-colors hover:border-wood-300 hover:text-wood-300 sm:text-base"
+            >
+              <span>전화 상담</span>
+              <span class="font-bold tracking-tight text-wood-300">{company.phone}</span>
+            </a>
+          </div>
+        </div>
+
+        <!-- 히어로 우측 핵심 스펙 요약 카드 (시맨틱 텍스트 정보) -->
+        <aside
+          aria-label="우진토탈하우징 핵심 안내 요약"
+          class="rounded-sm border border-wood-400/25 bg-navy-900/80 p-6 backdrop-blur-sm sm:p-7 lg:col-span-5"
+        >
+          <div class="flex items-center justify-between border-b border-navy-700/80 pb-4">
+            <span class="text-xs font-semibold tracking-[0.18em] text-wood-300 uppercase">
+              Company Profile
+            </span>
+            <span class="text-xs font-medium text-slate-400">Busan · Gyeongnam</span>
+          </div>
+
+          <dl class="mt-5 space-y-4 text-sm">
+            <div class="border-b border-navy-800 pb-3.5">
+              <dt class="text-xs font-medium text-slate-400">상호명</dt>
+              <dd class="mt-1 font-semibold text-white">{company.fullName}</dd>
+            </div>
+            <div class="border-b border-navy-800 pb-3.5">
+              <dt class="text-xs font-medium text-slate-400">보유 자격 및 파트너십</dt>
+              <dd class="mt-1 leading-relaxed text-sand-100">
+                중소벤처기업부 여성기업확인서(관공서 수의계약) · 현대L&amp;C 보닥필름 경남 총판/대리점 · 현대리바트 · 삼성 파트너십
+              </dd>
+            </div>
+            <div class="border-b border-navy-800 pb-3.5">
+              <dt class="text-xs font-medium text-slate-400">미니멀 마감 특화 공법</dt>
+              <dd class="mt-1 flex flex-wrap gap-1.5">
+                {['무몰딩', '무걸레받이', '9mm 문선', '히든도어'].map((tech) => (
+                  <span class="rounded-sm border border-wood-400/35 bg-navy-950/70 px-2.5 py-0.5 text-xs font-medium text-wood-300">
+                    {tech}
+                  </span>
+                ))}
+              </dd>
+            </div>
+            <div>
+              <dt class="text-xs font-medium text-slate-400">매장 및 전시장</dt>
+              <dd class="mt-1 leading-relaxed text-sand-100">
+                {company.address.detail}
+              </dd>
+            </div>
+          </dl>
+        </aside>
+      </div>
+    </div>
+  </section>
+
+  <!-- 핵심 강점 4가지 스트립 -->
+  <section aria-label="우진토탈하우징 핵심 경쟁력" class="border-b border-sand-200 bg-sand-100/80">
+    <div class="mx-auto max-w-6xl px-5 py-10 sm:px-8">
+      <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+        {company.credentials.map((item) => (
+          <div class="rounded-sm border border-sand-200 bg-white p-5">
+            <p class="text-[11px] font-semibold tracking-wider text-wood-600 uppercase">
+              {item.badge}
+            </p>
+            <h2 class="mt-2 text-base font-bold tracking-tight text-navy-950">
+              {item.title}
+            </h2>
+            <p class="mt-2 text-xs leading-relaxed text-slate-600">
+              {item.detail}
+            </p>
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. 주요 사업 영역 -->
+  <section id="services" class="scroll-mt-20 py-20 sm:py-24">
+    <div class="mx-auto max-w-6xl px-5 sm:px-8">
+      <div class="max-w-2xl">
+        <p class="text-xs font-semibold tracking-[0.2em] text-wood-600 uppercase">
+          Core Business
+        </p>
+        <h2 class="mt-2 text-2xl font-bold tracking-tight text-navy-950 sm:text-3xl">
+          주요 사업 영역
+        </h2>
+        <p class="mt-3 text-base leading-relaxed text-slate-600">
+          설계와 자재 유통, 현장 시공을 하나의 흐름으로 연결해 주거·상업·공공 공간의 완성도를 높입니다.
+        </p>
+      </div>
+
+      <div class="mt-12 grid gap-6 lg:grid-cols-3">
+        {services.map((service) => (
+          <article class="flex flex-col justify-between rounded-sm border border-sand-200 bg-white p-7 transition-colors hover:border-wood-400">
+            <div>
+              <div class="flex items-baseline justify-between border-b border-sand-200 pb-4">
+                <span class="text-2xl font-bold tracking-tight text-wood-500">
+                  {service.number}
+                </span>
+                <span class="text-[11px] font-semibold tracking-widest text-slate-400">
+                  {service.tag}
+                </span>
+              </div>
+              <h3 class="mt-5 text-xl font-bold tracking-tight text-navy-950">
+                {service.title}
+              </h3>
+              <p class="mt-3 text-sm leading-relaxed text-slate-600">
+                {service.summary}
+              </p>
+              <ul class="mt-5 space-y-2.5 border-t border-sand-100 pt-5 text-sm text-slate-700">
+                {service.points.map((point) => (
+                  <li class="flex items-start gap-2.5 leading-relaxed">
+                    <span
+                      class="mt-2 h-1.5 w-1.5 shrink-0 bg-wood-500"
+                      aria-hidden="true"
+                    ></span>
+                    <span>{point}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </article>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. 시공 사례 포트폴리오 (src/content/projects/*.md 연동) -->
+  <section id="projects" class="scroll-mt-20 border-y border-sand-200 bg-sand-100/70 py-20 sm:py-24 arch-grid-light">
+    <div class="mx-auto max-w-6xl px-5 sm:px-8">
+      <div class="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+        <div class="max-w-2xl">
+          <p class="text-xs font-semibold tracking-[0.2em] text-wood-600 uppercase">
+            Portfolio
+          </p>
+          <h2 class="mt-2 text-2xl font-bold tracking-tight text-navy-950 sm:text-3xl">
+            시공 사례 포트폴리오
+          </h2>
+          <p class="mt-3 text-base leading-relaxed text-slate-600">
+            부산·경남 현장의 주거 리모델링, 상업·오피스 인테리어, 관공서 수의계약 시공 사례를 소개합니다.
+          </p>
+        </div>
+        <a
+          href="/projects"
+          class="inline-flex items-center gap-1.5 text-sm font-semibold text-navy-900 underline-offset-4 hover:text-wood-600 hover:underline"
+        >
+          <span>전체 사례 보기</span>
+          <span aria-hidden="true">&rarr;</span>
+        </a>
+      </div>
+
+      <div class="mt-12 grid gap-7 lg:grid-cols-3">
+        {allProjects.map((project, index) => (
+          <article class="group flex flex-col justify-between rounded-sm border border-sand-200 bg-white transition-all hover:border-navy-800 hover:shadow-sm">
+            <!-- 상단 미니멀 건축 헤더 밴드 -->
+            <div class="border-b border-sand-200 bg-navy-950 px-6 py-5 text-sand-50">
+              <div class="flex items-center justify-between text-xs">
+                <span class="rounded-sm bg-wood-500/20 px-2.5 py-1 font-semibold text-wood-300 ring-1 ring-wood-400/35">
+                  {project.data.category}
+                </span>
+                <span class="font-mono text-slate-400">
+                  CASE 0{index + 1} · {project.data.completedDate}
+                </span>
+              </div>
+              <h3 class="mt-4 text-lg font-bold leading-snug tracking-tight text-white">
+                <a
+                  href={`/projects/${project.id}`}
+                  class="transition-colors group-hover:text-wood-300"
+                >
+                  {project.data.title}
+                </a>
+              </h3>
+            </div>
+
+            <div class="flex flex-1 flex-col justify-between p-6">
+              <div>
+                <dl class="grid grid-cols-3 gap-2 rounded-sm bg-sand-50 p-3 text-xs">
+                  <div>
+                    <dt class="text-slate-500">위치</dt>
+                    <dd class="mt-0.5 font-semibold text-navy-950">{project.data.location}</dd>
+                  </div>
+                  <div>
+                    <dt class="text-slate-500">규모</dt>
+                    <dd class="mt-0.5 font-semibold text-navy-950">{project.data.area}</dd>
+                  </div>
+                  <div>
+                    <dt class="text-slate-500">기간</dt>
+                    <dd class="mt-0.5 font-semibold text-navy-950">{project.data.duration}</dd>
+                  </div>
+                </dl>
+
+                <p class="mt-4 text-sm leading-relaxed text-slate-600">
+                  {project.data.summary}
+                </p>
+
+                <ul class="mt-4 space-y-1.5 text-xs text-slate-700">
+                  {project.data.highlights.slice(0, 3).map((highlight) => (
+                    <li class="flex items-start gap-2 leading-relaxed">
+                      <span class="mt-1.5 h-1 w-1 shrink-0 bg-wood-500" aria-hidden="true"></span>
+                      <span>{highlight}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              <div class="mt-6 border-t border-sand-200 pt-4">
+                <a
+                  href={`/projects/${project.id}`}
+                  class="inline-flex items-center gap-1.5 text-sm font-semibold text-navy-950 transition-colors group-hover:text-wood-600"
+                >
+                  <span>시공 상세 내역 보기</span>
+                  <span aria-hidden="true">&rarr;</span>
+                </a>
+              </div>
+            </div>
+          </article>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. 취급 브랜드 및 자재 안내 (시맨틱 HTML 표) -->
+  <section id="materials" class="scroll-mt-20 py-20 sm:py-24">
+    <div class="mx-auto max-w-6xl px-5 sm:px-8">
+      <div class="max-w-3xl">
+        <p class="text-xs font-semibold tracking-[0.2em] text-wood-600 uppercase">
+          Brands &amp; Materials
+        </p>
+        <h2 class="mt-2 text-2xl font-bold tracking-tight text-navy-950 sm:text-3xl">
+          취급 브랜드 및 자재 안내
+        </h2>
+        <p class="mt-3 text-base leading-relaxed text-slate-600">
+          현대L&amp;C 보닥필름 경남 총판/대리점 및 현대리바트·삼성 파트너십을 기반으로 검증된 정품 건자재만을
+          도소매 공급 및 시공합니다. 2층 쇼룸에서 실물 샘플을 직접 비교하실 수 있습니다.
+        </p>
+      </div>
+
+      <div class="mt-10 overflow-x-auto rounded-sm border border-sand-200 bg-white shadow-xs">
+        <table class="w-full min-w-[680px] border-collapse text-left text-sm">
+          <caption class="sr-only">
+            우진토탈하우징 취급 건자재 분류별 브랜드 및 주요 특징 안내 표
+          </caption>
+          <thead>
+            <tr class="border-b border-navy-800 bg-navy-950 text-sand-50">
+              <th scope="col" class="w-1/5 px-6 py-4 font-semibold tracking-tight">
+                자재 분류
+              </th>
+              <th scope="col" class="w-2/5 px-6 py-4 font-semibold tracking-tight">
+                주요 취급 브랜드 및 제품군
+              </th>
+              <th scope="col" class="w-2/5 px-6 py-4 font-semibold tracking-tight">
+                특징 및 적용 분야
+              </th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-sand-200">
+            {company.materials.map((item) => (
+              <tr class="transition-colors hover:bg-sand-50/90">
+                <th
+                  scope="row"
+                  class="bg-sand-50/70 px-6 py-5 align-top font-bold text-navy-950"
+                >
+                  {item.category}
+                </th>
+                <td class="px-6 py-5 align-top font-medium leading-relaxed text-navy-900">
+                  {item.brands}
+                </td>
+                <td class="px-6 py-5 align-top leading-relaxed text-slate-600">
+                  {item.highlights}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      <p class="mt-4 text-xs text-slate-500">
+        * 도소매 대량 발주, 상업·관공서용 준불연 시험성적서 발급, 자재 단가 및 재고 문의는 대표전화(
+        <a href={`tel:${company.phone}`} class="font-semibold text-navy-900 hover:underline">
+          {company.phone}
+        </a>
+        )로 연락해 주세요.
+      </p>
+    </div>
+  </section>
+
+  <!-- 5. 자주 묻는 질문 (FAQ - 텍스트 중심 + FAQPage JSON-LD 연동) -->
+  <section id="faq" class="scroll-mt-20 border-y border-sand-200 bg-sand-100/75 py-20 sm:py-24">
+    <div class="mx-auto max-w-6xl px-5 sm:px-8">
+      <div class="max-w-2xl">
+        <p class="text-xs font-semibold tracking-[0.2em] text-wood-600 uppercase">
+          Frequently Asked Questions
+        </p>
+        <h2 class="mt-2 text-2xl font-bold tracking-tight text-navy-950 sm:text-3xl">
+          자주 묻는 질문 (FAQ)
+        </h2>
+        <p class="mt-3 text-base leading-relaxed text-slate-600">
+          상담 절차, 시공 가능 지역, 견적 기준, 관공서 수의계약 및 1·2층 매장·쇼룸 이용에 대해 자주 문의하시는 내용을 정리했습니다.
+        </p>
+      </div>
+
+      <dl class="mt-12 grid gap-5 md:grid-cols-2">
+        {company.faqs.map((faq, idx) => (
+          <div class="rounded-sm border border-sand-200 bg-white p-6 sm:p-7">
+            <dt class="flex items-start gap-3 text-base font-bold leading-snug text-navy-950">
+              <span class="mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-sm bg-navy-950 text-xs font-bold text-wood-300">
+                Q{idx + 1}
+              </span>
+              <span>{faq.question}</span>
+            </dt>
+            <dd class="mt-3.5 pl-9 text-sm leading-relaxed text-slate-600">
+              {faq.answer}
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </div>
+  </section>
+
+  <!-- 6. 오시는 길 및 상담 문의 -->
+  <section id="contact" class="scroll-mt-20 py-20 sm:py-24">
+    <div class="mx-auto max-w-6xl px-5 sm:px-8">
+      <div class="max-w-2xl">
+        <p class="text-xs font-semibold tracking-[0.2em] text-wood-600 uppercase">
+          Location &amp; Contact
+        </p>
+        <h2 class="mt-2 text-2xl font-bold tracking-tight text-navy-950 sm:text-3xl">
+          오시는 길 및 상담 문의
+        </h2>
+        <p class="mt-3 text-base leading-relaxed text-slate-600">
+          부산 사상구 건축자재단지 내 1층 건자재 매장과 2층 상담 쇼룸에서 언제든 맞춤 상담을 도와드립니다.
+        </p>
+      </div>
+
+      <div class="mt-12 grid gap-8 lg:grid-cols-12">
+        <!-- 좌측: 연락처 / 오시는 길 / 공식 채널 -->
+        <div class="space-y-6 lg:col-span-5">
+          <div class="rounded-sm border border-sand-200 bg-white p-7">
+            <h3 class="text-lg font-bold text-navy-950">매장 · 쇼룸 안내</h3>
+            <dl class="mt-5 space-y-4 text-sm">
+              <div>
+                <dt class="text-xs font-semibold tracking-wider text-wood-600 uppercase">
+                  대표전화
+                </dt>
+                <dd class="mt-1">
+                  <a
+                    href={`tel:${company.phone}`}
+                    class="text-2xl font-bold tracking-tight text-navy-950 hover:text-wood-600"
+                  >
+                    {company.phone}
+                  </a>
+                </dd>
+              </div>
+              <div class="border-t border-sand-200 pt-4">
+                <dt class="text-xs font-semibold tracking-wider text-wood-600 uppercase">
+                  주소 및 층별 안내
+                </dt>
+                <dd class="mt-1 font-semibold text-navy-950">{company.address.full}</dd>
+                <dd class="mt-1 text-slate-600">{company.address.detail}</dd>
+              </div>
+              <div class="border-t border-sand-200 pt-4">
+                <dt class="text-xs font-semibold tracking-wider text-wood-600 uppercase">
+                  영업시간
+                </dt>
+                <dd class="mt-1 font-medium text-navy-900">{company.hours.summary}</dd>
+                <dd class="mt-1 text-xs leading-relaxed text-slate-500">
+                  {company.hours.note}
+                </dd>
+              </div>
+              <div class="border-t border-sand-200 pt-4">
+                <dt class="text-xs font-semibold tracking-wider text-wood-600 uppercase">
+                  시공 및 자재 공급 가능 지역
+                </dt>
+                <dd class="mt-1 leading-relaxed text-slate-700">
+                  {company.serviceAreas.join(' / ')}
+                </dd>
+              </div>
+            </dl>
+          </div>
+
+          <!-- 공식 채널 (네이버 블로그 / 유튜브 / 인스타그램 자리) -->
+          <div class="rounded-sm border border-sand-200 bg-white p-7">
+            <h3 class="text-lg font-bold text-navy-950">공식 채널 바로가기</h3>
+            <p class="mt-1.5 text-xs text-slate-500">
+              실제 시공 현장 이야기와 인테리어 실무 정보를 확인해 보세요.
+            </p>
+            <ul class="mt-5 space-y-3">
+              <li>
+                <a
+                  href={company.social.naverBlog.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="flex items-center justify-between rounded-sm border border-sand-200 bg-sand-50 px-4 py-3.5 transition-colors hover:border-navy-800 hover:bg-white"
+                >
+                  <div>
+                    <p class="text-sm font-bold text-navy-950">
+                      {company.social.naverBlog.label}
+                    </p>
+                    <p class="mt-0.5 text-xs text-slate-500">
+                      {company.social.naverBlog.description}
+                    </p>
+                  </div>
+                  <span class="text-xs font-semibold text-wood-600">방문 &rarr;</span>
+                </a>
+              </li>
+
+              <li>
+                <a
+                  href={company.social.youtube.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="flex items-center justify-between rounded-sm border border-sand-200 bg-sand-50 px-4 py-3.5 transition-colors hover:border-navy-800 hover:bg-white"
+                >
+                  <div>
+                    <p class="text-sm font-bold text-navy-950">
+                      {company.social.youtube.label}
+                    </p>
+                    <p class="mt-0.5 text-xs text-slate-500">
+                      {company.social.youtube.description}
+                    </p>
+                  </div>
+                  <span class="text-xs font-semibold text-wood-600">채널 &rarr;</span>
+                </a>
+              </li>
+
+              <li>
+                {company.social.instagram.url ? (
+                  <a
+                    href={company.social.instagram.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="flex items-center justify-between rounded-sm border border-sand-200 bg-sand-50 px-4 py-3.5 transition-colors hover:border-navy-800 hover:bg-white"
+                  >
+                    <div>
+                      <p class="text-sm font-bold text-navy-950">
+                        {company.social.instagram.label}
+                      </p>
+                      <p class="mt-0.5 text-xs text-slate-500">
+                        {company.social.instagram.description}
+                      </p>
+                    </div>
+                    <span class="text-xs font-semibold text-wood-600">방문 &rarr;</span>
+                  </a>
+                ) : (
+                  <div class="flex items-center justify-between rounded-sm border border-dashed border-sand-300 bg-sand-50/60 px-4 py-3.5">
+                    <div>
+                      <p class="text-sm font-semibold text-slate-700">
+                        {company.social.instagram.label}
+                      </p>
+                      <p class="mt-0.5 text-xs text-slate-500">
+                        {company.social.instagram.description}
+                      </p>
+                    </div>
+                    <span class="rounded-sm bg-sand-200 px-2 py-0.5 text-[11px] font-medium text-slate-600">
+                      오픈 예정
+                    </span>
+                  </div>
+                )}
+              </li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- 우측: 상담 문의 폼 자리 -->
+        <div class="rounded-sm border border-sand-200 bg-white p-7 sm:p-9 lg:col-span-7">
+          <h3 class="text-xl font-bold text-navy-950">온라인 상담 · 견적 문의</h3>
+          <p class="mt-2 text-sm leading-relaxed text-slate-600">
+            시공 희망 지역, 평형, 원하시는 마감 스타일이나 자재 문의 사항을 남겨주시면 확인 후 신속히 연락드립니다.
+            급한 문의는 대표전화(
+            <a href={`tel:${company.phone}`} class="font-semibold text-navy-950 underline">
+              {company.phone}
+            </a>
+            )로 바로 상담 가능합니다.
+          </p>
+
+          <!--
+            [추후 폼 백엔드 연동 가이드]
+            Cloudflare Pages Functions, Formspree, Tally, Web3Forms 연동 시
+            아래 <form>에 action="연동URL" method="POST"를 추가하고 인라인 안내 스크립트를 제거하세요.
+          -->
+          <form id="inquiry-form" class="mt-7 space-y-5" novalidate>
+            <div class="grid gap-5 sm:grid-cols-2">
+              <div>
+                <label for="inquiry-name" class="block text-xs font-semibold text-navy-900">
+                  성함 / 기관명 <span class="text-wood-600">*</span>
+                </label>
+                <input
+                  id="inquiry-name"
+                  name="name"
+                  type="text"
+                  required
+                  placeholder="예: 홍길동 / OO구청 시설담당"
+                  class="mt-1.5 w-full rounded-sm border border-sand-300 bg-sand-50/50 px-3.5 py-2.5 text-sm text-navy-950 placeholder:text-slate-400 focus:border-navy-800 focus:bg-white focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label for="inquiry-phone" class="block text-xs font-semibold text-navy-900">
+                  연락처 <span class="text-wood-600">*</span>
+                </label>
+                <input
+                  id="inquiry-phone"
+                  name="phone"
+                  type="tel"
+                  required
+                  placeholder="예: 010-0000-0000"
+                  class="mt-1.5 w-full rounded-sm border border-sand-300 bg-sand-50/50 px-3.5 py-2.5 text-sm text-navy-950 placeholder:text-slate-400 focus:border-navy-800 focus:bg-white focus:outline-none"
+                />
+              </div>
+            </div>
+
+            <div class="grid gap-5 sm:grid-cols-2">
+              <div>
+                <label for="inquiry-type" class="block text-xs font-semibold text-navy-900">
+                  문의 유형
+                </label>
+                <select
+                  id="inquiry-type"
+                  name="type"
+                  class="mt-1.5 w-full rounded-sm border border-sand-300 bg-sand-50/50 px-3.5 py-2.5 text-sm text-navy-950 focus:border-navy-800 focus:bg-white focus:outline-none"
+                >
+                  <option value="아파트·주택 리모델링">아파트·주택 리모델링</option>
+                  <option value="상가·오피스 인테리어">상가·오피스 인테리어</option>
+                  <option value="관공서·공공기관 수의계약">관공서·공공기관 수의계약 시공</option>
+                  <option value="1층 건자재 도소매 구매">1층 건자재 도소매 문의</option>
+                  <option value="2층 자재 쇼룸 방문 예약">2층 자재 쇼룸 방문 예약</option>
+                </select>
+              </div>
+
+              <div>
+                <label for="inquiry-location" class="block text-xs font-semibold text-navy-900">
+                  현장 지역 및 규모
+                </label>
+                <input
+                  id="inquiry-location"
+                  name="location"
+                  type="text"
+                  placeholder="예: 부산 해운대구 34평 / 경남 김해 40평"
+                  class="mt-1.5 w-full rounded-sm border border-sand-300 bg-sand-50/50 px-3.5 py-2.5 text-sm text-navy-950 placeholder:text-slate-400 focus:border-navy-800 focus:bg-white focus:outline-none"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label for="inquiry-message" class="block text-xs font-semibold text-navy-900">
+                문의 내용 <span class="text-wood-600">*</span>
+              </label>
+              <textarea
+                id="inquiry-message"
+                name="message"
+                rows="4"
+                required
+                placeholder="희망 시공 시기, 원하시는 마감 스타일(무몰딩·9mm 문선·히든도어 등)이나 관심 자재(보닥필름, 현대리바트, LX 디아망/에디톤 등)를 편하게 적어주세요."
+                class="mt-1.5 w-full rounded-sm border border-sand-300 bg-sand-50/50 px-3.5 py-2.5 text-sm text-navy-950 placeholder:text-slate-400 focus:border-navy-800 focus:bg-white focus:outline-none"
+              ></textarea>
+            </div>
+
+            <div class="flex flex-col gap-4 pt-2 sm:flex-row sm:items-center sm:justify-between">
+              <p class="text-xs text-slate-500">
+                * 현재 문의 폼 연동 준비 중입니다. 제출 시 전화 상담 안내가 표시됩니다.
+              </p>
+              <button
+                type="submit"
+                class="inline-flex shrink-0 cursor-pointer items-center justify-center rounded-sm bg-navy-950 px-7 py-3 text-sm font-semibold text-sand-50 transition-colors hover:bg-navy-800"
+              >
+                상담 문의 접수
+              </button>
+            </div>
+
+            <div
+              id="inquiry-feedback"
+              role="status"
+              aria-live="polite"
+              class="hidden rounded-sm border border-wood-400/50 bg-wood-100/70 p-4 text-sm text-navy-950"
+            ></div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <script is:inline define:vars={{ companyPhone: company.phone }}>
+    const form = document.getElementById('inquiry-form');
+    const feedback = document.getElementById('inquiry-feedback');
+    if (form && feedback) {
+      form.addEventListener('submit', (event) => {
+        event.preventDefault();
+        const nameInput = document.getElementById('inquiry-name');
+        const phoneInput = document.getElementById('inquiry-phone');
+        const messageInput = document.getElementById('inquiry-message');
+
+        const name = nameInput && 'value' in nameInput ? nameInput.value.trim() : '';
+        const phone = phoneInput && 'value' in phoneInput ? phoneInput.value.trim() : '';
+        const message = messageInput && 'value' in messageInput ? messageInput.value.trim() : '';
+
+        feedback.classList.remove('hidden');
+
+        if (!name || !phone || !message) {
+          feedback.textContent = '성함(기관명), 연락처, 문의 내용을 모두 입력해 주세요.';
+          return;
+        }
+
+        feedback.textContent = `${name}님, 온라인 폼 자동 접수 기능이 곧 연결될 예정입니다. 빠른 상담을 위해 대표전화(${companyPhone})로 연락해 주시면 즉시 도와드리겠습니다.`;
+      });
+    }
+  </script>
+</BaseLayout>
