@@ -393,6 +393,49 @@ export async function convertOriginalToWebp(originalBuffer, outputPath) {
     .toFile(outputPath);
 }
 
+const FALLBACK_GEMINI_MODEL = 'gemini-3.5-flash-lite';
+
+/**
+ * Gemini API 503/429 일시적 혼잡 대응 재시도 + 폴백 모델 호출 헬퍼
+ */
+async function generateContentWithRetry(ai, primaryModel, request) {
+  const modelsToTry = [primaryModel];
+  if (primaryModel !== FALLBACK_GEMINI_MODEL) {
+    modelsToTry.push(FALLBACK_GEMINI_MODEL);
+  }
+
+  let lastError;
+  for (const modelName of modelsToTry) {
+    for (let attempt = 1; attempt <= 3; attempt += 1) {
+      try {
+        return await ai.models.generateContent({
+          ...request,
+          model: modelName,
+        });
+      } catch (error) {
+        lastError = error;
+        const msg = String(error?.message || error || '');
+        const isTransient =
+          msg.includes('503') ||
+          msg.includes('429') ||
+          msg.includes('UNAVAILABLE') ||
+          msg.includes('RESOURCE_EXHAUSTED') ||
+          msg.includes('high demand');
+        if (!isTransient) break;
+        const waitMs = attempt * 4000;
+        console.warn(
+          `  [재시도 ${attempt}/3] 모델(${modelName}) 일시적 혼잡(503/429) → ${waitMs / 1000}초 후 재시도`
+        );
+        await sleep(waitMs);
+      }
+    }
+    if (modelName !== modelsToTry[modelsToTry.length - 1]) {
+      console.warn(`  [폴백] 주 모델(${modelName}) 혼잡 지속 → 폴백 모델(${FALLBACK_GEMINI_MODEL})로 전환`);
+    }
+  }
+  throw lastError;
+}
+
 async function classifyImagesWithGemini(ai, model, maskedFolderName, imageEntries) {
   const BATCH_SIZE = 6;
   const results = [];
@@ -437,8 +480,7 @@ async function classifyImagesWithGemini(ai, model, maskedFolderName, imageEntrie
     });
 
     try {
-      const response = await ai.models.generateContent({
-        model,
+      const response = await generateContentWithRetry(ai, model, {
         contents: [{ role: 'user', parts }],
         config: {
           responseMimeType: 'application/json',
@@ -846,8 +888,7 @@ ${photoSummaryLines || '- (선별된 사진 없음)'}
   "result": "시공 완료 사진 기준 정리 문장 1문단 (추후 담당자 검수 후 세부 스펙 보완 가능)"
 }`;
 
-  const response = await ai.models.generateContent({
-    model,
+  const response = await generateContentWithRetry(ai, model, {
     contents: prompt,
     config: {
       responseMimeType: 'application/json',
