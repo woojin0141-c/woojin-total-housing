@@ -8,14 +8,17 @@
   "phone": "051-311-0141",
   "phoneInternational": "+82-51-311-0141",
   "email": "",
+  "formEndpoint": "",
   "address": {
     "region": "부산광역시",
     "locality": "사상구",
-    "street": "[상세 도로명 주소 입력]",
-    "full": "부산광역시 사상구 [상세 도로명 주소 입력]",
-    "detail": "부산 건축자재단지 내 1층 건자재 도소매 매장 / 2층 인테리어 상담 쇼룸",
-    "postalCode": "",
-    "country": "KR"
+    "street": "강변대로 570",
+    "full": "부산광역시 사상구 강변대로 570 (엄궁동, 부산건축자재판매단지)",
+    "detail": "부산건축자재판매단지 내 1층 건자재 도소매 매장 / 2층 인테리어 상담 쇼룸",
+    "postalCode": "47031",
+    "country": "KR",
+    "naverMapUrl": "https://map.naver.com/p/search/%EB%B6%80%EC%82%B0%EA%B4%91%EC%97%AD%EC%8B%9C%20%EC%82%AC%EC%83%81%EA%B5%AC%20%EA%B0%95%EB%B3%80%EB%8C%80%EB%A1%9C%20570%20%EC%9A%B0%EC%A7%84%ED%86%A0%ED%83%88%ED%95%98%EC%9A%B0%EC%A7%95",
+    "kakaoMapUrl": "https://map.kakao.com/link/search/%EC%9A%B0%EC%A7%84%ED%86%A0%ED%83%88%ED%95%98%EC%9A%B0%EC%A7%95%20%EB%B6%80%EC%82%B0%20%EC%82%AC%EC%83%81%EA%B5%AC%20%EA%B0%95%EB%B3%80%EB%8C%80%EB%A1%9C%20570"
   },
   "hours": {
     "summary": "평일 09:00 ~ 18:00 / 토요일 09:00 ~ 15:00 / 일요일 휴무",
@@ -74,11 +77,49 @@
     },
     "instagram": {
       "label": "인스타그램",
-      "handle": "준비 중 (company.json에서 URL 입력)",
+      "handle": "",
       "url": "",
       "description": "미니멀 마감 포트폴리오 및 쇼룸 소식"
     }
   },
+  "process": [
+    {
+      "step": "01",
+      "en": "Inquiry",
+      "title": "1차 상담 및 예산 파악",
+      "detail": "대표전화(051-311-0141) 또는 온라인 예약으로 현장 위치, 평형, 입주 일정, 희망 스타일과 예산 범위를 확인합니다."
+    },
+    {
+      "step": "02",
+      "en": "Showroom",
+      "title": "2층 쇼룸 실물 자재 미팅",
+      "detail": "부산건축자재판매단지 2층 쇼룸에서 현대L&C 보닥필름, 현대리바트, LX 디아망·에디톤 등 실물 샘플을 직접 비교하며 방향을 잡습니다."
+    },
+    {
+      "step": "03",
+      "en": "Measurement",
+      "title": "현장 실측 및 상세 견적",
+      "detail": "담당자가 현장을 직접 실측해 설비·단열·바탕 상태를 점검하고, 1층 직영 자재 공급 기준으로 투명한 공정별 견적서를 제출합니다."
+    },
+    {
+      "step": "04",
+      "en": "Contract",
+      "title": "도면 · 자재 확정 및 계약",
+      "detail": "확정된 자재 스펙과 3D/도면, 세부 공정표를 공유하고 계약서를 체결합니다. 관공서·공공기관은 수의계약 행정 서류까지 함께 준비합니다."
+    },
+    {
+      "step": "05",
+      "en": "Construction",
+      "title": "공정별 전담팀 책임 시공",
+      "detail": "철거·설비·전기·목공(무몰딩·9mm 문선·히든도어)·필름·도배·바닥·가구까지 공정 간 오차를 줄이는 체계적 현장 관리를 진행합니다."
+    },
+    {
+      "step": "06",
+      "en": "Handover & A/S",
+      "title": "최종 검수 및 사후 관리",
+      "detail": "입주 전 고객과 함께 마감 디테일을 최종 점검하고, 시공 완료 이후에도 정품 자재 기준에 맞춘 책임 A/S를 지원합니다."
+    }
+  ],
   "materials": [
     {
       "category": "인테리어 필름 / 벽면재",

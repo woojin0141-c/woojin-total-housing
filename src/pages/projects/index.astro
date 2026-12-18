@@ -7,6 +7,16 @@ const allProjects = (await getCollection('projects')).sort(
   (a, b) => a.data.order - b.data.order
 );
 
+const categories = ['전체', '주거 리모델링', '상업 공간', '관공서·공공기관'] as const;
+const categoryCounts = Object.fromEntries(
+  categories.map((cat) => [
+    cat,
+    cat === '전체'
+      ? allProjects.length
+      : allProjects.filter((p) => p.data.category === cat).length,
+  ])
+);
+
 const baseUrl = company.siteUrl.replace(/\/+$/, '');
 const breadcrumbSchema = {
   '@context': 'https://schema.org',
@@ -47,16 +57,43 @@ const breadcrumbSchema = {
       </h1>
       <p class="mt-4 max-w-2xl text-sm leading-[1.85] text-studio-muted sm:text-base">
         우진토탈하우징(우진인테리어디자인)의 주거 미니멀 리모델링, 상업·오피스 인테리어,
-        관공서·공공기관 수의계약 시공 사례입니다.
+        관공서·공공기관 수의계약 시공 사례입니다. (총 {allProjects.length}건)
       </p>
+
+      <div
+        role="tablist"
+        aria-label="시공 사례 분류 필터"
+        class="mt-8 flex flex-wrap gap-2"
+        data-filter-tabs="archive-projects"
+      >
+        {categories.map((cat, idx) => (
+          <button
+            type="button"
+            role="tab"
+            aria-selected={idx === 0 ? 'true' : 'false'}
+            data-filter-value={cat}
+            class:list={[
+              'cursor-pointer border px-4 py-2 text-xs font-medium tracking-[0.02em] transition-colors',
+              idx === 0
+                ? 'border-studio-charcoal bg-studio-charcoal text-studio-white'
+                : 'border-studio-line bg-studio-white text-studio-muted hover:border-studio-charcoal hover:text-studio-charcoal',
+            ]}
+          >
+            {cat} <span class="ml-1 opacity-70">{categoryCounts[cat]}</span>
+          </button>
+        ))}
+      </div>
     </div>
   </section>
 
   <section class="bg-studio-ivory py-20 sm:py-24">
     <div class="mx-auto max-w-[1320px] px-6 sm:px-10">
-      <div class="grid gap-x-8 gap-y-16 md:grid-cols-2 lg:grid-cols-3">
+      <div
+        id="archive-projects-grid"
+        class="grid gap-x-8 gap-y-16 md:grid-cols-2 lg:grid-cols-3"
+      >
         {allProjects.map((project, index) => (
-          <article class="group flex flex-col">
+          <article class="group flex flex-col" data-project-category={project.data.category}>
             <a
               href={`/projects/${project.id}`}
               class="block overflow-hidden border border-studio-line bg-studio-white"
@@ -112,6 +149,70 @@ const breadcrumbSchema = {
           </article>
         ))}
       </div>
+      <p
+        id="archive-projects-empty"
+        class="mt-10 hidden border border-studio-line bg-studio-white px-6 py-10 text-center text-sm text-studio-muted"
+      >
+        선택하신 분류의 시공 사례가 아직 등록되지 않았습니다.
+      </p>
     </div>
   </section>
+
+  <script is:inline>
+    (() => {
+      const tabContainer = document.querySelector('[data-filter-tabs="archive-projects"]');
+      const grid = document.getElementById('archive-projects-grid');
+      const emptyMsg = document.getElementById('archive-projects-empty');
+      if (!tabContainer || !grid) return;
+
+      const tabs = Array.from(tabContainer.querySelectorAll('[data-filter-value]'));
+      const cards = Array.from(grid.querySelectorAll('[data-project-category]'));
+
+      const applyFilter = (selected, syncUrl = true) => {
+        let visibleCount = 0;
+        cards.forEach((card) => {
+          const cat = card.getAttribute('data-project-category');
+          const show = selected === '전체' || cat === selected;
+          card.classList.toggle('hidden', !show);
+          if (show) visibleCount += 1;
+        });
+
+        tabs.forEach((tab) => {
+          const active = tab.getAttribute('data-filter-value') === selected;
+          tab.setAttribute('aria-selected', active ? 'true' : 'false');
+          tab.classList.toggle('border-studio-charcoal', active);
+          tab.classList.toggle('bg-studio-charcoal', active);
+          tab.classList.toggle('text-studio-white', active);
+          tab.classList.toggle('border-studio-line', !active);
+          tab.classList.toggle('bg-studio-white', !active);
+          tab.classList.toggle('text-studio-muted', !active);
+        });
+
+        if (emptyMsg) {
+          emptyMsg.classList.toggle('hidden', visibleCount > 0);
+        }
+
+        if (syncUrl && window.history && window.history.replaceState) {
+          const url = new URL(window.location.href);
+          if (selected === '전체') {
+            url.searchParams.delete('category');
+          } else {
+            url.searchParams.set('category', selected);
+          }
+          window.history.replaceState({}, '', url.toString());
+        }
+      };
+
+      const initialCategory = new URLSearchParams(window.location.search).get('category');
+      if (initialCategory && tabs.some((t) => t.getAttribute('data-filter-value') === initialCategory)) {
+        applyFilter(initialCategory, false);
+      }
+
+      tabs.forEach((tab) => {
+        tab.addEventListener('click', () => {
+          applyFilter(tab.getAttribute('data-filter-value') || '전체', true);
+        });
+      });
+    })();
+  </script>
 </BaseLayout>
