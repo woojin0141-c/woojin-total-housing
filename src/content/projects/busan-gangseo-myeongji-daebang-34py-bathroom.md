@@ -18,7 +18,7 @@ materials:
   - "라우체 세면대"
   - "SUS 무광 메탈 악세사리"
 featured: true
-order: 4
+order: 1
 coverImage: "/images/projects/busan-gangseo-myeongji-daebang-34py-bathroom/cover.webp"
 coverAlt: "모던한 베이지 타일과 간접조명 거울이 시공된 깔끔한 욕실 내부"
 gallery:
@@ -38,7 +38,7 @@ gallery:
     alt: "우물천장 간접조명과 실링팬이 시공된 깔끔한 거실 전경"
   - src: "/images/projects/busan-gangseo-myeongji-daebang-34py-bathroom/after-08.webp"
     alt: "우드 톤 하부장과 빌트인 냉장고가 설치된 깔끔한 주방 전경"
-blogUrl: "https://blog.naver.com/woojin0141/224434303236?fromRss=true&trackingCode=rss"
+blogUrl: "https://blog.naver.com/woojin0141/224434303236"
 driveFolderId: "1dsiTHUD3cSTDAK7mpY7OJwA6gDgsVoua"
 ---
 
@@ -66,4 +66,4 @@ driveFolderId: "1dsiTHUD3cSTDAK7mpY7OJwA6gDgsVoua"
 
 철거부터 방수, 타일 마감까지 체계적인 공정을 통해 좁고 어두웠던 기존 욕실을 넓고 세련된 공간으로 탈바꿈시켰습니다. 현대리바트의 체계적인 시공 관리와 사후 관리를 통해 오래도록 안심하고 사용할 수 있는 욕실 환경을 완성했습니다.
 
-> 자세한 현장 이야기는 [우진토탈하우징 네이버 블로그 원문](https://blog.naver.com/woojin0141/224434303236?fromRss=true&trackingCode=rss)에서도 확인하실 수 있습니다.
+> 자세한 현장 이야기는 [우진토탈하우징 네이버 블로그 원문](https://blog.naver.com/woojin0141/224434303236)에서도 확인하실 수 있습니다.

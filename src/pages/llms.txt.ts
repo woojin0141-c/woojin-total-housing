@@ -17,6 +17,10 @@ export const GET: APIRoute = async () => {
     .map((c) => `- **${c.title}** (${c.badge}): ${c.detail}`)
     .join('\n');
 
+  const processLines = (company.process || [])
+    .map((p) => `- **${p.step}. ${p.title}**: ${p.detail}`)
+    .join('\n');
+
   const projectLines = projects
     .map(
       (p) =>
@@ -60,6 +64,10 @@ ${company.description}
 ## 주요 자격 및 핵심 강점
 
 ${credentialsLines}
+
+## 상담 및 시공 프로세스
+
+${processLines}
 
 ## 취급 브랜드 및 건자재
 

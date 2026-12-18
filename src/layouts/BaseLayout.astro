@@ -6,6 +6,7 @@ interface Props {
   title?: string;
   description?: string;
   canonicalPath?: string;
+  ogImage?: string;
   includeFaqSchema?: boolean;
   extraJsonLd?: Record<string, unknown> | Record<string, unknown>[];
 }
@@ -14,6 +15,7 @@ const {
   title = `${company.fullName} | 부산·경남 인테리어 리모델링 · 건자재 도소매`,
   description = company.description,
   canonicalPath = '/',
+  ogImage = '/images/hero-minimal.webp',
   includeFaqSchema = true,
   extraJsonLd,
 } = Astro.props;
@@ -21,6 +23,9 @@ const {
 const baseUrl = company.siteUrl.replace(/\/+$/, '');
 const normalizedPath = canonicalPath.startsWith('/') ? canonicalPath : `/${canonicalPath}`;
 const canonicalUrl = `${baseUrl}${normalizedPath}`;
+const normalizedOgImage = ogImage.startsWith('http')
+  ? ogImage
+  : `${baseUrl}${ogImage.startsWith('/') ? ogImage : `/${ogImage}`}`;
 
 const sameAsLinks = [
   company.social.naverBlog.url,
@@ -36,6 +41,7 @@ const localBusinessSchema = {
   alternateName: [company.subName, company.fullName],
   description: company.description,
   url: baseUrl,
+  image: `${baseUrl}/images/hero-minimal.webp`,
   telephone: company.phoneInternational,
   address: {
     '@type': 'PostalAddress',
@@ -106,6 +112,7 @@ const extraSchemas = extraJsonLd
 const navItems = [
   { href: '/#projects', label: 'Works' },
   { href: '/#services', label: 'Expertise' },
+  { href: '/#process', label: 'Process' },
   { href: '/#materials', label: 'Materials' },
   { href: '/#faq', label: 'FAQ' },
   { href: '/#contact', label: 'Contact' },
@@ -122,13 +129,20 @@ const navItems = [
     <link rel="canonical" href={canonicalUrl} />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
 
-    <!-- Open Graph -->
+    <!-- Open Graph & Twitter -->
+    <meta name="theme-color" content="#181818" />
     <meta property="og:type" content="website" />
     <meta property="og:locale" content="ko_KR" />
     <meta property="og:site_name" content={company.fullName} />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonicalUrl} />
+    <meta property="og:image" content={normalizedOgImage} />
+    <meta property="og:image:alt" content={title} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={normalizedOgImage} />
 
     <!-- Pretendard Korean Webfont -->
     <link
@@ -210,18 +224,21 @@ const navItems = [
         </div>
 
         <!-- Mobile Menu -->
-        <details class="relative lg:hidden">
+        <details id="mobile-nav-menu" class="relative lg:hidden">
           <summary
+            id="mobile-nav-summary"
             class="cursor-pointer list-none border border-studio-line px-3.5 py-2 text-xs font-medium tracking-[0.06em] text-studio-charcoal uppercase"
             aria-label="메뉴 열기"
+            aria-expanded="false"
           >
             Menu
           </summary>
-          <div class="absolute right-0 mt-2 w-56 border border-studio-line bg-studio-white p-4">
+          <div class="absolute right-0 mt-2 w-56 border border-studio-line bg-studio-white p-4 shadow-sm">
             <nav aria-label="모바일 메뉴" class="flex flex-col divide-y divide-studio-line">
               {navItems.map((item) => (
                 <a
                   href={item.href}
+                  data-mobile-nav-link
                   class="py-3 text-sm font-medium text-studio-charcoal hover:text-studio-muted"
                 >
                   {item.label}
@@ -229,6 +246,7 @@ const navItems = [
               ))}
               <a
                 href={`tel:${company.phone}`}
+                data-mobile-nav-link
                 class="pt-4 text-sm font-semibold text-studio-charcoal"
               >
                 {company.phone}
@@ -243,7 +261,7 @@ const navItems = [
       <slot />
     </main>
 
-    <footer class="border-t border-studio-line bg-studio-ivory text-studio-charcoal">
+    <footer class="border-t border-studio-line bg-studio-ivory pb-16 text-studio-charcoal md:pb-0">
       <div class="mx-auto max-w-[1320px] px-6 py-16 sm:px-10 sm:py-20">
         <div class="grid gap-12 md:grid-cols-12">
           <div class="md:col-span-5">
@@ -294,6 +312,7 @@ const navItems = [
             <ul class="mt-4 space-y-2.5 text-sm text-studio-muted">
               <li><a href="/#projects" class="hover:text-studio-charcoal">시공 사례 포트폴리오</a></li>
               <li><a href="/#services" class="hover:text-studio-charcoal">주요 사업 영역</a></li>
+              <li><a href="/#process" class="hover:text-studio-charcoal">시공 프로세스</a></li>
               <li><a href="/#materials" class="hover:text-studio-charcoal">취급 브랜드 및 자재</a></li>
               <li><a href="/#faq" class="hover:text-studio-charcoal">자주 묻는 질문 (FAQ)</a></li>
               <li><a href="/#contact" class="hover:text-studio-charcoal">오시는 길 및 상담 문의</a></li>
@@ -336,5 +355,66 @@ const navItems = [
         </div>
       </div>
     </footer>
+    <!-- 모바일 하단 고정 빠른 상담 바 -->
+    <div
+      aria-label="빠른 상담 바"
+      class="fixed inset-x-0 bottom-0 z-40 grid grid-cols-2 border-t border-studio-line bg-studio-white/95 backdrop-blur-xs md:hidden"
+    >
+      <a
+        href={`tel:${company.phone}`}
+        class="flex items-center justify-center border-r border-studio-line py-3.5 text-xs font-semibold tracking-[0.02em] text-studio-charcoal active:bg-studio-ivory"
+      >
+        전화 상담 · {company.phone}
+      </a>
+      <a
+        href="/#contact"
+        class="flex items-center justify-center bg-studio-charcoal py-3.5 text-xs font-semibold tracking-[0.02em] text-studio-white active:opacity-85"
+      >
+        무료 견적 · 쇼룸 예약
+      </a>
+    </div>
+
+    <script is:inline>
+      (() => {
+        const menu = document.getElementById('mobile-nav-menu');
+        const summary = document.getElementById('mobile-nav-summary');
+        const syncExpanded = () => {
+          if (menu && summary) {
+            summary.setAttribute('aria-expanded', menu.hasAttribute('open') ? 'true' : 'false');
+          }
+        };
+        if (menu) {
+          menu.addEventListener('toggle', syncExpanded);
+          menu.querySelectorAll('[data-mobile-nav-link]').forEach((link) => {
+            link.addEventListener('click', () => {
+              menu.removeAttribute('open');
+              syncExpanded();
+            });
+          });
+          document.addEventListener('click', (event) => {
+            if (menu.hasAttribute('open') && !menu.contains(event.target)) {
+              menu.removeAttribute('open');
+              syncExpanded();
+            }
+          });
+          document.addEventListener('keydown', (event) => {
+            if (event.key === 'Escape' && menu.hasAttribute('open')) {
+              menu.removeAttribute('open');
+              syncExpanded();
+            }
+          });
+        }
+
+        document.querySelectorAll('details.studio-faq').forEach((faq) => {
+          const faqSummary = faq.querySelector('summary');
+          if (!faqSummary) return;
+          const syncFaq = () => {
+            faqSummary.setAttribute('aria-expanded', faq.hasAttribute('open') ? 'true' : 'false');
+          };
+          syncFaq();
+          faq.addEventListener('toggle', syncFaq);
+        });
+      })();
+    </script>
   </body>
 </html>

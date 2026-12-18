@@ -18,7 +18,7 @@ materials:
   - "아덱스 탄성 줄눈"
   - "백조 깜뽀르떼 860 싱크볼"
 featured: true
-order: 5
+order: 2
 coverImage: "/images/projects/myeongji-hobanjium-34py-remodeling/cover.webp"
 coverAlt: "화이트와 그레이 톤으로 리모델링된 깔끔한 주방 전체 전경"
 gallery:
@@ -41,7 +41,7 @@ gallery:
 beforeImages:
   - src: "/images/projects/myeongji-hobanjium-34py-remodeling/before-01.webp"
     alt: "공사 현장에서 작업 중인 모습"
-blogUrl: "https://blog.naver.com/woojin0141/224275216724?fromRss=true&trackingCode=rss"
+blogUrl: "https://blog.naver.com/woojin0141/224275216724"
 driveFolderId: "172TIstUoFLcPoHSmo3kjFUuBDfClruuM"
 ---
 
@@ -69,4 +69,4 @@ driveFolderId: "172TIstUoFLcPoHSmo3kjFUuBDfClruuM"
 
 준신축 아파트의 특성을 고려한 맞춤형 리폼과 브랜드 자재 시공을 통해, 불필요한 공정을 줄이면서도 전체적인 완성도와 거주 만족도를 높인 현장입니다.
 
-> 자세한 현장 이야기는 [우진토탈하우징 네이버 블로그 원문](https://blog.naver.com/woojin0141/224275216724?fromRss=true&trackingCode=rss)에서도 확인하실 수 있습니다.
+> 자세한 현장 이야기는 [우진토탈하우징 네이버 블로그 원문](https://blog.naver.com/woojin0141/224275216724)에서도 확인하실 수 있습니다.

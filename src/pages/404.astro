@@ -1,0 +1,46 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import company from '../data/company.json';
+---
+
+<BaseLayout
+  title={`페이지를 찾을 수 없습니다 | ${company.fullName}`}
+  description="요청하신 페이지를 찾을 수 없습니다. 우진토탈하우징 공식 홈페이지 메인 또는 시공 사례 포트폴리오로 이동해 주세요."
+  canonicalPath="/404"
+  includeFaqSchema={false}
+>
+  <section class="bg-studio-white py-28 sm:py-36">
+    <div class="mx-auto max-w-[820px] px-6 text-center sm:px-10">
+      <p class="text-[11px] font-medium tracking-[0.2em] text-studio-muted uppercase">
+        404 · Page Not Found
+      </p>
+      <h1 class="mt-4 text-3xl font-semibold tracking-[-0.03em] text-studio-charcoal sm:text-4xl">
+        요청하신 페이지를 찾을 수 없습니다.
+      </h1>
+      <p class="mt-4 text-sm leading-[1.85] text-studio-muted sm:text-base">
+        주소가 변경되었거나 삭제된 페이지입니다. 아래 메뉴에서 원하시는 시공 사례나 상담 안내로 이동해 주세요.
+      </p>
+
+      <div class="mt-10 flex flex-wrap items-center justify-center gap-4">
+        <a
+          href="/"
+          class="border border-studio-charcoal bg-studio-charcoal px-7 py-3.5 text-sm font-medium text-studio-white transition-colors hover:bg-studio-white hover:text-studio-charcoal"
+        >
+          홈으로 이동
+        </a>
+        <a
+          href="/projects"
+          class="border border-studio-line px-7 py-3.5 text-sm font-medium text-studio-charcoal transition-colors hover:border-studio-charcoal"
+        >
+          시공 사례 보기
+        </a>
+        <a
+          href={`tel:${company.phone}`}
+          class="border-b border-studio-charcoal pb-0.5 text-sm font-medium text-studio-charcoal transition-opacity hover:opacity-60"
+        >
+          {company.phone}
+        </a>
+      </div>
+    </div>
+  </section>
+</BaseLayout>

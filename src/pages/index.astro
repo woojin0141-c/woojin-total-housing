@@ -7,6 +7,16 @@ const allProjects = (await getCollection('projects')).sort(
   (a, b) => a.data.order - b.data.order
 );
 
+const categories = ['전체', '주거 리모델링', '상업 공간', '관공서·공공기관'] as const;
+const categoryCounts = Object.fromEntries(
+  categories.map((cat) => [
+    cat,
+    cat === '전체'
+      ? allProjects.length
+      : allProjects.filter((p) => p.data.category === cat).length,
+  ])
+);
+
 const services = [
   {
     number: '01',
@@ -139,9 +149,37 @@ const services = [
         </a>
       </div>
 
-      <div class="mt-14 grid gap-x-8 gap-y-16 md:grid-cols-2 lg:grid-cols-3">
+      <!-- 카테고리 필터 탭 -->
+      <div
+        role="tablist"
+        aria-label="시공 사례 분류 필터"
+        class="mt-8 flex flex-wrap gap-2"
+        data-filter-tabs="home-projects"
+      >
+        {categories.map((cat, idx) => (
+          <button
+            type="button"
+            role="tab"
+            aria-selected={idx === 0 ? 'true' : 'false'}
+            data-filter-value={cat}
+            class:list={[
+              'cursor-pointer border px-4 py-2 text-xs font-medium tracking-[0.02em] transition-colors',
+              idx === 0
+                ? 'border-studio-charcoal bg-studio-charcoal text-studio-white'
+                : 'border-studio-line bg-studio-white text-studio-muted hover:border-studio-charcoal hover:text-studio-charcoal',
+            ]}
+          >
+            {cat} <span class="ml-1 opacity-70">{categoryCounts[cat]}</span>
+          </button>
+        ))}
+      </div>
+
+      <div
+        id="home-projects-grid"
+        class="mt-10 grid gap-x-8 gap-y-16 md:grid-cols-2 lg:grid-cols-3"
+      >
         {allProjects.map((project, index) => (
-          <article class="group flex flex-col">
+          <article class="group flex flex-col" data-project-category={project.data.category}>
             <a
               href={`/projects/${project.id}`}
               class="block overflow-hidden border border-studio-line bg-studio-white"
@@ -197,6 +235,12 @@ const services = [
           </article>
         ))}
       </div>
+      <p
+        id="home-projects-empty"
+        class="mt-10 hidden border border-studio-line bg-studio-white px-6 py-10 text-center text-sm text-studio-muted"
+      >
+        선택하신 분류의 시공 사례가 아직 등록되지 않았습니다.
+      </p>
     </div>
   </section>
 
@@ -239,8 +283,45 @@ const services = [
     </div>
   </section>
 
+  <!-- 3-2. 상담 및 시공 프로세스 (6단계 미니멀 그리드) -->
+  <section id="process" class="scroll-mt-20 border-t border-studio-line bg-studio-ivory py-24 sm:py-32">
+    <div class="mx-auto max-w-[1320px] px-6 sm:px-10">
+      <div class="flex flex-col justify-between gap-4 border-b border-studio-line pb-8 sm:flex-row sm:items-end">
+        <div class="max-w-2xl">
+          <p class="text-[11px] font-medium tracking-[0.18em] text-studio-muted uppercase">
+            Work Process
+          </p>
+          <h2 class="mt-3 text-2xl font-semibold tracking-[-0.025em] text-studio-charcoal sm:text-3xl">
+            투명한 6단계 시공 프로세스
+          </h2>
+        </div>
+        <p class="text-xs leading-relaxed text-studio-muted sm:text-right">
+          1층 건자재 직영 공급 · 2층 쇼룸 실물 상담 · 공정별 전담 책임 시공
+        </p>
+      </div>
+
+      <ol class="mt-12 grid gap-px border border-studio-line bg-studio-line md:grid-cols-2 lg:grid-cols-3">
+        {company.process.map((item) => (
+          <li class="flex flex-col justify-between bg-studio-white p-8 sm:p-10">
+            <div>
+              <p class="text-[11px] font-medium tracking-[0.16em] text-studio-muted uppercase">
+                Step {item.step} · {item.en}
+              </p>
+              <h3 class="mt-3 text-lg font-semibold tracking-[-0.02em] text-studio-charcoal">
+                {item.title}
+              </h3>
+              <p class="mt-3 text-sm leading-[1.85] text-studio-muted">
+                {item.detail}
+              </p>
+            </div>
+          </li>
+        ))}
+      </ol>
+    </div>
+  </section>
+
   <!-- 4. 취급 브랜드 및 자재 스펙 표 (1px 미니멀 시맨틱 HTML 테이블) -->
-  <section id="materials" class="scroll-mt-20 border-t border-studio-line bg-studio-ivory py-24 sm:py-32">
+  <section id="materials" class="scroll-mt-20 border-t border-studio-line bg-studio-white py-24 sm:py-32">
     <div class="mx-auto max-w-[1320px] px-6 sm:px-10">
       <div class="max-w-2xl">
         <p class="text-[11px] font-medium tracking-[0.18em] text-studio-muted uppercase">
@@ -304,7 +385,7 @@ const services = [
   </section>
 
   <!-- 5. 자주 묻는 질문 (FAQ - 시맨틱 <details> 아코디언, AI 크롤러 원문 100% 노출) -->
-  <section id="faq" class="scroll-mt-20 border-t border-studio-line bg-studio-white py-24 sm:py-32">
+  <section id="faq" class="scroll-mt-20 border-t border-studio-line bg-studio-ivory py-24 sm:py-32">
     <div class="mx-auto max-w-[1320px] px-6 sm:px-10">
       <div class="grid gap-12 lg:grid-cols-12">
         <div class="lg:col-span-4">
@@ -349,7 +430,7 @@ const services = [
   </section>
 
   <!-- 6. 오시는 길 및 상담 문의 (예가컴퍼니 스타일 밑줄 입력 폼) -->
-  <section id="contact" class="scroll-mt-20 border-t border-studio-line bg-studio-ivory py-24 sm:py-32">
+  <section id="contact" class="scroll-mt-20 border-t border-studio-line bg-studio-white py-24 sm:py-32">
     <div class="mx-auto max-w-[1320px] px-6 sm:px-10">
       <div class="grid gap-16 lg:grid-cols-12">
         <!-- 좌측: 쇼룸 안내 및 공식 채널 -->
@@ -385,6 +466,28 @@ const services = [
               </dt>
               <dd class="mt-1.5 font-medium text-studio-charcoal">{company.address.full}</dd>
               <dd class="mt-1 text-xs leading-relaxed text-studio-muted">{company.address.detail}</dd>
+              <dd class="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-xs">
+                {company.address.naverMapUrl && (
+                  <a
+                    href={company.address.naverMapUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="border-b border-studio-charcoal pb-0.5 font-medium text-studio-charcoal hover:opacity-60"
+                  >
+                    네이버 지도 길찾기 &rarr;
+                  </a>
+                )}
+                {company.address.kakaoMapUrl && (
+                  <a
+                    href={company.address.kakaoMapUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="border-b border-studio-charcoal pb-0.5 font-medium text-studio-charcoal hover:opacity-60"
+                  >
+                    카카오맵 길찾기 &rarr;
+                  </a>
+                )}
+              </dd>
             </div>
 
             <div class="py-5">
@@ -441,7 +544,7 @@ const services = [
         </div>
 
         <!-- 우측: 예가컴퍼니 스타일 밑줄 상담 폼 -->
-        <div class="border border-studio-line bg-studio-white p-8 sm:p-12 lg:col-span-7">
+        <div class="border border-studio-line bg-studio-ivory p-8 sm:p-12 lg:col-span-7">
           <h3 class="text-xl font-semibold tracking-[-0.02em] text-studio-charcoal">
             무료 견적 및 쇼룸 방문 예약
           </h3>
@@ -594,7 +697,7 @@ const services = [
               id="inquiry-feedback"
               role="status"
               aria-live="polite"
-              class="hidden border border-studio-charcoal bg-studio-ivory p-4 text-sm text-studio-charcoal"
+              class="hidden border border-studio-charcoal bg-studio-white p-5 text-sm text-studio-charcoal"
             ></div>
           </form>
         </div>
@@ -602,29 +705,159 @@ const services = [
     </div>
   </section>
 
-  <script is:inline define:vars={{ companyPhone: company.phone }}>
-    const form = document.getElementById('inquiry-form');
-    const feedback = document.getElementById('inquiry-feedback');
-    if (form && feedback) {
-      form.addEventListener('submit', (event) => {
-        event.preventDefault();
-        const locationInput = document.getElementById('inquiry-location');
-        const nameInput = document.getElementById('inquiry-name');
-        const phoneInput = document.getElementById('inquiry-phone');
+  <script is:inline define:vars={{ companyPhone: company.phone, formEndpoint: company.formEndpoint || '' }}>
+    // 1) 포트폴리오 카테고리 필터 탭
+    (() => {
+      const tabContainer = document.querySelector('[data-filter-tabs="home-projects"]');
+      const grid = document.getElementById('home-projects-grid');
+      const emptyMsg = document.getElementById('home-projects-empty');
+      if (!tabContainer || !grid) return;
 
-        const location = locationInput && 'value' in locationInput ? locationInput.value.trim() : '';
-        const name = nameInput && 'value' in nameInput ? nameInput.value.trim() : '';
-        const phone = phoneInput && 'value' in phoneInput ? phoneInput.value.trim() : '';
+      const tabs = Array.from(tabContainer.querySelectorAll('[data-filter-value]'));
+      const cards = Array.from(grid.querySelectorAll('[data-project-category]'));
+
+      const applyFilter = (selected) => {
+        let visibleCount = 0;
+        cards.forEach((card) => {
+          const cat = card.getAttribute('data-project-category');
+          const show = selected === '전체' || cat === selected;
+          card.classList.toggle('hidden', !show);
+          if (show) visibleCount += 1;
+        });
+
+        tabs.forEach((tab) => {
+          const active = tab.getAttribute('data-filter-value') === selected;
+          tab.setAttribute('aria-selected', active ? 'true' : 'false');
+          tab.classList.toggle('border-studio-charcoal', active);
+          tab.classList.toggle('bg-studio-charcoal', active);
+          tab.classList.toggle('text-studio-white', active);
+          tab.classList.toggle('border-studio-line', !active);
+          tab.classList.toggle('bg-studio-white', !active);
+          tab.classList.toggle('text-studio-muted', !active);
+        });
+
+        if (emptyMsg) {
+          emptyMsg.classList.toggle('hidden', visibleCount > 0);
+        }
+      };
+
+      tabs.forEach((tab) => {
+        tab.addEventListener('click', () => {
+          applyFilter(tab.getAttribute('data-filter-value') || '전체');
+        });
+      });
+    })();
+
+    // 2) 상담 예약 폼 검증 · 요약 생성 · 즉시 복사/문자/전화 연결
+    (() => {
+      const form = document.getElementById('inquiry-form');
+      const feedback = document.getElementById('inquiry-feedback');
+      if (!form || !feedback) return;
+
+      const getVal = (id) => {
+        const el = document.getElementById(id);
+        return el && 'value' in el ? String(el.value).trim() : '';
+      };
+
+      form.addEventListener('submit', async (event) => {
+        event.preventDefault();
+
+        const location = getVal('inquiry-location');
+        const area = getVal('inquiry-area');
+        const scopeEl = form.querySelector('input[name="scope"]:checked');
+        const scope = scopeEl && 'value' in scopeEl ? String(scopeEl.value) : '전체 리모델링';
+        const budget = getVal('inquiry-budget') || '협의';
+        const schedule = getVal('inquiry-schedule') || '협의';
+        const name = getVal('inquiry-name');
+        const phone = getVal('inquiry-phone');
+        const message = getVal('inquiry-message') || '-';
 
         feedback.classList.remove('hidden');
 
-        if (!location || !name || !phone) {
-          feedback.textContent = '지역·단지명, 성함(기관명), 연락처를 입력해 주세요.';
+        if (!location || !area || !name || !phone) {
+          feedback.innerHTML =
+            '<p class="font-medium text-studio-charcoal">필수 항목(*)인 지역·단지명, 평형, 성함(기관명), 연락처를 모두 입력해 주세요.</p>';
           return;
         }
 
-        feedback.textContent = `${name}님, 온라인 폼 자동 접수 기능이 곧 연결될 예정입니다. 빠른 상담을 위해 대표전화(${companyPhone})로 연락해 주시면 즉시 도와드리겠습니다.`;
+        const summaryLines = [
+          '[우진토탈하우징 상담 예약 요청]',
+          `- 지역·단지명: ${location}`,
+          `- 평형: ${area}`,
+          `- 공사 범위: ${scope}`,
+          `- 예산: ${budget}`,
+          `- 희망 시기: ${schedule}`,
+          `- 성함/기관명: ${name}`,
+          `- 연락처: ${phone}`,
+          `- 문의 내용: ${message}`,
+        ].join('\n');
+
+        if (formEndpoint) {
+          try {
+            const res = await fetch(formEndpoint, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+              body: JSON.stringify({ location, area, scope, budget, schedule, name, phone, message }),
+            });
+            if (res.ok) {
+              feedback.innerHTML =
+                `<p class="font-semibold text-studio-charcoal">${name}님의 상담 예약이 정상 접수되었습니다.</p>` +
+                `<p class="mt-1.5 text-xs text-studio-muted">확인 후 담당자가 순차적으로 연락드리겠습니다. 급하신 문의는 ${companyPhone}로 바로 전화해 주세요.</p>`;
+              form.reset();
+              return;
+            }
+          } catch {
+            // 엔드포인트 오류 시 아래 즉시 복사/문자/전화 폴백으로 안내
+          }
+        }
+
+        const smsHref = `sms:${companyPhone.replace(/[^0-9+]/g, '')}?body=${encodeURIComponent(summaryLines)}`;
+
+        feedback.innerHTML = '';
+        const title = document.createElement('p');
+        title.className = 'font-semibold text-studio-charcoal';
+        title.textContent = `${name}님의 상담 신청 요약서가 준비되었습니다.`;
+
+        const desc = document.createElement('p');
+        desc.className = 'mt-1.5 text-xs leading-relaxed text-studio-muted';
+        desc.textContent = '아래 버튼으로 문자 전송하거나 내용을 복사해 카카오톡·전화로 전달해 주시면 빠르게 견적과 쇼룸 방문 일정을 안내해 드립니다.';
+
+        const pre = document.createElement('pre');
+        pre.className = 'mt-4 whitespace-pre-wrap border border-studio-line bg-studio-ivory p-3.5 text-xs leading-relaxed text-studio-charcoal';
+        pre.textContent = summaryLines;
+
+        const actions = document.createElement('div');
+        actions.className = 'mt-4 flex flex-wrap gap-2.5';
+
+        const copyBtn = document.createElement('button');
+        copyBtn.type = 'button';
+        copyBtn.className = 'cursor-pointer border border-studio-charcoal bg-studio-charcoal px-4 py-2 text-xs font-medium text-studio-white transition-colors hover:bg-studio-white hover:text-studio-charcoal';
+        copyBtn.textContent = '상담 내용 복사하기';
+        copyBtn.addEventListener('click', async () => {
+          try {
+            await navigator.clipboard.writeText(summaryLines);
+            copyBtn.textContent = '복사 완료 ✓';
+            setTimeout(() => {
+              copyBtn.textContent = '상담 내용 복사하기';
+            }, 2500);
+          } catch {
+            copyBtn.textContent = '위 내용을 직접 선택해 복사해 주세요';
+          }
+        });
+
+        const smsLink = document.createElement('a');
+        smsLink.href = smsHref;
+        smsLink.className = 'border border-studio-line bg-studio-white px-4 py-2 text-xs font-medium text-studio-charcoal transition-colors hover:border-studio-charcoal';
+        smsLink.textContent = '문자로 바로 전송';
+
+        const telLink = document.createElement('a');
+        telLink.href = `tel:${companyPhone}`;
+        telLink.className = 'border border-studio-line bg-studio-white px-4 py-2 text-xs font-medium text-studio-charcoal transition-colors hover:border-studio-charcoal';
+        telLink.textContent = `대표전화 ${companyPhone}`;
+
+        actions.append(copyBtn, smsLink, telLink);
+        feedback.append(title, desc, pre, actions);
       });
-    }
+    })();
   </script>
 </BaseLayout>
