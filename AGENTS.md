@@ -64,7 +64,9 @@
 - 이미지 저장 경로 규칙: 시공 사례별 이미지는 `public/images/projects/<slug>/` 아래에 WebP(최대 가로 1600px, quality 80, EXIF 삭제)로 저장하고, Frontmatter에는 `/images/projects/<slug>/...` 경로를 기록합니다.
 - 자동화 파이프라인(`scripts/sync-drive.mjs` + `.github/workflows/sync-portfolio.yml`) 규칙:
   - 기존 수동 작성 `.md` 파일과 `src/data/company.json`은 절대 덮어쓰지 않습니다.
-  - 이미 동기화된 폴더는 `src/data/synced-folders.json`과 Frontmatter의 `driveFolderId`로 중복 처리를 방지합니다.
+  - **명확한 2026년 자료만 업로드**: 네이버 블로그 작성일이 `TARGET_YEAR`(기본 `2026`)로 명확히 매칭되고, 완성 사진·오분류 검수를 통과한 현장만 `src/content/projects/`에 업로드합니다.
+  - **비분류·오분류·미매칭 보류 보고서**: 블로그 미매칭, 이전 연도(2025년 이전), 간판 불일치/오분류 의심, 완성 사진 부족 현장은 홈페이지에 올리지 않고 `reports/unclassified-sites.md` 및 `reports/unclassified-sites.json`에 기록해 나중에 수동 처리합니다.
+  - 이미 동기화된 폴더는 `src/data/synced-folders.json`, Frontmatter의 `driveFolderId`, 그리고 검수 대기 중인 Open PR 목록(`PENDING_PR_FOLDER_IDS`)으로 중복 PR 생성을 방지합니다.
   - 폴더명·블로그 본문·생성 결과의 아파트 동·호수 및 개인 연락처는 반드시 정규식으로 마스킹해 제목·슬러그·본문에 노출되지 않게 유지합니다.
   - `main` 브랜치에 직접 푸시하지 않고 `auto/sync-drive-YYYYMMDD-HHmm` 브랜치로 PR을 생성해 검수 후 병합합니다.
 - Markdown 파일을 추가하고 빌드하면 다음이 자동 업데이트됩니다:

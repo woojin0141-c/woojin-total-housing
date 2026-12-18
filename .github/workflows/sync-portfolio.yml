@@ -44,6 +44,37 @@ jobs:
       - name: 의존성 설치 (npm ci)
         run: npm ci
 
+      - name: 검수 대기 중인 Open PR 현장 ID 수집 (중복 PR 방지)
+        id: pending_prs
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          PENDING_IDS="$(node -e '
+            const { execFileSync } = require("node:child_process");
+            const ids = new Set();
+            try {
+              const raw = execFileSync("gh", ["pr", "list", "--state", "open", "--json", "headRefName"], { encoding: "utf8" });
+              const prs = JSON.parse(raw || "[]").filter((p) => String(p.headRefName || "").startsWith("auto/sync-drive-"));
+              for (const pr of prs) {
+                try {
+                  const fileJson = execFileSync(
+                    "gh",
+                    ["api", `repos/${process.env.GITHUB_REPOSITORY}/contents/src/data/synced-folders.json?ref=${encodeURIComponent(pr.headRefName)}`, "--jq", ".content"],
+                    { encoding: "utf8" }
+                  ).trim();
+                  const decoded = Buffer.from(fileJson.replace(/\s+/g, ""), "base64").toString("utf8").replace(/^\uFEFF/, "");
+                  const parsed = JSON.parse(decoded);
+                  for (const item of parsed.synced || []) {
+                    if (item.folderId) ids.add(item.folderId);
+                  }
+                } catch {}
+              }
+            } catch {}
+            process.stdout.write([...ids].join(","));
+          ')"
+          echo "folder_ids=${PENDING_IDS}" >> "$GITHUB_OUTPUT"
+          echo "Open PR 대기 중 폴더 ID: ${PENDING_IDS:-없음}"
+
       - name: 드라이브 사진 · 네이버 블로그 자동 동기화 실행
         env:
           GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
@@ -51,23 +82,36 @@ jobs:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GEMINI_MODEL: ${{ secrets.GEMINI_MODEL || vars.GEMINI_MODEL || 'gemini-4-hydrogen' }}
           NAVER_BLOG_ID: ${{ vars.NAVER_BLOG_ID || 'woojin0141' }}
+          TARGET_YEAR: ${{ vars.TARGET_YEAR || '2026' }}
           MAX_PROJECTS_PER_RUN: ${{ inputs.max_projects || vars.MAX_PROJECTS_PER_RUN || '2' }}
           TARGET_FOLDER_NAME: ${{ inputs.target_folder_name || '' }}
+          PENDING_PR_FOLDER_IDS: ${{ steps.pending_prs.outputs.folder_ids }}
           SYNC_REPORT_PATH: .sync-report.json
         run: node scripts/sync-drive.mjs
 
-      - name: 변경된 포트폴리오 파일 여부 확인
+      - name: 비분류 · 보류 보고서 Job Summary 출력
+        if: always()
+        run: |
+          if [ -f reports/unclassified-sites.md ]; then
+            cat reports/unclassified-sites.md >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: 변경된 포트폴리오 · 보고서 파일 여부 확인
         id: changes
         run: |
           if [ -n "$(git status --porcelain -- src/content/projects public/images/projects src/data/synced-folders.json)" ]; then
-            echo "has_changes=true" >> "$GITHUB_OUTPUT"
+            echo "has_portfolio_changes=true" >> "$GITHUB_OUTPUT"
           else
-            echo "has_changes=false" >> "$GITHUB_OUTPUT"
-            echo "신규로 반영된 포트폴리오 변경 사항이 없어 PR 생성을 건너뜁니다."
+            echo "has_portfolio_changes=false" >> "$GITHUB_OUTPUT"
+          fi
+          if [ -n "$(git status --porcelain -- reports/unclassified-sites.md reports/unclassified-sites.json)" ]; then
+            echo "has_report_changes=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_report_changes=false" >> "$GITHUB_OUTPUT"
           fi
 
       - name: Astro 정적 빌드 및 GEO 산출물 검증
-        if: steps.changes.outputs.has_changes == 'true'
+        if: steps.changes.outputs.has_portfolio_changes == 'true'
         run: |
           npm run build
           test -f dist/index.html
@@ -77,11 +121,11 @@ jobs:
           echo "Astro 빌드 및 GEO 산출물 검증 완료"
 
       - name: PR 본문 요약 표 생성
-        if: steps.changes.outputs.has_changes == 'true'
+        if: steps.changes.outputs.has_portfolio_changes == 'true'
         run: node scripts/build-pr-body.mjs .sync-report.json .sync-pr-body.md
 
-      - name: 새 브랜치 푸시 및 Pull Request 자동 생성
-        if: steps.changes.outputs.has_changes == 'true'
+      - name: 새 브랜치 푸시 및 Pull Request 자동 생성 (명확한 2026년 매칭 현장)
+        if: steps.changes.outputs.has_portfolio_changes == 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -93,11 +137,40 @@ jobs:
 
           git checkout -b "${BRANCH_NAME}"
           git add src/content/projects public/images/projects src/data/synced-folders.json
-          git commit -m "chore(portfolio): 드라이브 시공 사례 자동 동기화 (${TIMESTAMP})"
+          if [ -f reports/unclassified-sites.md ]; then
+            git add reports/unclassified-sites.md reports/unclassified-sites.json
+          fi
+          git commit -m "chore(portfolio): 2026년 신규 시공 사례 자동 동기화 (${TIMESTAMP})"
           git push origin "${BRANCH_NAME}"
 
           gh pr create \
             --base main \
             --head "${BRANCH_NAME}" \
-            --title "chore(portfolio): 신규 시공 사례 자동 동기화 (${TIMESTAMP})" \
+            --title "chore(portfolio): 2026년 신규 시공 사례 자동 동기화 (${TIMESTAMP})" \
             --body-file .sync-pr-body.md
+
+      - name: 비분류 · 보류 보고서 단일 PR 갱신 (신규 업로드 0건일 때 중복 PR 방지)
+        if: steps.changes.outputs.has_portfolio_changes == 'false' && steps.changes.outputs.has_report_changes == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          REPORT_BRANCH="auto/unclassified-report"
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git checkout -B "${REPORT_BRANCH}"
+          git add reports/unclassified-sites.md reports/unclassified-sites.json
+          git commit -m "docs(report): 비분류·오분류 현장 검수 보고서 갱신"
+          git push --force-with-lease origin "${REPORT_BRANCH}" || git push --force origin "${REPORT_BRANCH}"
+
+          EXISTING_PR="$(gh pr list --state open --head "${REPORT_BRANCH}" --json number --jq '.[0].number // empty')"
+          if [ -z "${EXISTING_PR}" ]; then
+            gh pr create \
+              --base main \
+              --head "${REPORT_BRANCH}" \
+              --title "docs(report): 비분류 · 오분류 · 보류 현장 검수 보고서" \
+              --body-file reports/unclassified-sites.md
+          else
+            gh pr edit "${EXISTING_PR}" --body-file reports/unclassified-sites.md
+          fi
