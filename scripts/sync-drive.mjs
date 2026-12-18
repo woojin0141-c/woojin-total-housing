@@ -15,8 +15,10 @@
  * 선택 환경변수:
  * - GEMINI_MODEL (기본값: gemini-4-hydrogen)
  * - NAVER_BLOG_ID (기본값: woojin0141)
+ * - TARGET_YEAR (기본값: 2026 — 해당 연도에 작성된 네이버 블로그 매칭 현장만 업로드)
  * - MAX_PROJECTS_PER_RUN (기본값: 2)
  * - TARGET_FOLDER_NAME (특정 폴더명 1건만 지정 테스트)
+ * - PENDING_PR_FOLDER_IDS (현재 열려 있는 자동 PR에 이미 포함된 폴더 ID 목록, 쉼표 구분)
  * - SYNC_REPORT_PATH (기본값: .sync-report.json)
  * - DRY_RUN ('true' 설정 시 파일 미생성 드라이런)
  */
@@ -36,6 +38,9 @@ const ROOT_DIR = path.resolve(__dirname, '..');
 const PROJECTS_DIR = path.join(ROOT_DIR, 'src', 'content', 'projects');
 const IMAGES_BASE_DIR = path.join(ROOT_DIR, 'public', 'images', 'projects');
 const SYNCED_RECORD_PATH = path.join(ROOT_DIR, 'src', 'data', 'synced-folders.json');
+const REPORTS_DIR = path.join(ROOT_DIR, 'reports');
+const UNCLASSIFIED_REPORT_MD_PATH = path.join(REPORTS_DIR, 'unclassified-sites.md');
+const UNCLASSIFIED_REPORT_JSON_PATH = path.join(REPORTS_DIR, 'unclassified-sites.json');
 
 const ALLOWED_IMAGE_MIME_TYPES = new Set([
   'image/jpeg',
@@ -449,9 +454,9 @@ async function classifyImagesWithGemini(ai, model, maskedFolderName, imageEntrie
 
 아래 ${batch.length}장의 사진을 순서대로 분석하여 JSON 배열로만 응답하세요.
 각 사진의 분류 기준:
-1. "after_best": 시공이 완료된 상태이며 수평·밝기·구도가 좋고 포트폴리오에 올리기 적합한 완성 컷
-2. "before": 철거·보양·공사 전 상태이며 비교용으로 공간이 명확하게 보이는 컷
-3. "exclude": 흔들림, 초점 불량, 중복 구도, 너무 어둡거나 어수선한 미완성 컷, 인물 얼굴·차량 번호판·견적서·서류·주소 등 민감 정보가 노출된 컷
+1. "after_best": 시공이 완전히 끝난 상태이며 수평·밝기·구도가 좋고 포트폴리오에 올리기 적합한 완성 컷 (보호비닐·샷시 테이프·노출 전선·미마감 천장 등이 남아 있으면 after_best 금지)
+2. "before": 철거·보양·공사 전 상태이며 비교용으로 공간이 명확하게 보이는 단독 원본 컷
+3. "exclude": 흔들림, 초점 불량, 중복 구도, 너무 어둡거나 어수선한 미완성 컷, 2분할/4분할 콜라주 합성 이미지, 인물 얼굴·관람객 다수 노출·차량 번호판·견적서·서류·주소 등 민감 정보가 노출된 컷
 
 반드시 아래 JSON 배열 스키마로만 출력하세요:
 [
@@ -460,7 +465,8 @@ async function classifyImagesWithGemini(ai, model, maskedFolderName, imageEntrie
     "category": "after_best" | "before" | "exclude",
     "score": 1~10 (품질 및 구도 점수, 숫자),
     "space": "거실" | "주방" | "욕실" | "현관" | "침실" | "드레스룸" | "상업공간" | "사무공간" | "외부" | "기타",
-    "isCoverCandidate": true | false (대표 커버에 적합한 넓고 밝은 완성 컷 여부),
+    "isCoverCandidate": true | false (대표 커버에 적합한 넓고 밝은 완성 컷 여부 — 보호비닐/공사 흔적/인물 노출 시 반드시 false),
+    "misclassifiedHint": "" 또는 "사진 속 간판·건물명 등이 현장명과 명백히 다를 때만 불일치 내용 1줄 기재 (일치하거나 불명확하면 빈 문자열)",
     "alt": "사진 내용을 설명하는 간결한 한국어 대체 텍스트 (아파트 동·호수 및 개인정보 절대 금지)",
     "reason": "분류 사유 1줄 요약"
   }
@@ -503,6 +509,7 @@ async function classifyImagesWithGemini(ai, model, maskedFolderName, imageEntrie
           score: Number(match?.score) || 5,
           space: String(match?.space || '기타'),
           isCoverCandidate: Boolean(match?.isCoverCandidate),
+          misclassifiedHint: maskPersonalInfo(String(match?.misclassifiedHint || '')).cleaned,
           alt: maskPersonalInfo(String(match?.alt || `${maskedFolderName} 시공 사진`)).cleaned,
           reason: String(match?.reason || ''),
         });
@@ -516,6 +523,7 @@ async function classifyImagesWithGemini(ai, model, maskedFolderName, imageEntrie
           score: 0,
           space: '기타',
           isCoverCandidate: false,
+          misclassifiedHint: '',
           alt: `${maskedFolderName} 시공 사진`,
           reason: '분류 API 오류로 제외',
         });
@@ -566,11 +574,16 @@ export function selectPortfolioPhotos(classifiedImages) {
 
   const selectedBefore = beforeCandidates.slice(0, 2);
 
+  const misclassifiedHints = classifiedImages
+    .map((img) => img.misclassifiedHint)
+    .filter((hint) => Boolean(hint && hint.trim().length > 0));
+
   return {
     cover,
     details: selectedDetail,
     befores: selectedBefore,
     excludedCount: classifiedImages.filter((img) => img.category === 'exclude').length,
+    misclassifiedHints: [...new Set(misclassifiedHints)],
   };
 }
 
@@ -675,6 +688,60 @@ export function scoreBlogSimilarity(maskedFolderName, postTitle, postDescription
   return Number((tokenRecall * 0.6 + dice * 0.25 + bonus).toFixed(4));
 }
 
+/**
+ * 네이버 블로그 RSS(RFC 2822) 또는 모바일 HTML의 작성일 문자열을 파싱합니다.
+ * 예: "Wed, 15 Apr 2026 10:00:00 +0900", "2026. 4. 15. 14:30", "2026-04-15", "3시간 전"
+ */
+export function parseBlogPublishedDate(rawDateStr, referenceDate = new Date()) {
+  const raw = String(rawDateStr || '').trim();
+  if (!raw) return null;
+
+  const toKstParts = (dateObj) => {
+    const kst = new Date(dateObj.getTime() + 9 * 60 * 60 * 1000);
+    const year = kst.getUTCFullYear();
+    const month = String(kst.getUTCMonth() + 1).padStart(2, '0');
+    const day = String(kst.getUTCDate()).padStart(2, '0');
+    return { year, yearMonth: `${year}-${month}`, dateStr: `${year}-${month}-${day}`, raw };
+  };
+
+  // 1) "YYYY. M. D." / "YYYY-MM-DD" / "YYYY년 M월 D일"
+  const ymdMatch = raw.match(/(20\d{2})\s*[.\-/년]\s*(\d{1,2})\s*[.\-/월]\s*(\d{1,2})/);
+  if (ymdMatch) {
+    const year = Number.parseInt(ymdMatch[1], 10);
+    const month = Number.parseInt(ymdMatch[2], 10);
+    const day = Number.parseInt(ymdMatch[3], 10);
+    if (month >= 1 && month <= 12 && day >= 1 && day <= 31) {
+      return {
+        year,
+        yearMonth: `${year}-${String(month).padStart(2, '0')}`,
+        dateStr: `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`,
+        raw,
+      };
+    }
+  }
+
+  // 2) 네이버 상대 시각 ("방금 전", "12분 전", "3시간 전", "어제")
+  if (/방금\s*전|초\s*전|분\s*전/.test(raw)) {
+    return toKstParts(referenceDate);
+  }
+  const hoursAgo = raw.match(/(\d+)\s*시간\s*전/);
+  if (hoursAgo) {
+    const ms = Number.parseInt(hoursAgo[1], 10) * 60 * 60 * 1000;
+    return toKstParts(new Date(referenceDate.getTime() - ms));
+  }
+  if (/어제/.test(raw)) {
+    return toKstParts(new Date(referenceDate.getTime() - 24 * 60 * 60 * 1000));
+  }
+
+  // 3) RFC 2822 / ISO Date 문자열
+  const parsed = new Date(raw);
+  if (!Number.isNaN(parsed.getTime())) {
+    return toKstParts(parsed);
+  }
+
+  return null;
+}
+
 async function fetchNaverRssPosts(blogId) {
   const rssUrl = `https://rss.blog.naver.com/${encodeURIComponent(blogId)}.xml`;
   try {
@@ -705,8 +772,9 @@ async function fetchNaverRssPosts(blogId) {
         .replace(/\s+/g, ' ')
         .trim();
       const pubDate = $(el).find('pubDate').first().text().trim();
+      const publishedDate = parseBlogPublishedDate(pubDate);
       if (title && link) {
-        posts.push({ title, link, description, pubDate });
+        posts.push({ title, link, description, pubDate, publishedDate });
       }
     });
 
@@ -766,6 +834,16 @@ async function fetchNaverMobileBlogBody(blogUrl) {
       $('meta[property="og:title"]').attr('content')?.trim() ||
       $('title').first().text().trim();
 
+    const rawPublishedDate =
+      $('.se_publishDate').first().text().trim() ||
+      $('.blog_date').first().text().trim() ||
+      $('span.date').first().text().trim() ||
+      $('meta[property="article:published_time"]').attr('content')?.trim() ||
+      $('time').first().attr('datetime')?.trim() ||
+      $('time').first().text().trim() ||
+      '';
+    const publishedDate = parseBlogPublishedDate(rawPublishedDate);
+
     const container =
       $('.se-main-container').first().length > 0
         ? $('.se-main-container').first()
@@ -788,6 +866,7 @@ async function fetchNaverMobileBlogBody(blogUrl) {
       title,
       text: rawText.slice(0, 12000),
       canonicalUrl: blogUrl,
+      publishedDate,
     };
   } catch (error) {
     console.warn(`[경고] 모바일 블로그 본문 조회 오류 (폴백 진행):`, error.message);
@@ -1037,7 +1116,7 @@ export function renderProjectMarkdown({
     '',
     '## 핵심 시공 포인트',
     '',
-    ...draft.keyPoints.map((pt) => `- ${pt.replace(/^[-*]\s*/, '')}`),
+    ...draft.keyPoints.map((pt) => `- ${pt.replace(/^(?:[-•]\s+|\*(?!\*)\s*)/, '')}`),
     '',
     '## 시공 결과',
     '',
@@ -1134,6 +1213,105 @@ export function findBestMatchingFolder(targetName, folders) {
   return null;
 }
 
+const UNCLASSIFIED_REASON_LABELS = {
+  BLOG_UNMATCHED: '블로그 미매칭',
+  NON_TARGET_YEAR: '대상 연도(2026) 아님',
+  BLOG_DATE_UNKNOWN: '블로그 작성일 확인 불가',
+  BLOG_FETCH_FAILED: '블로그 본문 조회 실패',
+  NO_IMAGES: '지원 이미지 없음',
+  IMAGE_LOAD_FAILED: '이미지 다운로드/처리 실패',
+  INSUFFICIENT_PHOTOS: '완성 커버 사진 부족',
+  SUSPECTED_MISCLASSIFICATION: '오분류·간판 불일치 의심',
+};
+
+const UNCLASSIFIED_RECOMMENDED_ACTIONS = {
+  BLOG_UNMATCHED: '2026년 블로그 글이 있다면 폴더 안에 link.txt(URL) 추가 후 재실행',
+  NON_TARGET_YEAR: '2026년 시공 현장이 아니면 보류 유지 (예외 게시 시 수동 등록)',
+  BLOG_DATE_UNKNOWN: '블로그 게시일 확인 후 link.txt 점검 또는 수동 등록',
+  BLOG_FETCH_FAILED: '블로그 공개 상태·URL 확인 후 재실행',
+  NO_IMAGES: '시공 완료 원본 사진(JPG/PNG/WEBP) 업로드 후 재실행',
+  IMAGE_LOAD_FAILED: '손상/미지원 이미지 파일 점검 후 재실행',
+  INSUFFICIENT_PHOTOS: '보호비닐·인물 없는 시공 완료 대표 사진 추가 후 재실행',
+  SUSPECTED_MISCLASSIFICATION: '폴더명·실제 현장명(간판) 확인 및 사진 정리 후 수동 검수',
+};
+
+export function renderUnclassifiedReportMarkdown({
+  executedAt,
+  targetYear,
+  unclassifiedItems,
+  pendingPrFolderIds = [],
+}) {
+  const esc = (val) => String(val ?? '-').replace(/\|/g, '\\|').replace(/\r?\n/g, ' ');
+  const items = Array.isArray(unclassifiedItems) ? unclassifiedItems : [];
+
+  const lines = [
+    '# 비분류 · 오분류 · 보류 현장 검수 보고서',
+    '',
+    `- **최종 갱신 시각 (UTC)**: ${executedAt || new Date().toISOString()}`,
+    `- **자동 업로드 기준**: 네이버 블로그 작성일이 **${targetYear}년**으로 명확히 매칭되고, 완성 사진 및 오분류 검수를 통과한 현장만 업로드`,
+    `- **보류/비분류 현장 수**: **${items.length}건**`,
+  ];
+
+  if (pendingPrFolderIds.length > 0) {
+    lines.push(`- **검수 대기 중 Open PR 폴더 수**: **${pendingPrFolderIds.length}건** (중복 PR 생성 방지 적용)`);
+  }
+
+  lines.push(
+    '',
+    '> 이 보고서의 현장들은 홈페이지(`src/content/projects/`)에 **업로드되지 않았습니다**. 아래 사유를 확인한 뒤 추후 `link.txt` 추가, 폴더명 수정, 사진 보강 또는 수동 등록으로 처리하세요.',
+    ''
+  );
+
+  if (items.length === 0) {
+    lines.push('현재 비분류·오분류로 보류된 현장이 없습니다.');
+  } else {
+    lines.push(
+      '| 현장 폴더명 (마스킹) | 분류 코드 | 상세 사유 | 매칭 시도 블로그 / 작성일 | 권장 후속 조치 |',
+      '| --- | --- | --- | --- | --- |'
+    );
+    for (const item of items) {
+      const codeLabel = UNCLASSIFIED_REASON_LABELS[item.code] || item.code || '기타 보류';
+      const blogInfo = item.blogUrl
+        ? `[링크](${item.blogUrl})${item.blogPublishedDate ? ` (${esc(item.blogPublishedDate)})` : ''}`
+        : '-';
+      const action = item.recommendedAction || UNCLASSIFIED_RECOMMENDED_ACTIONS[item.code] || '담당자 수동 확인';
+      lines.push(
+        `| **${esc(item.folderName)}**<br>\`${esc(item.folderId)}\` | \`${esc(item.code)}\`<br>(${esc(codeLabel)}) | ${esc(item.reason)} | ${blogInfo} | ${esc(action)} |`
+      );
+    }
+  }
+
+  return `${lines.join('\n')}\n`;
+}
+
+async function writeUnclassifiedReports({
+  executedAt,
+  targetYear,
+  unclassifiedItems,
+  pendingPrFolderIds,
+  dryRun,
+}) {
+  const payload = {
+    updatedAt: executedAt,
+    targetYear,
+    pendingPrFolderIds,
+    items: unclassifiedItems,
+  };
+  const md = renderUnclassifiedReportMarkdown({
+    executedAt,
+    targetYear,
+    unclassifiedItems,
+    pendingPrFolderIds,
+  });
+
+  if (!dryRun) {
+    await fs.mkdir(REPORTS_DIR, { recursive: true });
+    await fs.writeFile(UNCLASSIFIED_REPORT_JSON_PATH, `${JSON.stringify(payload, null, 2)}\n`, 'utf8');
+    await fs.writeFile(UNCLASSIFIED_REPORT_MD_PATH, md, 'utf8');
+  }
+  return { payload, md };
+}
+
 async function runSyncPipeline() {
   const dryRun = process.env.DRY_RUN === 'true' || process.argv.includes('--dry-run');
   const serviceAccountJson = process.env.GOOGLE_SERVICE_ACCOUNT_JSON;
@@ -1141,11 +1319,18 @@ async function runSyncPipeline() {
   const geminiApiKey = process.env.GEMINI_API_KEY;
   const geminiModel = process.env.GEMINI_MODEL || 'gemini-4-hydrogen';
   const naverBlogId = process.env.NAVER_BLOG_ID || 'woojin0141';
+  const targetYear = Number.parseInt(process.env.TARGET_YEAR || '2026', 10) || 2026;
   const maxProjectsPerRun = Math.max(
     1,
     Number.parseInt(process.env.MAX_PROJECTS_PER_RUN || '2', 10) || 2
   );
   const targetFolderName = (process.env.TARGET_FOLDER_NAME || '').trim();
+  const pendingPrFolderIds = new Set(
+    String(process.env.PENDING_PR_FOLDER_IDS || '')
+      .split(/[\s,;]+/)
+      .map((id) => id.trim())
+      .filter(Boolean)
+  );
   const reportPath = path.resolve(ROOT_DIR, process.env.SYNC_REPORT_PATH || '.sync-report.json');
 
   const missingEnv = [];
@@ -1161,6 +1346,8 @@ async function runSyncPipeline() {
   console.log('=== 우진토탈하우징 드라이브 포트폴리오 동기화 시작 ===');
   console.log(`- Gemini 모델: ${geminiModel}`);
   console.log(`- 네이버 블로그 ID: ${naverBlogId}`);
+  console.log(`- 업로드 기준 연도: ${targetYear}년 (네이버 블로그 작성일 매칭 필수)`);
+  console.log(`- 검수 대기 중 Open PR 제외 폴더: ${pendingPrFolderIds.size}개`);
   console.log(
     `- 처리 제한: ${targetFolderName ? `지정 폴더("${targetFolderName}") 1건` : `최대 ${maxProjectsPerRun}건`}`
   );
@@ -1173,16 +1360,35 @@ async function runSyncPipeline() {
   const allFolders = await listDriveSubfolders(drive, rootFolderId);
   console.log(`- 드라이브 최상위 현장 폴더 조회 완료: 총 ${allFolders.length}개`);
 
-  // 대상 폴더 필터링
+  const executedAt = new Date().toISOString();
+  const report = {
+    executedAt,
+    model: geminiModel,
+    targetYear,
+    processed: [],
+    skipped: [],
+    unclassified: [],
+    pendingPrFolderIds: [...pendingPrFolderIds],
+  };
+
+  // 이미 main에 동기화되었거나 현재 Open PR에서 검수 대기 중인 폴더 제외
   const unsyncedFolders = allFolders.filter((folder) => {
     const maskedName = maskPersonalInfo(folder.name || '').cleaned;
+    if (pendingPrFolderIds.has(folder.id)) {
+      report.skipped.push({
+        folderId: folder.id,
+        folderName: maskedName || folder.id,
+        reason: '이미 열려 있는 자동 PR에서 검수 대기 중 (중복 PR 방지)',
+      });
+      return false;
+    }
     return !(
       state.syncedFolderIds.has(folder.id) ||
       state.syncedFolderNames.has(maskedName.toLowerCase())
     );
   });
 
-  let candidateFolders = [];
+  let foldersToScan = [];
   if (targetFolderName) {
     const bestUnsynced = findBestMatchingFolder(targetFolderName, unsyncedFolders);
     if (bestUnsynced) {
@@ -1190,110 +1396,114 @@ async function runSyncPipeline() {
       console.log(
         `- 지정 폴더 유사도 매칭 성공: "${maskPersonalInfo(chosen.name).cleaned}" (유사도 ${bestUnsynced.score})`
       );
-      candidateFolders = [chosen];
+      foldersToScan = [chosen];
     } else {
       const bestAny = findBestMatchingFolder(targetFolderName, allFolders);
       if (bestAny) {
         console.log(
-          `[건너뜀] 지정한 폴더("${maskPersonalInfo(bestAny.folder.name).cleaned}")는 이미 동기화되어 있습니다.`
+          `[건너뜀] 지정한 폴더("${maskPersonalInfo(bestAny.folder.name).cleaned}")는 이미 동기화되었거나 Open PR 대기 중입니다.`
         );
-        await writeReport(reportPath, { processed: [], skipped: [bestAny.folder.id] });
+        report.skipped.push({
+          folderId: bestAny.folder.id,
+          folderName: maskPersonalInfo(bestAny.folder.name).cleaned,
+          reason: '이미 동기화됨 또는 Open PR 대기 중',
+        });
+        await writeReport(reportPath, report);
         return;
       }
       console.log(
         `[안내] TARGET_FOLDER_NAME("${targetFolderName}")과 유사한 폴더를 찾지 못했습니다.`
       );
-      await writeReport(reportPath, { processed: [], skipped: [] });
+      await writeReport(reportPath, report);
       return;
     }
   } else {
-    candidateFolders = unsyncedFolders.slice(0, maxProjectsPerRun);
+    foldersToScan = unsyncedFolders;
   }
 
-  if (candidateFolders.length === 0) {
-    console.log('[안내] 새롭게 동기화할 미반영 현장 폴더가 없습니다.');
-    await writeReport(reportPath, { processed: [], skipped: [] });
+  if (foldersToScan.length === 0) {
+    console.log('[안내] 새롭게 검토할 미반영 현장 폴더가 없습니다.');
+    await writeUnclassifiedReports({
+      executedAt,
+      targetYear,
+      unclassifiedItems: report.unclassified,
+      pendingPrFolderIds: [...pendingPrFolderIds],
+      dryRun,
+    });
+    await writeReport(reportPath, report);
     return;
   }
 
   // RSS 피드는 1회만 조회해 재사용
   const rssPosts = await fetchNaverRssPosts(naverBlogId);
-  console.log(`- 네이버 블로그 RSS 최근 글 조회: ${rssPosts.length}건`);
-
-  const report = {
-    executedAt: new Date().toISOString(),
-    model: geminiModel,
-    processed: [],
-    skipped: [],
-  };
+  const rssTargetYearCount = rssPosts.filter((p) => p.publishedDate?.year === targetYear).length;
+  console.log(
+    `- 네이버 블로그 RSS 최근 글 조회: 총 ${rssPosts.length}건 (이 중 ${targetYear}년 글 ${rssTargetYearCount}건)`
+  );
 
   let nextOrder = state.maxOrder + 1;
 
-  for (const folder of candidateFolders) {
+  const deferToUnclassified = ({
+    folderId,
+    folderName,
+    code,
+    reason,
+    blogUrl = null,
+    blogPublishedDate = null,
+    recommendedAction = null,
+  }) => {
+    console.warn(`  [보류/비분류] "${folderName}" → [${code}] ${reason}`);
+    const entry = {
+      folderId,
+      folderName,
+      code,
+      reason,
+      blogUrl,
+      blogPublishedDate,
+      recommendedAction: recommendedAction || UNCLASSIFIED_RECOMMENDED_ACTIONS[code] || '담당자 수동 확인',
+      checkedAt: executedAt,
+    };
+    report.unclassified.push(entry);
+    report.skipped.push({
+      folderId,
+      folderName,
+      reason: `[${code}] ${reason}`,
+    });
+  };
+
+  for (const folder of foldersToScan) {
+    if (report.processed.length >= maxProjectsPerRun) {
+      console.log(
+        `\n- 1회 최대 처리 건수(${maxProjectsPerRun}건)에 도달해 이번 실행의 신규 업로드를 마칩니다.`
+      );
+      break;
+    }
+
     const folderMask = maskPersonalInfo(folder.name || '');
     const maskedFolderName = folderMask.cleaned || `시공현장-${folder.id.slice(0, 6)}`;
     const allMaskedForFolder = [...folderMask.maskedItems];
-    const folderDate = (folder.createdTime || new Date().toISOString()).slice(0, 7);
 
-    console.log(`\n▶ 현장 처리 시작: "${maskedFolderName}" (ID: ${folder.id})`);
+    console.log(`\n▶ 현장 검토 시작: "${maskedFolderName}" (ID: ${folder.id})`);
 
-    // 1) 이미지 및 link.txt 조회
+    // 1) 이미지 및 link.txt 목록 조회 (아직 원본 다운로드 전)
     const { images, linkTxtFile } = await listProjectFolderAssets(drive, folder.id);
     console.log(`  - 이미지 파일 ${images.length}장 발견 / link.txt: ${linkTxtFile ? '있음' : '없음'}`);
 
     if (images.length === 0) {
-      console.warn(`  [건너뜀] "${maskedFolderName}" 폴더에 지원 이미지(JPG/PNG/WEBP)가 없어 건너뜁니다.`);
-      report.skipped.push({
+      deferToUnclassified({
         folderId: folder.id,
         folderName: maskedFolderName,
-        reason: '이미지 파일 없음',
+        code: 'NO_IMAGES',
+        reason: '지원 이미지(JPG/PNG/WEBP) 파일이 없음',
       });
       continue;
     }
 
-    // 2) 이미지 다운로드 & 저해상도 썸네일 생성
-    const imageEntries = [];
-    for (const img of images) {
-      try {
-        const originalBuffer = await downloadDriveFileBuffer(drive, img.id);
-        const thumbBuffer = await createVisionThumbnail(originalBuffer);
-        imageEntries.push({ ...img, originalBuffer, thumbBuffer });
-      } catch (error) {
-        console.warn(`  [경고] 이미지 다운로드/썸네일 변환 실패 (${img.name}):`, error.message);
-      }
-    }
-
-    if (imageEntries.length === 0) {
-      console.warn(`  [건너뜀] 처리 가능한 이미지가 없어 건너뜁니다.`);
-      report.skipped.push({
-        folderId: folder.id,
-        folderName: maskedFolderName,
-        reason: '이미지 처리 실패',
-      });
-      continue;
-    }
-
-    // 3) Gemini Vision으로 사진 분류 및 베스트 컷 선별
-    const classified = await classifyImagesWithGemini(ai, geminiModel, maskedFolderName, imageEntries);
-    const selected = selectPortfolioPhotos(classified);
-
-    console.log(
-      `  - 사진 선별 결과: 커버 ${selected.cover ? 1 : 0}장 / 상세 ${selected.details.length}장 / 시공전 ${selected.befores.length}장 / 제외 ${selected.excludedCount}장`
-    );
-
-    if (!selected.cover && selected.details.length === 0) {
-      console.warn(`  [건너뜀] after_best로 선별된 완성 사진이 없어 건너뜁니다.`);
-      report.skipped.push({
-        folderId: folder.id,
-        folderName: maskedFolderName,
-        reason: 'after_best 사진 없음',
-      });
-      continue;
-    }
-
-    // 4) 네이버 블로그 매칭 (link.txt 우선 → RSS 유사도)
+    // 2) 네이버 블로그 매칭 먼저 수행 (link.txt 우선 → RSS 유사도)
+    //    → 명확한 2026년 블로그 매칭이 확인되기 전에는 이미지 다운로드·Gemini Vision 호출을 생략!
     let matchedBlogUrl = null;
     let blogMatchSource = '미매칭';
+    let rssPublishedDate = null;
 
     if (linkTxtFile) {
       try {
@@ -1313,35 +1523,148 @@ async function runSyncPipeline() {
       const rssMatch = findBestMatchingBlogPost(maskedFolderName, rssPosts);
       if (rssMatch) {
         matchedBlogUrl = rssMatch.post.link;
+        rssPublishedDate = rssMatch.post.publishedDate || null;
         blogMatchSource = `RSS 자동 매칭 (유사도 ${rssMatch.score})`;
-        console.log(`  - RSS 블로그 매칭 성공: "${rssMatch.post.title}" (${blogMatchSource})`);
-      } else {
-        console.log(`  - RSS 매칭 글 없음 → 폴백 초안 모드로 진행`);
+        console.log(
+          `  - RSS 블로그 매칭: "${rssMatch.post.title}" (${blogMatchSource}, 작성일=${rssPublishedDate?.dateStr || '미확인'})`
+        );
       }
     }
 
-    // 5) 모바일 블로그 본문 안전 조회 + 개인정보 마스킹
-    let blogContent = null;
-    if (matchedBlogUrl) {
-      const fetched = await fetchNaverMobileBlogBody(matchedBlogUrl);
-      if (fetched) {
-        const titleMask = maskPersonalInfo(fetched.title);
-        const bodyMask = maskPersonalInfo(fetched.text);
-        allMaskedForFolder.push(...titleMask.maskedItems, ...bodyMask.maskedItems);
-        blogContent = {
-          title: titleMask.cleaned,
-          text: bodyMask.cleaned,
-          canonicalUrl: matchedBlogUrl,
-        };
-      } else {
-        blogMatchSource = `${blogMatchSource} (본문 읽기 실패 → 폴백 초안)`;
+    if (!matchedBlogUrl) {
+      deferToUnclassified({
+        folderId: folder.id,
+        folderName: maskedFolderName,
+        code: 'BLOG_UNMATCHED',
+        reason: `매칭되는 네이버 블로그 글 없음 (명확한 ${targetYear}년 자료만 업로드 정책)`,
+      });
+      continue;
+    }
+
+    // RSS 단계에서 이미 대상 연도가 아님이 명확하면 모바일 본문 요청 생략
+    if (rssPublishedDate && rssPublishedDate.year !== targetYear) {
+      deferToUnclassified({
+        folderId: folder.id,
+        folderName: maskedFolderName,
+        code: 'NON_TARGET_YEAR',
+        reason: `매칭된 블로그 글 작성일(${rssPublishedDate.dateStr})이 ${targetYear}년이 아님`,
+        blogUrl: matchedBlogUrl,
+        blogPublishedDate: rssPublishedDate.dateStr,
+      });
+      continue;
+    }
+
+    // 3) 모바일 블로그 본문 및 작성일 검증
+    const fetched = await fetchNaverMobileBlogBody(matchedBlogUrl);
+    if (!fetched) {
+      deferToUnclassified({
+        folderId: folder.id,
+        folderName: maskedFolderName,
+        code: 'BLOG_FETCH_FAILED',
+        reason: `네이버 블로그 본문 조회 실패 (${blogMatchSource})`,
+        blogUrl: matchedBlogUrl,
+        blogPublishedDate: rssPublishedDate?.dateStr || null,
+      });
+      continue;
+    }
+
+    const effectivePublishedDate = rssPublishedDate || fetched.publishedDate || null;
+    if (!effectivePublishedDate) {
+      deferToUnclassified({
+        folderId: folder.id,
+        folderName: maskedFolderName,
+        code: 'BLOG_DATE_UNKNOWN',
+        reason: `네이버 블로그 작성일을 확인할 수 없어 ${targetYear}년 여부 검증 불가`,
+        blogUrl: matchedBlogUrl,
+      });
+      continue;
+    }
+
+    if (effectivePublishedDate.year !== targetYear) {
+      deferToUnclassified({
+        folderId: folder.id,
+        folderName: maskedFolderName,
+        code: 'NON_TARGET_YEAR',
+        reason: `네이버 블로그 작성일(${effectivePublishedDate.dateStr})이 ${targetYear}년이 아님`,
+        blogUrl: matchedBlogUrl,
+        blogPublishedDate: effectivePublishedDate.dateStr,
+      });
+      continue;
+    }
+
+    console.log(
+      `  ✓ ${targetYear}년 네이버 블로그 매칭 검증 통과 (작성일: ${effectivePublishedDate.dateStr})`
+    );
+
+    const titleMask = maskPersonalInfo(fetched.title);
+    const bodyMask = maskPersonalInfo(fetched.text);
+    allMaskedForFolder.push(...titleMask.maskedItems, ...bodyMask.maskedItems);
+    const blogContent = {
+      title: titleMask.cleaned,
+      text: bodyMask.cleaned,
+      canonicalUrl: matchedBlogUrl,
+    };
+
+    // 4) 검증 통과 현장에 한해 이미지 다운로드 & 저해상도 썸네일 생성
+    const imageEntries = [];
+    for (const img of images) {
+      try {
+        const originalBuffer = await downloadDriveFileBuffer(drive, img.id);
+        const thumbBuffer = await createVisionThumbnail(originalBuffer);
+        imageEntries.push({ ...img, originalBuffer, thumbBuffer });
+      } catch (error) {
+        console.warn(`  [경고] 이미지 다운로드/썸네일 변환 실패 (${img.name}):`, error.message);
       }
     }
 
-    // 6) Gemini 콘텐츠 생성
+    if (imageEntries.length === 0) {
+      deferToUnclassified({
+        folderId: folder.id,
+        folderName: maskedFolderName,
+        code: 'IMAGE_LOAD_FAILED',
+        reason: '이미지 다운로드 또는 썸네일 변환에 모두 실패함',
+        blogUrl: matchedBlogUrl,
+        blogPublishedDate: effectivePublishedDate.dateStr,
+      });
+      continue;
+    }
+
+    // 5) Gemini Vision으로 사진 분류 및 오분류/품질 검수
+    const classified = await classifyImagesWithGemini(ai, geminiModel, maskedFolderName, imageEntries);
+    const selected = selectPortfolioPhotos(classified);
+
+    console.log(
+      `  - 사진 선별 결과: 커버 ${selected.cover ? 1 : 0}장 / 상세 ${selected.details.length}장 / 시공전 ${selected.befores.length}장 / 제외 ${selected.excludedCount}장`
+    );
+
+    if (selected.misclassifiedHints.length > 0) {
+      deferToUnclassified({
+        folderId: folder.id,
+        folderName: maskedFolderName,
+        code: 'SUSPECTED_MISCLASSIFICATION',
+        reason: `사진 내 간판·현장명 불일치 의심: ${selected.misclassifiedHints.join(' / ')}`,
+        blogUrl: matchedBlogUrl,
+        blogPublishedDate: effectivePublishedDate.dateStr,
+      });
+      continue;
+    }
+
+    if (!selected.cover) {
+      deferToUnclassified({
+        folderId: folder.id,
+        folderName: maskedFolderName,
+        code: 'INSUFFICIENT_PHOTOS',
+        reason: '대표 커버로 적합한 시공 완료(after_best) 사진이 없음',
+        blogUrl: matchedBlogUrl,
+        blogPublishedDate: effectivePublishedDate.dateStr,
+      });
+      continue;
+    }
+
+    // 6) Gemini 콘텐츠 생성 (블로그 작성 연월을 기준 준공시기로 전달)
     const { draft, extraMasked } = await generatePortfolioDraftWithGemini(ai, geminiModel, {
       maskedFolderName,
-      folderDate,
+      folderDate: effectivePublishedDate.yearMonth,
       selectedPhotos: selected,
       blogContent,
     });
@@ -1397,8 +1720,8 @@ async function runSyncPipeline() {
         coverAlt,
         galleryItems,
         beforeItems,
-        blogUrl: matchedBlogUrl || undefined,
-        blogMatched: Boolean(blogContent),
+        blogUrl: matchedBlogUrl,
+        blogMatched: true,
       });
 
       await fs.writeFile(projectMarkdownPath, mdContent, { encoding: 'utf8', flag: 'wx' });
@@ -1410,8 +1733,9 @@ async function runSyncPipeline() {
         slug,
         title: draft.title,
         markdownPath: `src/content/projects/${slug}.md`,
-        blogMatched: Boolean(blogContent),
-        blogUrl: matchedBlogUrl || null,
+        blogMatched: true,
+        blogUrl: matchedBlogUrl,
+        blogPublishedDate: effectivePublishedDate.dateStr,
         imageCounts: {
           cover: selected.cover ? 1 : 0,
           detail: galleryItems.length,
@@ -1443,10 +1767,11 @@ async function runSyncPipeline() {
         excluded: selected.excludedCount,
         totalSelected: (selected.cover ? 1 : 0) + selected.details.length + selected.befores.length,
       },
-      blogMatched: Boolean(blogContent),
-      blogUrl: matchedBlogUrl || null,
+      blogMatched: true,
+      blogUrl: matchedBlogUrl,
+      blogPublishedDate: effectivePublishedDate.dateStr,
       blogMatchSource,
-      reviewNote: blogContent ? '정상 매칭 (최종 검수 권장)' : '블로그 미매칭 - 내용 검수 필요',
+      reviewNote: `${targetYear}년 블로그 정상 매칭 (최종 검수 권장)`,
       maskedSummary: summarizeMaskedItems(allMaskedForFolder),
     };
 
@@ -1454,8 +1779,18 @@ async function runSyncPipeline() {
     console.log(`  ✓ 완료: ${projectReport.markdownPath} (${projectReport.reviewNote})`);
   }
 
+  await writeUnclassifiedReports({
+    executedAt,
+    targetYear,
+    unclassifiedItems: report.unclassified,
+    pendingPrFolderIds: [...pendingPrFolderIds],
+    dryRun,
+  });
+
   await writeReport(reportPath, report);
-  console.log(`\n=== 동기화 완료: 총 ${report.processed.length}건 반영 ===`);
+  console.log(
+    `\n=== 동기화 완료: 신규 업로드 ${report.processed.length}건 / 비분류·보류 보고서 ${report.unclassified.length}건 ===`
+  );
 }
 
 async function writeReport(reportPath, report) {
@@ -1586,10 +1921,56 @@ async function runSelfTest() {
     blogMatched: true,
   });
 
-  if (!md.includes('driveFolderId: "test-folder-id"') || !md.includes('| 시공 지역 | 부산광역시 해운대구 |')) {
-    throw new Error('Markdown 렌더링 형식 검증 실패');
+  if (
+    !md.includes('driveFolderId: "test-folder-id"') ||
+    !md.includes('| 시공 지역 | 부산광역시 해운대구 |') ||
+    !md.includes('- **미니멀 마감**:') ||
+    md.includes('- *미니멀 마감**:')
+  ) {
+    throw new Error(`Markdown 렌더링 형식 검증 실패:\n${md}`);
   }
-  console.log('  ✓ Markdown 스키마 및 스펙 표 렌더링 통과');
+  console.log('  ✓ Markdown 스키마·표·볼드 문법 렌더링 통과');
+
+  // 6) 네이버 블로그 작성일 파싱 및 2026년 필터 검증
+  const refNow = new Date('2026-12-18T10:00:00+09:00');
+  const dRss2026 = parseBlogPublishedDate('Wed, 15 Apr 2026 10:00:00 +0900', refNow);
+  const dKo2025 = parseBlogPublishedDate('2025. 11. 2. 18:20', refNow);
+  const dRel = parseBlogPublishedDate('3시간 전', refNow);
+  if (
+    dRss2026?.year !== 2026 ||
+    dRss2026?.yearMonth !== '2026-04' ||
+    dKo2025?.year !== 2025 ||
+    dKo2025?.dateStr !== '2025-11-02' ||
+    dRel?.year !== 2026
+  ) {
+    throw new Error(
+      `블로그 작성일 파싱 검증 실패: ${JSON.stringify({ dRss2026, dKo2025, dRel })}`
+    );
+  }
+  console.log('  ✓ 네이버 블로그 작성일 파싱(2026년 필터 기준) 통과');
+
+  // 7) 비분류·오분류 보고서 렌더링 검증
+  const reportMd = renderUnclassifiedReportMarkdown({
+    executedAt: '2026-12-18T00:00:00.000Z',
+    targetYear: 2026,
+    unclassifiedItems: [
+      {
+        folderId: 'folder-old',
+        folderName: '시립미술관',
+        code: 'SUSPECTED_MISCLASSIFICATION',
+        reason: '사진 내 간판(부산현대미술관)과 폴더명 불일치',
+      },
+    ],
+    pendingPrFolderIds: ['folder-pending-1'],
+  });
+  if (
+    !reportMd.includes('SUSPECTED_MISCLASSIFICATION') ||
+    !reportMd.includes('시립미술관') ||
+    !reportMd.includes('Open PR 폴더 수')
+  ) {
+    throw new Error('비분류 보고서 렌더링 검증 실패');
+  }
+  console.log('  ✓ 비분류·오분류 보고서 렌더링 통과');
 
   console.log('=== 모든 자체 검증 항목 통과! ===');
 }

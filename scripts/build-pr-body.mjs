@@ -20,6 +20,8 @@ async function main() {
   }
 
   const processed = Array.isArray(report.processed) ? report.processed : [];
+  const unclassified = Array.isArray(report.unclassified) ? report.unclassified : [];
+  const targetYear = report.targetYear || 2026;
   const hasUnmatched = processed.some((item) => !item.blogMatched);
 
   const lines = [
@@ -27,7 +29,9 @@ async function main() {
     '',
     `- **실행 시각 (UTC)**: ${report.executedAt || new Date().toISOString()}`,
     `- **사용 Gemini 모델**: \`${report.model || 'gemini-4-hydrogen'}\``,
+    `- **업로드 기준**: 네이버 블로그 **${targetYear}년** 작성 글 매칭 + 오분류 검수 통과 현장`,
     `- **신규 추가 현장 수**: **${processed.length}건**`,
+    `- **비분류·오분류 보류 현장 수**: **${unclassified.length}건** (\`reports/unclassified-sites.md\` 기록)`,
     `- **Astro 빌드 · Sitemap · llms.txt 검증**: 통과 (\`npm run build\` 완료)`,
     '',
   ];
@@ -43,22 +47,38 @@ async function main() {
   lines.push(
     '### 신규 반영 현장 목록',
     '',
-    '| 현장명 | 선별된 사진 장수 (커버/상세/시공전) | 매칭된 블로그 URL | 마스킹된 동·호수 내역 | 검수 상태 |',
+    '| 현장명 | 선별된 사진 장수 (커버/상세/시공전) | 매칭된 블로그 URL (작성일) | 마스킹된 동·호수 내역 | 검수 상태 |',
     '| --- | --- | --- | --- | --- |'
   );
 
   for (const item of processed) {
     const p = item.photoCounts || {};
     const photoText = `총 ${p.totalSelected ?? 0}장 (커버 ${p.cover ?? 0} / 상세 ${p.detail ?? 0} / 시공전 ${p.before ?? 0}, 제외 ${p.excluded ?? 0})`;
+    const dateSuffix = item.blogPublishedDate ? ` · ${escapeCell(item.blogPublishedDate)}` : '';
     const blogCell = item.blogUrl
-      ? `[원문 보기](${item.blogUrl}) (${escapeCell(item.blogMatchSource)})`
+      ? `[원문 보기](${item.blogUrl}) (${escapeCell(item.blogMatchSource)}${dateSuffix})`
       : '블로그 미매칭 - 내용 검수 필요';
     lines.push(
       `| **${escapeCell(item.title)}**<br>\`${escapeCell(item.markdownPath)}\` | ${escapeCell(photoText)} | ${blogCell} | ${escapeCell(item.maskedSummary)} | ${escapeCell(item.reviewNote)} |`
     );
   }
 
-  if (Array.isArray(report.skipped) && report.skipped.length > 0) {
+  if (unclassified.length > 0) {
+    lines.push(
+      '',
+      '### 비분류 · 오분류 · 보류 현장 (미업로드 — 추후 처리)',
+      '',
+      '> 아래 현장은 홈페이지 포트폴리오에 반영되지 않았으며, 상세 내용은 `reports/unclassified-sites.md`에 기록되었습니다.',
+      '',
+      '| 폴더명 | 분류 코드 | 사유 |',
+      '| --- | --- | --- |'
+    );
+    for (const item of unclassified) {
+      lines.push(
+        `| **${escapeCell(item.folderName)}** | \`${escapeCell(item.code)}\` | ${escapeCell(item.reason)} |`
+      );
+    }
+  } else if (Array.isArray(report.skipped) && report.skipped.length > 0) {
     lines.push('', '### 건너뛴 폴더', '');
     for (const skip of report.skipped) {
       if (typeof skip === 'string') {
