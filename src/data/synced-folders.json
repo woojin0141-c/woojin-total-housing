@@ -1,3 +1,38 @@
 {
-  "synced": []
+  "synced": [
+    {
+      "folderId": "1dsiTHUD3cSTDAK7mpY7OJwA6gDgsVoua",
+      "maskedFolderName": "명지 대방노블랜드",
+      "slug": "busan-gangseo-myeongji-daebang-34py-bathroom",
+      "title": "부산 강서구 명지대방노블랜드 34평 욕실 리모델링",
+      "markdownPath": "src/content/projects/busan-gangseo-myeongji-daebang-34py-bathroom.md",
+      "blogMatched": true,
+      "blogUrl": "https://blog.naver.com/woojin0141/224434303236?fromRss=true&trackingCode=rss",
+      "blogPublishedDate": "2026-10-07",
+      "imageCounts": {
+        "cover": 1,
+        "detail": 8,
+        "before": 0,
+        "excluded": 71
+      },
+      "syncedAt": "2026-12-18T21:36:21.358Z"
+    },
+    {
+      "folderId": "172TIstUoFLcPoHSmo3kjFUuBDfClruuM",
+      "maskedFolderName": "명지 호반베르디움",
+      "slug": "myeongji-hobanjium-34py-remodeling",
+      "title": "명지 호반베르디움 34평 거실·주방·욕실 인테리어",
+      "markdownPath": "src/content/projects/myeongji-hobanjium-34py-remodeling.md",
+      "blogMatched": true,
+      "blogUrl": "https://blog.naver.com/woojin0141/224275216724?fromRss=true&trackingCode=rss",
+      "blogPublishedDate": "2026-05-05",
+      "imageCounts": {
+        "cover": 1,
+        "detail": 8,
+        "before": 1,
+        "excluded": 32
+      },
+      "syncedAt": "2026-12-18T21:41:29.448Z"
+    }
+  ]
 }

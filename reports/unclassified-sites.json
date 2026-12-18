@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-18T15:35:00.000Z",
+  "updatedAt": "2026-12-18T21:23:35.267Z",
   "targetYear": 2026,
   "pendingPrFolderIds": [],
   "items": [
@@ -7,21 +7,81 @@
       "folderId": "1xIayfG8CRTpbNQpxQ4BNDe7uY1VIz2KF",
       "folderName": "울산_천성리버타운",
       "code": "BLOG_UNMATCHED",
-      "reason": "PR #5/#6 중복 생성, 2026년 블로그 미매칭. 대표 커버 사진에 현대L&C 홈샤시 보호비닐·천장 전선 노출(미완성 컷) 및 4분할 콜라주 혼재 확인",
+      "reason": "매칭되는 네이버 블로그 글 없음 (명확한 2026년 자료만 업로드 정책)",
       "blogUrl": null,
       "blogPublishedDate": null,
-      "recommendedAction": "2026년 시공 현장이 맞다면 완성 사진 보강 및 블로그 link.txt 추가 후 재실행 (이전 연도 현장이면 보류 유지)",
-      "checkedAt": "2026-12-18T15:35:00.000Z"
+      "recommendedAction": "2026년 블로그 글이 있다면 폴더 안에 link.txt(URL) 추가 후 재실행",
+      "checkedAt": "2026-12-18T21:23:35.267Z"
     },
     {
       "folderId": "1JhurxYUw6Vt2KfKxn2h0BhE-4iSj9qpy",
       "folderName": "시립미술관",
-      "code": "SUSPECTED_MISCLASSIFICATION",
-      "reason": "2026년 블로그 미매칭 + 실제 외관 간판 사진이 부산현대미술관으로 확인되어 폴더명(시립미술관)과 불일치. 카테고리 상업 공간 오분류 및 커버 사진 관람객 4~5명 노출",
+      "code": "BLOG_UNMATCHED",
+      "reason": "매칭되는 네이버 블로그 글 없음 (명확한 2026년 자료만 업로드 정책)",
       "blogUrl": null,
       "blogPublishedDate": null,
-      "recommendedAction": "폴더명을 실제 현장명(부산현대미술관 등)으로 정정하고 2026년 블로그 link.txt·관람객 없는 대표 사진 확인 후 처리",
-      "checkedAt": "2026-12-18T15:35:00.000Z"
+      "recommendedAction": "2026년 블로그 글이 있다면 폴더 안에 link.txt(URL) 추가 후 재실행",
+      "checkedAt": "2026-12-18T21:23:35.267Z"
+    },
+    {
+      "folderId": "1HAdXLT4yXY_yeIR19qcgLtDQaJ7PnOdC",
+      "folderName": "화명동대림쌍용24평",
+      "code": "BLOG_UNMATCHED",
+      "reason": "매칭되는 네이버 블로그 글 없음 (명확한 2026년 자료만 업로드 정책)",
+      "blogUrl": null,
+      "blogPublishedDate": null,
+      "recommendedAction": "2026년 블로그 글이 있다면 폴더 안에 link.txt(URL) 추가 후 재실행",
+      "checkedAt": "2026-12-18T21:23:35.267Z"
+    },
+    {
+      "folderId": "1g0qMJ3Ebuk5kPB0gT11AWiaACWLDLzHp",
+      "folderName": "안락매장",
+      "code": "NO_IMAGES",
+      "reason": "지원 이미지(JPG/PNG/WEBP) 파일이 없음",
+      "blogUrl": null,
+      "blogPublishedDate": null,
+      "recommendedAction": "시공 완료 원본 사진(JPG/PNG/WEBP) 업로드 후 재실행",
+      "checkedAt": "2026-12-18T21:23:35.267Z"
+    },
+    {
+      "folderId": "1q8ETcyiCZ02FsN7iEZmjB75aZTVwVICs",
+      "folderName": "명지중흥에듀오션",
+      "code": "BLOG_UNMATCHED",
+      "reason": "매칭되는 네이버 블로그 글 없음 (명확한 2026년 자료만 업로드 정책)",
+      "blogUrl": null,
+      "blogPublishedDate": null,
+      "recommendedAction": "2026년 블로그 글이 있다면 폴더 안에 link.txt(URL) 추가 후 재실행",
+      "checkedAt": "2026-12-18T21:23:35.267Z"
+    },
+    {
+      "folderId": "1x7O2AO8FL7NnlxupTrm-9mkVP8_UX8mp",
+      "folderName": "학장무학32평",
+      "code": "BLOG_UNMATCHED",
+      "reason": "매칭되는 네이버 블로그 글 없음 (명확한 2026년 자료만 업로드 정책)",
+      "blogUrl": null,
+      "blogPublishedDate": null,
+      "recommendedAction": "2026년 블로그 글이 있다면 폴더 안에 link.txt(URL) 추가 후 재실행",
+      "checkedAt": "2026-12-18T21:23:35.267Z"
+    },
+    {
+      "folderId": "1IZmhwTluGUgIAQcRwas-FIqiXzQ6KNuA",
+      "folderName": "동래동일스위트",
+      "code": "BLOG_UNMATCHED",
+      "reason": "매칭되는 네이버 블로그 글 없음 (명확한 2026년 자료만 업로드 정책)",
+      "blogUrl": null,
+      "blogPublishedDate": null,
+      "recommendedAction": "2026년 블로그 글이 있다면 폴더 안에 link.txt(URL) 추가 후 재실행",
+      "checkedAt": "2026-12-18T21:23:35.267Z"
+    },
+    {
+      "folderId": "17UcynSDnn5LoCMu8Dn6rjQkJPqJGk3ut",
+      "folderName": "동래 래미안포레스티지",
+      "code": "BLOG_UNMATCHED",
+      "reason": "매칭되는 네이버 블로그 글 없음 (명확한 2026년 자료만 업로드 정책)",
+      "blogUrl": null,
+      "blogPublishedDate": null,
+      "recommendedAction": "2026년 블로그 글이 있다면 폴더 안에 link.txt(URL) 추가 후 재실행",
+      "checkedAt": "2026-12-18T21:23:35.267Z"
     }
   ]
 }
