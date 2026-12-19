@@ -17,6 +17,8 @@ materials:
   - "LX하우시스 베스띠 벽지 / 맞춤 블라인드"
 featured: true
 order: 13
+coverImage: "/images/public-minimal.webp"
+coverAlt: "준불연 벽면재와 카펫타일·데코타일 존으로 구성한 공공기관 민원실 및 로비 공간"
 ---
 
 ## 프로젝트 개요

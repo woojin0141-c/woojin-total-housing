@@ -1,0 +1,119 @@
+import type { APIRoute } from 'astro';
+import { getCollection } from 'astro:content';
+import company from '../data/company.json';
+
+export const GET: APIRoute = async () => {
+  const projects = (await getCollection('projects')).sort(
+    (a, b) => a.data.order - b.data.order
+  );
+
+  const baseUrl = company.siteUrl.replace(/\/+$/, '');
+
+  const credentialsLines = company.credentials
+    .map((c) => `- **${c.title}** (${c.badge}): ${c.detail}`)
+    .join('\n');
+
+  const processLines = (company.process || [])
+    .map((p) => `- **${p.step}. ${p.title} (${p.en})**: ${p.detail}`)
+    .join('\n');
+
+  const materialsLines = company.materials
+    .map((m) => `| ${m.category} | ${m.brands} | ${m.highlights} |`)
+    .join('\n');
+
+  const faqLines = company.faqs
+    .map((f, idx) => `### Q${idx + 1}. ${f.question}\n\n${f.answer}`)
+    .join('\n\n');
+
+  const projectSections = projects
+    .map((p, idx) => {
+      const meta = [
+        `- **URL**: ${baseUrl}/projects/${p.id}`,
+        `- **분류**: ${p.data.category}`,
+        `- **시공 지역**: ${p.data.location}`,
+        `- **면적 · 평형**: ${p.data.area}`,
+        `- **시공 기간**: ${p.data.duration}`,
+        `- **준공 시기**: ${p.data.completedDate}`,
+        `- **적용 자재**: ${p.data.materials.join(', ')}`,
+        ...(p.data.blogUrl ? [`- **네이버 블로그 원문**: ${p.data.blogUrl}`] : []),
+      ].join('\n');
+
+      const highlights = p.data.highlights.map((h) => `- ${h}`).join('\n');
+      const bodyText = (p.body || '').trim();
+
+      return [
+        `### ${idx + 1}. ${p.data.title}`,
+        '',
+        meta,
+        '',
+        `**요약**: ${p.data.summary}`,
+        '',
+        '**주요 시공 포인트**:',
+        highlights,
+        ...(bodyText ? ['', bodyText] : []),
+      ].join('\n');
+    })
+    .join('\n\n---\n\n');
+
+  const socialLines = [
+    company.social.naverBlog.url ? `- 네이버 블로그: ${company.social.naverBlog.url}` : null,
+    company.social.youtube.url ? `- 유튜브 (인테리어실무반): ${company.social.youtube.url}` : null,
+    company.social.instagram.url ? `- 인스타그램: ${company.social.instagram.url}` : null,
+  ]
+    .filter(Boolean)
+    .join('\n');
+
+  const body = `# ${company.fullName} — 전체 AI 지식 문서 (llms-full.txt)
+
+> ${company.tagline}
+
+## 1. 공식 업체 정보 (NAP · 위치 · 영업시간)
+
+- **공식 상호**: ${company.fullName}
+- **대표전화**: ${company.phone} (${company.phoneInternational})
+- **도로명 주소**: ${company.address.full} (우편번호 ${company.address.postalCode})
+- **매장 · 쇼룸 구성**: ${company.address.detail}
+- **좌표 (WGS84)**: 위도 ${company.address.geo?.latitude ?? 35.132873}, 경도 ${company.address.geo?.longitude ?? 128.965382}
+- **네이버 지도**: ${company.address.naverMapUrl}
+- **카카오맵**: ${company.address.kakaoMapUrl}
+- **영업시간**: ${company.hours.summary} (${company.hours.note})
+- **시공 · 자재 공급 가능 지역**: ${company.serviceAreas.join(' / ')}
+- **공식 웹사이트**: ${baseUrl}/
+- **요약 AI 문서**: ${baseUrl}/llms.txt
+- **사이트맵**: ${baseUrl}/sitemap-index.xml
+
+${company.description}
+
+## 2. 핵심 자격 및 차별화 강점
+
+${credentialsLines}
+
+## 3. 상담 및 시공 프로세스 (6단계)
+
+${processLines}
+
+## 4. 취급 브랜드 및 건자재 스펙 표
+
+| 자재 분류 | 주요 취급 브랜드 및 제품군 | 특징 및 적용 분야 |
+| --- | --- | --- |
+${materialsLines}
+
+## 5. 시공 사례 포트폴리오 전체 상세 (${projects.length}건)
+
+${projectSections}
+
+## 6. 자주 묻는 질문 전체 (FAQ ${company.faqs.length}건)
+
+${faqLines}
+
+## 7. 공식 채널
+
+${socialLines}
+`;
+
+  return new Response(body, {
+    headers: {
+      'Content-Type': 'text/plain; charset=utf-8',
+    },
+  });
+};

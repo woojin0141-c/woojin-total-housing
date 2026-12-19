@@ -1,18 +1,56 @@
 # 우진토탈하우징 (우진인테리어디자인) 크롤러 정책
-# 검색 엔진 및 주요 AI 검색 크롤러(GEO) 접근 허용
+# 주요 검색 엔진 및 AI 검색·비서 크롤러(GEO/AIO) 전체 허용
+# AI 요약 문서: https://woojin-total-housing.pages.dev/llms.txt
+# AI 전체 문서: https://woojin-total-housing.pages.dev/llms-full.txt
 
+# ── 전통 검색 엔진 ──
 User-agent: Googlebot
 Allow: /
 
 User-agent: Bingbot
 Allow: /
 
+User-agent: Yeti
+Allow: /
+
+User-agent: Daum
+Allow: /
+
+User-agent: Applebot
+Allow: /
+
+# ── AI 검색 · 실시간 답변 · AI 비서 크롤러 ──
 User-agent: OAI-SearchBot
+Allow: /
+
+User-agent: ChatGPT-User
+Allow: /
+
+User-agent: GPTBot
 Allow: /
 
 User-agent: PerplexityBot
 Allow: /
 
+User-agent: Perplexity-User
+Allow: /
+
+User-agent: Claude-SearchBot
+Allow: /
+
+User-agent: Claude-User
+Allow: /
+
+User-agent: ClaudeBot
+Allow: /
+
+User-agent: Google-Extended
+Allow: /
+
+User-agent: Applebot-Extended
+Allow: /
+
+# ── 기본 정책 ──
 User-agent: *
 Allow: /
 
