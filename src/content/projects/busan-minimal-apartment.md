@@ -18,6 +18,8 @@ materials:
   - "융스위치 / 욕실 휴젠뜨 / 베란다 탄성코트"
 featured: true
 order: 11
+coverImage: "/images/og-woojin-studio.webp"
+coverAlt: "무몰딩·히든도어·웜우드 아일랜드로 구성한 미니멀 아파트 리모델링 무드"
 ---
 
 ## 프로젝트 개요

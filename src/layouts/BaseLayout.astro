@@ -8,6 +8,7 @@ interface Props {
   canonicalPath?: string;
   ogImage?: string;
   includeFaqSchema?: boolean;
+  includeProcessSchema?: boolean;
   noindex?: boolean;
   extraJsonLd?: Record<string, unknown> | Record<string, unknown>[];
 }
@@ -16,8 +17,9 @@ const {
   title = `${company.fullName} | 부산·경남 인테리어 리모델링 · 건자재 도소매`,
   description = company.description,
   canonicalPath = '/',
-  ogImage = '/images/hero-minimal.webp',
+  ogImage = '/images/og-woojin-studio.webp',
   includeFaqSchema = true,
+  includeProcessSchema = false,
   noindex = false,
   extraJsonLd,
 } = Astro.props;
@@ -41,10 +43,26 @@ const localBusinessSchema = {
   '@id': `${baseUrl}/#organization`,
   name: company.name,
   alternateName: [company.subName, company.fullName],
+  slogan: '자재를 아는 시공, 25년 현장의 기준.',
   description: company.description,
   url: baseUrl,
-  image: `${baseUrl}/images/hero-minimal.webp`,
+  image: [
+    `${baseUrl}/images/og-woojin-studio.webp`,
+    `${baseUrl}/images/hero-minimal.webp`,
+    `${baseUrl}/images/showroom-materials.webp`,
+  ],
+  logo: `${baseUrl}/favicon.svg`,
   telephone: company.phoneInternational,
+  priceRange: '$$',
+  knowsLanguage: ['ko-KR'],
+  ...(company.address.naverMapUrl ? { hasMap: company.address.naverMapUrl } : {}),
+  contactPoint: {
+    '@type': 'ContactPoint',
+    telephone: company.phoneInternational,
+    contactType: 'customer service',
+    areaServed: 'KR',
+    availableLanguage: ['Korean'],
+  },
   address: {
     '@type': 'PostalAddress',
     addressCountry: company.address.country,
@@ -53,10 +71,33 @@ const localBusinessSchema = {
     streetAddress: `${company.address.street} (${company.address.detail})`,
     ...(company.address.postalCode ? { postalCode: company.address.postalCode } : {}),
   },
+  ...(company.address.geo
+    ? {
+        geo: {
+          '@type': 'GeoCoordinates',
+          latitude: company.address.geo.latitude,
+          longitude: company.address.geo.longitude,
+        },
+      }
+    : {}),
   areaServed: [
     { '@type': 'AdministrativeArea', name: '부산광역시' },
+    { '@type': 'AdministrativeArea', name: '부산광역시 사상구' },
+    { '@type': 'AdministrativeArea', name: '부산광역시 강서구 명지' },
+    { '@type': 'AdministrativeArea', name: '부산광역시 해운대구' },
+    { '@type': 'AdministrativeArea', name: '부산광역시 동래구' },
+    { '@type': 'AdministrativeArea', name: '부산광역시 사하구' },
     { '@type': 'AdministrativeArea', name: '경상남도' },
+    { '@type': 'AdministrativeArea', name: '경상남도 창원시' },
+    { '@type': 'AdministrativeArea', name: '경상남도 김해시' },
+    { '@type': 'AdministrativeArea', name: '경상남도 양산시' },
+    { '@type': 'AdministrativeArea', name: '울산광역시' },
   ],
+  hasCredential: {
+    '@type': 'EducationalOccupationalCredential',
+    credentialCategory: '정부인증',
+    name: '여성기업확인서 (중소벤처기업부 발급 · 관공서 및 공공기관 수의계약 가능)',
+  },
   openingHoursSpecification: company.hours.structured.map((slot) => ({
     '@type': 'OpeningHoursSpecification',
     dayOfWeek: slot.days,
@@ -65,13 +106,16 @@ const localBusinessSchema = {
   })),
   knowsAbout: [
     '부산 아파트 인테리어 리모델링',
+    '부산 강서구 명지 아파트 인테리어 및 욕실 리모델링',
     '경남 상가 및 오피스 인테리어',
     '관공서 및 공공기관 수의계약 인테리어 시공',
     '여성기업확인서 수의계약',
     '무몰딩 무걸레받이 9mm 문선 히든도어 미니멀 마감',
+    '거주 중 부분 인테리어 리모델링',
+    '좁은 아이방 학생방 맞춤가구 현대리바트 더 룸 솔루션',
     '현대L&C 보닥필름 경남 총판 대리점',
     '준불연 현대보닥월',
-    '현대리바트 주방 바스 깜포르테 싱크볼 더 룸 솔루션',
+    '현대리바트 주방 바스 깜포르테 싱크볼',
     'LX하우시스 디아망 베스띠 에디톤',
     '건자재 도소매 및 인테리어 자재 쇼룸',
   ],
@@ -89,6 +133,32 @@ const localBusinessSchema = {
     })),
   },
   ...(sameAsLinks.length > 0 ? { sameAs: sameAsLinks } : {}),
+};
+
+const webSiteSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'WebSite',
+  '@id': `${baseUrl}/#website`,
+  url: baseUrl,
+  name: company.fullName,
+  inLanguage: 'ko-KR',
+  publisher: {
+    '@id': `${baseUrl}/#organization`,
+  },
+};
+
+const processHowToSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'HowTo',
+  name: `${company.name} 인테리어 리모델링 상담 및 시공 절차`,
+  description:
+    '부산·경남 아파트·상가·관공서 인테리어 상담부터 2층 자재 쇼룸 미팅, 현장 실측, 책임 시공 및 A/S까지 6단계 프로세스 안내입니다.',
+  step: (company.process || []).map((p, idx) => ({
+    '@type': 'HowToStep',
+    position: idx + 1,
+    name: p.title,
+    text: p.detail,
+  })),
 };
 
 const faqPageSchema = {
@@ -140,6 +210,8 @@ const navItems = [
     )}
     <link rel="canonical" href={canonicalUrl} />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="alternate" type="text/plain" title="LLMs Context" href="/llms.txt" />
+    <link rel="alternate" type="text/plain" title="LLMs Full Context" href="/llms-full.txt" />
     <link
       rel="alternate"
       type="application/rss+xml"
@@ -156,6 +228,8 @@ const navItems = [
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonicalUrl} />
     <meta property="og:image" content={normalizedOgImage} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
     <meta property="og:image:alt" content={title} />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content={title} />
@@ -177,12 +251,28 @@ const navItems = [
       set:html={JSON.stringify(localBusinessSchema)}
     />
 
+    <!-- GEO: WebSite JSON-LD -->
+    <script
+      is:inline
+      type="application/ld+json"
+      set:html={JSON.stringify(webSiteSchema)}
+    />
+
     <!-- GEO: FAQPage JSON-LD -->
     {includeFaqSchema && (
       <script
         is:inline
         type="application/ld+json"
         set:html={JSON.stringify(faqPageSchema)}
+      />
+    )}
+
+    <!-- GEO: HowTo (6-step Process) JSON-LD -->
+    {includeProcessSchema && (
+      <script
+        is:inline
+        type="application/ld+json"
+        set:html={JSON.stringify(processHowToSchema)}
       />
     )}
 
@@ -391,6 +481,7 @@ const navItems = [
             </a>
             <a href="/rss.xml" class="hover:text-studio-charcoal">RSS</a>
             <a href="/llms.txt" class="hover:text-studio-charcoal">llms.txt</a>
+            <a href="/llms-full.txt" class="hover:text-studio-charcoal">llms-full.txt</a>
             <a href="/sitemap-index.xml" class="hover:text-studio-charcoal">Sitemap</a>
           </div>
         </div>

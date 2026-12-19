@@ -77,6 +77,7 @@ ${materialsLines}
 
 - [홈페이지 (전체 안내)](${baseUrl}/): 주요 사업 영역, 시공 사례 요약, 취급 브랜드·자재 표, FAQ, 오시는 길 및 상담 문의
 - [시공 사례 포트폴리오 목록](${baseUrl}/projects): 부산·경남 주거·상업·관공서 시공 사례 아카이브
+- [AI 전체 지식 문서 (llms-full.txt)](${baseUrl}/llms-full.txt): 전체 시공 사례 본문·스펙 표·FAQ 전문
 - [개인정보 처리방침](${baseUrl}/privacy): 상담 예약 개인정보 수집·이용 목적, 항목, 보유 기간 및 보호책임자 안내
 - [RSS 피드 (XML)](${baseUrl}/rss.xml): 시공 사례 최신 글 피드
 - [사이트맵 (XML)](${baseUrl}/sitemap-index.xml): 전체 정적 페이지 색인
