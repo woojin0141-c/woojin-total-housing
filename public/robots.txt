@@ -1,5 +1,5 @@
 # 우진토탈하우징 (우진인테리어디자인) 크롤러 정책
-# 검색 엔진 및 주요 AI 검색 크롤러(GEO) 접근 허용
+# 국내·글로벌 검색 엔진 및 주요 AI 검색 크롤러(GEO) 접근 허용
 
 User-agent: Googlebot
 Allow: /
@@ -7,10 +7,22 @@ Allow: /
 User-agent: Bingbot
 Allow: /
 
+User-agent: Yeti
+Allow: /
+
 User-agent: OAI-SearchBot
 Allow: /
 
+User-agent: ChatGPT-User
+Allow: /
+
 User-agent: PerplexityBot
+Allow: /
+
+User-agent: Claude-SearchBot
+Allow: /
+
+User-agent: Claude-User
 Allow: /
 
 User-agent: *

@@ -128,6 +128,12 @@ const navItems = [
     <meta name="description" content={description} />
     <link rel="canonical" href={canonicalUrl} />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link
+      rel="alternate"
+      type="application/rss+xml"
+      title={`${company.fullName} 시공 사례 RSS`}
+      href="/rss.xml"
+    />
 
     <!-- Open Graph & Twitter -->
     <meta name="theme-color" content="#181818" />
@@ -278,6 +284,22 @@ const navItems = [
             <p class="mt-5 inline-block border-t border-studio-line pt-4 text-xs text-studio-muted">
               중소벤처기업부 발급 여성기업확인서 보유 · 공공기관 수의계약 가능
             </p>
+            {(company.ceoName || company.businessNumber) && (
+              <dl class="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-studio-muted">
+                {company.ceoName && (
+                  <div>
+                    <dt class="inline">대표자: </dt>
+                    <dd class="inline text-studio-charcoal">{company.ceoName}</dd>
+                  </div>
+                )}
+                {company.businessNumber && (
+                  <div>
+                    <dt class="inline">사업자등록번호: </dt>
+                    <dd class="inline text-studio-charcoal">{company.businessNumber}</dd>
+                  </div>
+                )}
+              </dl>
+            )}
           </div>
 
           <div class="md:col-span-4">
@@ -349,6 +371,13 @@ const navItems = [
                 Instagram
               </a>
             )}
+            <a
+              href="/privacy"
+              class="font-semibold text-studio-charcoal underline underline-offset-4 hover:opacity-65"
+            >
+              개인정보 처리방침
+            </a>
+            <a href="/rss.xml" class="hover:text-studio-charcoal">RSS</a>
             <a href="/llms.txt" class="hover:text-studio-charcoal">llms.txt</a>
             <a href="/sitemap-index.xml" class="hover:text-studio-charcoal">Sitemap</a>
           </div>
