@@ -8,6 +8,7 @@ interface Props {
   canonicalPath?: string;
   ogImage?: string;
   includeFaqSchema?: boolean;
+  noindex?: boolean;
   extraJsonLd?: Record<string, unknown> | Record<string, unknown>[];
 }
 
@@ -17,6 +18,7 @@ const {
   canonicalPath = '/',
   ogImage = '/images/hero-minimal.webp',
   includeFaqSchema = true,
+  noindex = false,
   extraJsonLd,
 } = Astro.props;
 
@@ -126,6 +128,7 @@ const navItems = [
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>{title}</title>
     <meta name="description" content={description} />
+    {noindex && <meta name="robots" content="noindex, nofollow" />}
     <link rel="canonical" href={canonicalUrl} />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link

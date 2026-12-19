@@ -152,30 +152,56 @@ export async function onRequestPost(context: PagesContext): Promise<Response> {
 
   const deliveredChannels: string[] = [];
 
-  // 4) Webhook 알림 전송 (Slack / Discord / Make / Apps Script 호환)
+  // 4) Webhook 알림 전송 (Google Apps Script / Slack / Discord / Make 호환)
   if (webhookUrl) {
+    const webhookPayload = {
+      location,
+      area,
+      scope,
+      budget,
+      schedule,
+      name,
+      phone,
+      message,
+      summary: plainText,
+      submittedAtKst,
+      privacyAgreed,
+      text: plainText,
+      content: plainText,
+      inquiry: {
+        submittedAtKst,
+        location,
+        area,
+        scope,
+        budget,
+        schedule,
+        name,
+        phone,
+        message,
+        summary: plainText,
+        privacyAgreed,
+      },
+    };
+
     try {
+      // Google Apps Script 웹 앱은 POST 처리 후 302 리다이렉트를 반환하므로 redirect: 'follow' 명시
       const webhookRes = await fetch(webhookUrl, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          text: plainText,
-          content: plainText,
-          inquiry: {
-            submittedAtKst,
-            location,
-            area,
-            scope,
-            budget,
-            schedule,
-            name,
-            phone,
-            message,
-            privacyAgreed,
-          },
-        }),
+        redirect: 'follow',
+        headers: {
+          'Content-Type': 'application/json; charset=utf-8',
+          Accept: 'application/json, text/plain, */*',
+        },
+        body: JSON.stringify(webhookPayload),
       });
-      if (webhookRes.ok) {
+
+      const finalUrl = String(webhookRes.url || '');
+      const redirectedToGoogleLogin =
+        finalUrl.includes('accounts.google.com') || finalUrl.includes('ServiceLogin');
+      const isSuccessStatus =
+        webhookRes.ok || (webhookRes.status >= 300 && webhookRes.status < 400);
+
+      if (isSuccessStatus && !redirectedToGoogleLogin) {
         deliveredChannels.push('webhook');
       }
     } catch {

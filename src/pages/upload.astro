@@ -1,0 +1,475 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import company from '../data/company.json';
+---
+
+<BaseLayout
+  title={`현장 사진 업로드 (관리자 전용) | ${company.fullName}`}
+  description="우진토탈하우징 관리자 전용 모바일 현장 사진 업로드 페이지입니다."
+  canonicalPath="/upload"
+  includeFaqSchema={false}
+  noindex={true}
+>
+  <section class="bg-studio-white py-14 sm:py-20">
+    <div class="mx-auto max-w-[720px] px-6 sm:px-10">
+      <p class="text-[11px] font-medium tracking-[0.18em] text-studio-muted uppercase">
+        Admin Only · Mobile Upload
+      </p>
+      <h1 class="mt-3 text-2xl font-semibold tracking-[-0.03em] text-studio-charcoal sm:text-3xl">
+        현장 사진 간편 업로드
+      </h1>
+      <p class="mt-3 text-sm leading-[1.85] text-studio-muted">
+        휴대폰에서 현장 정보와 사진을 선택하면 자동으로 가로 1600px WebP 압축(EXIF 제거) 후
+        구글 드라이브 업로드 및 포트폴리오 자동 PR 생성까지 한 번에 진행합니다.
+      </p>
+
+      <form
+        id="site-upload-form"
+        class="mt-10 space-y-8 border border-studio-line bg-studio-ivory p-6 sm:p-10"
+        novalidate
+      >
+        <!-- 관리자 PIN -->
+        <div>
+          <label for="upload-pin" class="block text-[11px] font-medium tracking-[0.08em] text-studio-muted uppercase">
+            관리자 PIN *
+          </label>
+          <input
+            id="upload-pin"
+            name="pin"
+            type="password"
+            inputmode="numeric"
+            autocomplete="current-password"
+            required
+            placeholder="관리자 PIN 입력"
+            class="mt-2 w-full border-0 border-b border-studio-line bg-transparent px-0 py-2.5 text-sm text-studio-charcoal placeholder:text-studio-muted/50 focus:border-studio-charcoal focus:outline-none"
+          />
+        </div>
+
+        <!-- 현장명 (필수) -->
+        <div>
+          <label for="upload-site-name" class="block text-[11px] font-medium tracking-[0.08em] text-studio-muted uppercase">
+            현장명 *
+          </label>
+          <input
+            id="upload-site-name"
+            name="siteName"
+            type="text"
+            required
+            placeholder="예: 부산 강서구 명지 OO아파트 34평 리모델링 (동·호수 제외)"
+            class="mt-2 w-full border-0 border-b border-studio-line bg-transparent px-0 py-2.5 text-sm text-studio-charcoal placeholder:text-studio-muted/50 focus:border-studio-charcoal focus:outline-none"
+          />
+        </div>
+
+        <!-- 카테고리 -->
+        <div>
+          <span class="block text-[11px] font-medium tracking-[0.08em] text-studio-muted uppercase">
+            카테고리 *
+          </span>
+          <div class="mt-3 grid grid-cols-3 gap-2.5">
+            {['주거 리모델링', '상업 공간', '관공서·공공기관'].map((cat, idx) => (
+              <label class="cursor-pointer">
+                <input
+                  type="radio"
+                  name="category"
+                  value={cat}
+                  checked={idx === 0}
+                  class="peer sr-only"
+                />
+                <span class="block border border-studio-line bg-studio-white py-2.5 text-center text-xs font-medium text-studio-muted transition-colors peer-checked:border-studio-charcoal peer-checked:bg-studio-charcoal peer-checked:text-studio-white">
+                  {cat}
+                </span>
+              </label>
+            ))}
+          </div>
+        </div>
+
+        <!-- 지역 / 평형 -->
+        <div class="grid gap-8 sm:grid-cols-2">
+          <div>
+            <label for="upload-location" class="block text-[11px] font-medium tracking-[0.08em] text-studio-muted uppercase">
+              지역
+            </label>
+            <input
+              id="upload-location"
+              name="location"
+              type="text"
+              placeholder="예: 부산광역시 강서구 명지동"
+              class="mt-2 w-full border-0 border-b border-studio-line bg-transparent px-0 py-2.5 text-sm text-studio-charcoal placeholder:text-studio-muted/50 focus:border-studio-charcoal focus:outline-none"
+            />
+          </div>
+
+          <div>
+            <label for="upload-area" class="block text-[11px] font-medium tracking-[0.08em] text-studio-muted uppercase">
+              평형 · 규모
+            </label>
+            <input
+              id="upload-area"
+              name="area"
+              type="text"
+              placeholder="예: 112㎡ (34평형)"
+              class="mt-2 w-full border-0 border-b border-studio-line bg-transparent px-0 py-2.5 text-sm text-studio-charcoal placeholder:text-studio-muted/50 focus:border-studio-charcoal focus:outline-none"
+            />
+          </div>
+        </div>
+
+        <!-- 시공범위 -->
+        <div>
+          <label for="upload-scope" class="block text-[11px] font-medium tracking-[0.08em] text-studio-muted uppercase">
+            시공 범위
+          </label>
+          <input
+            id="upload-scope"
+            name="scope"
+            type="text"
+            placeholder="예: 전체 리모델링 (주방·욕실·목공·필름·도배·바닥)"
+            class="mt-2 w-full border-0 border-b border-studio-line bg-transparent px-0 py-2.5 text-sm text-studio-charcoal placeholder:text-studio-muted/50 focus:border-studio-charcoal focus:outline-none"
+          />
+        </div>
+
+        <!-- 주요자재 -->
+        <div>
+          <label for="upload-materials" class="block text-[11px] font-medium tracking-[0.08em] text-studio-muted uppercase">
+            주요 자재 (쉼표 구분)
+          </label>
+          <input
+            id="upload-materials"
+            name="materials"
+            type="text"
+            placeholder="예: 현대리바트 주방, 현대L&C 보닥필름, LX 디아망 벽지"
+            class="mt-2 w-full border-0 border-b border-studio-line bg-transparent px-0 py-2.5 text-sm text-studio-charcoal placeholder:text-studio-muted/50 focus:border-studio-charcoal focus:outline-none"
+          />
+        </div>
+
+        <!-- 네이버 블로그 URL (선택) -->
+        <div>
+          <label for="upload-blog-url" class="block text-[11px] font-medium tracking-[0.08em] text-studio-muted uppercase">
+            네이버 블로그 URL (선택)
+          </label>
+          <input
+            id="upload-blog-url"
+            name="blogUrl"
+            type="url"
+            placeholder="https://blog.naver.com/woojin0141/..."
+            class="mt-2 w-full border-0 border-b border-studio-line bg-transparent px-0 py-2.5 text-sm text-studio-charcoal placeholder:text-studio-muted/50 focus:border-studio-charcoal focus:outline-none"
+          />
+        </div>
+
+        <!-- 사진 다중 선택 -->
+        <div>
+          <label for="upload-files" class="block text-[11px] font-medium tracking-[0.08em] text-studio-muted uppercase">
+            시공 사진 선택 (다중 선택 가능) *
+          </label>
+          <div class="mt-3 border border-studio-line bg-studio-white p-5">
+            <input
+              id="upload-files"
+              name="files"
+              type="file"
+              multiple
+              accept="image/*"
+              required
+              class="block w-full cursor-pointer text-xs text-studio-charcoal file:mr-4 file:cursor-pointer file:border file:border-studio-charcoal file:bg-studio-charcoal file:px-4 file:py-2 file:text-xs file:font-medium file:text-studio-white"
+            />
+            <p id="upload-file-count" class="mt-2.5 text-xs text-studio-muted">
+              시공 완료 사진을 여러 장 선택해 주세요. 전송 전 자동으로 WebP(가로 1600px, EXIF 삭제)로 압축됩니다.
+            </p>
+            <div id="upload-preview-grid" class="mt-4 hidden grid grid-cols-3 gap-2 sm:grid-cols-4"></div>
+          </div>
+        </div>
+
+        <!-- 진행률 표시 -->
+        <div id="upload-progress-wrap" class="hidden space-y-2 border border-studio-line bg-studio-white p-4">
+          <div class="flex items-center justify-between text-xs">
+            <span id="upload-progress-label" class="font-medium text-studio-charcoal">준비 중...</span>
+            <span id="upload-progress-percent" class="font-mono font-semibold text-studio-charcoal">0%</span>
+          </div>
+          <div class="h-1.5 w-full bg-studio-line">
+            <div
+              id="upload-progress-bar"
+              class="h-full bg-studio-charcoal transition-all duration-200"
+              style="width: 0%"
+            ></div>
+          </div>
+        </div>
+
+        <button
+          id="upload-submit-btn"
+          type="submit"
+          class="w-full cursor-pointer border border-studio-charcoal bg-studio-charcoal py-4 text-sm font-medium text-studio-white transition-colors hover:bg-studio-white hover:text-studio-charcoal disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          압축 업로드 및 자동 포트폴리오 PR 생성
+        </button>
+
+        <div
+          id="upload-result"
+          role="status"
+          aria-live="polite"
+          class="hidden border border-studio-charcoal bg-studio-white p-5 text-sm leading-relaxed text-studio-charcoal"
+        ></div>
+      </form>
+    </div>
+  </section>
+
+  <script is:inline>
+    (() => {
+      const form = document.getElementById('site-upload-form');
+      const fileInput = document.getElementById('upload-files');
+      const fileCountEl = document.getElementById('upload-file-count');
+      const previewGrid = document.getElementById('upload-preview-grid');
+      const progressWrap = document.getElementById('upload-progress-wrap');
+      const progressLabel = document.getElementById('upload-progress-label');
+      const progressPercent = document.getElementById('upload-progress-percent');
+      const progressBar = document.getElementById('upload-progress-bar');
+      const submitBtn = document.getElementById('upload-submit-btn');
+      const resultEl = document.getElementById('upload-result');
+
+      if (!form || !fileInput || !submitBtn || !resultEl) return;
+
+      const MAX_WIDTH = 1600;
+      const WEBP_QUALITY = 0.8;
+
+      const setProgress = (pct, label) => {
+        const clamped = Math.max(0, Math.min(100, Math.round(pct)));
+        if (progressWrap) progressWrap.classList.remove('hidden');
+        if (progressLabel) progressLabel.textContent = label;
+        if (progressPercent) progressPercent.textContent = `${clamped}%`;
+        if (progressBar) progressBar.style.width = `${clamped}%`;
+      };
+
+      const showResult = (html, isError = false) => {
+        resultEl.classList.remove('hidden');
+        resultEl.classList.toggle('border-studio-charcoal', !isError);
+        resultEl.classList.toggle('border-red-700', isError);
+        resultEl.innerHTML = html;
+      };
+
+      /**
+       * 브라우저 Canvas API로 최대 가로 1600px WebP(quality 0.8) 리사이즈·압축 및 EXIF 제거
+       */
+      const compressImageToWebp = async (file) => {
+        let source;
+        let width;
+        let height;
+        let cleanup = () => {};
+
+        if (typeof createImageBitmap === 'function') {
+          try {
+            const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' });
+            source = bitmap;
+            width = bitmap.width;
+            height = bitmap.height;
+            cleanup = () => bitmap.close();
+          } catch {
+            source = null;
+          }
+        }
+
+        if (!source) {
+          const objectUrl = URL.createObjectURL(file);
+          const img = await new Promise((resolve, reject) => {
+            const el = new Image();
+            el.onload = () => resolve(el);
+            el.onerror = () => reject(new Error(`이미지를 읽을 수 없습니다: ${file.name}`));
+            el.src = objectUrl;
+          });
+          source = img;
+          width = img.naturalWidth || img.width;
+          height = img.naturalHeight || img.height;
+          cleanup = () => URL.revokeObjectURL(objectUrl);
+        }
+
+        const scale = width > MAX_WIDTH ? MAX_WIDTH / width : 1;
+        const targetW = Math.max(1, Math.round(width * scale));
+        const targetH = Math.max(1, Math.round(height * scale));
+
+        const canvas = document.createElement('canvas');
+        canvas.width = targetW;
+        canvas.height = targetH;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          cleanup();
+          throw new Error('브라우저 Canvas 2D 컨텍스트를 초기화할 수 없습니다.');
+        }
+
+        ctx.drawImage(source, 0, 0, targetW, targetH);
+        cleanup();
+
+        const blob = await new Promise((resolve, reject) => {
+          canvas.toBlob(
+            (b) => {
+              if (b) resolve(b);
+              else reject(new Error(`WebP 압축 실패: ${file.name}`));
+            },
+            'image/webp',
+            WEBP_QUALITY
+          );
+        });
+
+        return blob;
+      };
+
+      fileInput.addEventListener('change', () => {
+        const files = Array.from(fileInput.files || []);
+        if (fileCountEl) {
+          fileCountEl.textContent =
+            files.length > 0
+              ? `총 ${files.length}장 선택됨 (업로드 시 1600px WebP로 자동 압축 및 EXIF 제거)`
+              : '시공 완료 사진을 여러 장 선택해 주세요.';
+        }
+        if (previewGrid) {
+          previewGrid.innerHTML = '';
+          if (files.length === 0) {
+            previewGrid.classList.add('hidden');
+          } else {
+            previewGrid.classList.remove('hidden');
+            files.slice(0, 12).forEach((f) => {
+              const url = URL.createObjectURL(f);
+              const img = document.createElement('img');
+              img.src = url;
+              img.alt = f.name;
+              img.className = 'aspect-square w-full border border-studio-line object-cover';
+              img.onload = () => URL.revokeObjectURL(url);
+              previewGrid.appendChild(img);
+            });
+          }
+        }
+      });
+
+      const getVal = (id) => {
+        const el = document.getElementById(id);
+        return el && 'value' in el ? String(el.value).trim() : '';
+      };
+
+      form.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        resultEl.classList.add('hidden');
+
+        const pin = getVal('upload-pin');
+        const siteName = getVal('upload-site-name');
+        const categoryEl = form.querySelector('input[name="category"]:checked');
+        const category = categoryEl && 'value' in categoryEl ? String(categoryEl.value) : '주거 리모델링';
+        const location = getVal('upload-location');
+        const area = getVal('upload-area');
+        const scope = getVal('upload-scope');
+        const materials = getVal('upload-materials');
+        const blogUrl = getVal('upload-blog-url');
+        const files = Array.from(fileInput.files || []);
+
+        if (!pin || !siteName) {
+          showResult('<p class="font-medium">관리자 PIN과 현장명(*)을 입력해 주세요.</p>', true);
+          return;
+        }
+        if (files.length === 0) {
+          showResult('<p class="font-medium">업로드할 시공 사진을 1장 이상 선택해 주세요.</p>', true);
+          return;
+        }
+
+        submitBtn.disabled = true;
+
+        try {
+          // 1단계: 브라우저 Canvas WebP 압축 (0% -> 40%)
+          const compressedFiles = [];
+          for (let i = 0; i < files.length; i += 1) {
+            const pct = ((i + 1) / files.length) * 40;
+            setProgress(pct, `사진 WebP 압축 및 EXIF 제거 중 (${i + 1}/${files.length})`);
+            const blob = await compressImageToWebp(files[i]);
+            compressedFiles.push({
+              filename: `photo-${String(i + 1).padStart(2, '0')}.webp`,
+              blob,
+            });
+          }
+
+          // 2단계: 구글 드라이브 현장 폴더 + info.txt 생성 (40% -> 50%)
+          setProgress(45, '구글 드라이브 폴더 및 info.txt 생성 중...');
+          const initRes = await fetch('/api/upload', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              action: 'init',
+              pin,
+              siteName,
+              category,
+              location,
+              area,
+              scope,
+              materials,
+              blogUrl,
+            }),
+          });
+          const initData = await initRes.json().catch(() => ({}));
+          if (!initRes.ok || !initData.ok) {
+            throw new Error(initData.error || `폴더 생성 실패 (HTTP ${initRes.status})`);
+          }
+
+          // 3단계: 압축된 WebP 사진 순차 업로드 (50% -> 90%)
+          for (let i = 0; i < compressedFiles.length; i += 1) {
+            const item = compressedFiles[i];
+            const pct = 50 + ((i + 1) / compressedFiles.length) * 40;
+            setProgress(pct, `드라이브 사진 업로드 중 (${i + 1}/${compressedFiles.length})`);
+
+            const fd = new FormData();
+            fd.append('action', 'file');
+            fd.append('pin', pin);
+            fd.append('folderId', initData.folderId);
+            fd.append('filename', item.filename);
+            fd.append('file', item.blob, item.filename);
+
+            const fileRes = await fetch('/api/upload', {
+              method: 'POST',
+              body: fd,
+            });
+            const fileData = await fileRes.json().catch(() => ({}));
+            if (!fileRes.ok || !fileData.ok) {
+              throw new Error(fileData.error || `${item.filename} 업로드 실패 (HTTP ${fileRes.status})`);
+            }
+          }
+
+          // 4단계: GitHub Actions 자동 동기화 워크플로우 트리거 (90% -> 100%)
+          setProgress(95, 'GitHub Actions 자동 PR 생성 워크플로우 실행 중...');
+          const finRes = await fetch('/api/upload', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              action: 'finalize',
+              pin,
+              folderId: initData.folderId,
+              folderName: initData.folderName,
+            }),
+          });
+          const finData = await finRes.json().catch(() => ({}));
+          if (!finRes.ok || !finData.ok) {
+            throw new Error(finData.error || `워크플로우 트리거 실패 (HTTP ${finRes.status})`);
+          }
+
+          setProgress(100, '모든 업로드 및 자동 동기화 요청 완료!');
+          const actionLink = finData.actionsUrl
+            ? `<p class="mt-2 text-xs"><a href="${finData.actionsUrl}" target="_blank" rel="noopener noreferrer" class="border-b border-studio-charcoal font-medium">GitHub Actions 진행 상황 보기 &rarr;</a></p>`
+            : '';
+          const warningLine = finData.warning
+            ? `<p class="mt-2 text-xs text-studio-muted">${finData.warning}</p>`
+            : '';
+
+          showResult(
+            `<p class="font-semibold">업로드 완료: ${initData.folderName} (WebP ${compressedFiles.length}장 + info.txt)</p>` +
+              `<p class="mt-1.5 text-xs text-studio-muted">약 1~3분 뒤 GitHub Pull requests 탭에 자동 포트폴리오 PR이 생성됩니다.</p>` +
+              actionLink +
+              warningLine
+          );
+
+          form.reset();
+          if (previewGrid) {
+            previewGrid.innerHTML = '';
+            previewGrid.classList.add('hidden');
+          }
+          if (fileCountEl) {
+            fileCountEl.textContent = '시공 완료 사진을 여러 장 선택해 주세요.';
+          }
+        } catch (err) {
+          const msg = err instanceof Error ? err.message : '업로드 중 오류가 발생했습니다.';
+          showResult(`<p class="font-medium text-red-700">오류: ${msg}</p>`, true);
+        } finally {
+          submitBtn.disabled = false;
+        }
+      });
+    })();
+  </script>
+</BaseLayout>

@@ -1,31 +1,40 @@
 # 우진토탈하우징 (우진인테리어디자인) 크롤러 정책
-# 국내·글로벌 검색 엔진 및 주요 AI 검색 크롤러(GEO) 접근 허용
+# 국내·글로벌 검색 엔진 및 주요 AI 검색 크롤러(GEO) 접근 허용 (/upload 관리자 경로 제외)
 
 User-agent: Googlebot
 Allow: /
+Disallow: /upload
 
 User-agent: Bingbot
 Allow: /
+Disallow: /upload
 
 User-agent: Yeti
 Allow: /
+Disallow: /upload
 
 User-agent: OAI-SearchBot
 Allow: /
+Disallow: /upload
 
 User-agent: ChatGPT-User
 Allow: /
+Disallow: /upload
 
 User-agent: PerplexityBot
 Allow: /
+Disallow: /upload
 
 User-agent: Claude-SearchBot
 Allow: /
+Disallow: /upload
 
 User-agent: Claude-User
 Allow: /
+Disallow: /upload
 
 User-agent: *
 Allow: /
+Disallow: /upload
 
 Sitemap: https://woojin-total-housing.pages.dev/sitemap-index.xml

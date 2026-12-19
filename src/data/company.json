@@ -123,6 +123,26 @@
       "detail": "입주 전 고객과 함께 마감 디테일을 최종 점검하고, 시공 완료 이후에도 정품 자재 기준에 맞춘 책임 A/S를 지원합니다."
     }
   ],
+  "showroomImages": [
+    {
+      "src": "/images/showroom/floor1-materials.webp",
+      "floor": "1F · 건자재 도소매 매장",
+      "caption": "현대L&C 보닥필름 경남 총판/대리점 재고 및 벽지·바닥재 도소매 출고 공간",
+      "alt": "부산건축자재판매단지 내 우진토탈하우징 1층 건자재 도소매 매장 전경"
+    },
+    {
+      "src": "/images/showroom/floor2-showroom.webp",
+      "floor": "2F · 인테리어 상담 쇼룸",
+      "caption": "현대리바트·LX하우시스·보닥필름 실물 샘플을 직접 비교하는 1:1 상담 쇼룸",
+      "alt": "우진토탈하우징 2층 인테리어 상담 쇼룸 및 자재 샘플 전시 공간"
+    },
+    {
+      "src": "/images/showroom/floor2-samples.webp",
+      "floor": "2F · 자재 샘플 라이브러리",
+      "caption": "무몰딩·9mm 문선·히든도어 디테일과 마감재 질감을 확인하는 자재 라이브러리",
+      "alt": "우진토탈하우징 2층 쇼룸 마감재 및 인테리어 필름 샘플 라이브러리"
+    }
+  ],
   "materials": [
     {
       "category": "인테리어 필름 / 벽면재",
