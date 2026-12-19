@@ -1,0 +1,67 @@
+{
+  "name": "Woojin Total Housing Minimal Studio Design System",
+  "version": "1.0.0",
+  "updatedAt": "2026-12-19",
+  "styleDirection": "Minimal Architectural & Interior Studio (Indiens / Inshowstore / Yega Company inspired)",
+  "colors": {
+    "background": {
+      "white": "#FFFFFF",
+      "ivory": "#F8F7F4",
+      "stone": "#EFEDE8"
+    },
+    "border": {
+      "hairline": "#E5E3DD",
+      "strong": "#181818"
+    },
+    "text": {
+      "primary": "#181818",
+      "prose": "#3A3A38",
+      "muted": "#6B6A66",
+      "inverse": "#FFFFFF"
+    }
+  },
+  "typography": {
+    "fontFamily": "\"Pretendard Variable\", \"Pretendard\", -apple-system, BlinkMacSystemFont, \"Apple SD Gothic Neo\", \"Noto Sans KR\", \"Malgun Gothic\", sans-serif",
+    "wordBreak": "keep-all",
+    "scale": {
+      "heroH1": { "mobile": "30px", "tablet": "48px", "desktop": "56px", "weight": 600, "lineHeight": 1.2, "letterSpacing": "-0.03em" },
+      "sectionH2": { "mobile": "24px", "desktop": "30px", "weight": 600, "lineHeight": 1.3, "letterSpacing": "-0.025em" },
+      "cardH3": { "size": "18px", "weight": 600, "lineHeight": 1.35, "letterSpacing": "-0.02em" },
+      "eyebrow": { "size": "11px", "weight": 500, "letterSpacing": "0.18em", "textTransform": "uppercase" },
+      "body": { "size": "14px", "desktop": "15px", "weight": 400, "lineHeight": 1.85 },
+      "caption": { "size": "12px", "weight": 400, "lineHeight": 1.6 }
+    }
+  },
+  "geometry": {
+    "borderRadius": "0px",
+    "borderWidth": "1px",
+    "boxShadow": "none"
+  },
+  "layout": {
+    "maxWidthMain": "1320px",
+    "maxWidthDetail": "1040px",
+    "maxWidthNotFound": "820px",
+    "horizontalPadding": { "mobile": "24px", "desktop": "40px" },
+    "sectionPaddingY": { "mobile": "96px", "desktop": "128px" }
+  },
+  "images": {
+    "format": "webp",
+    "maxWidth": 1600,
+    "quality": 80,
+    "stripExif": true,
+    "ratios": {
+      "hero": "16:9",
+      "projectCover": "16:10",
+      "projectCard": "4:3",
+      "galleryItem": "4:3"
+    }
+  },
+  "forbidden": [
+    "deep-navy-background",
+    "gradients",
+    "rounded-cards",
+    "drop-shadows",
+    "pill-badges",
+    "text-baked-image-banners"
+  ]
+}
