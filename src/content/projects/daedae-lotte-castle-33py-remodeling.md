@@ -15,7 +15,7 @@ materials:
   - "LG하우시스 디아망 벽지"
   - "대형 타일마루"
 featured: true
-order: 14
+order: 4
 coverImage: "/images/projects/daedae-lotte-castle-33py-remodeling/cover.webp"
 coverAlt: "간접조명과 매입등이 켜진 주방과 다이닝 공간 전경"
 gallery:
@@ -40,7 +40,7 @@ beforeImages:
     alt: "시공 전 거실과 주방이 이어지는 전체 내부 전경"
   - src: "/images/projects/daedae-lotte-castle-33py-remodeling/before-02.webp"
     alt: "시공 전 거실 창문과 베란다 확장 공간"
-blogUrl: "https://blog.naver.com/woojin0141/224407229193?fromRss=true&trackingCode=rss"
+blogUrl: "https://blog.naver.com/woojin0141/224407229193"
 driveFolderId: "1JUe8h7ntvLGmKX74H0puWTmIKNwM7uSY"
 ---
 
@@ -68,4 +68,4 @@ driveFolderId: "1JUe8h7ntvLGmKX74H0puWTmIKNwM7uSY"
 
 오래되어 어둡고 수납이 부족했던 구축 아파트 안방이 화이트와 베이지 톤의 정돈된 공간으로 바뀌었습니다. 단열과 수납 실용성을 높여 편안한 휴식과 업무가 가능한 주거 환경을 완성했습니다.
 
-> 자세한 현장 이야기는 [우진토탈하우징 네이버 블로그 원문](https://blog.naver.com/woojin0141/224407229193?fromRss=true&trackingCode=rss)에서도 확인하실 수 있습니다.
+> 자세한 현장 이야기는 [우진토탈하우징 네이버 블로그 원문](https://blog.naver.com/woojin0141/224407229193)에서도 확인하실 수 있습니다.

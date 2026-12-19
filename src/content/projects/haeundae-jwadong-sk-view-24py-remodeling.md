@@ -5,7 +5,7 @@ location: "부산광역시 해운대구"
 area: "79㎡ (24평형)"
 duration: "공정별 협의"
 completedDate: "2026-10"
-summary: "해운대 좌동 SK뷰 24평 구축 아파트를 대상으로 비내력벽 철구와 주방 구조 변경, 우드앤화이트 톤을 적용하여 신혼부부를 위한 실용적이고 따뜻한 공간으로 리모델링하였습니다."
+summary: "해운대 좌동 SK뷰 24평 구축 아파트를 대상으로 비내력벽 철거와 주방 구조 변경, 우드앤화이트 톤을 적용하여 신혼부부를 위한 실용적이고 따뜻한 공간으로 리모델링하였습니다."
 highlights:
   - "좁은 주방 공간 확장을 위한 비내력벽 철거"
   - "현대리바트 1등급 외창 샷시 및 터닝도어 단열 시공"
@@ -18,7 +18,7 @@ materials:
   - "LX 베스띠 벽지"
   - "융(JUNG) 스위치"
 featured: true
-order: 15
+order: 3
 coverImage: "/images/projects/haeundae-jwadong-sk-view-24py-remodeling/cover.webp"
 coverAlt: "실링팬이 설치된 밝고 깔끔한 거실 전경"
 gallery:
@@ -43,7 +43,7 @@ beforeImages:
     alt: "타일 벽면과 욕조가 있는 시공 전 욕실 내부"
   - src: "/images/projects/haeundae-jwadong-sk-view-24py-remodeling/before-02.webp"
     alt: "리모델링 전 기존 마감재가 남아있는 침실 내부"
-blogUrl: "https://blog.naver.com/woojin0141/224459905198?fromRss=true&trackingCode=rss"
+blogUrl: "https://blog.naver.com/woojin0141/224459905198"
 driveFolderId: "1zA47vxYfHEd2uxm_q17wToTo8G_dxDOq"
 ---
 
@@ -71,4 +71,4 @@ driveFolderId: "1zA47vxYfHEd2uxm_q17wToTo8G_dxDOq"
 
 철저한 단열 보강과 불필요한 벽체 철거를 통해 24평 아파트의 공간적 한계를 극복하고, 신혼부부의 라이프스타일에 맞춘 따뜻하고 세련된 우드앤화이트 보금자리로 탈바꿈하였습니다.
 
-> 자세한 현장 이야기는 [우진토탈하우징 네이버 블로그 원문](https://blog.naver.com/woojin0141/224459905198?fromRss=true&trackingCode=rss)에서도 확인하실 수 있습니다.
+> 자세한 현장 이야기는 [우진토탈하우징 네이버 블로그 원문](https://blog.naver.com/woojin0141/224459905198)에서도 확인하실 수 있습니다.

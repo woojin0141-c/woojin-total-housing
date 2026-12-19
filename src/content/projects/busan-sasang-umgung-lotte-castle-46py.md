@@ -19,7 +19,7 @@ materials:
   - "슬라이딩 거울장"
   - "인조대리석 젠다이"
 featured: true
-order: 16
+order: 5
 coverImage: "/images/projects/busan-sasang-umgung-lotte-castle-46py/cover.webp"
 coverAlt: "실링팬과 우물천장이 설치된 넓고 밝은 거실 전경"
 gallery:
@@ -44,7 +44,7 @@ beforeImages:
     alt: "공사 전 기존 가구가 있는 거실 전경"
   - src: "/images/projects/busan-sasang-umgung-lotte-castle-46py/before-02.webp"
     alt: "리모델링 공사 전 거실 및 주방 복도 전경"
-blogUrl: "https://blog.naver.com/woojin0141/224384691550?fromRss=true&trackingCode=rss"
+blogUrl: "https://blog.naver.com/woojin0141/224384691550"
 driveFolderId: "1t-QHiVcOu_X5DqL4b-DcqqU66ji5K3_T"
 ---
 
@@ -72,4 +72,4 @@ driveFolderId: "1t-QHiVcOu_X5DqL4b-DcqqU66ji5K3_T"
 
 거주 중인 세대의 특성을 고려한 체계적인 보양과 공간 분할 공사를 통해, 살림짐의 손상 없이 안전하게 공정을 마쳤습니다. 오랫동안 질리지 않고 관리가 수월한 600각 포세린 타일과 무광 수전 조합으로 고급스럽고 실용적인 욕실 및 주거 공간을 완성했습니다.
 
-> 자세한 현장 이야기는 [우진토탈하우징 네이버 블로그 원문](https://blog.naver.com/woojin0141/224384691550?fromRss=true&trackingCode=rss)에서도 확인하실 수 있습니다.
+> 자세한 현장 이야기는 [우진토탈하우징 네이버 블로그 원문](https://blog.naver.com/woojin0141/224384691550)에서도 확인하실 수 있습니다.
