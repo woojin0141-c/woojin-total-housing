@@ -87,6 +87,42 @@
         "excluded": 82
       },
       "syncedAt": "2026-12-19T07:09:59.010Z"
+    },
+    {
+      "folderId": "1Rbly-qjDEiQL25f1IDSdvn0MbPWj41AM",
+      "maskedFolderName": "26.09 엄궁대림(욕실,주방,중문)",
+      "slug": "busan-sasang-eomgung-daelim-32py-interior",
+      "title": "부산 사상구 엄궁대림아파트 32평 거주 중 부분 리모델링",
+      "markdownPath": "src/content/projects/busan-sasang-eomgung-daelim-32py-interior.md",
+      "blogMatched": true,
+      "blogUrl": "https://blog.naver.com/woojin0141/224442556348?fromRss=true&trackingCode=rss",
+      "blogPublishedDate": "2026-10-15",
+      "manualOverride": false,
+      "imageCounts": {
+        "cover": 1,
+        "detail": 8,
+        "before": 2,
+        "excluded": 60
+      },
+      "syncedAt": "2026-12-19T21:02:16.344Z"
+    },
+    {
+      "folderId": "15z292mEx9DMIG52HNS_6KIxdC0mByxB1",
+      "maskedFolderName": "26.07 장림윌더하임 28평",
+      "slug": "busan-saha-jangrim-wilderheim-28py-remodeling",
+      "title": "부산 사하구 장림윌더하임 28평 아파트 리모델링",
+      "markdownPath": "src/content/projects/busan-saha-jangrim-wilderheim-28py-remodeling.md",
+      "blogMatched": true,
+      "blogUrl": "https://blog.naver.com/woojin0141/224390687341?fromRss=true&trackingCode=rss",
+      "blogPublishedDate": "2026-08-26",
+      "manualOverride": false,
+      "imageCounts": {
+        "cover": 1,
+        "detail": 8,
+        "before": 2,
+        "excluded": 60
+      },
+      "syncedAt": "2026-12-19T21:14:33.068Z"
     }
   ]
 }
