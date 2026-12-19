@@ -22,7 +22,10 @@
 | **네이버 블로그** | https://blog.naver.com/woojin0141 |
 | **유튜브** | https://www.youtube.com/@인실반 *(인테리어실무반)* |
 | **인스타그램** | *(미입력 — `company.json`에 URL 추가 시 헤더/푸터/연락처·JSON-LD 자동 노출)* |
-| **온라인 폼 연동** | `formEndpoint: ""` *(현재 접수 요약 자동 생성·복사·문자/전화 연결 동작, 추후 Formspree/Workers 연동 가능)* |
+| **대표자명 / 사업자번호** | `ceoName`, `businessNumber` 필드 구조화 완료 *(확정 시 입력하면 푸터·개인정보 처리방침에 자동 반영)* |
+| **검색엔진 소유확인 코드** | `verification.naver`, `verification.google`, `verification.bing` 필드 구조화 완료 |
+| **온라인 폼 연동** | `formEndpoint: "/api/inquiry"` (Cloudflare Pages Functions `POST /api/inquiry` — Google Apps Script/Resend 알림, 미설정 시 요약문 복사·문자·전화 폴백) |
+| **쇼룸 실사 사진** | `showroomImages` 3종 구조화 완료 (`public/images/showroom/` 업로드 시 메인 자재 섹션 4:3 직각 프레임 자동 노출) |
 
 ---
 
@@ -111,11 +114,16 @@
 | --- | --- | --- |
 | `/` | `src/pages/index.astro` | 히어로(A안) · 핵심 강점 4종 · 카테고리 필터 탭 포트폴리오 · 3대 사업 영역 · 6단계 프로세스 · 1px 자재 스펙 표 · FAQ 아코디언 · 지도 링크 & 밑줄 상담 폼 |
 | `/projects` | `src/pages/projects/index.astro` | 전체 시공 사례 아카이브 및 카테고리 필터 |
-| `/projects/[slug]` | `src/pages/projects/[slug].astro` | 상세 스펙 · Markdown 본문 · Before/After 갤러리 · 확대 라이트박스 모달(키보드 ESC/좌우) · 이전/다음 사례 탐색 · 블로그 원문 링크 |
+| `/projects/[slug]` | `src/pages/projects/[slug].astro` | 상세 스펙 · Markdown 본문 · Before/After 갤러리 · 확대 라이트박스 · 이전/다음 사례 · `이 현장과 비슷한 조건으로 상담 신청` 프리필 버튼 · 블로그 원문 링크 |
+| `/privacy` | `src/pages/privacy.astro` | 개인정보보호법 대응 개인정보 처리방침 (`company.json` 보호책임자·연락처 연동) |
+| `/upload` | `src/pages/upload.astro` | 관리자 전용 모바일 현장 사진 업로드 (3중 비노출: `noindex`, `robots.txt` 차단, `sitemap`/`llms.txt`/`rss.xml` 제외) |
 | `/404` | `src/pages/404.astro` | 미니멀 404 안내 페이지 |
+| `/api/inquiry` | `functions/api/inquiry.ts` | Cloudflare Pages Functions 상담 폼 서버리스 접수 (Honeypot, Apps Script 302 호환, Resend 지원, 폴백 응답) |
+| `/api/upload` | `functions/api/upload.ts` | Cloudflare Pages Functions 모바일 업로드 API (PIN 인증, Google Drive 폴더·`info.txt`·WebP 업로드, GitHub Actions 자동 트리거) |
+| `/rss.xml` | `src/pages/rss.xml.ts` | 네이버 서치어드바이저 제출용 시공 사례 최신 글 RSS 2.0 피드 (`@astrojs/rss`) |
 | `/llms.txt` | `src/pages/llms.txt.ts` | AI 검색엔진용 업체·자재·시공사례·FAQ 마크다운 평문 요약 자동 생성 |
-| `/robots.txt` | `public/robots.txt` | `Googlebot`, `Bingbot`, `OAI-SearchBot`, `PerplexityBot` 허용 및 `sitemap-index.xml` 경로 지정 |
-| `/sitemap-index.xml` | `@astrojs/sitemap` | 정적 빌드 시 전체 URL 사이트맵 자동 생성 |
+| `/robots.txt` | `public/robots.txt` | `Googlebot`, `Bingbot`, `Yeti`, `OAI-SearchBot`, `ChatGPT-User`, `PerplexityBot`, `Claude-SearchBot`, `Claude-User` 허용 + `/upload` 차단 |
+| `/sitemap-index.xml` | `@astrojs/sitemap` | 정적 빌드 시 전체 URL 사이트맵 자동 생성 (`/upload` 제외) |
 
 ### GEO(AI 검색 최적화) 구현 내역
 - **JSON-LD (`src/layouts/BaseLayout.astro`)**: `LocalBusiness`(`HomeAndConstructionBusiness`) + `FAQPage` (모든 값이 `src/data/company.json`과 단일 연동)

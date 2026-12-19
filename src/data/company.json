@@ -12,6 +12,11 @@
   "phoneInternational": "+82-51-311-0141",
   "email": "",
   "formEndpoint": "/api/inquiry",
+  "verification": {
+    "naver": "",
+    "google": "",
+    "bing": ""
+  },
   "address": {
     "region": "부산광역시",
     "locality": "사상구",
