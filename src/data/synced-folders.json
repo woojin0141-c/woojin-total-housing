@@ -33,6 +33,60 @@
         "excluded": 32
       },
       "syncedAt": "2026-12-18T21:41:29.448Z"
+    },
+    {
+      "folderId": "1JUe8h7ntvLGmKX74H0puWTmIKNwM7uSY",
+      "maskedFolderName": "26.08 다대롯데캐슬몰운대 33평",
+      "slug": "daedae-lotte-castle-33py-remodeling",
+      "title": "다대롯데캐슬몰운대 33평 안방 및 실내 리모델링",
+      "markdownPath": "src/content/projects/daedae-lotte-castle-33py-remodeling.md",
+      "blogMatched": true,
+      "blogUrl": "https://blog.naver.com/woojin0141/224407229193?fromRss=true&trackingCode=rss",
+      "blogPublishedDate": "2026-09-10",
+      "manualOverride": false,
+      "imageCounts": {
+        "cover": 1,
+        "detail": 8,
+        "before": 2,
+        "excluded": 55
+      },
+      "syncedAt": "2026-12-19T06:33:59.791Z"
+    },
+    {
+      "folderId": "1zA47vxYfHEd2uxm_q17wToTo8G_dxDOq",
+      "maskedFolderName": "26.10 좌동sk뷰 24평",
+      "slug": "haeundae-jwadong-sk-view-24py-remodeling",
+      "title": "해운대 좌동 SK뷰 24평 우드앤화이트 인테리어",
+      "markdownPath": "src/content/projects/haeundae-jwadong-sk-view-24py-remodeling.md",
+      "blogMatched": true,
+      "blogUrl": "https://blog.naver.com/woojin0141/224459905198?fromRss=true&trackingCode=rss",
+      "blogPublishedDate": "2026-10-31",
+      "manualOverride": false,
+      "imageCounts": {
+        "cover": 1,
+        "detail": 8,
+        "before": 2,
+        "excluded": 101
+      },
+      "syncedAt": "2026-12-19T06:55:12.989Z"
+    },
+    {
+      "folderId": "1t-QHiVcOu_X5DqL4b-DcqqU66ji5K3_T",
+      "maskedFolderName": "26.07 엄궁롯데캐슬리버 46평",
+      "slug": "busan-sasang-umgung-lotte-castle-46py",
+      "title": "부산 사상구 엄궁롯데캐슬리버 46평 거주 중 욕실 및 전체 리모델링",
+      "markdownPath": "src/content/projects/busan-sasang-umgung-lotte-castle-46py.md",
+      "blogMatched": true,
+      "blogUrl": "https://blog.naver.com/woojin0141/224384691550?fromRss=true&trackingCode=rss",
+      "blogPublishedDate": "2026-08-20",
+      "manualOverride": false,
+      "imageCounts": {
+        "cover": 1,
+        "detail": 8,
+        "before": 2,
+        "excluded": 82
+      },
+      "syncedAt": "2026-12-19T07:09:59.010Z"
     }
   ]
 }
