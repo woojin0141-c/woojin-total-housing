@@ -48,8 +48,41 @@ GitHub 저장소 상단 메뉴 **Settings → Secrets and variables → Actions 
 4. 실행이 완료되면 **Pull requests** 탭에 `auto/sync-drive-YYYYMMDD-HHmm` 브랜치로 PR이 자동 생성됩니다.
 5. PR 본문 요약 표에서 **선별 사진 수, 블로그 매칭 여부, 동·호수 마스킹 내역**을 검수한 뒤 **Merge pull request**를 누르면 Cloudflare Pages에 자동 배포됩니다.
 
-## Cloudflare Pages 배포 설정
+## Cloudflare Pages 배포 및 환경변수 설정
 
 - **Framework preset**: `Astro`
 - **Build command**: `npm run build`
 - **Build output directory**: `dist`
+
+Cloudflare Pages 대시보드 **Settings → Environment variables (Production / Preview)**에 아래 환경변수를 등록하면 서버리스 상담 접수(`/api/inquiry`)와 모바일 현장 사진 업로드(`/upload` → `/api/upload`)가 즉시 활성화됩니다.
+
+| 환경변수 이름 | 필수 여부 | 용도 및 설정 안내 |
+| --- | --- | --- |
+| `INQUIRY_WEBHOOK_URL` | 선택 (권장) | 상담 예약 폼(`POST /api/inquiry`) 접수 알림 웹훅 URL (Google Apps Script 웹 앱, Slack, Discord, Make 등 지원 — 미설정 시 요약문 복사/문자/전화 폴백 자동 동작) |
+| `RESEND_API_KEY` | 선택 | Resend 이메일 알림 발송용 API 키 (`INQUIRY_TO_EMAIL`과 함께 설정) |
+| `INQUIRY_TO_EMAIL` | 선택 | Resend 사용 시 상담 알림을 수신할 이메일 주소 (쉼표로 복수 지정 가능) |
+| `UPLOAD_ADMIN_PIN` | `/upload` 필수 | 모바일 관리자 전용 업로드 페이지(`/upload`) 접근·인증 PIN 번호 |
+| `GOOGLE_SERVICE_ACCOUNT_JSON` | `/upload` 필수 | Google Drive 서비스 계정 키 JSON 전체 문자열 (**참고**: `/upload`에서 새 폴더·사진을 올리려면 해당 서비스 계정 이메일에 `woojinhome` 폴더 **편집자(Editor)** 권한 부여 필요) |
+| `GOOGLE_DRIVE_FOLDER_ID` | `/upload` 필수 | 구글 드라이브 `woojinhome` 최상위 폴더 ID |
+| `GITHUB_TOKEN` | `/upload` 권장 | 업로드 직후 `.github/workflows/sync-portfolio.yml` (`workflow_dispatch`)을 자동 실행할 GitHub Personal Access Token (`Actions: Read and write` 권한) |
+| `GITHUB_REPO` | 선택 | 기본값 `woojin0141-c/woojin-total-housing` (저장소 변경 시에만 지정) |
+
+## 보류 현장 해소 및 수동 등록용 `info.txt` 작성 형식
+
+Google Drive 현장 폴더 안에 `info.txt`를 넣거나 모바일 `/upload` 페이지에서 업로드하면, 네이버 블로그 RSS 매칭·`TARGET_YEAR` 조건과 무관하게 `scripts/sync-drive.mjs`가 아래 메타데이터와 선별 사진으로 PR 초안을 자동 생성합니다. (아파트 동·호수는 자동 마스킹됩니다.)
+
+```txt
+현장명: 부산 강서구 명지 OO아파트 34평 리모델링
+카테고리: 주거 리모델링
+지역: 부산광역시 강서구 명지동
+평형: 112㎡ (34평형)
+시공범위: 전체 리모델링 (주방·욕실·목공·필름·도배·바닥)
+주요자재: 현대리바트 주방, 현대L&C 보닥필름, LX 디아망 벽지
+준공일: 2026-12
+블로그URL: https://blog.naver.com/woojin0141/224000000001
+```
+
+- **카테고리 허용값**: `주거 리모델링`, `상업 공간`, `관공서·공공기관` (예: `아파트`, `상가`, `공공기관` 등 유사 표현도 자동 정규화)
+- **블로그URL**: 선택 항목 (비워두거나 생략해도 `info.txt` 메타데이터와 선별 사진으로 정상 생성)
+- **쇼룸 실사 사진 반영**: `public/images/showroom/` 아래에 `floor1-materials.webp`, `floor2-showroom.webp`, `floor2-samples.webp`를 추가하면 메인 페이지 자재 섹션에 4:3 직각 프레임으로 자동 표시됩니다.
+

@@ -1,7 +1,16 @@
 ---
+import fs from 'node:fs';
+import path from 'node:path';
 import { getCollection } from 'astro:content';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import company from '../data/company.json';
+
+const showroomCards = (company.showroomImages ?? []).map((item) => {
+  const relPath = String(item.src || '').replace(/^\/+/, '');
+  const fullPath = path.join(process.cwd(), 'public', relPath);
+  const exists = Boolean(relPath && fs.existsSync(fullPath));
+  return { ...item, exists };
+});
 
 const allProjects = (await getCollection('projects')).sort(
   (a, b) => a.data.order - b.data.order
@@ -334,6 +343,48 @@ const services = [
           현대L&amp;C 보닥필름 경남 총판/대리점 및 현대리바트·삼성 파트너십을 기반으로 검증된 정품 자재만 공급·시공합니다.
         </p>
       </div>
+
+      <!-- 1층 건자재 매장 · 2층 상담 쇼룸 실사 구획 (4:3 직각 프레임, 실사 파일 업로드 시 자동 노출) -->
+      {showroomCards.length > 0 && (
+        <div class="mt-12 grid gap-6 md:grid-cols-3">
+          {showroomCards.map((item, idx) => (
+            <figure class="border border-studio-line bg-studio-ivory">
+              {item.exists ? (
+                <img
+                  src={item.src}
+                  alt={item.alt}
+                  loading="lazy"
+                  decoding="async"
+                  class="aspect-[4/3] w-full object-cover"
+                />
+              ) : (
+                <div class="flex aspect-[4/3] w-full flex-col justify-between bg-studio-ivory p-7">
+                  <div class="flex items-center justify-between text-[11px] tracking-[0.14em] text-studio-muted">
+                    <span>SHOWROOM 0{idx + 1}</span>
+                    <span>{idx === 0 ? '1F' : '2F'}</span>
+                  </div>
+                  <div>
+                    <p class="text-sm font-semibold tracking-[-0.02em] text-studio-charcoal">
+                      {item.floor}
+                    </p>
+                    <p class="mt-1.5 text-xs leading-relaxed text-studio-muted">
+                      부산건축자재판매단지 직영 공간 · 실사 사진 등록 시 자동 표시
+                    </p>
+                  </div>
+                </div>
+              )}
+              <figcaption class="border-t border-studio-line bg-studio-white px-5 py-4">
+                <p class="text-[11px] font-semibold tracking-[0.06em] text-studio-charcoal">
+                  {item.floor}
+                </p>
+                <p class="mt-1 text-xs leading-relaxed text-studio-muted">
+                  {item.caption}
+                </p>
+              </figcaption>
+            </figure>
+          ))}
+        </div>
+      )}
 
       <div class="mt-12 overflow-x-auto bg-studio-white">
         <table class="w-full min-w-[680px] border-collapse border-y border-studio-charcoal text-left text-sm">
