@@ -17,6 +17,7 @@
     "url": "git+https://github.com/woojin0141-c/woojin-total-housing.git"
   },
   "dependencies": {
+    "@astrojs/rss": "^4.0.20",
     "@astrojs/sitemap": "^3.7.8",
     "@tailwindcss/vite": "^4.3.5",
     "astro": "^7.5.2",

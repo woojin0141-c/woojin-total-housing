@@ -5,10 +5,18 @@
   "tagline": "부산·경남 주거·상업·관공서 인테리어 리모델링 및 건자재 도소매·전시장",
   "description": "부산·경남 지역 아파트·상가 인테리어 리모델링, 공공기관·관공서 수의계약 시공, 1층 건자재 도소매 및 2층 자재 상담 쇼룸을 운영하는 우진토탈하우징(우진인테리어디자인)입니다. 여성기업확인서 보유 및 현대L&C 보닥필름 경남 총판/대리점, 현대리바트·삼성 파트너십 기반으로 미니멀 마감(무몰딩·무걸레받이·9mm 문선·히든도어)을 전문 시공합니다.",
   "siteUrl": "https://woojin-total-housing.pages.dev",
+  "mediaBaseUrl": "",
+  "ceoName": "",
+  "businessNumber": "",
   "phone": "051-311-0141",
   "phoneInternational": "+82-51-311-0141",
   "email": "",
-  "formEndpoint": "",
+  "formEndpoint": "/api/inquiry",
+  "verification": {
+    "naver": "0bf67871ddf36b5abdef3b3c5aa6969f1aceaca4",
+    "google": "ztJ9AHrRp9UPRGc8vCfL3RMx6gUbTV4PohK-lUf4rjQ",
+    "bing": ""
+  },
   "address": {
     "region": "부산광역시",
     "locality": "사상구",
@@ -122,6 +130,26 @@
       "en": "Handover & A/S",
       "title": "최종 검수 및 사후 관리",
       "detail": "입주 전 고객과 함께 마감 디테일을 최종 점검하고, 시공 완료 이후에도 정품 자재 기준에 맞춘 책임 A/S를 지원합니다."
+    }
+  ],
+  "showroomImages": [
+    {
+      "src": "/images/showroom/floor1-materials.webp",
+      "floor": "1F · 건자재 도소매 매장",
+      "caption": "현대L&C 보닥필름 경남 총판/대리점 재고 및 벽지·바닥재 도소매 출고 공간",
+      "alt": "부산건축자재판매단지 내 우진토탈하우징 1층 건자재 도소매 매장 전경"
+    },
+    {
+      "src": "/images/showroom/floor2-showroom.webp",
+      "floor": "2F · 인테리어 상담 쇼룸",
+      "caption": "현대리바트·LX하우시스·보닥필름 실물 샘플을 직접 비교하는 1:1 상담 쇼룸",
+      "alt": "우진토탈하우징 2층 인테리어 상담 쇼룸 및 자재 샘플 전시 공간"
+    },
+    {
+      "src": "/images/showroom/floor2-samples.webp",
+      "floor": "2F · 자재 샘플 라이브러리",
+      "caption": "무몰딩·9mm 문선·히든도어 디테일과 마감재 질감을 확인하는 자재 라이브러리",
+      "alt": "우진토탈하우징 2층 쇼룸 마감재 및 인테리어 필름 샘플 라이브러리"
     }
   ],
   "materials": [

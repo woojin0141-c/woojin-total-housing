@@ -31,6 +31,22 @@ const lightboxPhotos = [
 const baseUrl = company.siteUrl.replace(/\/+$/, '');
 const pagePath = `/projects/${project.id}`;
 
+// 상세 페이지 → 메인 상담 폼 자동 입력(프리필) 쿼리 생성
+const inferScope = (title: string, summary: string) => {
+  const combined = `${title} ${summary}`;
+  if (/전체|풀\s*리모델링|올수리/.test(combined)) return '전체 리모델링';
+  if (/욕실|주방|부분|필름|도배|바닥/.test(combined)) return '부분 시공';
+  return '전체 리모델링';
+};
+
+const inquiryParams = new URLSearchParams({
+  location: `${project.data.location} (${project.data.title})`,
+  area: project.data.area,
+  scope: inferScope(project.data.title, project.data.summary),
+  ref: project.data.title,
+});
+const similarInquiryHref = `/?${inquiryParams.toString()}#contact`;
+
 const articleSchema = {
   '@context': 'https://schema.org',
   '@type': 'Article',
@@ -294,12 +310,12 @@ const breadcrumbSchema = {
             대표전화 {company.phone} 또는 2층 자재 쇼룸 방문 상담으로 정확한 견적을 안내해 드립니다.
           </p>
         </div>
-        <div class="flex shrink-0 gap-4">
+        <div class="flex shrink-0 flex-wrap gap-3">
           <a
-            href="/#contact"
+            href={similarInquiryHref}
             class="border border-studio-charcoal bg-studio-charcoal px-6 py-3 text-xs font-medium text-studio-white transition-colors hover:bg-studio-white hover:text-studio-charcoal"
           >
-            무료 견적 및 쇼룸 방문 예약
+            이 현장과 비슷한 조건으로 상담 신청
           </a>
           <a
             href="/projects"

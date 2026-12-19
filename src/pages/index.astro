@@ -1,7 +1,16 @@
 ---
+import fs from 'node:fs';
+import path from 'node:path';
 import { getCollection } from 'astro:content';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import company from '../data/company.json';
+
+const showroomCards = (company.showroomImages ?? []).map((item) => {
+  const relPath = String(item.src || '').replace(/^\/+/, '');
+  const fullPath = path.join(process.cwd(), 'public', relPath);
+  const exists = Boolean(relPath && fs.existsSync(fullPath));
+  return { ...item, exists };
+});
 
 const allProjects = (await getCollection('projects')).sort(
   (a, b) => a.data.order - b.data.order
@@ -364,6 +373,48 @@ const services = [
         </figure>
       </div>
 
+      <!-- 1층 건자재 매장 · 2층 상담 쇼룸 실사 구획 (4:3 직각 프레임, 실사 파일 업로드 시 자동 노출) -->
+      {showroomCards.length > 0 && (
+        <div class="mt-12 grid gap-6 md:grid-cols-3">
+          {showroomCards.map((item, idx) => (
+            <figure class="border border-studio-line bg-studio-ivory">
+              {item.exists ? (
+                <img
+                  src={item.src}
+                  alt={item.alt}
+                  loading="lazy"
+                  decoding="async"
+                  class="aspect-[4/3] w-full object-cover"
+                />
+              ) : (
+                <div class="flex aspect-[4/3] w-full flex-col justify-between bg-studio-ivory p-7">
+                  <div class="flex items-center justify-between text-[11px] tracking-[0.14em] text-studio-muted">
+                    <span>SHOWROOM 0{idx + 1}</span>
+                    <span>{idx === 0 ? '1F' : '2F'}</span>
+                  </div>
+                  <div>
+                    <p class="text-sm font-semibold tracking-[-0.02em] text-studio-charcoal">
+                      {item.floor}
+                    </p>
+                    <p class="mt-1.5 text-xs leading-relaxed text-studio-muted">
+                      부산건축자재판매단지 직영 공간 · 실사 사진 등록 시 자동 표시
+                    </p>
+                  </div>
+                </div>
+              )}
+              <figcaption class="border-t border-studio-line bg-studio-white px-5 py-4">
+                <p class="text-[11px] font-semibold tracking-[0.06em] text-studio-charcoal">
+                  {item.floor}
+                </p>
+                <p class="mt-1 text-xs leading-relaxed text-studio-muted">
+                  {item.caption}
+                </p>
+              </figcaption>
+            </figure>
+          ))}
+        </div>
+      )}
+
       <div class="mt-12 overflow-x-auto bg-studio-white">
         <table class="w-full min-w-[680px] border-collapse border-y border-studio-charcoal text-left text-sm">
           <caption class="sr-only">
@@ -587,6 +638,18 @@ const services = [
             아래 <form>에 action="연동URL" method="POST"를 추가하고 인라인 안내 스크립트를 제거하세요.
           -->
           <form id="inquiry-form" class="mt-10 space-y-8" novalidate>
+            <!-- 스팸 방지용 Honeypot 필드 (일반 사용자에게 미노출) -->
+            <div class="sr-only" aria-hidden="true">
+              <label for="inquiry-website">웹사이트 (비워두세요)</label>
+              <input
+                id="inquiry-website"
+                name="website"
+                type="text"
+                tabindex="-1"
+                autocomplete="off"
+              />
+            </div>
+
             <div class="grid gap-8 sm:grid-cols-2">
               <div>
                 <label for="inquiry-location" class="block text-[11px] font-medium tracking-[0.08em] text-studio-muted uppercase">
@@ -710,6 +773,41 @@ const services = [
               ></textarea>
             </div>
 
+            <!-- 개인정보 수집·이용 동의 (필수) + 내용 보기 토글 -->
+            <div class="border-t border-studio-line pt-6">
+              <div class="flex flex-wrap items-center justify-between gap-3">
+                <label class="flex cursor-pointer items-center gap-2.5 text-xs font-medium text-studio-charcoal">
+                  <input
+                    id="inquiry-privacy"
+                    name="privacyAgreed"
+                    type="checkbox"
+                    required
+                    class="h-4 w-4 accent-[#181818]"
+                  />
+                  <span>개인정보 수집·이용 동의 <span class="text-studio-muted">(필수)</span></span>
+                </label>
+
+                <a
+                  href="/privacy"
+                  class="text-[11px] font-medium text-studio-muted underline underline-offset-4 hover:text-studio-charcoal"
+                >
+                  처리방침 전문 &rarr;
+                </a>
+              </div>
+
+              <details class="mt-3 border border-studio-line bg-studio-white px-4 py-3 text-xs text-studio-muted">
+                <summary class="cursor-pointer font-medium text-studio-charcoal">
+                  내용 보기 (수집 목적 · 항목 · 보유 기간 · 거부권)
+                </summary>
+                <ul class="mt-3 space-y-1.5 border-t border-studio-line pt-3 leading-relaxed">
+                  <li>— <strong class="text-studio-charcoal">수집 목적</strong>: 인테리어 리모델링·건자재 상담 및 견적 답변, 2층 쇼룸 방문 예약 안내</li>
+                  <li>— <strong class="text-studio-charcoal">수집 항목</strong>: 성함/기관명, 연락처, 현장 지역·단지명, 평형, 공사 범위 (선택: 예산, 희망 시기, 문의 내용)</li>
+                  <li>— <strong class="text-studio-charcoal">보유 기간</strong>: 상담 종료 후 1년 보관 후 파기 (요청 시 즉시 파기)</li>
+                  <li>— <strong class="text-studio-charcoal">동의 거부권</strong>: 동의를 거부할 권리가 있으며, 거부 시 온라인 상담 접수가 제한될 수 있습니다. (전화 {company.phone} 직접 상담 가능)</li>
+                </ul>
+              </details>
+            </div>
+
             <div class="flex flex-col gap-4 pt-2 sm:flex-row sm:items-center sm:justify-between">
               <p class="text-xs text-studio-muted">
                 * 빠른 상담은 대표전화({company.phone})로 바로 연결됩니다.
@@ -734,7 +832,7 @@ const services = [
     </div>
   </section>
 
-  <script is:inline define:vars={{ companyPhone: company.phone, formEndpoint: company.formEndpoint || '' }}>
+  <script is:inline define:vars={{ companyPhone: company.phone, formEndpoint: company.formEndpoint || '/api/inquiry' }}>
     // 1) 포트폴리오 카테고리 필터 탭
     (() => {
       const tabContainer = document.querySelector('[data-filter-tabs="home-projects"]');
@@ -777,11 +875,43 @@ const services = [
       });
     })();
 
-    // 2) 상담 예약 폼 검증 · 요약 생성 · 즉시 복사/문자/전화 연결
+    // 2) 상세 페이지 연동 프리필 + 상담 예약 폼 검증 · /api/inquiry 접수 · 즉시 복사/문자/전화 폴백
     (() => {
       const form = document.getElementById('inquiry-form');
       const feedback = document.getElementById('inquiry-feedback');
       if (!form || !feedback) return;
+
+      // URL 쿼리(?location=...&area=...&scope=...&ref=...)로 전달된 시공 사례 조건 자동 입력
+      const params = new URLSearchParams(window.location.search);
+      const prefillLocation = params.get('location');
+      const prefillArea = params.get('area');
+      const prefillScope = params.get('scope');
+      const prefillRef = params.get('ref');
+
+      const setVal = (id, value) => {
+        const el = document.getElementById(id);
+        if (el && 'value' in el && value) {
+          el.value = value;
+        }
+      };
+
+      if (prefillLocation) setVal('inquiry-location', prefillLocation);
+      if (prefillArea) setVal('inquiry-area', prefillArea);
+      if (prefillScope) {
+        const scopeRadios = Array.from(form.querySelectorAll('input[name="scope"]'));
+        const matchedRadio = scopeRadios.find(
+          (r) => 'value' in r && String(r.value) === prefillScope
+        );
+        if (matchedRadio && 'checked' in matchedRadio) {
+          matchedRadio.checked = true;
+        }
+      }
+      if (prefillRef) {
+        const msgEl = document.getElementById('inquiry-message');
+        if (msgEl && 'value' in msgEl && !String(msgEl.value).trim()) {
+          msgEl.value = `[참고 시공 사례] ${prefillRef} 현장과 비슷한 조건으로 상담 희망합니다.`;
+        }
+      }
 
       const getVal = (id) => {
         const el = document.getElementById(id);
@@ -800,12 +930,22 @@ const services = [
         const name = getVal('inquiry-name');
         const phone = getVal('inquiry-phone');
         const message = getVal('inquiry-message') || '-';
+        const website = getVal('inquiry-website');
+        const privacyEl = document.getElementById('inquiry-privacy');
+        const privacyAgreed = Boolean(privacyEl && 'checked' in privacyEl && privacyEl.checked);
 
         feedback.classList.remove('hidden');
 
         if (!location || !area || !name || !phone) {
           feedback.innerHTML =
             '<p class="font-medium text-studio-charcoal">필수 항목(*)인 지역·단지명, 평형, 성함(기관명), 연락처를 모두 입력해 주세요.</p>';
+          return;
+        }
+
+        if (!privacyAgreed) {
+          feedback.innerHTML =
+            '<p class="font-medium text-studio-charcoal">개인정보 수집·이용 동의(필수)에 체크해 주세요.</p>';
+          if (privacyEl && typeof privacyEl.focus === 'function') privacyEl.focus();
           return;
         }
 
@@ -826,9 +966,21 @@ const services = [
             const res = await fetch(formEndpoint, {
               method: 'POST',
               headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-              body: JSON.stringify({ location, area, scope, budget, schedule, name, phone, message }),
+              body: JSON.stringify({
+                location,
+                area,
+                scope,
+                budget,
+                schedule,
+                name,
+                phone,
+                message,
+                privacyAgreed,
+                website,
+              }),
             });
-            if (res.ok) {
+            const data = await res.json().catch(() => ({}));
+            if (res.ok && data && data.delivered !== false) {
               feedback.innerHTML =
                 `<p class="font-semibold text-studio-charcoal">${name}님의 상담 예약이 정상 접수되었습니다.</p>` +
                 `<p class="mt-1.5 text-xs text-studio-muted">확인 후 담당자가 순차적으로 연락드리겠습니다. 급하신 문의는 ${companyPhone}로 바로 전화해 주세요.</p>`;
@@ -836,7 +988,7 @@ const services = [
               return;
             }
           } catch {
-            // 엔드포인트 오류 시 아래 즉시 복사/문자/전화 폴백으로 안내
+            // 엔드포인트 미설정·오류 시 아래 즉시 복사/문자/전화 폴백으로 안내
           }
         }
 
