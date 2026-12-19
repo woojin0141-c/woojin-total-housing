@@ -81,8 +81,8 @@ const localBusinessSchema = {
     itemListElement: company.materials.map((item) => ({
       '@type': 'Offer',
       itemOffered: {
-        '@type': 'Product',
-        category: item.category,
+        '@type': 'Service',
+        serviceType: item.category,
         name: item.brands,
         description: item.highlights,
       },
