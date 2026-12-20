@@ -16,7 +16,7 @@ materials:
   - "방염 카펫타일 / 상업용 데코타일"
   - "LX하우시스 베스띠 벽지 / 맞춤 블라인드"
 featured: true
-order: 13
+order: 23
 coverImage: "/images/public-minimal.webp"
 coverAlt: "준불연 벽면재와 카펫타일·데코타일 존으로 구성한 공공기관 민원실 및 로비 공간"
 ---

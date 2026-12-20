@@ -16,7 +16,7 @@ materials:
   - "상업용 고내구성 데코타일"
   - "맞춤형 우드·롤 블라인드 / 융스위치"
 featured: true
-order: 12
+order: 22
 coverImage: "/images/commercial-minimal.webp"
 coverAlt: "준불연 스톤 월패널과 우드 슬랫 리셉션으로 구성한 미니멀 상가·오피스 라운지"
 ---

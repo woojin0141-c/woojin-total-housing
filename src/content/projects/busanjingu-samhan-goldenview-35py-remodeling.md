@@ -17,7 +17,7 @@ materials:
   - "힘펠 휴젠뜨"
   - "라우체 코인 휴지걸이"
 featured: true
-order: 15
+order: 3
 coverImage: "/images/projects/busanjingu-samhan-goldenview-35py-remodeling/cover.webp"
 coverAlt: "라인 조명과 히든도어로 정돈된 모던한 거실 및 주방 전경"
 gallery:

@@ -15,7 +15,7 @@ materials:
   - "현대리바트 M100 주방 가구"
   - "얼씨그레이지 벽타일 및 엠스톤 그레이 바닥 타일"
 featured: true
-order: 16
+order: 9
 coverImage: "/images/projects/busan-sasang-eomgung-daelim-32py-remodeling/cover.webp"
 coverAlt: "얼씨그레이지 타일과 미스트유리 파티션이 적용된 깔끔한 리바트 욕실 전경"
 gallery:

@@ -15,7 +15,7 @@ materials:
   - "LX 디아망 회벽 크림화이트"
   - "현대리바트 더룸 솔루션"
 featured: true
-order: 17
+order: 8
 coverImage: "/images/projects/ulsan-daun2-umirin-34py-interior/cover.webp"
 coverAlt: "실링팬과 다운라이트 조명이 빛나는 거실 전경"
 gallery:

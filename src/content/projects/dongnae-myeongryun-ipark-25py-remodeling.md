@@ -17,7 +17,7 @@ materials:
   - "리바트 도기 및 수전"
   - "SMC 무광 평천장"
 featured: true
-order: 14
+order: 4
 coverImage: "/images/projects/dongnae-myeongryun-ipark-25py-remodeling/cover.webp"
 coverAlt: "우드&화이트 톤으로 확장감을 준 거실 및 주방 전경"
 gallery:
