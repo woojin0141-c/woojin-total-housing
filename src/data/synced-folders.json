@@ -139,6 +139,93 @@
         "excluded": 42
       },
       "syncedAt": "2026-12-20T01:38:00.000Z"
+    },
+    {
+      "folderId": "1OrszeA1yV_5PmLA8DbEytvk9r2rXR-VK",
+      "maskedFolderName": "26.11 명륜2차아이파크",
+      "slug": "dongnae-myeongryun-ipark-25py-remodeling",
+      "title": "우드&화이트 톤과 실용적인 리폼, 동래 명륜2차아이파크 25평 부분 인테리어",
+      "markdownPath": "src/content/projects/dongnae-myeongryun-ipark-25py-remodeling.md",
+      "blogMatched": true,
+      "blogUrl": "https://blog.naver.com/woojin0141/224518533988",
+      "blogUrls": [
+        "https://blog.naver.com/woojin0141/224518533988"
+      ],
+      "blogPublishedDate": "2026-12-16",
+      "manualOverride": false,
+      "imageCounts": {
+        "cover": 1,
+        "detail": 12,
+        "before": 0,
+        "excluded": 12
+      },
+      "syncedAt": "2026-12-20T03:07:47.450Z"
+    },
+    {
+      "folderId": "1Pu8xq2BKS_dVO_LMA7-cMdoME63hEJcE",
+      "maskedFolderName": "26.06 삼한골든뷰센트럴파크 35py",
+      "slug": "busanjingu-samhan-goldenview-35py-remodeling",
+      "title": "라인조명 & 딥그레이 포세린, 부산진구 삼한골든뷰센트럴파크 35평 하이엔드 인테리어",
+      "markdownPath": "src/content/projects/busanjingu-samhan-goldenview-35py-remodeling.md",
+      "blogMatched": true,
+      "blogUrl": "https://blog.naver.com/woojin0141/224357364847",
+      "blogUrls": [
+        "https://blog.naver.com/woojin0141/224357364847",
+        "https://blog.naver.com/woojin0141/224377162043"
+      ],
+      "blogPublishedDate": "2026-07-25",
+      "manualOverride": false,
+      "imageCounts": {
+        "cover": 1,
+        "detail": 12,
+        "before": 1,
+        "excluded": 13
+      },
+      "syncedAt": "2026-12-20T03:08:43.624Z"
+    },
+    {
+      "folderId": "1Rbly-qjDEiQL25f1IDSdvn0MbPWj41AM",
+      "maskedFolderName": "26.09 엄궁대림(욕실,주방,중문)",
+      "slug": "busan-sasang-eomgung-daelim-32py-remodeling",
+      "title": "얼씨그레이지 타일 & 리바트 주방·욕실, 엄궁대림아파트 32평 거주중 부분 인테리어",
+      "markdownPath": "src/content/projects/busan-sasang-eomgung-daelim-32py-remodeling.md",
+      "blogMatched": true,
+      "blogUrl": "https://blog.naver.com/woojin0141/224442556348",
+      "blogUrls": [
+        "https://blog.naver.com/woojin0141/224442556348"
+      ],
+      "blogPublishedDate": "2026-10-15",
+      "manualOverride": false,
+      "imageCounts": {
+        "cover": 1,
+        "detail": 12,
+        "before": 1,
+        "excluded": 31
+      },
+      "syncedAt": "2026-12-20T03:09:39.490Z"
+    },
+    {
+      "folderId": "1rf3NlbiqHi2G3XtKPhFoOIgwD0Dn02vw",
+      "maskedFolderName": "26.11울산서사우미린더시그니처 34평",
+      "slug": "ulsan-daun2-umirin-34py-interior",
+      "title": "LX 디아망 회벽 도배 & 리바트 맞춤가구, 울산 다운2우미린더시그니처 34평 신축 입주 인테리어",
+      "markdownPath": "src/content/projects/ulsan-daun2-umirin-34py-interior.md",
+      "blogMatched": true,
+      "blogUrl": "https://blog.naver.com/woojin0141/224442826571",
+      "blogUrls": [
+        "https://blog.naver.com/woojin0141/224442826571",
+        "https://blog.naver.com/woojin0141/224450162605",
+        "https://blog.naver.com/woojin0141/224499422184"
+      ],
+      "blogPublishedDate": "2026-10-15",
+      "manualOverride": false,
+      "imageCounts": {
+        "cover": 1,
+        "detail": 12,
+        "before": 0,
+        "excluded": 3
+      },
+      "syncedAt": "2026-12-20T03:10:34.566Z"
     }
   ]
 }
