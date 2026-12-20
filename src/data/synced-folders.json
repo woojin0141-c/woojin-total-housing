@@ -112,11 +112,11 @@
       "manualOverride": false,
       "imageCounts": {
         "cover": 1,
-        "detail": 8,
+        "detail": 10,
         "before": 0,
-        "excluded": 38
+        "excluded": 36
       },
-      "syncedAt": "2026-12-20T01:00:00.000Z"
+      "syncedAt": "2026-12-20T01:22:00.000Z"
     }
   ]
 }
