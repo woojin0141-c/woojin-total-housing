@@ -8,6 +8,11 @@ on:
         required: false
         default: ''
         type: string
+      target_blog_url:
+        description: '지정 폴더에 직접 연결할 네이버 블로그 URL (선택)'
+        required: false
+        default: ''
+        type: string
       max_projects:
         description: '1회 실행당 최대 처리 현장 수'
         required: false
@@ -85,6 +90,7 @@ jobs:
           TARGET_YEAR: ${{ vars.TARGET_YEAR || '2026' }}
           MAX_PROJECTS_PER_RUN: ${{ inputs.max_projects || vars.MAX_PROJECTS_PER_RUN || '2' }}
           TARGET_FOLDER_NAME: ${{ inputs.target_folder_name || '' }}
+          TARGET_BLOG_URL: ${{ inputs.target_blog_url || '' }}
           PENDING_PR_FOLDER_IDS: ${{ steps.pending_prs.outputs.folder_ids }}
           SYNC_REPORT_PATH: .sync-report.json
         run: node scripts/sync-drive.mjs

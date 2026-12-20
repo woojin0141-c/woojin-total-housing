@@ -1451,6 +1451,10 @@ async function runSyncPipeline() {
     Number.parseInt(process.env.MAX_PROJECTS_PER_RUN || '2', 10) || 2
   );
   const targetFolderName = (process.env.TARGET_FOLDER_NAME || '').trim();
+  const targetBlogUrlRaw = (process.env.TARGET_BLOG_URL || '').trim();
+  const targetBlogUrl = targetFolderName
+    ? extractNaverBlogUrl(targetBlogUrlRaw) || (/^https?:\/\//i.test(targetBlogUrlRaw) ? targetBlogUrlRaw : '')
+    : '';
   const pendingPrFolderIds = new Set(
     String(process.env.PENDING_PR_FOLDER_IDS || '')
       .split(/[\s,;]+/)
@@ -1651,8 +1655,12 @@ async function runSyncPipeline() {
     // 2) 네이버 블로그 매칭 (info.txt 내 URL → link.txt → RSS 유사도)
     //    - 일반 모드: 명확한 2026년 블로그 매칭 필수 (미매칭 시 이미지 다운로드·Vision 호출 생략)
     //    - info.txt 수동 오버라이드 모드: TARGET_YEAR/RSS 매칭이 없어도 메타데이터+선별 사진으로 PR 초안 생성
-    let matchedBlogUrl = manualInfo?.blogUrl || null;
-    let blogMatchSource = matchedBlogUrl ? 'info.txt 지정' : '미매칭';
+    let matchedBlogUrl = targetBlogUrl || manualInfo?.blogUrl || null;
+    let blogMatchSource = targetBlogUrl
+      ? 'workflow TARGET_BLOG_URL 지정'
+      : matchedBlogUrl
+        ? 'info.txt 지정'
+        : '미매칭';
     let rssPublishedDate = null;
 
     if (!matchedBlogUrl && linkTxtFile) {
