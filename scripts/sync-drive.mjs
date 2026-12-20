@@ -1451,8 +1451,9 @@ async function runSyncPipeline() {
     Number.parseInt(process.env.MAX_PROJECTS_PER_RUN || '2', 10) || 2
   );
   const targetFolderName = (process.env.TARGET_FOLDER_NAME || '').trim();
+  const targetFolderId = (process.env.TARGET_FOLDER_ID || '').trim();
   const targetBlogUrlRaw = (process.env.TARGET_BLOG_URL || '').trim();
-  const targetBlogUrl = targetFolderName
+  const targetBlogUrl = targetFolderName || targetFolderId
     ? extractNaverBlogUrl(targetBlogUrlRaw) || (/^https?:\/\//i.test(targetBlogUrlRaw) ? targetBlogUrlRaw : '')
     : '';
   const pendingPrFolderIds = new Set(
@@ -1519,7 +1520,31 @@ async function runSyncPipeline() {
   });
 
   let foldersToScan = [];
-  if (targetFolderName) {
+  if (targetFolderId) {
+    const inRoot = allFolders.find((f) => f.id === targetFolderId);
+    if (inRoot) {
+      console.log(`- 지정 폴더 ID 매칭 성공: "${maskPersonalInfo(inRoot.name).cleaned}" (${inRoot.id})`);
+      foldersToScan = [inRoot];
+    } else {
+      try {
+        const metaRes = await drive.files.get({
+          fileId: targetFolderId,
+          fields: 'id, name, createdTime, modifiedTime',
+          supportsAllDrives: true,
+        });
+        if (metaRes.data?.id) {
+          console.log(
+            `- 지정 폴더 ID 직접 조회 성공: "${maskPersonalInfo(metaRes.data.name || targetFolderId).cleaned}" (${metaRes.data.id})`
+          );
+          foldersToScan = [metaRes.data];
+        }
+      } catch (err) {
+        console.error(`[오류] 지정 폴더 ID(${targetFolderId}) 조회 실패:`, err.message);
+        await writeReport(reportPath, report);
+        return;
+      }
+    }
+  } else if (targetFolderName) {
     const bestUnsynced = findBestMatchingFolder(targetFolderName, unsyncedFolders);
     if (bestUnsynced) {
       const chosen = bestUnsynced.folder;
