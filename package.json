@@ -10,7 +10,8 @@
     "preview": "astro preview",
     "astro": "astro",
     "sync:drive": "node scripts/sync-drive.mjs",
-    "sync:test": "node scripts/sync-drive.mjs --self-test"
+    "sync:test": "node scripts/sync-drive.mjs --self-test",
+    "indexnow": "node scripts/ping-indexnow.mjs"
   },
   "repository": {
     "type": "git",

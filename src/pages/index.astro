@@ -4,6 +4,7 @@ import path from 'node:path';
 import { getCollection } from 'astro:content';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import company from '../data/company.json';
+import { GUIDES } from '../data/guides';
 
 const showroomCards = (company.showroomImages ?? []).map((item) => {
   const relPath = String(item.src || '').replace(/^\/+/, '');
@@ -505,6 +506,52 @@ const services = [
             </details>
           ))}
         </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5-2. 분야별 전문 실무 가이드 (검색·AI 인용 핵심 허브 연결) -->
+  <section id="guides" class="scroll-mt-20 border-t border-studio-line bg-studio-white py-20 sm:py-24">
+    <div class="mx-auto max-w-[1320px] px-6 sm:px-10">
+      <div class="flex flex-wrap items-end justify-between gap-4 border-b border-studio-charcoal pb-6">
+        <div>
+          <p class="text-[11px] font-medium tracking-[0.18em] text-studio-muted uppercase">
+            Field Guides
+          </p>
+          <h2 class="mt-2.5 text-2xl font-semibold tracking-[-0.025em] text-studio-charcoal sm:text-3xl">
+            분야별 인테리어 · 건자재 실무 가이드
+          </h2>
+        </div>
+        <a
+          href="/guides"
+          class="border-b border-studio-charcoal pb-0.5 text-xs font-medium text-studio-charcoal transition-opacity hover:opacity-60"
+        >
+          전체 가이드 보기 &rarr;
+        </a>
+      </div>
+
+      <div class="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+        {GUIDES.map((guide, index) => (
+          <a
+            href={`/guides/${guide.slug}`}
+            class="group flex flex-col justify-between border border-studio-line bg-studio-white p-6 transition-colors hover:border-studio-charcoal"
+          >
+            <div>
+              <p class="text-[11px] font-medium tracking-[0.14em] text-studio-muted uppercase">
+                Guide 0{index + 1}
+              </p>
+              <h3 class="mt-3 text-base font-semibold leading-snug text-studio-charcoal group-hover:underline">
+                {guide.shortTitle}
+              </h3>
+              <p class="mt-2.5 line-clamp-3 text-xs leading-relaxed text-studio-muted">
+                {guide.answerSummary}
+              </p>
+            </div>
+            <span class="mt-5 inline-block text-xs font-medium text-studio-charcoal">
+              핵심 기준·표 보기 &rarr;
+            </span>
+          </a>
+        ))}
       </div>
     </div>
   </section>

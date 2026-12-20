@@ -2,6 +2,7 @@ import rss from '@astrojs/rss';
 import type { APIContext } from 'astro';
 import { getCollection } from 'astro:content';
 import company from '../data/company.json';
+import { GUIDES } from '../data/guides';
 
 function parseCompletedDate(dateStr: string): Date {
   const match = String(dateStr || '').match(/^(\d{4})-(\d{2})(?:-(\d{2}))?/);
@@ -23,17 +24,27 @@ export async function GET(context: APIContext) {
 
   const site = context.site ?? company.siteUrl;
 
+  const guideItems = GUIDES.map((guide) => ({
+    title: `[전문 가이드] ${guide.title}`,
+    description: guide.answerSummary,
+    pubDate: parseCompletedDate(guide.updatedDate),
+    link: `/guides/${guide.slug}/`,
+    categories: ['전문 가이드', guide.shortTitle],
+  }));
+
+  const projectItems = projects.map((project) => ({
+    title: project.data.title,
+    description: `${project.data.category} | ${project.data.location} | ${project.data.area} — ${project.data.summary}`,
+    pubDate: parseCompletedDate(project.data.completedDate),
+    link: `/projects/${project.id}/`,
+    categories: [project.data.category, project.data.location],
+  }));
+
   return rss({
-    title: `${company.fullName} — 시공 사례 포트폴리오`,
+    title: `${company.fullName} — 시공 사례 및 전문 가이드`,
     description: company.description,
     site,
     customData: '<language>ko</language>',
-    items: projects.map((project) => ({
-      title: project.data.title,
-      description: `${project.data.category} | ${project.data.location} | ${project.data.area} — ${project.data.summary}`,
-      pubDate: parseCompletedDate(project.data.completedDate),
-      link: `/projects/${project.id}/`,
-      categories: [project.data.category, project.data.location],
-    })),
+    items: [...guideItems, ...projectItems],
   });
 }

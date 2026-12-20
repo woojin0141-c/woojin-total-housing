@@ -1,0 +1,323 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import company from '../../data/company.json';
+import { GUIDES, type GuideItem } from '../../data/guides';
+
+export async function getStaticPaths() {
+  return GUIDES.map((guide) => ({
+    params: { slug: guide.slug },
+    props: { guide },
+  }));
+}
+
+const { guide } = Astro.props as { guide: GuideItem };
+const allProjects = await getCollection('projects');
+const projectMap = new Map(allProjects.map((p) => [p.id, p]));
+const relatedProjects = guide.relatedProjectSlugs
+  .map((slug) => projectMap.get(slug))
+  .filter((p): p is NonNullable<typeof p> => Boolean(p));
+
+const otherGuides = GUIDES.filter((g) => g.slug !== guide.slug);
+
+const baseUrl = company.siteUrl.replace(/\/+$/, '');
+const pagePath = `/guides/${guide.slug}`;
+
+const inquiryParams = new URLSearchParams({
+  scope: guide.inquiryScope,
+  ref: guide.shortTitle,
+});
+const inquiryHref = `/?${inquiryParams.toString()}#reservation`;
+
+const articleSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'Article',
+  headline: guide.title,
+  description: guide.metaDescription,
+  url: `${baseUrl}${pagePath}`,
+  datePublished: guide.updatedDate,
+  dateModified: guide.updatedDate,
+  inLanguage: 'ko-KR',
+  author: {
+    '@type': 'Organization',
+    '@id': `${baseUrl}/#organization`,
+    name: company.fullName,
+    url: baseUrl,
+  },
+  publisher: {
+    '@type': 'Organization',
+    '@id': `${baseUrl}/#organization`,
+    name: company.fullName,
+    url: baseUrl,
+  },
+  about: guide.targetQueries,
+};
+
+const faqSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: guide.faqs.map((faq) => ({
+    '@type': 'Question',
+    name: faq.question,
+    acceptedAnswer: {
+      '@type': 'Answer',
+      text: faq.answer,
+    },
+  })),
+};
+
+const breadcrumbSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: [
+    { '@type': 'ListItem', position: 1, name: '홈', item: `${baseUrl}/` },
+    { '@type': 'ListItem', position: 2, name: '전문 가이드', item: `${baseUrl}/guides` },
+    { '@type': 'ListItem', position: 3, name: guide.shortTitle, item: `${baseUrl}${pagePath}` },
+  ],
+};
+---
+
+<BaseLayout
+  title={`${guide.title} | ${company.fullName}`}
+  description={guide.metaDescription}
+  canonicalPath={pagePath}
+  includeFaqSchema={false}
+  extraJsonLd={[articleSchema, faqSchema, breadcrumbSchema]}
+>
+  <article class="bg-studio-white py-14 sm:py-20">
+    <div class="mx-auto max-w-[1040px] px-6 sm:px-10">
+      <nav aria-label="Breadcrumb" class="mb-8 flex flex-wrap items-center gap-2 text-xs text-studio-muted">
+        <a href="/" class="hover:text-studio-charcoal">Home</a>
+        <span>/</span>
+        <a href="/guides" class="hover:text-studio-charcoal">Guides</a>
+        <span>/</span>
+        <span class="text-studio-charcoal">{guide.shortTitle}</span>
+      </nav>
+
+      <header class="border-b border-studio-charcoal pb-10">
+        <p class="text-[11px] font-medium tracking-[0.18em] text-studio-muted uppercase">
+          {guide.eyebrow}
+        </p>
+        <h1 class="mt-3 text-3xl font-semibold leading-[1.25] tracking-[-0.03em] text-studio-charcoal sm:text-4xl">
+          {guide.title}
+        </h1>
+        <p class="mt-3 text-xs text-studio-muted">
+          작성 · 검수: {company.fullName} | 최신 업데이트: {guide.updatedDate} | 대표문의: {company.phone}
+        </p>
+
+        <!-- Answer-First 핵심 요약 박스 (검색·AI 인용 최적화) -->
+        <div class="mt-7 border-l-2 border-studio-charcoal bg-studio-ivory p-6 sm:p-7">
+          <p class="text-[11px] font-semibold tracking-[0.14em] text-studio-charcoal uppercase">
+            핵심 요약 (Quick Answer)
+          </p>
+          <p class="mt-2.5 text-sm leading-[1.9] text-studio-charcoal sm:text-[15px]">
+            {guide.answerSummary}
+          </p>
+        </div>
+
+        <dl class="mt-8 grid gap-4 border-t border-studio-line pt-6 sm:grid-cols-2 lg:grid-cols-4">
+          {guide.keyFacts.map((fact) => (
+            <div class="border border-studio-line bg-studio-white p-4">
+              <dt class="text-[11px] font-medium tracking-[0.08em] text-studio-muted uppercase">
+                {fact.label}
+              </dt>
+              <dd class="mt-1.5 text-xs font-medium leading-relaxed text-studio-charcoal">
+                {fact.value}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      </header>
+
+      <!-- 본문 섹션 -->
+      <div class="mt-12 space-y-12">
+        {guide.sections.map((section) => (
+          <section class="space-y-4">
+            <h2 class="text-xl font-semibold tracking-[-0.02em] text-studio-charcoal sm:text-2xl">
+              {section.heading}
+            </h2>
+            {section.paragraphs.map((paragraph) => (
+              <p class="text-sm leading-[1.9] text-studio-charcoal/90 sm:text-[15px]">
+                {paragraph}
+              </p>
+            ))}
+            {section.bullets && section.bullets.length > 0 && (
+              <ul class="mt-4 space-y-2.5 border border-studio-line bg-studio-ivory/60 p-5 text-sm leading-relaxed text-studio-charcoal">
+                {section.bullets.map((bullet) => (
+                  <li class="flex items-start gap-2.5">
+                    <span class="mt-2 h-1.5 w-1.5 shrink-0 bg-studio-charcoal" aria-hidden="true"></span>
+                    <span>{bullet}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        ))}
+
+        <!-- 구조화 비교 · 스펙 표 -->
+        {guide.tables.map((table) => (
+          <section class="space-y-4">
+            <h2 class="text-xl font-semibold tracking-[-0.02em] text-studio-charcoal sm:text-2xl">
+              {table.title}
+            </h2>
+            <div class="overflow-x-auto border border-studio-line">
+              <table class="w-full border-collapse text-left text-sm">
+                <thead class="border-b border-studio-charcoal bg-studio-ivory">
+                  <tr>
+                    {table.headers.map((header) => (
+                      <th class="px-4 py-3.5 text-xs font-semibold tracking-[0.04em] text-studio-charcoal">
+                        {header}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-studio-line bg-studio-white">
+                  {table.rows.map((row) => (
+                    <tr>
+                      {row.map((cell, idx) => (
+                        <td
+                          class={`px-4 py-3.5 align-top leading-relaxed ${
+                            idx === 0 ? 'font-medium text-studio-charcoal whitespace-nowrap' : 'text-studio-charcoal/85'
+                          }`}
+                        >
+                          {cell}
+                        </td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        ))}
+
+        <!-- 실제 검증 포트폴리오 연결 -->
+        {relatedProjects.length > 0 && (
+          <section class="border-t border-studio-line pt-12">
+            <div class="flex flex-wrap items-end justify-between gap-4">
+              <div>
+                <p class="text-[11px] font-medium tracking-[0.16em] text-studio-muted uppercase">
+                  Verified Works
+                </p>
+                <h2 class="mt-2 text-xl font-semibold tracking-[-0.02em] text-studio-charcoal sm:text-2xl">
+                  관련 실제 시공 사례 ({relatedProjects.length}건)
+                </h2>
+              </div>
+              <a
+                href="/projects"
+                class="border-b border-studio-charcoal pb-0.5 text-xs font-medium text-studio-charcoal hover:opacity-60"
+              >
+                전체 시공 사례 보기 &rarr;
+              </a>
+            </div>
+
+            <div class="mt-7 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+              {relatedProjects.map((project) => (
+                <a
+                  href={`/projects/${project.id}`}
+                  class="group flex flex-col border border-studio-line bg-studio-white transition-colors hover:border-studio-charcoal"
+                >
+                  {project.data.coverImage && (
+                    <div class="aspect-[4/3] overflow-hidden bg-studio-ivory">
+                      <img
+                        src={project.data.coverImage}
+                        alt={project.data.coverAlt ?? project.data.title}
+                        loading="lazy"
+                        decoding="async"
+                        class="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+                      />
+                    </div>
+                  )}
+                  <div class="flex flex-1 flex-col p-5">
+                    <p class="text-[11px] font-medium text-studio-muted">
+                      {project.data.category} · {project.data.location} · {project.data.area}
+                    </p>
+                    <h3 class="mt-2 text-sm font-semibold leading-snug text-studio-charcoal group-hover:underline">
+                      {project.data.title}
+                    </h3>
+                    <p class="mt-2 line-clamp-2 text-xs leading-relaxed text-studio-muted">
+                      {project.data.summary}
+                    </p>
+                  </div>
+                </a>
+              ))}
+            </div>
+          </section>
+        )}
+
+        <!-- 자주 묻는 질문 (FAQPage Schema 연동) -->
+        <section class="border-t border-studio-line pt-12">
+          <p class="text-[11px] font-medium tracking-[0.16em] text-studio-muted uppercase">
+            Frequently Asked Questions
+          </p>
+          <h2 class="mt-2 text-xl font-semibold tracking-[-0.02em] text-studio-charcoal sm:text-2xl">
+            자주 묻는 질문
+          </h2>
+          <div class="mt-6 divide-y divide-studio-line border-y border-studio-line">
+            {guide.faqs.map((faq) => (
+              <div class="py-5">
+                <h3 class="text-sm font-semibold text-studio-charcoal sm:text-[15px]">
+                  Q. {faq.question}
+                </h3>
+                <p class="mt-2 text-sm leading-[1.85] text-studio-muted">
+                  {faq.answer}
+                </p>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        <!-- 상담 예약 CTA -->
+        <section class="border border-studio-charcoal bg-studio-ivory p-7 sm:p-9">
+          <div class="flex flex-col justify-between gap-6 sm:flex-row sm:items-center">
+            <div>
+              <p class="text-[11px] font-semibold tracking-[0.14em] text-studio-muted uppercase">
+                {company.fullName}
+              </p>
+              <h2 class="mt-1.5 text-lg font-semibold text-studio-charcoal sm:text-xl">
+                {guide.shortTitle} 관련 무료 실측 · 자재 견적 상담
+              </h2>
+              <p class="mt-1.5 text-xs leading-relaxed text-studio-muted sm:text-sm">
+                {company.address.full} ({company.address.detail}) · {company.hours.summary}
+              </p>
+            </div>
+            <div class="flex flex-wrap gap-3">
+              <a
+                href={inquiryHref}
+                class="inline-flex items-center justify-center border border-studio-charcoal bg-studio-charcoal px-6 py-3 text-xs font-medium text-studio-white transition-colors hover:bg-studio-white hover:text-studio-charcoal"
+              >
+                맞춤 상담 예약하기
+              </a>
+              <a
+                href={`tel:${company.phone}`}
+                class="inline-flex items-center justify-center border border-studio-charcoal bg-studio-white px-6 py-3 text-xs font-medium text-studio-charcoal transition-opacity hover:opacity-70"
+              >
+                전화 {company.phone}
+              </a>
+            </div>
+          </div>
+        </section>
+
+        <!-- 다른 전문 가이드 내부 링크 -->
+        <section class="border-t border-studio-line pt-10">
+          <h2 class="text-sm font-semibold tracking-[0.06em] text-studio-charcoal uppercase">
+            다른 전문 가이드 보기
+          </h2>
+          <div class="mt-4 grid gap-4 sm:grid-cols-3">
+            {otherGuides.map((item) => (
+              <a
+                href={`/guides/${item.slug}`}
+                class="border border-studio-line p-4 transition-colors hover:border-studio-charcoal"
+              >
+                <p class="text-[11px] text-studio-muted">{item.eyebrow}</p>
+                <p class="mt-1.5 text-sm font-semibold leading-snug text-studio-charcoal">
+                  {item.shortTitle}
+                </p>
+              </a>
+            ))}
+          </div>
+        </section>
+      </div>
+    </div>
+  </article>
+</BaseLayout>
