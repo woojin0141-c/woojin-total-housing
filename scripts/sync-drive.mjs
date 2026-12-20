@@ -490,19 +490,44 @@ export async function convertOriginalToWebp(originalBuffer, outputPath) {
 }
 
 const FALLBACK_GEMINI_MODEL = 'gemini-3.5-flash-lite';
+const MAX_VISION_IMAGES_PER_FOLDER = 64;
+let primaryModelCooldownUntil = 0;
 
 /**
- * Gemini API 503/429 일시적 혼잡 대응 재시도 + 폴백 모델 호출 헬퍼
+ * 대용량 폴더(예: 200~700장)에서 전체 공간·시점을 균등하게 대표하는 최대 N장을 추출합니다.
+ */
+function sampleImagesEvenly(images, maxCount = MAX_VISION_IMAGES_PER_FOLDER) {
+  if (!Array.isArray(images) || images.length <= maxCount) return images;
+  const sampled = [];
+  const step = (images.length - 1) / (maxCount - 1);
+  const used = new Set();
+  for (let i = 0; i < maxCount; i += 1) {
+    const idx = Math.round(i * step);
+    if (!used.has(idx) && images[idx]) {
+      used.add(idx);
+      sampled.push(images[idx]);
+    }
+  }
+  return sampled;
+}
+
+/**
+ * Gemini API 503/429 일시적 혼잡 대응 재시도 + 서킷브레이커 폴백 호출 헬퍼
+ * 주 모델이 지속 혼잡(503/429)이면 10분간 즉시 폴백 모델을 사용해 배치별 24초 지연을 제거합니다.
  */
 async function generateContentWithRetry(ai, primaryModel, request) {
-  const modelsToTry = [primaryModel];
-  if (primaryModel !== FALLBACK_GEMINI_MODEL) {
+  const now = Date.now();
+  const skipPrimary =
+    primaryModel !== FALLBACK_GEMINI_MODEL && now < primaryModelCooldownUntil;
+  const modelsToTry = skipPrimary ? [FALLBACK_GEMINI_MODEL] : [primaryModel];
+  if (!skipPrimary && primaryModel !== FALLBACK_GEMINI_MODEL) {
     modelsToTry.push(FALLBACK_GEMINI_MODEL);
   }
 
   let lastError;
   for (const modelName of modelsToTry) {
-    for (let attempt = 1; attempt <= 3; attempt += 1) {
+    const maxAttempts = modelName === FALLBACK_GEMINI_MODEL ? 3 : 2;
+    for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
       try {
         return await ai.models.generateContent({
           ...request,
@@ -518,15 +543,18 @@ async function generateContentWithRetry(ai, primaryModel, request) {
           msg.includes('RESOURCE_EXHAUSTED') ||
           msg.includes('high demand');
         if (!isTransient) break;
-        const waitMs = attempt * 4000;
+        const waitMs = attempt * 3000;
         console.warn(
-          `  [재시도 ${attempt}/3] 모델(${modelName}) 일시적 혼잡(503/429) → ${waitMs / 1000}초 후 재시도`
+          `  [재시도 ${attempt}/${maxAttempts}] 모델(${modelName}) 일시적 혼잡(503/429) → ${waitMs / 1000}초 후 재시도`
         );
         await sleep(waitMs);
       }
     }
     if (modelName !== modelsToTry[modelsToTry.length - 1]) {
-      console.warn(`  [폴백] 주 모델(${modelName}) 혼잡 지속 → 폴백 모델(${FALLBACK_GEMINI_MODEL})로 전환`);
+      primaryModelCooldownUntil = Date.now() + 10 * 60 * 1000;
+      console.warn(
+        `  [폴백] 주 모델(${modelName}) 혼잡 지속 → 10분간 폴백 모델(${FALLBACK_GEMINI_MODEL})로 즉시 전환`
+      );
     }
   }
   throw lastError;
@@ -627,7 +655,7 @@ async function classifyImagesWithGemini(
   imageEntries,
   blogPhotoPlan = null
 ) {
-  const BATCH_SIZE = 6;
+  const BATCH_SIZE = 8;
   const results = [];
 
   const planGuideText =
@@ -2290,15 +2318,31 @@ async function runSyncPipeline() {
       );
     }
 
-    // 4) 검증 통과 현장에 한해 이미지 다운로드 & 저해상도 썸네일 생성
+    // 4) 검증 통과 현장에 한해 균등 샘플링(최대 64장) + 8개 병렬 다운로드 & 썸네일 생성
+    const imagesToInspect = sampleImagesEvenly(images, MAX_VISION_IMAGES_PER_FOLDER);
+    if (images.length > imagesToInspect.length) {
+      console.log(
+        `  - 대용량 폴더 최적화: 원본 ${images.length}장 중 전체 구간 균등 샘플 ${imagesToInspect.length}장 분석`
+      );
+    }
     const imageEntries = [];
-    for (const img of images) {
-      try {
-        const originalBuffer = await downloadDriveFileBuffer(drive, img.id);
-        const thumbBuffer = await createVisionThumbnail(originalBuffer);
-        imageEntries.push({ ...img, originalBuffer, thumbBuffer });
-      } catch (error) {
-        console.warn(`  [경고] 이미지 다운로드/썸네일 변환 실패 (${img.name}):`, error.message);
+    const DL_CONCURRENCY = 8;
+    for (let i = 0; i < imagesToInspect.length; i += DL_CONCURRENCY) {
+      const chunk = imagesToInspect.slice(i, i + DL_CONCURRENCY);
+      const settled = await Promise.all(
+        chunk.map(async (img) => {
+          try {
+            const originalBuffer = await downloadDriveFileBuffer(drive, img.id);
+            const thumbBuffer = await createVisionThumbnail(originalBuffer);
+            return { ...img, originalBuffer, thumbBuffer };
+          } catch (error) {
+            console.warn(`  [경고] 이미지 다운로드/썸네일 변환 실패 (${img.name}):`, error.message);
+            return null;
+          }
+        })
+      );
+      for (const entry of settled) {
+        if (entry) imageEntries.push(entry);
       }
     }
 
