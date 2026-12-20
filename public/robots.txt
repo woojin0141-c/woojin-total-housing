@@ -65,6 +65,14 @@ User-agent: Applebot-Extended
 Allow: /
 Disallow: /upload
 
+User-agent: Meta-ExternalAgent
+Allow: /
+Disallow: /upload
+
+User-agent: Amazonbot
+Allow: /
+Disallow: /upload
+
 # ── 기본 정책 ──
 User-agent: *
 Allow: /
