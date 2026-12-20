@@ -1,5 +1,5 @@
 ---
-title: "부산 사상구 엄궁롯데캐슬리버 46평 거주 중 욕실 및 전체 리모델링"
+title: "살면서 완성한 하이엔드 톤앤매너, 엄궁롯데캐슬리버 46평 거주 중 올수리"
 category: "주거 리모델링"
 location: "부산광역시 사상구"
 area: "151㎡ (46평형)"
@@ -19,7 +19,7 @@ materials:
   - "슬라이딩 거울장"
   - "인조대리석 젠다이"
 featured: true
-order: 5
+order: 7
 coverImage: "/images/projects/busan-sasang-umgung-lotte-castle-46py/cover.webp"
 coverAlt: "실링팬과 우물천장이 설치된 넓고 밝은 거실 전경"
 gallery:

@@ -117,6 +117,28 @@
         "excluded": 36
       },
       "syncedAt": "2026-12-20T01:22:00.000Z"
+    },
+    {
+      "folderId": "15z292mEx9DMIG52HNS_6KIxdC0mByxB1",
+      "maskedFolderName": "26.08 장림윌더하임 28평",
+      "slug": "busan-saha-jangrim-wilderheim-28py-remodeling",
+      "title": "21년 구축의 따뜻한 변신, 장림윌더하임 28평 1등급 창호·리바트 올수리",
+      "markdownPath": "src/content/projects/busan-saha-jangrim-wilderheim-28py-remodeling.md",
+      "blogMatched": true,
+      "blogUrl": "https://blog.naver.com/woojin0141/224390687341",
+      "blogUrls": [
+        "https://blog.naver.com/woojin0141/224390687341",
+        "https://blog.naver.com/woojin0141/224391646307"
+      ],
+      "blogPublishedDate": "2026-08-26",
+      "manualOverride": false,
+      "imageCounts": {
+        "cover": 1,
+        "detail": 8,
+        "before": 2,
+        "excluded": 42
+      },
+      "syncedAt": "2026-12-20T01:38:00.000Z"
     }
   ]
 }

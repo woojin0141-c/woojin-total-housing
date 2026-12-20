@@ -1,5 +1,5 @@
 ---
-title: "기장 정관파스텔라 타운하우스 46평 욕실 리모델링 (모자이크 · 블랙 조적욕조)"
+title: "블랙 조적욕조와 옐로우 모자이크의 반전, 정관파스텔라 46평 타운하우스 욕실"
 category: "주거 리모델링"
 location: "부산광역시 기장군 정관읍"
 area: "153㎡ (46.4평형 타운하우스)"
@@ -20,7 +20,7 @@ materials:
   - "1000mm 3색 스마트 LED 거울 및 힘펠 휴젠트 복합환풍기"
   - "하늘색 맞춤 수납장 · 삼각형 맞춤 욕실장 · 짙은 회색 도어 필름"
 featured: true
-order: 6
+order: 2
 coverImage: "/images/projects/gijang-jeonggwan-pastella-bathroom-remodeling/cover.webp?v=20261220v2"
 coverAlt: "기장 정관파스텔라 타운하우스 2층 블랙 호텔욕실 600각 포세린 타일 세면대와 조적욕조, 매립수전 및 대형 LED 거울"
 gallery:

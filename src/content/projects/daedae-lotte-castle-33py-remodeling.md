@@ -1,5 +1,5 @@
 ---
-title: "다대롯데캐슬몰운대 33평 안방 및 실내 리모델링"
+title: "디아망 회벽과 타일마루의 정제된 여백, 다대롯데캐슬몰운대 33평 리모델링"
 category: "주거 리모델링"
 location: "부산광역시 사하구"
 area: "33평형"
@@ -15,7 +15,7 @@ materials:
   - "LG하우시스 디아망 벽지"
   - "대형 타일마루"
 featured: true
-order: 4
+order: 6
 coverImage: "/images/projects/daedae-lotte-castle-33py-remodeling/cover.webp"
 coverAlt: "간접조명과 매입등이 켜진 주방과 다이닝 공간 전경"
 gallery:

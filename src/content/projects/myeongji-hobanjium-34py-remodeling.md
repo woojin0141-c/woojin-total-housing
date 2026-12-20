@@ -1,5 +1,5 @@
 ---
-title: "명지 호반베르디움 34평 거실·주방·욕실 인테리어"
+title: "무몰딩과 간접조명이 여는 공간감, 명지 호반베르디움 34평 모던 하우스"
 category: "주거 리모델링"
 location: "부산광역시 강서구 명지동"
 area: "112㎡ (34평형)"
@@ -18,7 +18,7 @@ materials:
   - "아덱스 탄성 줄눈"
   - "백조 깜뽀르떼 860 싱크볼"
 featured: true
-order: 2
+order: 5
 coverImage: "/images/projects/myeongji-hobanjium-34py-remodeling/cover.webp"
 coverAlt: "화이트와 그레이 톤으로 리모델링된 깔끔한 주방 전체 전경"
 gallery:
