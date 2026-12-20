@@ -226,6 +226,101 @@
         "excluded": 3
       },
       "syncedAt": "2026-12-20T03:10:34.566Z"
+    },
+    {
+      "folderId": "1UX9AhBB_UJTgXVKAJ1Ai0MSvTegBMiDN",
+      "maskedFolderName": "25.09 전포협성그린피아",
+      "slug": "busan-busanjingu-25py-jeonpo-hyeopseong",
+      "title": "와이드 스톤마루와 리바트 주방, 전포협성그린피아 25평 주거 리모델링",
+      "markdownPath": "src/content/projects/busan-busanjingu-25py-jeonpo-hyeopseong.md",
+      "blogMatched": true,
+      "blogUrl": "https://blog.naver.com/woojin0141/224328852574",
+      "blogUrls": [
+        "https://blog.naver.com/woojin0141/224328852574",
+        "https://blog.naver.com/woojin0141/224336255806"
+      ],
+      "blogPublishedDate": "2026-06-27",
+      "manualOverride": false,
+      "imageCounts": {
+        "cover": 1,
+        "detail": 12,
+        "before": 2,
+        "excluded": 10
+      },
+      "syncedAt": "2026-12-20T03:34:15.425Z"
+    },
+    {
+      "folderId": "12QY39VbugKNtdGJT9gNf_YZxSQEmTxF9",
+      "maskedFolderName": "25.06 명지 엘크루블루오션 47py",
+      "slug": "myeongji-elcru-blueocean-47py-remodeling",
+      "title": "현대리바트 붙박이장 & 덴버 시스템장, 명지 엘크루블루오션 47평 주거 리모델링",
+      "markdownPath": "src/content/projects/myeongji-elcru-blueocean-47py-remodeling.md",
+      "blogMatched": true,
+      "blogUrl": "https://blog.naver.com/woojin0141/224413845286",
+      "blogUrls": [
+        "https://blog.naver.com/woojin0141/224413845286"
+      ],
+      "blogPublishedDate": "2026-09-16",
+      "manualOverride": false,
+      "imageCounts": {
+        "cover": 1,
+        "detail": 12,
+        "before": 2,
+        "excluded": 12
+      },
+      "syncedAt": "2026-12-20T03:35:16.220Z"
+    },
+    {
+      "folderId": "1_vz1GYwQEWU6mF8_So4zzmsy3CbcEf6A",
+      "maskedFolderName": "25.07 금림빌라 25py",
+      "slug": "busan-geumjeong-geumrim-villa-25py",
+      "title": "리바트 도브화이트 & 대면형 11자 주방, 금정구 금림빌라 25평 주거 리모델링",
+      "markdownPath": "src/content/projects/busan-geumjeong-geumrim-villa-25py.md",
+      "blogMatched": true,
+      "blogUrl": "https://blog.naver.com/woojin0141/224302883360",
+      "blogUrls": [
+        "https://blog.naver.com/woojin0141/224302883360"
+      ],
+      "blogPublishedDate": "2026-06-01",
+      "manualOverride": false,
+      "imageCounts": {
+        "cover": 1,
+        "detail": 12,
+        "before": 2,
+        "excluded": 28
+      },
+      "syncedAt": "2026-12-20T03:37:43.509Z"
+    },
+    {
+      "folderId": "1JNu9JbQinAmaZ9nmOpKIdiC8uiSW5br8",
+      "maskedFolderName": "24.11 명지 퀸덤",
+      "slug": "busan-gangseo-myeongji-qeendem-bathroom-remodeling",
+      "title": "매립욕실장 & 600각 포세린 타일, 부산 강서구 명지 퀸덤 욕실 리모델링",
+      "markdownPath": "src/content/projects/busan-gangseo-myeongji-qeendem-bathroom-remodeling.md",
+      "blogMatched": true,
+      "blogUrl": "https://blog.naver.com/woojin0141/224370941202",
+      "blogUrls": [
+        "https://blog.naver.com/woojin0141/224370941202"
+      ],
+      "blogPublishedDate": "2026-08-07",
+      "manualOverride": false,
+      "imageCounts": {
+        "cover": 1,
+        "detail": 10,
+        "before": 2,
+        "excluded": 28
+      },
+      "syncedAt": "2026-12-20T03:40:18.182Z"
+    },
+    {
+      "folderId": "1fTtrJJSurGWIWrMwG1chNX2woYhRBNO-",
+      "maskedFolderName": "24.06 명륜2차아이파크",
+      "slug": "dongnae-myeongryun-ipark-25py-remodeling",
+      "title": "구 현장 폴더(중복 매칭 차단 — 26.11 명륜2차아이파크 1OrszeA1yV_5PmLA8DbEytvk9r2rXR-VK 이미 반영됨)",
+      "markdownPath": "src/content/projects/dongnae-myeongryun-ipark-25py-remodeling.md",
+      "blogMatched": false,
+      "replacedByFolderId": "1OrszeA1yV_5PmLA8DbEytvk9r2rXR-VK",
+      "syncedAt": "2026-12-20T03:45:00.000Z"
     }
   ]
 }
