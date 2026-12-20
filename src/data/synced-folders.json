@@ -1,21 +1,32 @@
 {
   "synced": [
     {
-      "folderId": "1dsiTHUD3cSTDAK7mpY7OJwA6gDgsVoua",
-      "maskedFolderName": "명지 대방노블랜드",
+      "folderId": "1MCdVcDRuQVpC6AzuDl2I9hzdzXjomReF",
+      "maskedFolderName": "26.09 명지대방 욕실2개",
       "slug": "busan-gangseo-myeongji-daebang-34py-bathroom",
-      "title": "부산 강서구 명지대방노블랜드 34평 욕실 리모델링",
+      "title": "부산 강서구 명지대방노블랜드 34평B타입 욕실 2개소 리모델링",
       "markdownPath": "src/content/projects/busan-gangseo-myeongji-daebang-34py-bathroom.md",
       "blogMatched": true,
-      "blogUrl": "https://blog.naver.com/woojin0141/224434303236?fromRss=true&trackingCode=rss",
+      "blogUrl": "https://blog.naver.com/woojin0141/224434303236",
+      "secondaryBlogUrl": "https://blog.naver.com/woojin0141/224436257941",
       "blogPublishedDate": "2026-10-07",
       "imageCounts": {
         "cover": 1,
         "detail": 8,
-        "before": 0,
-        "excluded": 71
+        "before": 1,
+        "excluded": 0
       },
-      "syncedAt": "2026-12-18T21:36:21.358Z"
+      "syncedAt": "2026-12-20T00:46:00.000Z"
+    },
+    {
+      "folderId": "1dsiTHUD3cSTDAK7mpY7OJwA6gDgsVoua",
+      "maskedFolderName": "명지 대방노블랜드",
+      "slug": "busan-gangseo-myeongji-daebang-34py-bathroom",
+      "title": "구 현장 폴더(교체 완료 — 26.09 명지대방 욕실2개 중복 자동 매칭 방지)",
+      "markdownPath": "src/content/projects/busan-gangseo-myeongji-daebang-34py-bathroom.md",
+      "blogMatched": false,
+      "replacedByFolderId": "1MCdVcDRuQVpC6AzuDl2I9hzdzXjomReF",
+      "syncedAt": "2026-12-20T00:46:00.000Z"
     },
     {
       "folderId": "172TIstUoFLcPoHSmo3kjFUuBDfClruuM",

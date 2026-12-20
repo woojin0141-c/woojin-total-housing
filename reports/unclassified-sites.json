@@ -142,16 +142,6 @@
       "blogPublishedDate": null,
       "recommendedAction": "2026년 블로그 글이 있다면 link.txt, 블로그 없이 수동 등록할 현장은 info.txt 추가 후 재실행",
       "checkedAt": "2026-12-19T06:10:19.167Z"
-    },
-    {
-      "folderId": "1MCdVcDRuQVpC6AzuDl2I9hzdzXjomReF",
-      "folderName": "26.09 명지대방 욕실2개",
-      "code": "BLOG_UNMATCHED",
-      "reason": "매칭되는 네이버 블로그 글 없음 (명확한 2026년 자료만 업로드 정책)",
-      "blogUrl": null,
-      "blogPublishedDate": null,
-      "recommendedAction": "2026년 블로그 글이 있다면 link.txt, 블로그 없이 수동 등록할 현장은 info.txt 추가 후 재실행",
-      "checkedAt": "2026-12-19T06:10:19.167Z"
     }
   ]
 }
