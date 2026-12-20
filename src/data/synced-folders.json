@@ -98,6 +98,24 @@
         "excluded": 82
       },
       "syncedAt": "2026-12-19T07:09:59.010Z"
+    },
+    {
+      "folderId": "1zepLwQjHmgu5y_Kh-vvUADnytkhAINpy",
+      "maskedFolderName": "26.07 정관파스텔라 욕실3개소",
+      "slug": "gijang-jeonggwan-pastella-bathroom-remodeling",
+      "title": "기장 정관파스텔라 타운하우스 모던 블랙 욕실 인테리어",
+      "markdownPath": "src/content/projects/gijang-jeonggwan-pastella-bathroom-remodeling.md",
+      "blogMatched": true,
+      "blogUrl": "https://blog.naver.com/woojin0141/224401837010",
+      "blogPublishedDate": "2026-09-05",
+      "manualOverride": false,
+      "imageCounts": {
+        "cover": 1,
+        "detail": 8,
+        "before": 0,
+        "excluded": 38
+      },
+      "syncedAt": "2026-12-20T00:57:25.736Z"
     }
   ]
 }
