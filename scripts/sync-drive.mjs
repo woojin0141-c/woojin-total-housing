@@ -2392,13 +2392,16 @@ async function runSyncPipeline() {
     const beforeItems = [];
 
     if (!dryRun) {
+      const versionSuffix = canOverwriteExisting
+        ? `?v=${new Date().toISOString().replace(/\D/g, '').slice(0, 12)}`
+        : '';
       if (canOverwriteExisting) {
         await fs.rm(projectImageDir, { recursive: true, force: true });
       }
       if (selected.cover) {
         const outPath = path.join(projectImageDir, 'cover.webp');
         await convertOriginalToWebp(selected.cover.originalBuffer, outPath);
-        coverImagePath = `/images/projects/${slug}/cover.webp`;
+        coverImagePath = `/images/projects/${slug}/cover.webp${versionSuffix}`;
         coverAlt = selected.cover.alt;
       }
 
@@ -2408,7 +2411,7 @@ async function runSyncPipeline() {
         const outPath = path.join(projectImageDir, filename);
         await convertOriginalToWebp(item.originalBuffer, outPath);
         galleryItems.push({
-          src: `/images/projects/${slug}/${filename}`,
+          src: `/images/projects/${slug}/${filename}${versionSuffix}`,
           alt: item.alt,
           section: item.section || undefined,
         });
@@ -2420,7 +2423,7 @@ async function runSyncPipeline() {
         const outPath = path.join(projectImageDir, filename);
         await convertOriginalToWebp(item.originalBuffer, outPath);
         beforeItems.push({
-          src: `/images/projects/${slug}/${filename}`,
+          src: `/images/projects/${slug}/${filename}${versionSuffix}`,
           alt: item.alt,
         });
       }
