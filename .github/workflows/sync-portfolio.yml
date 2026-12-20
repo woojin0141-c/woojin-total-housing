@@ -14,9 +14,14 @@ on:
         default: ''
         type: string
       target_blog_url:
-        description: '지정 폴더에 직접 연결할 네이버 블로그 URL (선택)'
+        description: '지정 폴더에 직접 연결할 네이버 블로그 URL (복수 시 쉼표·줄바꿈 구분, 선택)'
         required: false
         default: ''
+        type: string
+      force_resync:
+        description: '이미 동기화된 폴더도 블로그-사진 매칭 v2로 강제 재동기화 (true/false)'
+        required: false
+        default: 'false'
         type: string
       max_projects:
         description: '1회 실행당 최대 처리 현장 수'
@@ -97,6 +102,7 @@ jobs:
           TARGET_FOLDER_NAME: ${{ inputs.target_folder_name || '' }}
           TARGET_FOLDER_ID: ${{ inputs.target_folder_id || '' }}
           TARGET_BLOG_URL: ${{ inputs.target_blog_url || '' }}
+          FORCE_RESYNC: ${{ inputs.force_resync || 'false' }}
           PENDING_PR_FOLDER_IDS: ${{ steps.pending_prs.outputs.folder_ids }}
           SYNC_REPORT_PATH: .sync-report.json
         run: node scripts/sync-drive.mjs

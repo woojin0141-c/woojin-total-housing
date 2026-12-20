@@ -5,6 +5,12 @@ import { z } from 'astro/zod';
 const imageItemSchema = z.object({
   src: z.string(),
   alt: z.string(),
+  section: z.string().optional(),
+});
+
+const blogLinkSchema = z.object({
+  title: z.string(),
+  url: z.string().url(),
 });
 
 const projects = defineCollection({
@@ -27,6 +33,7 @@ const projects = defineCollection({
     gallery: z.array(imageItemSchema).optional(),
     beforeImages: z.array(imageItemSchema).optional(),
     blogUrl: z.string().url().optional(),
+    blogUrls: z.array(blogLinkSchema).optional(),
     driveFolderId: z.string().optional(),
     needsReview: z.boolean().optional(),
   }),

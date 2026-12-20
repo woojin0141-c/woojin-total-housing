@@ -532,22 +532,127 @@ async function generateContentWithRetry(ai, primaryModel, request) {
   throw lastError;
 }
 
-async function classifyImagesWithGemini(ai, model, maskedFolderName, imageEntries) {
+/**
+ * 블로그 본문(1편 또는 복수 편)에서 사진 선별용 구역(zone) 및 시각 체크리스트를 사전 추출합니다.
+ * 이를 통해 Gemini Vision이 블로그에서 실제로 강조한 공간·자재·가구 컷을 빠짐없이 찾아 매칭합니다.
+ */
+async function extractBlogPhotoPlanWithGemini(ai, model, maskedFolderName, blogPosts) {
+  const posts = Array.isArray(blogPosts) ? blogPosts.filter((p) => p && p.text) : [];
+  if (posts.length === 0) return null;
+
+  const combinedText = posts
+    .map(
+      (p, idx) =>
+        `[블로그 ${idx + 1}편] 제목: ${p.title || '(제목 없음)'}\nURL: ${p.canonicalUrl || ''}\n본문:\n${String(p.text || '').slice(0, 6000)}`
+    )
+    .join('\n\n---\n\n');
+
+  const prompt = `당신은 인테리어 포트폴리오 사진·콘텐츠 매칭 디렉터입니다.
+아래 네이버 블로그 글(${posts.length}편)을 읽고, 구글 드라이브 현장 사진 중에서 블로그 내용과 정확히 일치하는 사진들을 빠짐없이 골라내기 위한 [시각 매칭 체크리스트]를 JSON으로만 출력하세요.
+
+[현장명]: ${maskedFolderName}
+[블로그 원문]:
+${combinedText}
+
+[작성 규칙]
+1. expectedScope: 블로그 전체가 다루는 시공 범위를 아래 4개 중 하나로 정확히 분류
+   - "욕실 전용" (욕실 1~3개소만 시공/소개한 경우)
+   - "주방·부분 시공" (주방·방·필름·중문 등 특정 일부 공간만 시공한 경우)
+   - "전체 리모델링" (거실·주방·욕실·침실 등 집 전체를 시공한 경우)
+   - "상업·공공" (상가·오피스·관공서·전시장 등)
+2. zones: 블로그가 소개하는 핵심 공간/편별 구역을 1~4개로 분리하세요.
+   - 블로그가 2편(예: 1편 공용욕실 + 2편 안방욕실, 또는 1편 3층 모자이크 욕실 + 2편 2층 블랙 욕실)이면 반드시 각 편/층별 욕실을 별도 zone으로 나누세요!
+   - 각 zone의 visualCues에는 사진으로 육안 식별 가능한 구체적 시각 특징 4~8개를 넣으세요 (예: "노랑 모자이크 타일", "하늘색 대형 맞춤 욕실장", "아치형 거울", "블랙 조적욕조", "매립 수전", "타일 세면대", "블랙 자동개폐 변기", "삼각형 맞춤 욕실장", "반조적 모루유리 파티션", "브론즈 유리 샤워부스").
+3. targetCount: 각 구역당 선별 목표 장수 (2개 구역이면 각 4~5장, 3개 구역이면 각 3~4장, 단일 구역이면 6~8장).
+
+반드시 아래 JSON 스키마로만 출력하세요:
+{
+  "expectedScope": "욕실 전용" | "주방·부분 시공" | "전체 리모델링" | "상업·공공",
+  "zones": [
+    {
+      "zoneId": "영문소문자-하이픈 ID (예: 3f-mosaic-bath, 2f-black-bath, common-bath, master-bath)",
+      "sectionTitle": "홈페이지 갤러리 소제목 (예: 01. 3층 자녀 욕실 — 600각 포세린 & 모자이크 타일)",
+      "visualCues": ["시각 특징1", "시각 특징2", "시각 특징3", "시각 특징4"],
+      "targetCount": 5
+    }
+  ]
+}`;
+
+  try {
+    const response = await generateContentWithRetry(ai, model, {
+      contents: [{ role: 'user', parts: [{ text: prompt }] }],
+      config: {
+        responseMimeType: 'application/json',
+        temperature: 0.1,
+      },
+    });
+
+    const parsed = parseJsonSafely(response.text || '{}');
+    const validScopes = new Set(['욕실 전용', '주방·부분 시공', '전체 리모델링', '상업·공공']);
+    const expectedScope = validScopes.has(parsed?.expectedScope)
+      ? parsed.expectedScope
+      : '전체 리모델링';
+    const zones = Array.isArray(parsed?.zones)
+      ? parsed.zones
+          .filter((z) => z && (z.zoneId || z.sectionTitle))
+          .slice(0, 4)
+          .map((z, idx) => ({
+            zoneId: String(z.zoneId || `zone-${idx + 1}`)
+              .toLowerCase()
+              .replace(/[^a-z0-9-]+/g, '-')
+              .replace(/^-|-$/g, '') || `zone-${idx + 1}`,
+            sectionTitle: maskPersonalInfo(String(z.sectionTitle || `구역 ${idx + 1}`)).cleaned,
+            visualCues: Array.isArray(z.visualCues)
+              ? z.visualCues
+                  .map((c) => maskPersonalInfo(String(c || '').trim()).cleaned)
+                  .filter(Boolean)
+                  .slice(0, 10)
+              : [],
+            targetCount: Math.max(2, Math.min(8, Number(z.targetCount) || 4)),
+          }))
+      : [];
+
+    if (zones.length === 0) return null;
+    return { expectedScope, zones };
+  } catch (error) {
+    console.warn(`  [경고] 블로그 시각 체크리스트 추출 실패 (기본 분류 모드로 진행):`, error.message);
+    return null;
+  }
+}
+
+async function classifyImagesWithGemini(
+  ai,
+  model,
+  maskedFolderName,
+  imageEntries,
+  blogPhotoPlan = null
+) {
   const BATCH_SIZE = 6;
   const results = [];
+
+  const planGuideText =
+    blogPhotoPlan && Array.isArray(blogPhotoPlan.zones) && blogPhotoPlan.zones.length > 0
+      ? `\n[블로그 원문 기반 시각 매칭 기준 — 매우 중요]\n- 블로그 예상 시공 범위: "${blogPhotoPlan.expectedScope}"\n- 구역별 시각 체크리스트:\n${blogPhotoPlan.zones
+          .map(
+            (z) =>
+              `  * zoneId="${z.zoneId}" (${z.sectionTitle}): ${z.visualCues.join(', ')}`
+          )
+          .join('\n')}\n- 각 사진이 위 zoneId 중 어디에 해당하는지 정확히 판별하고, 실제로 사진 속에 보이는 visualCues를 matchedFeatures 배열에 기록하세요.\n- 만약 블로그 예상 시공 범위가 "욕실 전용"인데 사진이 거실·주방·침실·현관이라면 matchesBlogScope=false로 표시하세요.\n`
+      : '';
+
+  const validZoneIds = new Set((blogPhotoPlan?.zones || []).map((z) => z.zoneId));
 
   for (let i = 0; i < imageEntries.length; i += BATCH_SIZE) {
     const batch = imageEntries.slice(i, i + BATCH_SIZE);
     const parts = [
       {
         text: `당신은 인테리어 리모델링 포트폴리오 전문 사진 검수자입니다.
-현장명(동·호수 제거됨): "${maskedFolderName}"
-
+현장명(동·호수 제거됨): "${maskedFolderName}"${planGuideText}
 아래 ${batch.length}장의 사진을 순서대로 분석하여 JSON 배열로만 응답하세요.
 각 사진의 분류 기준:
-1. "after_best": 시공이 완전히 끝난 상태이며 수평·밝기·구도가 좋고 포트폴리오에 올리기 적합한 완성 컷 (보호비닐·샷시 테이프·노출 전선·미마감 천장 등이 남아 있으면 after_best 금지)
+1. "after_best": 시공이 완료된 상태이며 수평·밝기·구도가 좋고 포트폴리오에 올리기 적합한 완성 컷 (공사 중 철거/배선 노출/비닐 보양 전체 덮임은 제외)
 2. "before": 철거·보양·공사 전 상태이며 비교용으로 공간이 명확하게 보이는 단독 원본 컷
-3. "exclude": 흔들림, 초점 불량, 중복 구도, 너무 어둡거나 어수선한 미완성 컷, 2분할/4분할 콜라주 합성 이미지, 인물 얼굴·관람객 다수 노출·차량 번호판·견적서·서류·주소 등 민감 정보가 노출된 컷
+3. "exclude": 흔들림, 초점 불량, 너무 어둡거나 어수선한 미완성 컷, 2분할/4분할 콜라주 합성 이미지, 인물 얼굴·관람객 다수 노출·차량 번호판·견적서·서류·주소 등 민감 정보가 노출된 컷
 
 반드시 아래 JSON 배열 스키마로만 출력하세요:
 [
@@ -556,9 +661,14 @@ async function classifyImagesWithGemini(ai, model, maskedFolderName, imageEntrie
     "category": "after_best" | "before" | "exclude",
     "score": 1~10 (품질 및 구도 점수, 숫자),
     "space": "거실" | "주방" | "욕실" | "현관" | "침실" | "드레스룸" | "상업공간" | "사무공간" | "외부" | "기타",
-    "isCoverCandidate": true | false (대표 커버에 적합한 넓고 밝은 완성 컷 여부 — 보호비닐/공사 흔적/인물 노출 시 반드시 false),
+    "matchedZone": "위 zoneId 중 정확히 일치하는 값, 해당 없으면 'other'",
+    "matchedFeatures": ["이 사진에서 실제로 명확히 보이는 블로그 시각 특징들 (최대 4개)"],
+    "shotType": "전경" | "세면대·거울" | "샤워·욕조" | "변기·수납장" | "디테일" | "시공전",
+    "hasProtectiveWrapOrDust": true | false (수전·샤워기·거울 모서리 등에 흰색 보호비닐/테이프나 심한 시공 분진이 보이면 true),
+    "matchesBlogScope": true | false (사진의 공간이 블로그 예상 시공 범위와 일치하면 true, 전혀 다른 공간이면 false),
+    "isCoverCandidate": true | false (대표 커버에 적합한 넓고 밝고 깨끗한 완성 컷 여부 — 보호비닐/테이프/인물/공사 흔적/범위 불일치 시 반드시 false),
     "misclassifiedHint": "" 또는 "사진 속 간판·건물명 등이 현장명과 명백히 다를 때만 불일치 내용 1줄 기재 (일치하거나 불명확하면 빈 문자열)",
-    "alt": "사진 내용을 설명하는 간결한 한국어 대체 텍스트 (아파트 동·호수 및 개인정보 절대 금지)",
+    "alt": "블로그 구역과 사진 속 실제 자재·가구 특징을 반영한 간결하고 정확한 한국어 캡션 (아파트 동·호수 및 개인정보 절대 금지)",
     "reason": "분류 사유 1줄 요약"
   }
 ]`,
@@ -594,12 +704,39 @@ async function classifyImagesWithGemini(ai, model, maskedFolderName, imageEntrie
           match && ['after_best', 'before', 'exclude'].includes(match.category)
             ? match.category
             : 'exclude';
+        const rawZone = String(match?.matchedZone || '').trim().toLowerCase();
+        const matchedZone = validZoneIds.has(rawZone) ? rawZone : 'other';
+        const matchedFeatures = Array.isArray(match?.matchedFeatures)
+          ? match.matchedFeatures
+              .map((f) => maskPersonalInfo(String(f || '').trim()).cleaned)
+              .filter(Boolean)
+              .slice(0, 5)
+          : [];
+        const validShotTypes = new Set([
+          '전경',
+          '세면대·거울',
+          '샤워·욕조',
+          '변기·수납장',
+          '디테일',
+          '시공전',
+        ]);
+        const shotType = validShotTypes.has(match?.shotType) ? match.shotType : '전경';
+        const hasProtectiveWrapOrDust = Boolean(match?.hasProtectiveWrapOrDust);
+        const matchesBlogScope =
+          match && typeof match.matchesBlogScope === 'boolean' ? match.matchesBlogScope : true;
+
         results.push({
           ...batch[localIdx],
           category,
           score: Number(match?.score) || 5,
           space: String(match?.space || '기타'),
-          isCoverCandidate: Boolean(match?.isCoverCandidate),
+          matchedZone,
+          matchedFeatures,
+          shotType,
+          hasProtectiveWrapOrDust,
+          matchesBlogScope,
+          isCoverCandidate:
+            Boolean(match?.isCoverCandidate) && !hasProtectiveWrapOrDust && matchesBlogScope,
           misclassifiedHint: maskPersonalInfo(String(match?.misclassifiedHint || '')).cleaned,
           alt: maskPersonalInfo(String(match?.alt || `${maskedFolderName} 시공 사진`)).cleaned,
           reason: String(match?.reason || ''),
@@ -613,6 +750,11 @@ async function classifyImagesWithGemini(ai, model, maskedFolderName, imageEntrie
           category: 'exclude',
           score: 0,
           space: '기타',
+          matchedZone: 'other',
+          matchedFeatures: [],
+          shotType: '전경',
+          hasProtectiveWrapOrDust: false,
+          matchesBlogScope: true,
           isCoverCandidate: false,
           misclassifiedHint: '',
           alt: `${maskedFolderName} 시공 사진`,
@@ -626,41 +768,184 @@ async function classifyImagesWithGemini(ai, model, maskedFolderName, imageEntrie
 }
 
 /**
- * 분류 결과에서 대표 커버 1장 + 상세 5~8장 + 시공전 최대 2장을 공간 다양성을 고려해 선별합니다.
+ * 분류 결과에서 블로그 구역(zone)·핵심 특징 커버리지·구도 중복 방지·보양 상태 감점을 반영해
+ * 대표 커버 1장 + 상세 6~12장 + 시공전 최대 2장을 균형 있게 선별합니다.
  */
-export function selectPortfolioPhotos(classifiedImages) {
-  const afterBest = classifiedImages
-    .filter((img) => img.category === 'after_best')
-    .sort((a, b) => {
-      if (a.isCoverCandidate !== b.isCoverCandidate) return a.isCoverCandidate ? -1 : 1;
-      return b.score - a.score;
-    });
+export function selectPortfolioPhotos(classifiedImages, blogPhotoPlan = null) {
+  const allAfterBest = classifiedImages.filter((img) => img.category === 'after_best');
+
+  // 블로그 시공 범위와 실제 사진 공간 불일치 감지 (예: 욕실 전용 블로그에 거실·주방 폴더가 매칭된 경우 차단)
+  const narrowScope =
+    blogPhotoPlan && ['욕실 전용', '주방·부분 시공'].includes(blogPhotoPlan.expectedScope);
+  const mismatchedScopeCount = allAfterBest.filter((img) => img.matchesBlogScope === false).length;
+  const scopeMismatchRatio =
+    allAfterBest.length > 0 ? mismatchedScopeCount / allAfterBest.length : 0;
+  const scopeMismatch = Boolean(
+    narrowScope && allAfterBest.length >= 3 && scopeMismatchRatio >= 0.6
+  );
+
+  // 범위 일치 사진 우선 사용 (좁은 범위 블로그에서 엉뚱한 공간 사진 혼입 차단)
+  const scopeFilteredAfter =
+    narrowScope && allAfterBest.some((img) => img.matchesBlogScope !== false)
+      ? allAfterBest.filter((img) => img.matchesBlogScope !== false)
+      : allAfterBest;
+
+  const effectiveScore = (img) => {
+    const featureBonus = Math.min(2.5, (img.matchedFeatures?.length || 0) * 0.5);
+    const wrapPenalty = img.hasProtectiveWrapOrDust ? 3.5 : 0;
+    const zoneBonus = img.matchedZone && img.matchedZone !== 'other' ? 1.0 : 0;
+    return (Number(img.score) || 5) + featureBonus + zoneBonus - wrapPenalty;
+  };
+
+  const afterBest = [...scopeFilteredAfter].sort((a, b) => {
+    if (Boolean(a.isCoverCandidate) !== Boolean(b.isCoverCandidate)) {
+      return a.isCoverCandidate ? -1 : 1;
+    }
+    if (Boolean(a.hasProtectiveWrapOrDust) !== Boolean(b.hasProtectiveWrapOrDust)) {
+      return a.hasProtectiveWrapOrDust ? 1 : -1;
+    }
+    return effectiveScore(b) - effectiveScore(a);
+  });
 
   const beforeCandidates = classifiedImages
     .filter((img) => img.category === 'before')
-    .sort((a, b) => b.score - a.score);
+    .sort((a, b) => (Number(b.score) || 0) - (Number(a.score) || 0));
 
   const cover = afterBest[0] || null;
   const remainingAfter = afterBest.slice(1);
 
-  // 상세 컷 5~8장 선별 (공간 유형 다양성 우선 반영 후 점수순 보충)
-  const selectedDetail = [];
-  const usedSpaces = new Set(cover ? [cover.space] : []);
-  const overflow = [];
+  const zones = Array.isArray(blogPhotoPlan?.zones) ? blogPhotoPlan.zones : [];
+  const zoneMap = new Map(zones.map((z) => [z.zoneId, z]));
+  const maxDetails = zones.length >= 2 ? Math.min(12, Math.max(8, zones.length * 5)) : 8;
 
-  for (const img of remainingAfter) {
-    if (selectedDetail.length >= 8) break;
-    if (!usedSpaces.has(img.space)) {
-      selectedDetail.push(img);
-      usedSpaces.add(img.space);
-    } else {
-      overflow.push(img);
+  let selectedDetail = [];
+
+  if (zones.length > 0 && remainingAfter.some((img) => zoneMap.has(img.matchedZone))) {
+    // 구역별 균형 라운드로빈 + 특징 커버리지 최대화 + 동일 (구역, 구도) 중복 최대 2장 제한
+    const pool = [...remainingAfter];
+    const pickedIds = new Set();
+    const coveredFeaturesByZone = new Map(zones.map((z) => [z.zoneId, new Set()]));
+    const shotCountByKey = new Map();
+    const pickedCountByZone = new Map(zones.map((z) => [z.zoneId, 0]));
+
+    if (cover && zoneMap.has(cover.matchedZone)) {
+      const fSet = coveredFeaturesByZone.get(cover.matchedZone);
+      for (const f of cover.matchedFeatures || []) fSet.add(f);
+      const cKey = `${cover.matchedZone}::${cover.shotType || '전경'}`;
+      shotCountByKey.set(cKey, 1);
     }
-  }
 
-  for (const img of overflow) {
-    if (selectedDetail.length >= 8) break;
-    selectedDetail.push(img);
+    const pickBestForZone = (zoneId, allowOverShotCap = false) => {
+      const covered = coveredFeaturesByZone.get(zoneId) || new Set();
+      let bestIdx = -1;
+      let bestVal = -Infinity;
+
+      for (let i = 0; i < pool.length; i += 1) {
+        const img = pool[i];
+        const idKey = img.id || img.name || i;
+        if (pickedIds.has(idKey)) continue;
+        if (img.matchedZone !== zoneId) continue;
+
+        const sType = img.shotType || '전경';
+        const shotKey = `${zoneId}::${sType}`;
+        const existingShotCount = shotCountByKey.get(shotKey) || 0;
+        if (!allowOverShotCap && existingShotCount >= 2) continue;
+
+        const newFeatures = (img.matchedFeatures || []).filter((f) => !covered.has(f)).length;
+        const newShotBonus = existingShotCount === 0 ? 2.5 : -1.0;
+        const wrapPenalty = img.hasProtectiveWrapOrDust ? 3.5 : 0;
+        const val = (Number(img.score) || 5) + newFeatures * 2.5 + newShotBonus - wrapPenalty;
+
+        if (val > bestVal) {
+          bestVal = val;
+          bestIdx = i;
+        }
+      }
+
+      if (bestIdx === -1) return null;
+      const chosen = pool[bestIdx];
+      const idKey = chosen.id || chosen.name || bestIdx;
+      pickedIds.add(idKey);
+      for (const f of chosen.matchedFeatures || []) covered.add(f);
+      const shotKey = `${zoneId}::${chosen.shotType || '전경'}`;
+      shotCountByKey.set(shotKey, (shotCountByKey.get(shotKey) || 0) + 1);
+      pickedCountByZone.set(zoneId, (pickedCountByZone.get(zoneId) || 0) + 1);
+      return {
+        ...chosen,
+        section: zoneMap.get(zoneId)?.sectionTitle || undefined,
+      };
+    };
+
+    // 1차 라운드로빈: 모든 구역이 목표 장수(targetCount)까지 고르게 채워지도록 순환 선별
+    let madeProgress = true;
+    while (selectedDetail.length < maxDetails && madeProgress) {
+      madeProgress = false;
+      for (const z of zones) {
+        if (selectedDetail.length >= maxDetails) break;
+        const quota = Math.max(2, Number(z.targetCount) || 4);
+        if ((pickedCountByZone.get(z.zoneId) || 0) >= quota) continue;
+        const nextImg = pickBestForZone(z.zoneId, false);
+        if (nextImg) {
+          selectedDetail.push(nextImg);
+          madeProgress = true;
+        }
+      }
+    }
+
+    // 2차 보충: 남은 슬롯이 있으면 구도 제한을 유지한 채 구역 순환 보충 → 마지막에만 완화
+    for (const allowOver of [false, true]) {
+      let extraProgress = true;
+      while (selectedDetail.length < maxDetails && extraProgress) {
+        extraProgress = false;
+        for (const z of zones) {
+          if (selectedDetail.length >= maxDetails) break;
+          const nextImg = pickBestForZone(z.zoneId, allowOver);
+          if (nextImg) {
+            selectedDetail.push(nextImg);
+            extraProgress = true;
+          }
+        }
+      }
+    }
+
+    // 구역 순서대로 정렬 (01번 구역 사진들 → 02번 구역 사진들)
+    const zoneOrder = new Map(zones.map((z, idx) => [z.zoneId, idx]));
+    selectedDetail.sort((a, b) => {
+      const oa = zoneOrder.has(a.matchedZone) ? zoneOrder.get(a.matchedZone) : 99;
+      const ob = zoneOrder.has(b.matchedZone) ? zoneOrder.get(b.matchedZone) : 99;
+      return oa - ob;
+    });
+
+    // 그래도 부족하면 미분류(other) 고품질 컷으로 보충
+    if (selectedDetail.length < Math.min(6, remainingAfter.length)) {
+      for (let i = 0; i < pool.length && selectedDetail.length < maxDetails; i += 1) {
+        const img = pool[i];
+        const idKey = img.id || img.name || i;
+        if (pickedIds.has(idKey)) continue;
+        pickedIds.add(idKey);
+        selectedDetail.push(img);
+      }
+    }
+  } else {
+    // 기본 모드 (블로그 구역 플랜 없을 때): 공간 + 구도 다양성 우선 선별
+    const usedKeys = new Set(cover ? [`${cover.space}::${cover.shotType || '전경'}`] : []);
+    const overflow = [];
+
+    for (const img of remainingAfter) {
+      if (selectedDetail.length >= maxDetails) break;
+      const key = `${img.space}::${img.shotType || '전경'}`;
+      if (!usedKeys.has(key)) {
+        selectedDetail.push(img);
+        usedKeys.add(key);
+      } else {
+        overflow.push(img);
+      }
+    }
+
+    for (const img of overflow) {
+      if (selectedDetail.length >= maxDetails) break;
+      selectedDetail.push(img);
+    }
   }
 
   const selectedBefore = beforeCandidates.slice(0, 2);
@@ -669,12 +954,26 @@ export function selectPortfolioPhotos(classifiedImages) {
     .map((img) => img.misclassifiedHint)
     .filter((hint) => Boolean(hint && hint.trim().length > 0));
 
+  const zoneCounts = {};
+  for (const img of selectedDetail) {
+    const z = img.matchedZone || 'other';
+    zoneCounts[z] = (zoneCounts[z] || 0) + 1;
+  }
+
   return {
-    cover,
+    cover: cover
+      ? {
+          ...cover,
+          section: zoneMap.get(cover.matchedZone)?.sectionTitle || undefined,
+        }
+      : null,
     details: selectedDetail,
     befores: selectedBefore,
     excludedCount: classifiedImages.filter((img) => img.category === 'exclude').length,
     misclassifiedHints: [...new Set(misclassifiedHints)],
+    scopeMismatch,
+    scopeMismatchRatio: Number(scopeMismatchRatio.toFixed(2)),
+    zoneCounts,
   };
 }
 
@@ -682,9 +981,48 @@ export function selectPortfolioPhotos(classifiedImages) {
 // 5. 네이버 블로그 매칭 (link.txt 우선 → RSS 유사도 → 안전 본문 크롤링)
 // ---------------------------------------------------------------------------
 
+export function normalizeNaverBlogUrl(rawUrl) {
+  const trimmed = String(rawUrl || '').trim().replace(/[),.;]+$/, '');
+  if (!trimmed) return null;
+  try {
+    const u = new URL(trimmed);
+    if (u.hostname.endsWith('blog.naver.com')) {
+      const segments = u.pathname.split('/').filter(Boolean);
+      const blogIdParam = u.searchParams.get('blogId');
+      const logNoParam = u.searchParams.get('logNo');
+      if (blogIdParam && logNoParam) {
+        return `https://blog.naver.com/${blogIdParam}/${logNoParam}`;
+      }
+      if (segments.length >= 1 && logNoParam && !/^PostView\.naver$/i.test(segments[0])) {
+        return `https://blog.naver.com/${segments[0]}/${logNoParam}`;
+      }
+      if (segments.length >= 2 && /^\d+$/.test(segments[1])) {
+        return `https://blog.naver.com/${segments[0]}/${segments[1]}`;
+      }
+    }
+    return trimmed;
+  } catch {
+    return trimmed;
+  }
+}
+
+export function extractAllNaverBlogUrls(text) {
+  const matches = String(text || '').match(/https?:\/\/(?:m\.)?blog\.naver\.com\/[^\s"'<>|,\]]+/gi) || [];
+  const seen = new Set();
+  const urls = [];
+  for (const raw of matches) {
+    const normalized = normalizeNaverBlogUrl(raw);
+    if (normalized && !seen.has(normalized)) {
+      seen.add(normalized);
+      urls.push(normalized);
+    }
+  }
+  return urls;
+}
+
 function extractNaverBlogUrl(text) {
-  const match = String(text || '').match(/https?:\/\/(?:m\.)?blog\.naver\.com\/[^\s"'<>]+/i);
-  return match ? match[0].trim() : null;
+  const all = extractAllNaverBlogUrls(text);
+  return all.length > 0 ? all[0] : null;
 }
 
 export function toMobileNaverBlogUrl(rawUrl) {
@@ -707,6 +1045,16 @@ export function toMobileNaverBlogUrl(rawUrl) {
     // URL 파싱 실패 시 원본 반환
   }
   return rawUrl;
+}
+
+export function cleanSiteQueryForMatching(text) {
+  return String(text || '')
+    // 앞부분 YY.MM / YYYY.MM / YYYY-MM / YYYY_ 날짜 접두사 제거 (예: "26.09 명지대방 욕실2개" -> "명지대방 욕실")
+    .replace(/(?:^|\s)(?:20)?\d{2}[.\-_/]\d{1,2}(?=\s|_|$)/g, ' ')
+    // 수량 접미사 정규화 (예: "욕실2개소", "욕실3개" -> "욕실")
+    .replace(/([가-힣]+)\d+\s*(?:개소|개|곳|편)/g, '$1')
+    .replace(/\s+/g, ' ')
+    .trim();
 }
 
 function tokenizeKorean(text) {
@@ -740,17 +1088,19 @@ function tokenizeKorean(text) {
     '주택',
     '상가',
     '공사',
+    '타운하우스',
   ]);
 
-  return String(text || '')
+  const normalized = cleanSiteQueryForMatching(text);
+  return normalized
     .toLowerCase()
     .replace(/[^0-9a-z가-힣]+/g, ' ')
     .split(/\s+/)
-    .filter((token) => token.length >= 2 && !stopWords.has(token));
+    .filter((token) => token.length >= 2 && !/^\d{1,2}$/.test(token) && !stopWords.has(token));
 }
 
 function bigrams(str) {
-  const clean = String(str || '')
+  const clean = cleanSiteQueryForMatching(str)
     .toLowerCase()
     .replace(/[^0-9a-z가-힣]+/g, '');
   const set = new Set();
@@ -761,8 +1111,10 @@ function bigrams(str) {
 }
 
 export function scoreBlogSimilarity(maskedFolderName, postTitle, postDescription) {
-  const folderTokens = tokenizeKorean(maskedFolderName);
+  const cleanedFolder = cleanSiteQueryForMatching(maskedFolderName);
+  const folderTokens = tokenizeKorean(cleanedFolder);
   const postText = `${postTitle} ${postDescription}`.toLowerCase();
+  const postTitleCompact = String(postTitle || '').toLowerCase().replace(/\s+/g, '');
   const postTokens = new Set(tokenizeKorean(postText));
 
   if (folderTokens.length === 0) return 0;
@@ -772,17 +1124,24 @@ export function scoreBlogSimilarity(maskedFolderName, postTitle, postDescription
   for (const token of folderTokens) {
     if (postTokens.has(token)) {
       matchedTokens += 1;
-    } else if (postText.includes(token)) {
-      matchedTokens += 0.8;
+    } else if (postText.includes(token) || postTitleCompact.includes(token)) {
+      matchedTokens += 0.9;
+    } else if (token.length >= 4) {
+      // 복합 단지명(예: "명지대방" vs "명지대방노블랜드") 부분 매칭 보완
+      const head = token.slice(0, 2);
+      const tail = token.slice(2);
+      if (tail.length >= 2 && postTitleCompact.includes(head) && postTitleCompact.includes(tail)) {
+        matchedTokens += 0.85;
+      }
     }
-    if (token.length >= 2 && postTitle.toLowerCase().includes(token)) {
+    if (token.length >= 2 && (postTitle.toLowerCase().includes(token) || postTitleCompact.includes(token))) {
       exactSubstringHits += 1;
     }
   }
 
   const tokenRecall = matchedTokens / folderTokens.length;
 
-  const folderBi = bigrams(maskedFolderName);
+  const folderBi = bigrams(cleanedFolder);
   const titleBi = bigrams(postTitle);
   let biIntersect = 0;
   for (const b of folderBi) {
@@ -891,23 +1250,43 @@ async function fetchNaverRssPosts(blogId) {
   }
 }
 
-export function findBestMatchingBlogPost(maskedFolderName, rssPosts) {
-  let best = null;
-  let bestScore = 0;
-
-  for (const post of rssPosts) {
+/**
+ * 동일 현장 폴더에 연결되는 1편/2편/3편 네이버 블로그 글을 모두 찾아 시간순으로 반환합니다.
+ */
+export function findMatchingBlogPosts(maskedFolderName, rssPosts, { targetYear = null, maxPosts = 3 } = {}) {
+  const scored = [];
+  for (const post of rssPosts || []) {
+    if (targetYear && post.publishedDate?.year && post.publishedDate.year !== targetYear) {
+      continue;
+    }
     const score = scoreBlogSimilarity(maskedFolderName, post.title, post.description);
-    if (score > bestScore) {
-      bestScore = score;
-      best = post;
+    if (score >= 0.42) {
+      scored.push({ post, score });
     }
   }
+  if (scored.length === 0) return [];
 
-  // 오매칭 방지를 위한 보수적 임계값
-  if (best && bestScore >= 0.42) {
-    return { post: best, score: bestScore };
-  }
-  return null;
+  scored.sort((a, b) => b.score - a.score);
+  const topScore = scored[0].score;
+  // 최고 점수와 근접한 동일 현장 연작 글(예: 공용욕실 1편 + 안방욕실 2편)을 함께 묶음
+  const selected = scored
+    .filter((item) => item.score >= Math.max(0.45, topScore - 0.16))
+    .slice(0, maxPosts);
+
+  // 작성일 오름차순(1편 → 2편) 정렬
+  selected.sort((a, b) => {
+    const da = a.post.publishedDate?.dateStr || '';
+    const db = b.post.publishedDate?.dateStr || '';
+    if (da && db && da !== db) return da.localeCompare(db);
+    return b.score - a.score;
+  });
+
+  return selected;
+}
+
+export function findBestMatchingBlogPost(maskedFolderName, rssPosts) {
+  const matches = findMatchingBlogPosts(maskedFolderName, rssPosts, { maxPosts: 1 });
+  return matches.length > 0 ? matches[0] : null;
 }
 
 async function fetchNaverMobileBlogBody(blogUrl) {
@@ -1169,6 +1548,7 @@ export function renderProjectMarkdown({
   galleryItems,
   beforeItems,
   blogUrl,
+  blogUrls = [],
   blogMatched,
 }) {
   const fmLines = [
@@ -1198,6 +1578,9 @@ export function renderProjectMarkdown({
     for (const item of galleryItems) {
       fmLines.push(`  - src: ${yamlString(item.src)}`);
       fmLines.push(`    alt: ${yamlString(item.alt)}`);
+      if (item.section) {
+        fmLines.push(`    section: ${yamlString(item.section)}`);
+      }
     }
   }
 
@@ -1211,6 +1594,15 @@ export function renderProjectMarkdown({
 
   if (blogUrl) {
     fmLines.push(`blogUrl: ${yamlString(blogUrl)}`);
+  }
+
+  if (Array.isArray(blogUrls) && blogUrls.length > 1) {
+    fmLines.push('blogUrls:');
+    for (const linkItem of blogUrls) {
+      if (!linkItem?.url) continue;
+      fmLines.push(`  - title: ${yamlString(linkItem.title || '네이버 블로그 원문')}`);
+      fmLines.push(`    url: ${yamlString(linkItem.url)}`);
+    }
   }
 
   if (folderId) {
@@ -1249,7 +1641,16 @@ export function renderProjectMarkdown({
     draft.result,
   ];
 
-  if (blogUrl) {
+  if (Array.isArray(blogUrls) && blogUrls.length > 1) {
+    bodyLines.push(
+      '',
+      '> 자세한 현장 이야기와 추가 시공 사진은 우진토탈하우징 네이버 블로그 원문에서도 확인하실 수 있습니다.',
+      ...blogUrls.map(
+        (b, idx) =>
+          `> - **${idx + 1}편**: [${b.title || `우진토탈하우징 네이버 블로그 ${idx + 1}편`}](${b.url})`
+      )
+    );
+  } else if (blogUrl) {
     bodyLines.push(
       '',
       `> 자세한 현장 이야기는 [우진토탈하우징 네이버 블로그 원문](${blogUrl})에서도 확인하실 수 있습니다.`
@@ -1348,6 +1749,7 @@ const UNCLASSIFIED_REASON_LABELS = {
   IMAGE_LOAD_FAILED: '이미지 다운로드/처리 실패',
   INSUFFICIENT_PHOTOS: '완성 커버 사진 부족',
   SUSPECTED_MISCLASSIFICATION: '오분류·간판 불일치 의심',
+  CONTENT_PHOTO_MISMATCH: '블로그 내용·드라이브 사진 불일치',
 };
 
 const UNCLASSIFIED_RECOMMENDED_ACTIONS = {
@@ -1359,6 +1761,7 @@ const UNCLASSIFIED_RECOMMENDED_ACTIONS = {
   IMAGE_LOAD_FAILED: '손상/미지원 이미지 파일 점검 후 재실행',
   INSUFFICIENT_PHOTOS: '보호비닐·인물 없는 시공 완료 대표 사진 추가 후 재실행',
   SUSPECTED_MISCLASSIFICATION: '폴더명·실제 현장명(간판) 확인 및 사진 정리 후 수동 검수',
+  CONTENT_PHOTO_MISMATCH: '블로그 시공 범위(예: 욕실 전용)와 드라이브 폴더 사진(예: 전체 리모델링)이 서로 다르므로 정확한 드라이브 폴더 확인 후 재연결',
 };
 
 export function renderUnclassifiedReportMarkdown({
@@ -1452,10 +1855,11 @@ async function runSyncPipeline() {
   );
   const targetFolderName = (process.env.TARGET_FOLDER_NAME || '').trim();
   const targetFolderId = (process.env.TARGET_FOLDER_ID || '').trim();
+  const forceResync = process.env.FORCE_RESYNC === 'true';
   const targetBlogUrlRaw = (process.env.TARGET_BLOG_URL || '').trim();
-  const targetBlogUrl = targetFolderName || targetFolderId
-    ? extractNaverBlogUrl(targetBlogUrlRaw) || (/^https?:\/\//i.test(targetBlogUrlRaw) ? targetBlogUrlRaw : '')
-    : '';
+  const targetBlogUrls = targetFolderName || targetFolderId
+    ? extractAllNaverBlogUrls(targetBlogUrlRaw)
+    : [];
   const pendingPrFolderIds = new Set(
     String(process.env.PENDING_PR_FOLDER_IDS || '')
       .split(/[\s,;]+/)
@@ -1545,7 +1949,8 @@ async function runSyncPipeline() {
       }
     }
   } else if (targetFolderName) {
-    const bestUnsynced = findBestMatchingFolder(targetFolderName, unsyncedFolders);
+    const searchPool = forceResync ? allFolders : unsyncedFolders;
+    const bestUnsynced = findBestMatchingFolder(targetFolderName, searchPool);
     if (bestUnsynced) {
       const chosen = bestUnsynced.folder;
       console.log(
@@ -1677,48 +2082,68 @@ async function runSyncPipeline() {
     const isManualOverride = Boolean(manualInfo);
     const effectiveSiteName = manualInfo?.title || maskedFolderName;
 
-    // 2) 네이버 블로그 매칭 (info.txt 내 URL → link.txt → RSS 유사도)
-    //    - 일반 모드: 명확한 2026년 블로그 매칭 필수 (미매칭 시 이미지 다운로드·Vision 호출 생략)
-    //    - info.txt 수동 오버라이드 모드: TARGET_YEAR/RSS 매칭이 없어도 메타데이터+선별 사진으로 PR 초안 생성
-    let matchedBlogUrl = targetBlogUrl || manualInfo?.blogUrl || null;
-    let blogMatchSource = targetBlogUrl
-      ? 'workflow TARGET_BLOG_URL 지정'
-      : matchedBlogUrl
-        ? 'info.txt 지정'
-        : '미매칭';
-    let rssPublishedDate = null;
+    // 2) 네이버 블로그 매칭 (workflow 복수 URL → info.txt → link.txt 복수 URL → RSS 연작 다중 매칭)
+    let matchedBlogCandidates = [];
+    let blogMatchSource = '미매칭';
 
-    if (!matchedBlogUrl && linkTxtFile) {
+    if (targetBlogUrls.length > 0) {
+      matchedBlogCandidates = targetBlogUrls.map((url) => ({ url, rssPublishedDate: null }));
+      blogMatchSource =
+        targetBlogUrls.length > 1
+          ? `workflow TARGET_BLOG_URL 지정 (${targetBlogUrls.length}편)`
+          : 'workflow TARGET_BLOG_URL 지정';
+    } else if (manualInfo?.blogUrl) {
+      matchedBlogCandidates = extractAllNaverBlogUrls(manualInfo.blogUrl).map((url) => ({
+        url,
+        rssPublishedDate: null,
+      }));
+      blogMatchSource = 'info.txt 지정';
+    }
+
+    if (matchedBlogCandidates.length === 0 && linkTxtFile) {
       try {
         const linkBuf = await downloadDriveFileBuffer(drive, linkTxtFile.id);
-        const extracted = extractNaverBlogUrl(linkBuf.toString('utf8'));
-        if (extracted) {
-          matchedBlogUrl = extracted;
-          blogMatchSource = 'link.txt 지정';
-          console.log(`  - link.txt 블로그 URL 확인: ${matchedBlogUrl}`);
+        const extractedUrls = extractAllNaverBlogUrls(linkBuf.toString('utf8'));
+        if (extractedUrls.length > 0) {
+          matchedBlogCandidates = extractedUrls.map((url) => ({ url, rssPublishedDate: null }));
+          blogMatchSource =
+            extractedUrls.length > 1 ? `link.txt 지정 (${extractedUrls.length}편)` : 'link.txt 지정';
+          console.log(`  - link.txt 블로그 URL 확인 (${extractedUrls.length}편): ${extractedUrls.join(', ')}`);
         }
       } catch (error) {
         console.warn(`  [경고] link.txt 읽기 실패:`, error.message);
       }
     }
 
-    if (!matchedBlogUrl && rssPosts.length > 0) {
-      const rssMatch = findBestMatchingBlogPost(effectiveSiteName, rssPosts);
-      if (rssMatch) {
-        matchedBlogUrl = rssMatch.post.link;
-        rssPublishedDate = rssMatch.post.publishedDate || null;
-        blogMatchSource = `RSS 자동 매칭 (유사도 ${rssMatch.score})`;
+    if (matchedBlogCandidates.length === 0 && rssPosts.length > 0) {
+      const rssMatches = findMatchingBlogPosts(effectiveSiteName, rssPosts, {
+        targetYear: null,
+        maxPosts: 3,
+      });
+      if (rssMatches.length > 0) {
+        matchedBlogCandidates = rssMatches.map((m) => ({
+          url: normalizeNaverBlogUrl(m.post.link) || m.post.link,
+          rssPublishedDate: m.post.publishedDate || null,
+          title: m.post.title,
+          score: m.score,
+        }));
+        blogMatchSource =
+          rssMatches.length > 1
+            ? `RSS 연작 자동 매칭 (${rssMatches.length}편, 최고 유사도 ${Math.max(...rssMatches.map((m) => m.score))})`
+            : `RSS 자동 매칭 (유사도 ${rssMatches[0].score})`;
         console.log(
-          `  - RSS 블로그 매칭: "${rssMatch.post.title}" (${blogMatchSource}, 작성일=${rssPublishedDate?.dateStr || '미확인'})`
+          `  - RSS 블로그 매칭 (${rssMatches.length}편): ${rssMatches.map((m) => `"${m.post.title}"`).join(' + ')}`
         );
       }
     }
 
+    let matchedBlogUrl = matchedBlogCandidates[0]?.url || null;
+    let fetchedBlogPosts = [];
     let blogContent = null;
     let effectivePublishedDate = null;
 
     if (!isManualOverride) {
-      if (!matchedBlogUrl) {
+      if (matchedBlogCandidates.length === 0) {
         deferToUnclassified({
           folderId: folder.id,
           folderName: maskedFolderName,
@@ -1728,87 +2153,124 @@ async function runSyncPipeline() {
         continue;
       }
 
-      if (rssPublishedDate && rssPublishedDate.year !== targetYear) {
-        deferToUnclassified({
-          folderId: folder.id,
-          folderName: maskedFolderName,
-          code: 'NON_TARGET_YEAR',
-          reason: `매칭된 블로그 글 작성일(${rssPublishedDate.dateStr})이 ${targetYear}년이 아님`,
-          blogUrl: matchedBlogUrl,
-          blogPublishedDate: rssPublishedDate.dateStr,
+      let nonTargetYearReason = null;
+      let dateUnknownFound = false;
+      for (const candidate of matchedBlogCandidates) {
+        if (candidate.rssPublishedDate && candidate.rssPublishedDate.year !== targetYear) {
+          nonTargetYearReason = `매칭된 블로그 글 작성일(${candidate.rssPublishedDate.dateStr})이 ${targetYear}년이 아님`;
+          continue;
+        }
+        const fetched = await fetchNaverMobileBlogBody(candidate.url);
+        if (!fetched) continue;
+
+        const pubDate = candidate.rssPublishedDate || fetched.publishedDate || null;
+        if (!pubDate) {
+          dateUnknownFound = true;
+          continue;
+        }
+        if (pubDate.year !== targetYear) {
+          nonTargetYearReason = `네이버 블로그 작성일(${pubDate.dateStr})이 ${targetYear}년이 아님`;
+          continue;
+        }
+
+        const titleMask = maskPersonalInfo(fetched.title);
+        const bodyMask = maskPersonalInfo(fetched.text);
+        allMaskedForFolder.push(...titleMask.maskedItems, ...bodyMask.maskedItems);
+        fetchedBlogPosts.push({
+          title: titleMask.cleaned,
+          text: bodyMask.cleaned,
+          canonicalUrl: candidate.url,
+          publishedDate: pubDate,
         });
+      }
+
+      if (fetchedBlogPosts.length === 0) {
+        if (nonTargetYearReason) {
+          deferToUnclassified({
+            folderId: folder.id,
+            folderName: maskedFolderName,
+            code: 'NON_TARGET_YEAR',
+            reason: nonTargetYearReason,
+            blogUrl: matchedBlogUrl,
+          });
+        } else if (dateUnknownFound) {
+          deferToUnclassified({
+            folderId: folder.id,
+            folderName: maskedFolderName,
+            code: 'BLOG_DATE_UNKNOWN',
+            reason: `네이버 블로그 작성일을 확인할 수 없어 ${targetYear}년 여부 검증 불가`,
+            blogUrl: matchedBlogUrl,
+          });
+        } else {
+          deferToUnclassified({
+            folderId: folder.id,
+            folderName: maskedFolderName,
+            code: 'BLOG_FETCH_FAILED',
+            reason: `네이버 블로그 본문 조회 실패 (${blogMatchSource})`,
+            blogUrl: matchedBlogUrl,
+          });
+        }
         continue;
       }
 
-      const fetched = await fetchNaverMobileBlogBody(matchedBlogUrl);
-      if (!fetched) {
-        deferToUnclassified({
-          folderId: folder.id,
-          folderName: maskedFolderName,
-          code: 'BLOG_FETCH_FAILED',
-          reason: `네이버 블로그 본문 조회 실패 (${blogMatchSource})`,
-          blogUrl: matchedBlogUrl,
-          blogPublishedDate: rssPublishedDate?.dateStr || null,
-        });
-        continue;
-      }
-
-      effectivePublishedDate = rssPublishedDate || fetched.publishedDate || null;
-      if (!effectivePublishedDate) {
-        deferToUnclassified({
-          folderId: folder.id,
-          folderName: maskedFolderName,
-          code: 'BLOG_DATE_UNKNOWN',
-          reason: `네이버 블로그 작성일을 확인할 수 없어 ${targetYear}년 여부 검증 불가`,
-          blogUrl: matchedBlogUrl,
-        });
-        continue;
-      }
-
-      if (effectivePublishedDate.year !== targetYear) {
-        deferToUnclassified({
-          folderId: folder.id,
-          folderName: maskedFolderName,
-          code: 'NON_TARGET_YEAR',
-          reason: `네이버 블로그 작성일(${effectivePublishedDate.dateStr})이 ${targetYear}년이 아님`,
-          blogUrl: matchedBlogUrl,
-          blogPublishedDate: effectivePublishedDate.dateStr,
-        });
-        continue;
-      }
-
+      matchedBlogUrl = fetchedBlogPosts[0].canonicalUrl;
+      effectivePublishedDate = fetchedBlogPosts[0].publishedDate;
       console.log(
-        `  ✓ ${targetYear}년 네이버 블로그 매칭 검증 통과 (작성일: ${effectivePublishedDate.dateStr})`
+        `  ✓ ${targetYear}년 네이버 블로그 ${fetchedBlogPosts.length}편 매칭 검증 통과 (기준 작성일: ${effectivePublishedDate.dateStr})`
       );
 
-      const titleMask = maskPersonalInfo(fetched.title);
-      const bodyMask = maskPersonalInfo(fetched.text);
-      allMaskedForFolder.push(...titleMask.maskedItems, ...bodyMask.maskedItems);
       blogContent = {
-        title: titleMask.cleaned,
-        text: bodyMask.cleaned,
+        title:
+          fetchedBlogPosts.length > 1
+            ? fetchedBlogPosts.map((p, idx) => `[${idx + 1}편] ${p.title}`).join(' + ')
+            : fetchedBlogPosts[0].title,
+        text:
+          fetchedBlogPosts.length > 1
+            ? fetchedBlogPosts
+                .map((p, idx) => `[블로그 ${idx + 1}편: ${p.title}]\n${p.text.slice(0, 6000)}`)
+                .join('\n\n---\n\n')
+            : fetchedBlogPosts[0].text,
         canonicalUrl: matchedBlogUrl,
+        posts: fetchedBlogPosts,
       };
     } else {
       // info.txt 수동 오버라이드 모드: 블로그 URL이 있으면 보강 시도, 실패/미매칭이어도 계속 진행
-      if (matchedBlogUrl) {
-        const fetched = await fetchNaverMobileBlogBody(matchedBlogUrl);
-        if (fetched) {
-          effectivePublishedDate = rssPublishedDate || fetched.publishedDate || null;
-          const titleMask = maskPersonalInfo(fetched.title);
-          const bodyMask = maskPersonalInfo(fetched.text);
-          allMaskedForFolder.push(...titleMask.maskedItems, ...bodyMask.maskedItems);
-          blogContent = {
-            title: titleMask.cleaned,
-            text: bodyMask.cleaned,
-            canonicalUrl: matchedBlogUrl,
-          };
-          blogMatchSource = `info.txt 수동 오버라이드 + 블로그 본문`;
-        } else {
-          blogMatchSource = `info.txt 수동 오버라이드 (블로그 본문 조회 생략)`;
-        }
+      for (const candidate of matchedBlogCandidates) {
+        const fetched = await fetchNaverMobileBlogBody(candidate.url);
+        if (!fetched) continue;
+        const pubDate = candidate.rssPublishedDate || fetched.publishedDate || null;
+        const titleMask = maskPersonalInfo(fetched.title);
+        const bodyMask = maskPersonalInfo(fetched.text);
+        allMaskedForFolder.push(...titleMask.maskedItems, ...bodyMask.maskedItems);
+        fetchedBlogPosts.push({
+          title: titleMask.cleaned,
+          text: bodyMask.cleaned,
+          canonicalUrl: candidate.url,
+          publishedDate: pubDate,
+        });
+      }
+      if (fetchedBlogPosts.length > 0) {
+        matchedBlogUrl = fetchedBlogPosts[0].canonicalUrl;
+        effectivePublishedDate = fetchedBlogPosts[0].publishedDate || null;
+        blogContent = {
+          title:
+            fetchedBlogPosts.length > 1
+              ? fetchedBlogPosts.map((p, idx) => `[${idx + 1}편] ${p.title}`).join(' + ')
+              : fetchedBlogPosts[0].title,
+          text:
+            fetchedBlogPosts.length > 1
+              ? fetchedBlogPosts
+                  .map((p, idx) => `[블로그 ${idx + 1}편: ${p.title}]\n${p.text.slice(0, 6000)}`)
+                  .join('\n\n---\n\n')
+              : fetchedBlogPosts[0].text,
+          canonicalUrl: matchedBlogUrl,
+          posts: fetchedBlogPosts,
+        };
+        blogMatchSource = `info.txt 수동 오버라이드 + 블로그 ${fetchedBlogPosts.length}편`;
       } else {
-        blogMatchSource = 'info.txt 수동 오버라이드';
+        blogMatchSource = matchedBlogUrl
+          ? 'info.txt 수동 오버라이드 (블로그 본문 조회 생략)'
+          : 'info.txt 수동 오버라이드';
       }
     }
 
@@ -1816,6 +2278,17 @@ async function runSyncPipeline() {
       manualInfo?.completedDate ||
       effectivePublishedDate?.yearMonth ||
       (folder.createdTime || new Date().toISOString()).slice(0, 7);
+
+    // 3-2) 블로그 본문 기반 시각 매칭 체크리스트(zones + visualCues + expectedScope) 사전 추출
+    const blogPhotoPlan =
+      fetchedBlogPosts.length > 0
+        ? await extractBlogPhotoPlanWithGemini(ai, geminiModel, effectiveSiteName, fetchedBlogPosts)
+        : null;
+    if (blogPhotoPlan) {
+      console.log(
+        `  ✓ 블로그 시각 매칭 플랜 추출: 범위="${blogPhotoPlan.expectedScope}", 구역 ${blogPhotoPlan.zones.length}개 (${blogPhotoPlan.zones.map((z) => z.zoneId).join(', ')})`
+      );
+    }
 
     // 4) 검증 통과 현장에 한해 이미지 다운로드 & 저해상도 썸네일 생성
     const imageEntries = [];
@@ -1841,13 +2314,31 @@ async function runSyncPipeline() {
       continue;
     }
 
-    // 5) Gemini Vision으로 사진 분류 및 오분류/품질 검수
-    const classified = await classifyImagesWithGemini(ai, geminiModel, effectiveSiteName, imageEntries);
-    const selected = selectPortfolioPhotos(classified);
+    // 5) 블로그 시각 체크리스트 기반 Gemini Vision 사진 매칭 · 구역 균형 선별
+    const classified = await classifyImagesWithGemini(
+      ai,
+      geminiModel,
+      effectiveSiteName,
+      imageEntries,
+      blogPhotoPlan
+    );
+    const selected = selectPortfolioPhotos(classified, blogPhotoPlan);
 
     console.log(
-      `  - 사진 선별 결과: 커버 ${selected.cover ? 1 : 0}장 / 상세 ${selected.details.length}장 / 시공전 ${selected.befores.length}장 / 제외 ${selected.excludedCount}장`
+      `  - 사진 선별 결과: 커버 ${selected.cover ? 1 : 0}장 / 상세 ${selected.details.length}장 / 시공전 ${selected.befores.length}장 / 제외 ${selected.excludedCount}장 / 구역별 ${JSON.stringify(selected.zoneCounts)}`
     );
+
+    if (!isManualOverride && selected.scopeMismatch) {
+      deferToUnclassified({
+        folderId: folder.id,
+        folderName: maskedFolderName,
+        code: 'CONTENT_PHOTO_MISMATCH',
+        reason: `블로그 범위("${blogPhotoPlan?.expectedScope}")와 드라이브 사진 공간 불일치율 ${Math.round(selected.scopeMismatchRatio * 100)}% — 잘못된 드라이브 폴더 매칭 차단`,
+        blogUrl: matchedBlogUrl,
+        blogPublishedDate: effectivePublishedDate?.dateStr || null,
+      });
+      continue;
+    }
 
     if (!isManualOverride && selected.misclassifiedHints.length > 0) {
       deferToUnclassified({
@@ -1883,8 +2374,14 @@ async function runSyncPipeline() {
     });
     allMaskedForFolder.push(...extraMasked);
 
+    const existingSyncedRecord = (state.syncedData.synced || []).find(
+      (item) => item.folderId === folder.id && item.slug
+    );
+    const canOverwriteExisting = Boolean(forceResync && (targetFolderId || targetFolderName) && existingSyncedRecord);
     const baseSlug = buildSafeSlug(draft.slug, draft.completedDate, folder.id);
-    const slug = ensureUniqueSlug(baseSlug, state.existingSlugs);
+    const slug = canOverwriteExisting
+      ? existingSyncedRecord.slug
+      : ensureUniqueSlug(baseSlug, state.existingSlugs);
     const projectImageDir = path.join(IMAGES_BASE_DIR, slug);
     const projectMarkdownPath = path.join(PROJECTS_DIR, `${slug}.md`);
 
@@ -1895,6 +2392,9 @@ async function runSyncPipeline() {
     const beforeItems = [];
 
     if (!dryRun) {
+      if (canOverwriteExisting) {
+        await fs.rm(projectImageDir, { recursive: true, force: true });
+      }
       if (selected.cover) {
         const outPath = path.join(projectImageDir, 'cover.webp');
         await convertOriginalToWebp(selected.cover.originalBuffer, outPath);
@@ -1910,6 +2410,7 @@ async function runSyncPipeline() {
         galleryItems.push({
           src: `/images/projects/${slug}/${filename}`,
           alt: item.alt,
+          section: item.section || undefined,
         });
       }
 
@@ -1924,7 +2425,12 @@ async function runSyncPipeline() {
         });
       }
 
-      // 8) Markdown 생성 (기존 파일 덮어쓰기 절대 방지)
+      const blogLinkItems = fetchedBlogPosts.map((p) => ({
+        title: p.title,
+        url: p.canonicalUrl,
+      }));
+
+      // 8) Markdown 생성 (일반 모드는 덮어쓰기 방지, FORCE_RESYNC 모드에서만 지정 현장 갱신 허용)
       const mdContent = renderProjectMarkdown({
         draft,
         order: nextOrder,
@@ -1934,13 +2440,17 @@ async function runSyncPipeline() {
         galleryItems,
         beforeItems,
         blogUrl: matchedBlogUrl || undefined,
+        blogUrls: blogLinkItems,
         blogMatched: Boolean(blogContent),
       });
 
-      await fs.writeFile(projectMarkdownPath, mdContent, { encoding: 'utf8', flag: 'wx' });
+      await fs.writeFile(projectMarkdownPath, mdContent, {
+        encoding: 'utf8',
+        flag: canOverwriteExisting ? 'w' : 'wx',
+      });
 
       // 9) synced-folders.json 기록 갱신
-      state.syncedData.synced.push({
+      const newRecord = {
         folderId: folder.id,
         maskedFolderName: effectiveSiteName,
         slug,
@@ -1948,6 +2458,7 @@ async function runSyncPipeline() {
         markdownPath: `src/content/projects/${slug}.md`,
         blogMatched: Boolean(blogContent),
         blogUrl: matchedBlogUrl || null,
+        blogUrls: blogLinkItems.map((b) => b.url),
         blogPublishedDate: effectivePublishedDate?.dateStr || manualInfo?.completedDate || null,
         manualOverride: isManualOverride,
         imageCounts: {
@@ -1957,7 +2468,14 @@ async function runSyncPipeline() {
           excluded: selected.excludedCount,
         },
         syncedAt: new Date().toISOString(),
-      });
+      };
+      if (canOverwriteExisting) {
+        const idx = state.syncedData.synced.findIndex((item) => item.folderId === folder.id);
+        if (idx >= 0) state.syncedData.synced[idx] = newRecord;
+        else state.syncedData.synced.push(newRecord);
+      } else {
+        state.syncedData.synced.push(newRecord);
+      }
 
       await fs.writeFile(
         SYNCED_RECORD_PATH,
@@ -2214,6 +2732,105 @@ async function runSelfTest() {
     throw new Error(`info.txt 파싱 검증 실패: ${JSON.stringify(parsedInfo)}`);
   }
   console.log('  ✓ info.txt 수동 오버라이드 파싱 및 마스킹 통과');
+
+  // 9) v2 복수 블로그 URL 파싱 & 날짜 접두사 폴더 연작 매칭 테스트
+  const multiUrls = extractAllNaverBlogUrls(
+    'https://blog.naver.com/woojin0141?Redirect=Log&logNo=224399764429&from=postView, https://m.blog.naver.com/woojin0141/224401837010'
+  );
+  if (
+    multiUrls.length !== 2 ||
+    multiUrls[0] !== 'https://blog.naver.com/woojin0141/224399764429' ||
+    multiUrls[1] !== 'https://blog.naver.com/woojin0141/224401837010'
+  ) {
+    throw new Error(`복수 블로그 URL 정규화 실패: ${JSON.stringify(multiUrls)}`);
+  }
+  const seriesPosts = [
+    {
+      title: '600각포세린 타일과 모자이크의 조합, 정관파스텔라 타운하우스 욕실 인테리어',
+      link: 'https://blog.naver.com/woojin0141/224399764429',
+      description: '기장 정관파스텔라 3층 자녀 욕실 모자이크 타일',
+      publishedDate: { year: 2026, dateStr: '2026-09-03' },
+    },
+    {
+      title: '기장 정관파스텔라 타운하우스 블랙욕실 인테리어 (조적욕조, 매립수전, 타일세면대)',
+      link: 'https://blog.naver.com/woojin0141/224401837010',
+      description: '기장 정관파스텔라 2층 블랙 욕실',
+      publishedDate: { year: 2026, dateStr: '2026-09-05' },
+    },
+    {
+      title: '부산 해운대 센텀파크 34평 거실 리모델링',
+      link: 'https://blog.naver.com/woojin0141/224999999999',
+      description: '해운대 전체 리모델링',
+      publishedDate: { year: 2026, dateStr: '2026-10-01' },
+    },
+  ];
+  const matchedSeries = findMatchingBlogPosts('26.07 정관파스텔라 욕실3개소', seriesPosts, {
+    targetYear: 2026,
+  });
+  if (
+    matchedSeries.length !== 2 ||
+    matchedSeries[0].post.link !== seriesPosts[0].link ||
+    matchedSeries[1].post.link !== seriesPosts[1].link
+  ) {
+    throw new Error(`날짜 접두사 연작 다중 매칭 실패: ${JSON.stringify(matchedSeries)}`);
+  }
+  console.log(`  ✓ v2 복수 URL 정규화 및 날짜 접두사 연작 매칭 통과 (${matchedSeries.length}편)`);
+
+  // 10) v2 구역 균형 + 구도 중복 방지 + 보양비닐 감점 + 범위 불일치 차단 테스트
+  const mockPlan = {
+    expectedScope: '욕실 전용',
+    zones: [
+      {
+        zoneId: '3f-mosaic',
+        sectionTitle: '01. 3층 자녀 욕실',
+        visualCues: ['노랑 모자이크', '하늘색 맞춤장', '아치형 거울'],
+        targetCount: 4,
+      },
+      {
+        zoneId: '2f-black',
+        sectionTitle: '02. 2층 블랙 욕실',
+        visualCues: ['조적욕조', '타일세면대', '블랙변기', '삼각형수납장'],
+        targetCount: 4,
+      },
+    ],
+  };
+  const mockClassified = [
+    // 2층 세면대 사진 5장 (일부는 보호비닐 있음) — 구버전이면 이게 전부 뽑혀버림!
+    { id: 'b1', category: 'after_best', score: 9.5, space: '욕실', matchedZone: '2f-black', matchedFeatures: ['타일세면대'], shotType: '세면대·거울', hasProtectiveWrapOrDust: true, matchesBlogScope: true, isCoverCandidate: false, alt: '비닐 낀 세면대' },
+    { id: 'b2', category: 'after_best', score: 9.0, space: '욕실', matchedZone: '2f-black', matchedFeatures: ['타일세면대', '조적욕조'], shotType: '전경', hasProtectiveWrapOrDust: false, matchesBlogScope: true, isCoverCandidate: true, alt: '깨끗한 2층 전경' },
+    { id: 'b3', category: 'after_best', score: 8.8, space: '욕실', matchedZone: '2f-black', matchedFeatures: ['타일세면대'], shotType: '세면대·거울', hasProtectiveWrapOrDust: false, matchesBlogScope: true, isCoverCandidate: false, alt: '2층 세면대 1' },
+    { id: 'b4', category: 'after_best', score: 8.7, space: '욕실', matchedZone: '2f-black', matchedFeatures: ['타일세면대'], shotType: '세면대·거울', hasProtectiveWrapOrDust: false, matchesBlogScope: true, isCoverCandidate: false, alt: '2층 세면대 2' },
+    { id: 'b5', category: 'after_best', score: 8.6, space: '욕실', matchedZone: '2f-black', matchedFeatures: ['타일세면대'], shotType: '세면대·거울', hasProtectiveWrapOrDust: false, matchesBlogScope: true, isCoverCandidate: false, alt: '2층 세면대 3' },
+    { id: 'b6', category: 'after_best', score: 8.2, space: '욕실', matchedZone: '2f-black', matchedFeatures: ['블랙변기', '삼각형수납장'], shotType: '변기·수납장', hasProtectiveWrapOrDust: false, matchesBlogScope: true, isCoverCandidate: false, alt: '2층 블랙변기·삼각형장' },
+    // 3층 모자이크·하늘색장 사진 3장 (점수가 살짝 낮아도 균형 선별되어야 함!)
+    { id: 'm1', category: 'after_best', score: 8.1, space: '욕실', matchedZone: '3f-mosaic', matchedFeatures: ['노랑 모자이크', '아치형 거울'], shotType: '전경', hasProtectiveWrapOrDust: false, matchesBlogScope: true, isCoverCandidate: false, alt: '3층 모자이크 전경' },
+    { id: 'm2', category: 'after_best', score: 8.0, space: '욕실', matchedZone: '3f-mosaic', matchedFeatures: ['하늘색 맞춤장'], shotType: '변기·수납장', hasProtectiveWrapOrDust: false, matchesBlogScope: true, isCoverCandidate: false, alt: '3층 하늘색 수납장' },
+    { id: 'm3', category: 'after_best', score: 7.9, space: '욕실', matchedZone: '3f-mosaic', matchedFeatures: ['노랑 모자이크'], shotType: '샤워·욕조', hasProtectiveWrapOrDust: false, matchesBlogScope: true, isCoverCandidate: false, alt: '3층 욕조' },
+  ];
+  const sel = selectPortfolioPhotos(mockClassified, mockPlan);
+  const pickedIds = sel.details.map((d) => d.id);
+  if (
+    sel.cover?.id !== 'b2' ||
+    !pickedIds.includes('m1') ||
+    !pickedIds.includes('m2') ||
+    !pickedIds.includes('b6') ||
+    sel.details[0]?.section !== '01. 3층 자녀 욕실'
+  ) {
+    throw new Error(`v2 구역 균형 선별 실패: cover=${sel.cover?.id}, details=${JSON.stringify(pickedIds)}`);
+  }
+  const mismatchCheck = selectPortfolioPhotos(
+    [
+      { id: 'x1', category: 'after_best', score: 9, space: '거실', matchesBlogScope: false, isCoverCandidate: false },
+      { id: 'x2', category: 'after_best', score: 9, space: '주방', matchesBlogScope: false, isCoverCandidate: false },
+      { id: 'x3', category: 'after_best', score: 9, space: '침실', matchesBlogScope: false, isCoverCandidate: false },
+      { id: 'x4', category: 'after_best', score: 8, space: '욕실', matchesBlogScope: true, isCoverCandidate: true },
+    ],
+    mockPlan
+  );
+  if (!mismatchCheck.scopeMismatch) {
+    throw new Error('v2 블로그 범위·사진 불일치 차단 검증 실패');
+  }
+  console.log('  ✓ v2 구역 균형 선별·구도 중복 제한·보양 감점·범위 불일치 차단 통과');
 
   console.log('=== 모든 자체 검증 항목 통과! ===');
 }

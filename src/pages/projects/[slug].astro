@@ -25,8 +25,28 @@ const lightboxPhotos = [
     ? [{ src: project.data.coverImage, alt: project.data.coverAlt ?? project.data.title, tag: '대표 사진' }]
     : []),
   ...(project.data.beforeImages ?? []).map((img) => ({ ...img, tag: '시공 전' })),
-  ...(project.data.gallery ?? []).map((img) => ({ ...img, tag: '시공 완료' })),
+  ...(project.data.gallery ?? []).map((img) => ({
+    ...img,
+    tag: img.section ? img.section : '시공 완료',
+  })),
 ];
+
+type GalleryGroup = {
+  section: string | null;
+  items: NonNullable<typeof project.data.gallery>;
+};
+
+const galleryGroups: GalleryGroup[] = [];
+for (const img of project.data.gallery ?? []) {
+  const sec = img.section?.trim() || null;
+  const last = galleryGroups[galleryGroups.length - 1];
+  if (last && last.section === sec) {
+    last.items.push(img);
+  } else {
+    galleryGroups.push({ section: sec, items: [img] });
+  }
+}
+const hasSectionedGallery = galleryGroups.some((g) => Boolean(g.section));
 
 const baseUrl = company.siteUrl.replace(/\/+$/, '');
 const pagePath = `/projects/${project.id}`;
@@ -45,7 +65,7 @@ const inquiryParams = new URLSearchParams({
   scope: inferScope(project.data.title, project.data.summary),
   ref: project.data.title,
 });
-const similarInquiryHref = `/?${inquiryParams.toString()}#contact`;
+const similarInquiryHref = `/?${inquiryParams.toString()}#reservation`;
 
 const articleSchema = {
   '@context': 'https://schema.org',
@@ -232,29 +252,70 @@ const breadcrumbSchema = {
           <h2 class="mt-2 text-xl font-semibold tracking-[-0.02em] text-studio-charcoal">
             시공 완료 상세 사진
           </h2>
-          <div class="mt-6 grid gap-6 sm:grid-cols-2">
-            {project.data.gallery.map((img) => (
-              <figure class="border border-studio-line bg-studio-ivory">
-                <button
-                  type="button"
-                  data-lightbox-open={img.src}
-                  aria-label={`${img.alt} 크게 보기`}
-                  class="group block w-full cursor-zoom-in overflow-hidden text-left"
-                >
-                  <img
-                    src={img.src}
-                    alt={img.alt}
-                    loading="lazy"
-                    decoding="async"
-                    class="aspect-[4/3] w-full object-cover transition-transform duration-500 group-hover:scale-[1.02]"
-                  />
-                </button>
-                <figcaption class="border-t border-studio-line px-4 py-3 text-xs text-studio-muted">
-                  {img.alt}
-                </figcaption>
-              </figure>
-            ))}
-          </div>
+
+          {hasSectionedGallery ? (
+            <div class="mt-8 space-y-12">
+              {galleryGroups.map((group) => (
+                <div>
+                  {group.section && (
+                    <div class="mb-4 flex items-center justify-between border-b border-studio-line pb-2.5">
+                      <h3 class="text-base font-semibold tracking-[-0.02em] text-studio-charcoal">
+                        {group.section}
+                      </h3>
+                      <span class="text-xs text-studio-muted">{group.items.length}컷</span>
+                    </div>
+                  )}
+                  <div class="grid gap-6 sm:grid-cols-2">
+                    {group.items.map((img) => (
+                      <figure class="border border-studio-line bg-studio-ivory">
+                        <button
+                          type="button"
+                          data-lightbox-open={img.src}
+                          aria-label={`${img.alt} 크게 보기`}
+                          class="group block w-full cursor-zoom-in overflow-hidden text-left"
+                        >
+                          <img
+                            src={img.src}
+                            alt={img.alt}
+                            loading="lazy"
+                            decoding="async"
+                            class="aspect-[4/3] w-full object-cover transition-transform duration-500 group-hover:scale-[1.02]"
+                          />
+                        </button>
+                        <figcaption class="border-t border-studio-line px-4 py-3 text-xs leading-relaxed text-studio-muted">
+                          {img.alt}
+                        </figcaption>
+                      </figure>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div class="mt-6 grid gap-6 sm:grid-cols-2">
+              {project.data.gallery.map((img) => (
+                <figure class="border border-studio-line bg-studio-ivory">
+                  <button
+                    type="button"
+                    data-lightbox-open={img.src}
+                    aria-label={`${img.alt} 크게 보기`}
+                    class="group block w-full cursor-zoom-in overflow-hidden text-left"
+                  >
+                    <img
+                      src={img.src}
+                      alt={img.alt}
+                      loading="lazy"
+                      decoding="async"
+                      class="aspect-[4/3] w-full object-cover transition-transform duration-500 group-hover:scale-[1.02]"
+                    />
+                  </button>
+                  <figcaption class="border-t border-studio-line px-4 py-3 text-xs leading-relaxed text-studio-muted">
+                    {img.alt}
+                  </figcaption>
+                </figure>
+              ))}
+            </div>
+          )}
         </section>
       )}
 
