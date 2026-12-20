@@ -87,6 +87,24 @@
         "excluded": 82
       },
       "syncedAt": "2026-12-19T07:09:59.010Z"
+    },
+    {
+      "folderId": "1MCdVcDRuQVpC6AzuDl2I9hzdzXjomReF",
+      "maskedFolderName": "26.09 명지대방 욕실2개",
+      "slug": "busan-gangseo-myeongji-daebang-bathroom",
+      "title": "부산 강서구 명지대방노블랜드 욕실 리모델링",
+      "markdownPath": "src/content/projects/busan-gangseo-myeongji-daebang-bathroom.md",
+      "blogMatched": true,
+      "blogUrl": "https://blog.naver.com/woojin0141/224434303236",
+      "blogPublishedDate": "2026-10-07",
+      "manualOverride": false,
+      "imageCounts": {
+        "cover": 1,
+        "detail": 8,
+        "before": 1,
+        "excluded": 57
+      },
+      "syncedAt": "2026-12-20T00:44:34.018Z"
     }
   ]
 }
