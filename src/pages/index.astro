@@ -513,8 +513,8 @@ const services = [
   <section id="contact" class="scroll-mt-20 border-t border-studio-line bg-studio-white py-24 sm:py-32">
     <div class="mx-auto max-w-[1320px] px-6 sm:px-10">
       <div class="grid gap-16 lg:grid-cols-12">
-        <!-- 좌측: 쇼룸 안내 및 공식 채널 -->
-        <div class="lg:col-span-5">
+        <!-- 좌측: 쇼룸 안내 및 공식 채널 (모바일에서는 예약 폼 아래 배치) -->
+        <div class="order-2 lg:order-1 lg:col-span-5">
           <p class="text-[11px] font-medium tracking-[0.18em] text-studio-muted uppercase">
             Location &amp; Inquiry
           </p>
@@ -623,8 +623,11 @@ const services = [
           </dl>
         </div>
 
-        <!-- 우측: 예가컴퍼니 스타일 밑줄 상담 폼 -->
-        <div class="border border-studio-line bg-studio-ivory p-8 sm:p-12 lg:col-span-7">
+        <!-- 우측: 예가컴퍼니 스타일 밑줄 상담 폼 (모바일에서는 최상단 우선 노출) -->
+        <div
+          id="reservation"
+          class="order-1 scroll-mt-24 border border-studio-line bg-studio-ivory p-6 sm:p-12 lg:order-2 lg:col-span-7"
+        >
           <h3 class="text-xl font-semibold tracking-[-0.02em] text-studio-charcoal">
             무료 견적 및 쇼룸 방문 예약
           </h3>

@@ -324,44 +324,59 @@ const navItems = [
             {company.phone}
           </a>
           <a
-            href="/#contact"
+            href="/#reservation"
             class="border border-studio-charcoal bg-studio-charcoal px-5 py-2.5 text-xs font-medium tracking-[0.02em] text-studio-white transition-colors hover:bg-studio-white hover:text-studio-charcoal"
           >
             상담 예약
           </a>
         </div>
 
-        <!-- Mobile Menu -->
-        <details id="mobile-nav-menu" class="relative lg:hidden">
-          <summary
-            id="mobile-nav-summary"
-            class="cursor-pointer list-none border border-studio-line px-3.5 py-2 text-xs font-medium tracking-[0.06em] text-studio-charcoal uppercase"
-            aria-label="메뉴 열기"
-            aria-expanded="false"
+        <!-- Mobile Quick Action + Menu -->
+        <div class="flex items-center gap-2 lg:hidden">
+          <a
+            href="/#reservation"
+            class="border border-studio-charcoal bg-studio-charcoal px-3 py-2 text-xs font-medium tracking-[0.02em] text-studio-white transition-opacity active:opacity-80 md:hidden"
           >
-            Menu
-          </summary>
-          <div class="absolute right-0 mt-2 w-56 border border-studio-line bg-studio-white p-4 shadow-sm">
-            <nav aria-label="모바일 메뉴" class="flex flex-col divide-y divide-studio-line">
-              {navItems.map((item) => (
+            상담 예약
+          </a>
+          <details id="mobile-nav-menu" class="relative">
+            <summary
+              id="mobile-nav-summary"
+              class="cursor-pointer list-none border border-studio-line px-3.5 py-2 text-xs font-medium tracking-[0.06em] text-studio-charcoal uppercase"
+              aria-label="메뉴 열기"
+              aria-expanded="false"
+            >
+              Menu
+            </summary>
+            <div class="absolute right-0 mt-2 w-56 border border-studio-line bg-studio-white p-4 shadow-sm">
+              <nav aria-label="모바일 메뉴" class="flex flex-col divide-y divide-studio-line">
+                {navItems.map((item) => (
+                  <a
+                    href={item.href}
+                    data-mobile-nav-link
+                    class="py-3 text-sm font-medium text-studio-charcoal hover:text-studio-muted"
+                  >
+                    {item.label}
+                  </a>
+                ))}
                 <a
-                  href={item.href}
+                  href="/#reservation"
                   data-mobile-nav-link
-                  class="py-3 text-sm font-medium text-studio-charcoal hover:text-studio-muted"
+                  class="py-3 text-sm font-semibold text-studio-charcoal hover:text-studio-muted"
                 >
-                  {item.label}
+                  무료 견적 · 상담 예약
                 </a>
-              ))}
-              <a
-                href={`tel:${company.phone}`}
-                data-mobile-nav-link
-                class="pt-4 text-sm font-semibold text-studio-charcoal"
-              >
-                {company.phone}
-              </a>
-            </nav>
-          </div>
-        </details>
+                <a
+                  href={`tel:${company.phone}`}
+                  data-mobile-nav-link
+                  class="pt-4 text-sm font-semibold text-studio-charcoal"
+                >
+                  {company.phone}
+                </a>
+              </nav>
+            </div>
+          </details>
+        </div>
       </div>
     </header>
 
@@ -499,7 +514,7 @@ const navItems = [
         전화 상담 · {company.phone}
       </a>
       <a
-        href="/#contact"
+        href="/#reservation"
         class="flex items-center justify-center bg-studio-charcoal py-3.5 text-xs font-semibold tracking-[0.02em] text-studio-white active:opacity-85"
       >
         무료 견적 · 쇼룸 예약
