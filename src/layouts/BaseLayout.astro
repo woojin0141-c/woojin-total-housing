@@ -84,14 +84,28 @@ const localBusinessSchema = {
     { '@type': 'AdministrativeArea', name: '부산광역시' },
     { '@type': 'AdministrativeArea', name: '부산광역시 사상구' },
     { '@type': 'AdministrativeArea', name: '부산광역시 강서구 명지' },
+    { '@type': 'AdministrativeArea', name: '부산광역시 기장군' },
     { '@type': 'AdministrativeArea', name: '부산광역시 해운대구' },
     { '@type': 'AdministrativeArea', name: '부산광역시 동래구' },
+    { '@type': 'AdministrativeArea', name: '부산광역시 부산진구' },
+    { '@type': 'AdministrativeArea', name: '부산광역시 금정구' },
+    { '@type': 'AdministrativeArea', name: '부산광역시 수영구' },
+    { '@type': 'AdministrativeArea', name: '부산광역시 남구' },
+    { '@type': 'AdministrativeArea', name: '부산광역시 중구' },
     { '@type': 'AdministrativeArea', name: '부산광역시 사하구' },
     { '@type': 'AdministrativeArea', name: '경상남도' },
     { '@type': 'AdministrativeArea', name: '경상남도 창원시' },
     { '@type': 'AdministrativeArea', name: '경상남도 김해시' },
     { '@type': 'AdministrativeArea', name: '경상남도 양산시' },
     { '@type': 'AdministrativeArea', name: '울산광역시' },
+  ],
+  brand: [
+    { '@type': 'Brand', name: '현대L&C 보닥필름' },
+    { '@type': 'Brand', name: '준불연 현대보닥월' },
+    { '@type': 'Brand', name: '현대리바트' },
+    { '@type': 'Brand', name: 'LX하우시스 디아망' },
+    { '@type': 'Brand', name: 'LX 에디톤' },
+    { '@type': 'Brand', name: '삼성' },
   ],
   hasCredential: {
     '@type': 'EducationalOccupationalCredential',
@@ -200,7 +214,14 @@ const navItems = [
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>{title}</title>
     <meta name="description" content={description} />
-    {noindex && <meta name="robots" content="noindex, nofollow" />}
+    {noindex ? (
+      <meta name="robots" content="noindex, nofollow" />
+    ) : (
+      <meta
+        name="robots"
+        content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1"
+      />
+    )}
     {company.verification?.naver && (
       <meta name="naver-site-verification" content={company.verification.naver} />
     )}

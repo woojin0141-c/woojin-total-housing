@@ -36,6 +36,25 @@ const breadcrumbSchema = {
     },
   ],
 };
+const collectionSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'CollectionPage',
+  name: `시공 사례 포트폴리오 | ${company.fullName}`,
+  description:
+    '부산·경남 아파트 리모델링, 욕실·거주 중 부분 시공, 상가·오피스 인테리어, 관공서·공공기관 수의계약 시공 사례 아카이브입니다.',
+  url: `${baseUrl}/projects`,
+  inLanguage: 'ko-KR',
+  mainEntity: {
+    '@type': 'ItemList',
+    numberOfItems: allProjects.length,
+    itemListElement: allProjects.map((project, index) => ({
+      '@type': 'ListItem',
+      position: index + 1,
+      name: project.data.title,
+      url: `${baseUrl}/projects/${project.id}`,
+    })),
+  },
+};
 ---
 
 <BaseLayout
@@ -43,7 +62,7 @@ const breadcrumbSchema = {
   description="부산·경남 아파트 리모델링, 상가·오피스 인테리어, 공공기관·관공서 수의계약 시공 사례를 확인해 보세요."
   canonicalPath="/projects"
   includeFaqSchema={false}
-  extraJsonLd={breadcrumbSchema}
+  extraJsonLd={[collectionSchema, breadcrumbSchema]}
 >
   <section class="border-b border-studio-line bg-studio-white pt-16 pb-14 sm:pt-24 sm:pb-16">
     <div class="mx-auto max-w-[1320px] px-6 sm:px-10">

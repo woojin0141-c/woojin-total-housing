@@ -24,6 +24,14 @@ User-agent: Applebot
 Allow: /
 Disallow: /upload
 
+User-agent: Bravebot
+Allow: /
+Disallow: /upload
+
+User-agent: DuckDuckBot
+Allow: /
+Disallow: /upload
+
 # ── AI 검색 · 실시간 답변 · AI 비서 크롤러 ──
 User-agent: OAI-SearchBot
 Allow: /

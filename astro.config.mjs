@@ -9,6 +9,7 @@ export default defineConfig({
   integrations: [
     sitemap({
       filter: (page) => !page.includes('/upload'),
+      lastmod: new Date(),
     }),
   ],
   vite: {

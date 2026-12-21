@@ -2,6 +2,7 @@
 import { getCollection, render } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import company from '../../data/company.json';
+import { GUIDES } from '../../data/guides';
 
 export async function getStaticPaths() {
   const projects = (await getCollection('projects')).sort(
@@ -77,23 +78,54 @@ const inquiryParams = new URLSearchParams({
 });
 const similarInquiryHref = `/?${inquiryParams.toString()}#reservation`;
 
+const parseIsoDate = (raw: string) => {
+  const m = String(raw || '').match(/^(\d{4})-(\d{2})(?:-(\d{2}))?/);
+  return m ? `${m[1]}-${m[2]}-${m[3] || '01'}` : '2026-12-01';
+};
+const isoDate = parseIsoDate(project.data.completedDate);
+
+const relatedGuides = GUIDES.filter((g) => g.relatedProjectSlugs.includes(project.id));
+const matchedGuide =
+  relatedGuides[0] ??
+  (project.data.category === '관공서·공공기관'
+    ? GUIDES.find((g) => g.slug === 'busan-public-interior-contract')
+    : project.data.category === '상업 공간'
+      ? GUIDES.find((g) => g.slug === 'busan-bodak-film-wholesale')
+      : /욕실|부분/.test(`${project.data.title} ${project.data.summary}`)
+        ? GUIDES.find((g) => g.slug === 'busan-myeongji-bathroom-remodeling')
+        : GUIDES.find((g) => g.slug === 'busan-minimal-interior-molding'));
+
 const articleSchema = {
   '@context': 'https://schema.org',
   '@type': 'Article',
   headline: project.data.title,
   description: project.data.summary,
   url: `${baseUrl}${pagePath}`,
+  mainEntityOfPage: {
+    '@type': 'WebPage',
+    '@id': `${baseUrl}${pagePath}`,
+  },
+  inLanguage: 'ko-KR',
+  datePublished: isoDate,
+  dateModified: isoDate,
   ...(project.data.coverImage ? { image: `${baseUrl}${project.data.coverImage}` } : {}),
   author: {
     '@type': 'Organization',
+    '@id': `${baseUrl}/#organization`,
     name: company.fullName,
     url: baseUrl,
   },
   publisher: {
     '@type': 'Organization',
+    '@id': `${baseUrl}/#organization`,
     name: company.fullName,
     url: baseUrl,
   },
+  contentLocation: {
+    '@type': 'Place',
+    name: project.data.location,
+  },
+  keywords: [project.data.category, project.data.location, project.data.area, ...project.data.materials].join(', '),
   about: [project.data.category, project.data.location, ...project.data.materials],
 };
 
@@ -327,6 +359,31 @@ const breadcrumbSchema = {
             </div>
           )}
         </section>
+      )}
+
+      <!-- 관련 전문 가이드 연결 (Topical Cluster) -->
+      {matchedGuide && (
+        <aside class="mt-14 border border-studio-line bg-studio-ivory/70 p-6 sm:p-7">
+          <div class="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+            <div>
+              <p class="text-[11px] font-medium tracking-[0.14em] text-studio-muted uppercase">
+                Related Field Guide
+              </p>
+              <h2 class="mt-1.5 text-base font-semibold text-studio-charcoal">
+                {matchedGuide.title}
+              </h2>
+              <p class="mt-1 text-xs leading-relaxed text-studio-muted">
+                관련 시공 기준, 자재 스펙 비교표, 자주 묻는 질문을 한눈에 확인해 보세요.
+              </p>
+            </div>
+            <a
+              href={`/guides/${matchedGuide.slug}`}
+              class="shrink-0 border border-studio-charcoal bg-studio-white px-5 py-2.5 text-xs font-medium text-studio-charcoal transition-colors hover:bg-studio-charcoal hover:text-studio-white"
+            >
+              전문 가이드 보기 &rarr;
+            </a>
+          </div>
+        </aside>
       )}
 
       <!-- 이전 / 다음 시공 사례 탐색 -->
