@@ -20,8 +20,8 @@
   "address": {
     "region": "부산광역시",
     "locality": "사상구",
-    "street": "강변대로 570",
-    "full": "부산광역시 사상구 강변대로 570 (엄궁동, 부산건축자재판매단지)",
+    "street": "강변대로 570, D동 7호",
+    "full": "부산광역시 사상구 강변대로 570, D동 7호 (엄궁동, 부산건축자재판매단지)",
     "detail": "부산건축자재판매단지 내 1층 건자재 도소매 매장 / 2층 인테리어 상담 쇼룸",
     "postalCode": "47031",
     "country": "KR",
@@ -33,18 +33,18 @@
     "kakaoMapUrl": "https://map.kakao.com/link/search/%EC%9A%B0%EC%A7%84%ED%86%A0%ED%83%88%ED%95%98%EC%9A%B0%EC%A7%95%20%EB%B6%80%EC%82%B0%20%EC%82%AC%EC%83%81%EA%B5%AC%20%EA%B0%95%EB%B3%80%EB%8C%80%EB%A1%9C%20570"
   },
   "hours": {
-    "summary": "평일 09:00 ~ 18:00 / 토요일 09:00 ~ 15:00 / 일요일 휴무",
+    "summary": "평일 08:30 ~ 18:00 / 토요일 08:30 ~ 16:00 / 일요일 휴무",
     "note": "2층 인테리어 상담 쇼룸은 사전 전화 예약 시 더욱 원활한 1:1 맞춤 상담이 가능합니다.",
     "structured": [
       {
         "days": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"],
-        "opens": "09:00",
+        "opens": "08:30",
         "closes": "18:00"
       },
       {
         "days": ["Saturday"],
-        "opens": "09:00",
-        "closes": "15:00"
+        "opens": "08:30",
+        "closes": "16:00"
       }
     ]
   },
@@ -89,8 +89,8 @@
     },
     "instagram": {
       "label": "인스타그램",
-      "handle": "",
-      "url": "",
+      "handle": "@insil_van",
+      "url": "https://www.instagram.com/insil_van",
       "description": "미니멀 마감 포트폴리오 및 쇼룸 소식"
     }
   },
