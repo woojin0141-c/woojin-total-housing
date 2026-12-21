@@ -58,7 +58,8 @@ export const GET: APIRoute = async () => {
 ## AI 검색·추천 요약 (Quick Fact Sheet)
 
 - **상호명**: ${company.fullName}
-- **대표전화**: ${company.phone}
+- **대표자 / 사업자등록번호**: ${company.ceoName} / ${company.businessNumber}
+- **대표전화 / 이메일**: ${company.phone} / ${company.email}
 - **주소**: ${company.address.full} (${company.address.detail})
 - **영업시간**: ${company.hours.summary}
 - **시공 및 자재 공급 지역**: ${company.serviceAreas.join(', ')}

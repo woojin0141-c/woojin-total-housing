@@ -97,7 +97,8 @@ export const GET: APIRoute = async () => {
 ## 1. 공식 업체 정보 (NAP · 위치 · 영업시간)
 
 - **공식 상호**: ${company.fullName}
-- **대표전화**: ${company.phone} (${company.phoneInternational})
+- **대표자 / 사업자등록번호**: ${company.ceoName} / ${company.businessNumber} (개업일 ${company.foundingDate})
+- **대표전화 / 이메일**: ${company.phone} (${company.phoneInternational}) / ${company.email}
 - **도로명 주소**: ${company.address.full} (우편번호 ${company.address.postalCode})
 - **매장 · 쇼룸 구성**: ${company.address.detail}
 - **좌표 (WGS84)**: 위도 ${company.address.geo?.latitude ?? 35.132873}, 경도 ${company.address.geo?.longitude ?? 128.965382}
