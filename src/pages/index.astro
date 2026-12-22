@@ -17,6 +17,13 @@ const allProjects = (await getCollection('projects')).sort(
   (a, b) => a.data.order - b.data.order
 );
 
+const heroStatements = [
+  { line1: '좋은 자재, 바른 시공.', line2: '25년 현장의 기준.' },
+  { line1: '불필요한 선을 비우고,', line2: '공간의 품격을 채웁니다.' },
+  { line1: '1층 건자재 직영부터,', line2: '2층 맞춤 설계·시공까지.' },
+  { line1: '주거·상업·관공서까지,', line2: '끝까지 책임지는 마감.' },
+];
+
 const categories = ['전체', '주거 리모델링', '상업 공간', '관공서·공공기관'] as const;
 const categoryCounts = Object.fromEntries(
   categories.map((cat) => [
@@ -94,34 +101,80 @@ const services = [
   <!-- 1. 메인 히어로 섹션 (A안: 순백 배경 + 대형 건축 사진 + 여백) -->
   <section class="bg-studio-white pt-16 pb-20 sm:pt-24 sm:pb-28">
     <div class="mx-auto max-w-[1320px] px-6 sm:px-10">
-      <div class="grid items-end gap-8 lg:grid-cols-12">
-        <div class="studio-hero-enter lg:col-span-8">
-          <p class="text-[11px] font-medium tracking-[0.18em] text-studio-muted uppercase">
+      <div class="grid items-end gap-10 lg:grid-cols-12">
+        <div class="studio-hero-enter lg:col-span-7">
+          <p class="text-[11px] font-medium tracking-[0.2em] text-studio-muted uppercase">
             Woojin Total Housing · Busan &amp; Gyeongnam
           </p>
-          <h1 class="mt-5 text-3xl font-semibold leading-[1.2] tracking-[-0.03em] text-studio-charcoal sm:text-5xl lg:text-[3.5rem]">
-            자재를 아는 시공,<br />25년 현장의 기준.
-          </h1>
+          <div class="mt-6 flex min-h-[104px] items-center sm:min-h-[144px] lg:min-h-[164px]">
+            <h1
+              id="hero-rotating-headline"
+              class="studio-headline-slot text-3xl font-semibold leading-[1.48] tracking-[0.02em] text-studio-charcoal sm:text-5xl sm:leading-[1.42] sm:tracking-[0.025em] lg:text-[3.25rem]"
+            >
+              <span class="block">{heroStatements[0].line1}</span>
+              <span class="mt-1.5 block sm:mt-2">{heroStatements[0].line2}</span>
+            </h1>
+          </div>
+          <!-- 검색봇·스크린리더용 전체 순환 문구 원문 보존 -->
+          <ul class="sr-only" aria-label="우진토탈하우징 핵심 철학">
+            {heroStatements.map((st) => (
+              <li>{st.line1} {st.line2}</li>
+            ))}
+          </ul>
+
+          <!-- 4종 순환 헤드라인 미니멀 인디케이터 -->
+          <div class="mt-6 flex items-center gap-2.5" aria-label="메인 문구 전환">
+            {heroStatements.map((_, idx) => (
+              <button
+                type="button"
+                data-hero-slide={idx}
+                aria-label={`핵심 문구 ${idx + 1}`}
+                aria-current={idx === 0 ? 'true' : 'false'}
+                class:list={[
+                  'h-[2px] cursor-pointer transition-all duration-300',
+                  idx === 0 ? 'w-8 bg-studio-charcoal' : 'w-4 bg-studio-line hover:bg-studio-muted',
+                ]}
+              ></button>
+            ))}
+            <span id="hero-slide-counter" class="ml-2 font-mono text-[11px] tracking-[0.08em] text-studio-muted">
+              01 / 0{heroStatements.length}
+            </span>
+          </div>
         </div>
 
-        <div class="studio-hero-enter-delay lg:col-span-4 lg:pb-1">
-          <p class="text-sm leading-[1.85] text-studio-muted sm:text-[15px]">
-            부산·경남 주거·상업 리모델링부터 건자재 직영 쇼룸까지, 우진토탈하우징이 설계하고 직접 마감합니다.
-          </p>
-          <div class="mt-7 flex flex-wrap items-center gap-6">
-            <a
-              href="#reservation"
-              class="group inline-flex items-center justify-center gap-2 border border-studio-charcoal bg-studio-charcoal px-7 py-3.5 text-sm font-medium text-studio-white transition-colors duration-300 hover:bg-studio-white hover:text-studio-charcoal"
-            >
-              <span>무료 견적 및 쇼룸 방문 예약</span>
-              <span class="studio-arrow" aria-hidden="true">&rarr;</span>
-            </a>
-            <a
-              href={`tel:${company.phone}`}
-              class="border-b border-studio-charcoal pb-0.5 text-sm font-medium text-studio-charcoal transition-opacity hover:opacity-60"
-            >
-              {company.phone}
-            </a>
+        <div class="studio-hero-enter-delay flex flex-col justify-between gap-6 border-t border-studio-line pt-6 lg:col-span-5 lg:border-t-0 lg:border-l lg:pt-0 lg:pb-1 lg:pl-10">
+          <!-- 우측 상단 미니멀 1F·2F 직영 스튜디오 안내 (로고 없음) -->
+          <div class="border border-studio-line bg-studio-ivory px-5 py-4 text-xs">
+            <div class="flex items-center justify-between gap-3">
+              <span class="font-semibold tracking-[0.02em] text-studio-charcoal">
+                1F 건자재 도소매 · 2F 상담 쇼룸
+              </span>
+              <span class="font-mono text-[11px] text-studio-muted">D동 7호</span>
+            </div>
+            <p class="mt-1.5 leading-relaxed text-studio-muted">
+              부산 사상구 강변대로 570 (부산건축자재판매단지) · {company.hours.summary}
+            </p>
+          </div>
+
+          <div>
+            <p class="text-sm leading-[1.9] text-studio-muted sm:text-[15px]">
+              부산·경남 주거·상업 리모델링부터 건자재 직영 쇼룸까지, 우진토탈하우징이 설계하고 직접 마감합니다.
+            </p>
+            <div class="mt-6 flex flex-wrap items-center gap-6">
+              <a
+                href="#reservation"
+                class="group inline-flex items-center justify-center gap-2 border border-studio-charcoal bg-studio-charcoal px-7 py-3.5 text-sm font-medium text-studio-white transition-colors duration-300 hover:bg-studio-white hover:text-studio-charcoal"
+              >
+                <span>무료 견적 및 쇼룸 방문 예약</span>
+                <span class="studio-arrow" aria-hidden="true">&rarr;</span>
+              </a>
+              <a
+                href={`tel:${company.phone}`}
+                class="border-b border-studio-charcoal pb-0.5 text-sm font-medium text-studio-charcoal transition-opacity hover:opacity-60"
+              >
+                {company.phone}
+              </a>
+            </div>
           </div>
         </div>
       </div>
@@ -1062,7 +1115,73 @@ const services = [
     </div>
   </section>
 
-  <script is:inline define:vars={{ companyPhone: company.phone, formEndpoint: company.formEndpoint || '/api/inquiry' }}>
+  <script is:inline define:vars={{ companyPhone: company.phone, formEndpoint: company.formEndpoint || '/api/inquiry', heroStatements }}>
+    // 0) 히어로 4종 순환 헤드라인 (절제된 건축 모션 · 호버 시 일시정지)
+    (() => {
+      const h1 = document.getElementById('hero-rotating-headline');
+      const counter = document.getElementById('hero-slide-counter');
+      const dots = Array.from(document.querySelectorAll('[data-hero-slide]'));
+      if (!h1 || !Array.isArray(heroStatements) || heroStatements.length <= 1) return;
+
+      const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      let current = 0;
+      let timer = null;
+
+      const renderSlide = (nextIdx, animate) => {
+        current = (nextIdx + heroStatements.length) % heroStatements.length;
+        const item = heroStatements[current];
+        if (counter) {
+          counter.textContent = `${String(current + 1).padStart(2, '0')} / ${String(heroStatements.length).padStart(2, '0')}`;
+        }
+        dots.forEach((dot, i) => {
+          const active = i === current;
+          dot.setAttribute('aria-current', active ? 'true' : 'false');
+          dot.classList.toggle('w-8', active);
+          dot.classList.toggle('bg-studio-charcoal', active);
+          dot.classList.toggle('w-4', !active);
+          dot.classList.toggle('bg-studio-line', !active);
+        });
+
+        const applyHtml = () => {
+          h1.innerHTML = `<span class="block">${item.line1}</span><span class="mt-1.5 block sm:mt-2">${item.line2}</span>`;
+        };
+
+        if (!animate || reduced) {
+          applyHtml();
+          return;
+        }
+        h1.classList.add('studio-headline-out');
+        window.setTimeout(() => {
+          applyHtml();
+          h1.classList.remove('studio-headline-out');
+          h1.classList.add('studio-headline-in-prep');
+          window.requestAnimationFrame(() => {
+            window.requestAnimationFrame(() => {
+              h1.classList.remove('studio-headline-in-prep');
+            });
+          });
+        }, 280);
+      };
+
+      const startTimer = () => {
+        if (reduced) return;
+        window.clearInterval(timer);
+        timer = window.setInterval(() => renderSlide(current + 1, true), 3800);
+      };
+
+      dots.forEach((dot) => {
+        dot.addEventListener('click', () => {
+          const idx = Number(dot.getAttribute('data-hero-slide') || 0);
+          renderSlide(idx, true);
+          startTimer();
+        });
+      });
+
+      h1.addEventListener('mouseenter', () => window.clearInterval(timer));
+      h1.addEventListener('mouseleave', startTimer);
+      startTimer();
+    })();
+
     // 1) 포트폴리오 카테고리 필터 탭
     (() => {
       const tabContainer = document.querySelector('[data-filter-tabs="home-projects"]');

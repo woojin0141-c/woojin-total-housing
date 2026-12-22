@@ -96,6 +96,22 @@ details.studio-faq[open] > div {
   will-change: transform;
 }
 
+/* Rotating Hero Headline (airy, zero-CLS fade-slide) */
+.studio-headline-slot {
+  transition:
+    opacity 0.5s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.studio-headline-out {
+  opacity: 0;
+  transform: translateY(-10px);
+}
+.studio-headline-in-prep {
+  opacity: 0;
+  transform: translateY(12px);
+  transition: none !important;
+}
+
 /* Scroll reveal: always visible by default for crawlers/no-JS; animated progressively */
 html.motion-ready [data-reveal]:not(.is-visible) {
   opacity: 0;
