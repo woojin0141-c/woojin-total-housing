@@ -11,6 +11,8 @@
     "astro": "astro",
     "sync:drive": "node scripts/sync-drive.mjs",
     "sync:test": "node scripts/sync-drive.mjs --self-test",
+    "report:daily": "node scripts/daily-traffic-report.mjs",
+    "report:test": "node scripts/daily-traffic-report.mjs --self-test",
     "indexnow": "node scripts/ping-indexnow.mjs"
   },
   "repository": {

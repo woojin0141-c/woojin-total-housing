@@ -18,6 +18,10 @@
     "google": "ztJ9AHrRp9UPRGc8vCfL3RMx6gUbTV4PohK-lUf4rjQ",
     "bing": ""
   },
+  "analytics": {
+    "cloudflareBeaconToken": "531748f7825b41d0bb09b6d64a554a83",
+    "cloudflareSiteTag": "6643fd1abc74458793424ba6962efc31"
+  },
   "address": {
     "region": "부산광역시",
     "locality": "사상구",

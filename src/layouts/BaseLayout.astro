@@ -591,5 +591,12 @@ const navItems = [
         });
       })();
     </script>
+    {!noindex && company.analytics?.cloudflareBeaconToken && (
+      <script
+        defer
+        src="https://static.cloudflareinsights.com/beacon.min.js"
+        data-cf-beacon={JSON.stringify({ token: company.analytics.cloudflareBeaconToken })}
+      ></script>
+    )}
   </body>
 </html>
