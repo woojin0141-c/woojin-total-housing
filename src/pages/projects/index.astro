@@ -112,10 +112,15 @@ const collectionSchema = {
         class="grid gap-x-8 gap-y-16 md:grid-cols-2 lg:grid-cols-3"
       >
         {allProjects.map((project, index) => (
-          <article class="group flex flex-col" data-project-category={project.data.category}>
+          <article
+            class="group flex flex-col"
+            data-project-category={project.data.category}
+            data-reveal
+            data-reveal-delay={String(index % 3)}
+          >
             <a
               href={`/projects/${project.id}`}
-              class="block overflow-hidden border border-studio-line bg-studio-white"
+              class="block overflow-hidden border border-studio-line bg-studio-white transition-colors duration-300 group-hover:border-studio-charcoal"
             >
               {project.data.coverImage ? (
                 <img
@@ -156,12 +161,12 @@ const collectionSchema = {
                 </p>
               </div>
 
-              <div class="mt-5 border-t border-studio-line pt-4">
+              <div class="mt-5 border-t border-studio-line pt-4 transition-colors duration-300 group-hover:border-studio-charcoal">
                 <a
                   href={`/projects/${project.id}`}
                   class="text-xs font-medium tracking-[0.04em] text-studio-charcoal hover:opacity-60"
                 >
-                  상세 시공 내역 &rarr;
+                  상세 시공 내역 <span class="studio-arrow">&rarr;</span>
                 </a>
               </div>
             </div>
@@ -193,7 +198,10 @@ const collectionSchema = {
           const cat = card.getAttribute('data-project-category');
           const show = selected === '전체' || cat === selected;
           card.classList.toggle('hidden', !show);
-          if (show) visibleCount += 1;
+          if (show) {
+            card.classList.add('is-visible');
+            visibleCount += 1;
+          }
         });
 
         tabs.forEach((tab) => {

@@ -78,7 +78,7 @@ const services = [
   <section class="bg-studio-white pt-16 pb-20 sm:pt-24 sm:pb-28">
     <div class="mx-auto max-w-[1320px] px-6 sm:px-10">
       <div class="grid items-end gap-8 lg:grid-cols-12">
-        <div class="lg:col-span-8">
+        <div class="studio-hero-enter lg:col-span-8">
           <p class="text-[11px] font-medium tracking-[0.18em] text-studio-muted uppercase">
             Woojin Total Housing · Busan &amp; Gyeongnam
           </p>
@@ -87,16 +87,17 @@ const services = [
           </h1>
         </div>
 
-        <div class="lg:col-span-4 lg:pb-1">
+        <div class="studio-hero-enter-delay lg:col-span-4 lg:pb-1">
           <p class="text-sm leading-[1.85] text-studio-muted sm:text-[15px]">
             부산·경남 주거·상업 리모델링부터 건자재 직영 쇼룸까지, 우진토탈하우징이 설계하고 직접 마감합니다.
           </p>
           <div class="mt-7 flex flex-wrap items-center gap-6">
             <a
               href="#reservation"
-              class="inline-flex items-center justify-center border border-studio-charcoal bg-studio-charcoal px-7 py-3.5 text-sm font-medium text-studio-white transition-colors hover:bg-studio-white hover:text-studio-charcoal"
+              class="group inline-flex items-center justify-center gap-2 border border-studio-charcoal bg-studio-charcoal px-7 py-3.5 text-sm font-medium text-studio-white transition-colors duration-300 hover:bg-studio-white hover:text-studio-charcoal"
             >
-              무료 견적 및 쇼룸 방문 예약
+              <span>무료 견적 및 쇼룸 방문 예약</span>
+              <span class="studio-arrow" aria-hidden="true">&rarr;</span>
             </a>
             <a
               href={`tel:${company.phone}`}
@@ -109,7 +110,7 @@ const services = [
       </div>
 
       <!-- 대형 건축 사진 프레임 -->
-      <figure class="mt-12 border border-studio-line bg-studio-ivory sm:mt-16">
+      <figure class="mt-12 overflow-hidden border border-studio-line bg-studio-ivory sm:mt-16">
         <img
           src="/images/hero-minimal.webp"
           alt="무몰딩, 무걸레받이, 히든도어 등 미니멀 마감으로 완성한 우진토탈하우징 주거 공간"
@@ -117,14 +118,38 @@ const services = [
           height="900"
           loading="eager"
           decoding="async"
-          class="aspect-[16/9] w-full object-cover"
+          class="studio-hero-img aspect-[16/9] w-full object-cover"
         />
       </figure>
 
+      <!-- 핵심 지표 1px 미니멀 인덱스 (숫자 카운트업) -->
+      <div class="mt-10 grid grid-cols-2 gap-6 border-t border-studio-charcoal pt-8 lg:grid-cols-4" data-reveal>
+        <div>
+          <p class="text-[11px] font-medium tracking-[0.14em] text-studio-muted uppercase">Experience</p>
+          <p class="mt-2 text-2xl font-semibold tracking-[-0.03em] text-studio-charcoal sm:text-3xl" data-count-to="25" data-count-suffix="년+">25년+</p>
+          <p class="mt-1 text-xs text-studio-muted">부산·경남 현장 시공 경력</p>
+        </div>
+        <div>
+          <p class="text-[11px] font-medium tracking-[0.14em] text-studio-muted uppercase">Archive</p>
+          <p class="mt-2 text-2xl font-semibold tracking-[-0.03em] text-studio-charcoal sm:text-3xl" data-count-to={allProjects.length} data-count-suffix="건+">{allProjects.length}건+</p>
+          <p class="mt-1 text-xs text-studio-muted">공식 포트폴리오 시공 사례</p>
+        </div>
+        <div>
+          <p class="text-[11px] font-medium tracking-[0.14em] text-studio-muted uppercase">Direct Space</p>
+          <p class="mt-2 text-2xl font-semibold tracking-[-0.03em] text-studio-charcoal sm:text-3xl">1F · 2F</p>
+          <p class="mt-1 text-xs text-studio-muted">건자재 도소매 · 자재 쇼룸 직영</p>
+        </div>
+        <div>
+          <p class="text-[11px] font-medium tracking-[0.14em] text-studio-muted uppercase">Public Contract</p>
+          <p class="mt-2 text-2xl font-semibold tracking-[-0.03em] text-studio-charcoal sm:text-3xl">여성기업</p>
+          <p class="mt-1 text-xs text-studio-muted">관공서·공공기관 수의계약 가능</p>
+        </div>
+      </div>
+
       <!-- 핵심 자격 및 강점 1px 미니멀 인덱스 -->
-      <div class="mt-12 grid gap-8 border-t border-studio-line pt-10 sm:grid-cols-2 lg:grid-cols-4">
+      <div class="mt-10 grid gap-8 border-t border-studio-line pt-10 sm:grid-cols-2 lg:grid-cols-4">
         {company.credentials.map((item, idx) => (
-          <div>
+          <div data-reveal data-reveal-delay={String(idx % 4)}>
             <p class="text-[11px] font-medium tracking-[0.14em] text-studio-muted">
               0{idx + 1} · {item.badge}
             </p>
@@ -143,7 +168,7 @@ const services = [
   <!-- 2. 시공 사례 포트폴리오 (대형 프레임 + 여백 중심) -->
   <section id="projects" class="scroll-mt-20 border-t border-studio-line bg-studio-ivory py-24 sm:py-32">
     <div class="mx-auto max-w-[1320px] px-6 sm:px-10">
-      <div class="flex flex-col justify-between gap-4 border-b border-studio-line pb-8 sm:flex-row sm:items-end">
+      <div class="flex flex-col justify-between gap-4 border-b border-studio-line pb-8 sm:flex-row sm:items-end" data-reveal>
         <div>
           <p class="text-[11px] font-medium tracking-[0.18em] text-studio-muted uppercase">
             Selected Works
@@ -156,7 +181,7 @@ const services = [
           href="/projects"
           class="border-b border-studio-charcoal pb-0.5 text-xs font-medium tracking-[0.06em] text-studio-charcoal uppercase transition-opacity hover:opacity-60"
         >
-          View All Works &rarr;
+          View All Works <span class="studio-arrow">&rarr;</span>
         </a>
       </div>
 
@@ -190,10 +215,15 @@ const services = [
         class="mt-10 grid gap-x-8 gap-y-16 md:grid-cols-2 lg:grid-cols-3"
       >
         {allProjects.map((project, index) => (
-          <article class="group flex flex-col" data-project-category={project.data.category}>
+          <article
+            class="group flex flex-col"
+            data-project-category={project.data.category}
+            data-reveal
+            data-reveal-delay={String(index % 3)}
+          >
             <a
               href={`/projects/${project.id}`}
-              class="block overflow-hidden border border-studio-line bg-studio-white"
+              class="block overflow-hidden border border-studio-line bg-studio-white transition-colors duration-300 group-hover:border-studio-charcoal"
             >
               {project.data.coverImage ? (
                 <img
@@ -234,12 +264,12 @@ const services = [
                 </p>
               </div>
 
-              <div class="mt-5 border-t border-studio-line pt-4">
+              <div class="mt-5 border-t border-studio-line pt-4 transition-colors duration-300 group-hover:border-studio-charcoal">
                 <a
                   href={`/projects/${project.id}`}
                   class="text-xs font-medium tracking-[0.04em] text-studio-charcoal hover:opacity-60"
                 >
-                  시공 상세 내역 &rarr;
+                  시공 상세 내역 <span class="studio-arrow">&rarr;</span>
                 </a>
               </div>
             </div>
@@ -268,8 +298,12 @@ const services = [
       </div>
 
       <div class="mt-14 divide-y divide-studio-line border-y border-studio-line">
-        {services.map((service) => (
-          <article class="grid gap-6 py-10 lg:grid-cols-12 lg:py-12">
+        {services.map((service, idx) => (
+          <article
+            class="grid gap-6 py-10 transition-colors duration-300 hover:bg-studio-ivory/60 lg:grid-cols-12 lg:px-4 lg:py-12"
+            data-reveal
+            data-reveal-delay={String(idx % 3)}
+          >
             <div class="lg:col-span-4">
               <p class="text-xs font-medium tracking-[0.14em] text-studio-muted uppercase">
                 {service.number} / {service.en}
@@ -312,8 +346,12 @@ const services = [
       </div>
 
       <ol class="mt-12 grid gap-px border border-studio-line bg-studio-line md:grid-cols-2 lg:grid-cols-3">
-        {company.process.map((item) => (
-          <li class="flex flex-col justify-between bg-studio-white p-8 sm:p-10">
+        {company.process.map((item, idx) => (
+          <li
+            class="flex flex-col justify-between bg-studio-white p-8 transition-colors duration-300 hover:bg-studio-ivory/70 sm:p-10"
+            data-reveal
+            data-reveal-delay={String(idx % 3)}
+          >
             <div>
               <p class="text-[11px] font-medium tracking-[0.16em] text-studio-muted uppercase">
                 Step {item.step} · {item.en}
@@ -334,7 +372,7 @@ const services = [
   <!-- 4. 취급 브랜드 및 자재 스펙 표 (1px 미니멀 시맨틱 HTML 테이블) -->
   <section id="materials" class="scroll-mt-20 border-t border-studio-line bg-studio-white py-24 sm:py-32">
     <div class="mx-auto max-w-[1320px] px-6 sm:px-10">
-      <div class="grid items-center gap-10 lg:grid-cols-12">
+      <div class="grid items-center gap-10 lg:grid-cols-12" data-reveal>
         <div class="lg:col-span-5">
           <p class="text-[11px] font-medium tracking-[0.18em] text-studio-muted uppercase">
             Materials &amp; Showroom
@@ -416,7 +454,7 @@ const services = [
         </div>
       )}
 
-      <div class="mt-12 overflow-x-auto bg-studio-white">
+      <div class="mt-12 overflow-x-auto bg-studio-white" data-reveal>
         <table class="w-full min-w-[680px] border-collapse border-y border-studio-charcoal text-left text-sm">
           <caption class="sr-only">
             우진토탈하우징 취급 건자재 분류별 브랜드 및 주요 특징 안내 표
@@ -468,7 +506,7 @@ const services = [
   <!-- 5. 자주 묻는 질문 (FAQ - 시맨틱 <details> 아코디언, AI 크롤러 원문 100% 노출) -->
   <section id="faq" class="scroll-mt-20 border-t border-studio-line bg-studio-ivory py-24 sm:py-32">
     <div class="mx-auto max-w-[1320px] px-6 sm:px-10">
-      <div class="grid gap-12 lg:grid-cols-12">
+      <div class="grid gap-12 lg:grid-cols-12" data-reveal>
         <div class="lg:col-span-4">
           <p class="text-[11px] font-medium tracking-[0.18em] text-studio-muted uppercase">
             FAQ
@@ -534,7 +572,9 @@ const services = [
         {GUIDES.map((guide, index) => (
           <a
             href={`/guides/${guide.slug}`}
-            class="group flex flex-col justify-between border border-studio-line bg-studio-white p-6 transition-colors hover:border-studio-charcoal"
+            data-reveal
+            data-reveal-delay={String(index % 4)}
+            class="group flex flex-col justify-between border border-studio-line bg-studio-white p-6 transition-colors duration-300 hover:border-studio-charcoal hover:bg-studio-ivory/50"
           >
             <div>
               <p class="text-[11px] font-medium tracking-[0.14em] text-studio-muted uppercase">
@@ -548,7 +588,7 @@ const services = [
               </p>
             </div>
             <span class="mt-5 inline-block text-xs font-medium text-studio-charcoal">
-              핵심 기준·표 보기 &rarr;
+              핵심 기준·표 보기 <span class="studio-arrow">&rarr;</span>
             </span>
           </a>
         ))}
@@ -559,7 +599,7 @@ const services = [
   <!-- 6. 오시는 길 및 상담 문의 (예가컴퍼니 스타일 밑줄 입력 폼) -->
   <section id="contact" class="scroll-mt-20 border-t border-studio-line bg-studio-white py-24 sm:py-32">
     <div class="mx-auto max-w-[1320px] px-6 sm:px-10">
-      <div class="grid gap-16 lg:grid-cols-12">
+      <div class="grid gap-16 lg:grid-cols-12" data-reveal>
         <!-- 좌측: 쇼룸 안내 및 공식 채널 (모바일에서는 예약 폼 아래 배치) -->
         <div class="order-2 lg:order-1 lg:col-span-5">
           <p class="text-[11px] font-medium tracking-[0.18em] text-studio-muted uppercase">
@@ -899,7 +939,10 @@ const services = [
           const cat = card.getAttribute('data-project-category');
           const show = selected === '전체' || cat === selected;
           card.classList.toggle('hidden', !show);
-          if (show) visibleCount += 1;
+          if (show) {
+            card.classList.add('is-visible');
+            visibleCount += 1;
+          }
         });
 
         tabs.forEach((tab) => {
