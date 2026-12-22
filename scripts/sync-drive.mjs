@@ -485,16 +485,27 @@ async function createVisionThumbnail(originalBuffer) {
 }
 
 /**
- * 선별된 원본 이미지를 WebP(최대 가로 1600px, quality 80, EXIF 메타데이터 삭제)로 변환
- * sharp에서 .withMetadata()를 호출하지 않으면 EXIF/GPS 등 메타데이터가 기본 삭제됩니다.
+ * 선별된 원본 이미지를 WebP(최대 가로 1600px, quality 84, EXIF 메타데이터 삭제)로 변환
+ * - 완성 사진(cover / after)에는 고급 건축 사진 자동 보정(은은한 밝기·대비·선명도·흐림 완화)을 기본 적용
+ * - sharp에서 .withMetadata()를 호출하지 않으면 EXIF/GPS 등 메타데이터가 기본 삭제됩니다.
  */
-export async function convertOriginalToWebp(originalBuffer, outputPath) {
+export async function convertOriginalToWebp(originalBuffer, outputPath, options = {}) {
+  const enableStudioGrade =
+    options.studioGrade !== false && String(process.env.ENABLE_STUDIO_GRADE || 'true').toLowerCase() !== 'false';
   await fs.mkdir(path.dirname(outputPath), { recursive: true });
-  await sharp(originalBuffer)
+  let pipeline = sharp(originalBuffer)
     .rotate()
-    .resize({ width: 1600, withoutEnlargement: true })
-    .webp({ quality: 80 })
-    .toFile(outputPath);
+    .resize({ width: 1600, withoutEnlargement: true });
+
+  if (enableStudioGrade) {
+    pipeline = pipeline
+      .normalize({ lower: 1, upper: 99 })
+      .modulate({ brightness: 1.03, saturation: 1.04 })
+      .linear(1.04, -4)
+      .sharpen({ sigma: 0.9, m1: 0.8, m2: 1.5 });
+  }
+
+  await pipeline.webp({ quality: 84 }).toFile(outputPath);
 }
 
 const FALLBACK_GEMINI_MODEL = 'gemini-3.5-flash-lite';
@@ -2473,7 +2484,7 @@ async function runSyncPipeline() {
         const item = selected.befores[idx];
         const filename = `before-${String(idx + 1).padStart(2, '0')}.webp`;
         const outPath = path.join(projectImageDir, filename);
-        await convertOriginalToWebp(item.originalBuffer, outPath);
+        await convertOriginalToWebp(item.originalBuffer, outPath, { studioGrade: false });
         beforeItems.push({
           src: `/images/projects/${slug}/${filename}${versionSuffix}`,
           alt: item.alt,

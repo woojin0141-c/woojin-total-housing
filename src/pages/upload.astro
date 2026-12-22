@@ -220,6 +220,15 @@ import company from '../data/company.json';
             <p id="upload-file-count" class="mt-2.5 text-xs text-studio-muted">
               시공 완료 사진을 여러 장 선택해 주세요. 전송 전 자동으로 WebP(가로 1600px, EXIF 삭제)로 압축됩니다.
             </p>
+            <label class="mt-3 flex cursor-pointer items-center gap-2 text-xs text-studio-charcoal">
+              <input
+                id="upload-studio-grade"
+                type="checkbox"
+                checked
+                class="h-3.5 w-3.5 accent-studio-charcoal"
+              />
+              <span><strong>고급 건축 사진 자동 보정 적용</strong> (은은한 밝기·선명도·색감 톤업)</span>
+            </label>
             <div id="upload-preview-grid" class="mt-4 hidden grid grid-cols-3 gap-2 sm:grid-cols-4"></div>
           </div>
         </div>
@@ -273,7 +282,8 @@ import company from '../data/company.json';
       if (!form || !fileInput || !submitBtn || !resultEl) return;
 
       const MAX_WIDTH = 1600;
-      const WEBP_QUALITY = 0.8;
+      const WEBP_QUALITY = 0.84;
+      const studioGradeInput = document.getElementById('upload-studio-grade');
 
       const setProgress = (pct, label) => {
         const clamped = Math.max(0, Math.min(100, Math.round(pct)));
@@ -338,7 +348,12 @@ import company from '../data/company.json';
           throw new Error('브라우저 Canvas 2D 컨텍스트를 초기화할 수 없습니다.');
         }
 
+        const useStudioGrade = !studioGradeInput || Boolean(studioGradeInput.checked);
+        if (useStudioGrade && 'filter' in ctx) {
+          ctx.filter = 'brightness(1.04) contrast(1.06) saturate(1.05)';
+        }
         ctx.drawImage(source, 0, 0, targetW, targetH);
+        if ('filter' in ctx) ctx.filter = 'none';
         cleanup();
 
         const blob = await new Promise((resolve, reject) => {
