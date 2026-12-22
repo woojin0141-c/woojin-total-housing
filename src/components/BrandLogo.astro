@@ -6,107 +6,45 @@ interface Props {
 }
 
 const { wordmark, nameKo, size = 'md' } = Astro.props;
-const hClass = size === 'sm' ? 'h-5' : 'h-8';
+
+const LOGO_MAP: Record<string, { src: string; scaleClass?: string }> = {
+  'HYUNDAI L&C': { src: '/images/brands/hyundai-lnc.png', scaleClass: 'max-h-[20px] sm:max-h-[22px]' },
+  'HYUNDAI LIVART': { src: '/images/brands/hyundai-livart.png', scaleClass: 'max-h-[26px] sm:max-h-[30px]' },
+  'LX HAUSYS': { src: '/images/brands/lx-hausys.png', scaleClass: 'max-h-[20px] sm:max-h-[22px]' },
+  'SAMSUNG': { src: '/images/brands/samsung.svg', scaleClass: 'max-h-[16px] sm:max-h-[18px]' },
+  'KCC': { src: '/images/brands/kcc.svg', scaleClass: 'max-h-[22px] sm:max-h-[26px]' },
+  'EAGON WINDOW': { src: '/images/brands/eagon-window.png', scaleClass: 'max-h-[20px] sm:max-h-[22px]' },
+  'EAGON MARU': { src: '/images/brands/eagon-maru.png', scaleClass: 'max-h-[20px] sm:max-h-[22px]' },
+  'HANSOL': { src: '/images/brands/hansol.svg', scaleClass: 'max-h-[24px] sm:max-h-[28px]' },
+  'NOVA MARU': { src: '/images/brands/nova-maru.png', scaleClass: 'max-h-[28px] sm:max-h-[32px]' },
+  'YOUNGLIM': { src: '/images/brands/younglim.png', scaleClass: 'max-h-[20px] sm:max-h-[22px]' },
+  'YERIM': { src: '/images/brands/yerim.png', scaleClass: 'max-h-[22px] sm:max-h-[26px]' },
+  'American Standard': { src: '/images/brands/american-standard.svg', scaleClass: 'max-h-[22px] sm:max-h-[26px]' },
+  'DAELIM BATH': { src: '/images/brands/daelim-bath.png', scaleClass: 'max-h-[24px] sm:max-h-[28px]' },
+  'HIMPEL': { src: '/images/brands/himpel.png', scaleClass: 'max-h-[18px] sm:max-h-[20px]' },
+  'ARDEX': { src: '/images/brands/ardex.png', scaleClass: 'max-h-[28px] sm:max-h-[34px]' },
+  'Milwaukee': { src: '/images/brands/milwaukee.svg', scaleClass: 'max-h-[26px] sm:max-h-[30px]' },
+  'DEWALT': { src: '/images/brands/dewalt.svg', scaleClass: 'max-h-[20px] sm:max-h-[22px]' },
+  '3M': { src: '/images/brands/3m.svg', scaleClass: 'max-h-[24px] sm:max-h-[28px]' },
+};
+
+const logo = LOGO_MAP[wordmark];
+const imgClass =
+  size === 'sm'
+    ? 'h-5 max-h-[20px] w-auto max-w-[96px] object-contain object-left'
+    : `w-auto max-w-[116px] sm:max-w-[144px] object-contain object-left ${logo?.scaleClass ?? 'max-h-[24px] sm:max-h-[28px]'}`;
 ---
 
-<span class="inline-flex items-center text-studio-charcoal" role="img" aria-label={`${nameKo} (${wordmark}) 로고`}>
-  {wordmark === 'HYUNDAI L&C' ? (
-    <svg viewBox="0 0 164 30" class={`${hClass} w-auto`} fill="currentColor" aria-hidden="true">
-      <rect x="0" y="6" width="16" height="18" fill="none" stroke="currentColor" stroke-width="2" />
-      <path d="M5 10v10M11 10v10M5 15h6" stroke="currentColor" stroke-width="1.8" />
-      <text x="23" y="20" font-size="14" font-weight="800" letter-spacing="0.06em" font-family="Pretendard, sans-serif">HYUNDAI L&amp;C</text>
-    </svg>
-  ) : wordmark === 'HYUNDAI LIVART' ? (
-    <svg viewBox="0 0 176 30" class={`${hClass} w-auto`} fill="currentColor" aria-hidden="true">
-      <path d="M2 22V8h3v11h8v3H2z" />
-      <rect x="16" y="8" width="2.5" height="14" />
-      <text x="25" y="20" font-size="13.5" font-weight="700" letter-spacing="0.07em" font-family="Pretendard, sans-serif">HYUNDAI LIVART</text>
-    </svg>
-  ) : wordmark === 'LX HAUSYS' ? (
-    <svg viewBox="0 0 144 30" class={`${hClass} w-auto`} fill="currentColor" aria-hidden="true">
-      <rect x="0" y="5" width="32" height="20" />
-      <text x="5.5" y="20" font-size="13" font-weight="900" fill="#FFFFFF" letter-spacing="0.04em" font-family="Pretendard, sans-serif">LX</text>
-      <text x="39" y="20" font-size="13.5" font-weight="700" letter-spacing="0.1em" font-family="Pretendard, sans-serif">HAUSYS</text>
-    </svg>
-  ) : wordmark === 'SAMSUNG' ? (
-    <svg viewBox="0 0 128 30" class={`${hClass} w-auto`} fill="currentColor" aria-hidden="true">
-      <ellipse cx="64" cy="15" rx="60" ry="12" fill="none" stroke="currentColor" stroke-width="1.5" />
-      <text x="64" y="19.5" text-anchor="middle" font-size="13.5" font-weight="800" letter-spacing="0.18em" font-family="Pretendard, sans-serif">SAMSUNG</text>
-    </svg>
-  ) : wordmark === 'KCC' ? (
-    <svg viewBox="0 0 84 30" class={`${hClass} w-auto`} fill="currentColor" aria-hidden="true">
-      <rect x="1" y="4" width="82" height="22" fill="none" stroke="currentColor" stroke-width="2" />
-      <rect x="1" y="4" width="12" height="22" />
-      <text x="48" y="20.5" text-anchor="middle" font-size="16" font-weight="900" letter-spacing="0.14em" font-family="Pretendard, sans-serif">KCC</text>
-    </svg>
-  ) : wordmark === 'EAGON WINDOW' ? (
-    <svg viewBox="0 0 166 30" class={`${hClass} w-auto`} fill="currentColor" aria-hidden="true">
-      <rect x="1" y="6" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" />
-      <path d="M10 6v18M1 15h18" stroke="currentColor" stroke-width="1.4" />
-      <text x="26" y="20" font-size="13.5" font-weight="800" letter-spacing="0.08em" font-family="Pretendard, sans-serif">EAGON WINDOW</text>
-    </svg>
-  ) : wordmark === 'EAGON MARU' ? (
-    <svg viewBox="0 0 152 30" class={`${hClass} w-auto`} fill="currentColor" aria-hidden="true">
-      <path d="M1 8h18v3H1zm0 5.5h12v3H1zm0 5.5h18v3H1z" />
-      <text x="26" y="20" font-size="13.5" font-weight="800" letter-spacing="0.08em" font-family="Pretendard, sans-serif">EAGON MARU</text>
-    </svg>
-  ) : wordmark === 'HANSOL' ? (
-    <svg viewBox="0 0 124 30" class={`${hClass} w-auto`} fill="currentColor" aria-hidden="true">
-      <path d="M9 5l7 11H2L9 5zm0 8l7 11H2l7-11z" />
-      <text x="23" y="20" font-size="14.5" font-weight="800" letter-spacing="0.12em" font-family="Pretendard, sans-serif">HANSOL</text>
-    </svg>
-  ) : wordmark === 'NOVA MARU' ? (
-    <svg viewBox="0 0 140 30" class={`${hClass} w-auto`} fill="currentColor" aria-hidden="true">
-      <polygon points="10,4 13,12 20,15 13,18 10,26 7,18 0,15 7,12" />
-      <text x="26" y="20" font-size="13.5" font-weight="800" letter-spacing="0.1em" font-family="Pretendard, sans-serif">NOVA MARU</text>
-    </svg>
-  ) : wordmark === 'YOUNGLIM' ? (
-    <svg viewBox="0 0 132 30" class={`${hClass} w-auto`} fill="currentColor" aria-hidden="true">
-      <rect x="1" y="6" width="16" height="18" fill="none" stroke="currentColor" stroke-width="1.8" />
-      <path d="M5 10l4 5 4-5M9 15v5" stroke="currentColor" stroke-width="1.8" fill="none" />
-      <text x="24" y="20" font-size="14" font-weight="800" letter-spacing="0.08em" font-family="Pretendard, sans-serif">YOUNGLIM</text>
-    </svg>
-  ) : wordmark === 'YERIM' ? (
-    <svg viewBox="0 0 104 30" class={`${hClass} w-auto`} fill="currentColor" aria-hidden="true">
-      <path d="M2 7h14v16H2V7zm3 3v10h8V10H5z" />
-      <text x="23" y="20" font-size="15" font-weight="800" letter-spacing="0.14em" font-family="Pretendard, sans-serif">YERIM</text>
-    </svg>
-  ) : wordmark === 'American Standard' ? (
-    <svg viewBox="0 0 176 30" class={`${hClass} w-auto`} fill="currentColor" aria-hidden="true">
-      <path d="M1 22h174" stroke="currentColor" stroke-width="1.2" />
-      <text x="2" y="18.5" font-size="14.5" font-weight="700" font-style="italic" letter-spacing="0.02em" font-family="Georgia, serif">American Standard</text>
-    </svg>
-  ) : wordmark === 'DAELIM BATH' ? (
-    <svg viewBox="0 0 152 30" class={`${hClass} w-auto`} fill="currentColor" aria-hidden="true">
-      <circle cx="10" cy="15" r="8" fill="none" stroke="currentColor" stroke-width="2" />
-      <circle cx="10" cy="15" r="3" />
-      <text x="25" y="20" font-size="13.5" font-weight="800" letter-spacing="0.08em" font-family="Pretendard, sans-serif">DAELIM BATH</text>
-    </svg>
-  ) : wordmark === 'HIMPEL' ? (
-    <svg viewBox="0 0 116 30" class={`${hClass} w-auto`} fill="currentColor" aria-hidden="true">
-      <path d="M2 10h16M2 15h12M2 20h16" stroke="currentColor" stroke-width="2" />
-      <text x="24" y="20" font-size="14.5" font-weight="800" letter-spacing="0.12em" font-family="Pretendard, sans-serif">HIMPEL</text>
-    </svg>
-  ) : wordmark === 'ARDEX' ? (
-    <svg viewBox="0 0 112 30" class={`${hClass} w-auto`} fill="currentColor" aria-hidden="true">
-      <rect x="0" y="4" width="112" height="22" />
-      <text x="56" y="20.5" text-anchor="middle" font-size="15.5" font-weight="900" fill="#FFFFFF" letter-spacing="0.18em" font-family="Pretendard, sans-serif">ARDEX</text>
-    </svg>
-  ) : wordmark === 'Milwaukee' ? (
-    <svg viewBox="0 0 132 30" class={`${hClass} w-auto`} fill="currentColor" aria-hidden="true">
-      <text x="2" y="18.5" font-size="17" font-weight="900" font-style="italic" letter-spacing="-0.02em" font-family="Pretendard, sans-serif">Milwaukee</text>
-      <path d="M2 23h92l-7 3.5 19-3.5H128" fill="none" stroke="currentColor" stroke-width="2" />
-    </svg>
-  ) : wordmark === 'DEWALT' ? (
-    <svg viewBox="0 0 118 30" class={`${hClass} w-auto`} fill="currentColor" aria-hidden="true">
-      <rect x="0" y="4" width="118" height="22" fill="none" stroke="currentColor" stroke-width="2.4" />
-      <text x="59" y="20.5" text-anchor="middle" font-size="15.5" font-weight="900" letter-spacing="0.14em" font-family="Pretendard, sans-serif">DEWALT</text>
-    </svg>
-  ) : wordmark === '3M' ? (
-    <svg viewBox="0 0 64 30" class={`${hClass} w-auto`} fill="currentColor" aria-hidden="true">
-      <text x="32" y="23" text-anchor="middle" font-size="23" font-weight="900" letter-spacing="-0.06em" font-family="Pretendard, sans-serif">3M</text>
-    </svg>
+<span class="inline-flex max-w-full items-center" role="img" aria-label={`${nameKo} (${wordmark}) 공식 로고`}>
+  {logo ? (
+    <img
+      src={logo.src}
+      alt={`${nameKo} (${wordmark}) 공식 로고`}
+      loading="lazy"
+      decoding="async"
+      class={imgClass}
+    />
   ) : (
-    <span class="text-sm font-bold tracking-[0.08em] uppercase">{wordmark}</span>
+    <span class="text-sm font-bold tracking-[0.08em] text-studio-charcoal uppercase">{wordmark}</span>
   )}
 </span>

@@ -321,9 +321,9 @@ const navItems = [
     </a>
 
     <header class="sticky top-0 z-40 border-b border-studio-line bg-studio-white/95 backdrop-blur-xs">
-      <div class="mx-auto flex max-w-[1320px] items-center justify-between gap-6 px-6 py-5 sm:px-10">
-        <a href="/" class="flex items-baseline gap-2.5">
-          <span class="text-base font-semibold tracking-[-0.03em] text-studio-charcoal sm:text-lg">
+      <div class="mx-auto flex max-w-[1320px] items-center justify-between gap-2 px-4 py-3.5 sm:gap-6 sm:px-10 sm:py-5">
+        <a href="/" class="flex min-w-0 items-baseline gap-2">
+          <span class="truncate text-[15px] font-semibold tracking-[-0.03em] text-studio-charcoal sm:text-lg">
             {company.name}
           </span>
           <span class="hidden text-[11px] tracking-[0.04em] text-studio-muted sm:inline">
@@ -358,17 +358,17 @@ const navItems = [
         </div>
 
         <!-- Mobile Quick Action + Menu -->
-        <div class="flex items-center gap-2 lg:hidden">
+        <div class="flex shrink-0 items-center gap-1.5 sm:gap-2 lg:hidden">
           <a
             href="/#reservation"
-            class="border border-studio-charcoal bg-studio-charcoal px-3 py-2 text-xs font-medium tracking-[0.02em] text-studio-white transition-opacity active:opacity-80 md:hidden"
+            class="whitespace-nowrap border border-studio-charcoal bg-studio-charcoal px-2.5 py-1.5 text-[11px] font-medium tracking-[0.01em] text-studio-white transition-opacity active:opacity-80 sm:px-3 sm:py-2 sm:text-xs md:hidden"
           >
             상담 예약
           </a>
           <details id="mobile-nav-menu" class="relative">
             <summary
               id="mobile-nav-summary"
-              class="cursor-pointer list-none border border-studio-line px-3.5 py-2 text-xs font-medium tracking-[0.06em] text-studio-charcoal uppercase"
+              class="cursor-pointer list-none whitespace-nowrap border border-studio-line px-2.5 py-1.5 text-[11px] font-medium tracking-[0.05em] text-studio-charcoal uppercase sm:px-3.5 sm:py-2 sm:text-xs"
               aria-label="메뉴 열기"
               aria-expanded="false"
             >
@@ -533,22 +533,25 @@ const navItems = [
         </div>
       </div>
     </footer>
-    <!-- 모바일 하단 고정 빠른 상담 바 -->
+    <!-- 모바일 하단 고정 빠른 상담 바 (폴드4 344px 초협소 화면 완벽 대응) -->
     <div
       aria-label="빠른 상담 바"
-      class="fixed inset-x-0 bottom-0 z-40 grid grid-cols-2 border-t border-studio-line bg-studio-white/95 backdrop-blur-xs md:hidden"
+      class="fixed inset-x-0 bottom-0 z-40 grid w-full max-w-[100vw] grid-cols-2 border-t border-studio-line bg-studio-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-xs md:hidden"
     >
       <a
         href={`tel:${company.phone}`}
-        class="flex items-center justify-center border-r border-studio-line py-3.5 text-xs font-semibold tracking-[0.02em] text-studio-charcoal active:bg-studio-ivory"
+        class="flex min-w-0 items-center justify-center whitespace-nowrap border-r border-studio-line px-2 py-3.5 text-[11px] font-semibold tracking-[0.01em] text-studio-charcoal active:bg-studio-ivory min-[390px]:text-xs"
       >
-        전화 상담 · {company.phone}
+        <span class="hidden min-[390px]:inline">전화 상담 ·&nbsp;</span>
+        <span class="min-[390px]:hidden">전화 ·&nbsp;</span>
+        <span>{company.phone}</span>
       </a>
       <a
         href="/#reservation"
-        class="flex items-center justify-center bg-studio-charcoal py-3.5 text-xs font-semibold tracking-[0.02em] text-studio-white active:opacity-85"
+        class="flex min-w-0 items-center justify-center whitespace-nowrap bg-studio-charcoal px-2 py-3.5 text-[11px] font-semibold tracking-[0.01em] text-studio-white active:opacity-85 min-[390px]:text-xs"
       >
-        무료 견적 · 쇼룸 예약
+        <span class="hidden min-[390px]:inline">무료 견적 · 쇼룸 예약</span>
+        <span class="min-[390px]:hidden">무료 견적 · 예약</span>
       </a>
     </div>
 

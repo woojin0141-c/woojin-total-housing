@@ -20,6 +20,8 @@
     color: var(--color-studio-charcoal);
     word-break: keep-all;
     overflow-wrap: break-word;
+    overflow-x: clip;
+    max-width: 100%;
   }
 
   body {
@@ -27,6 +29,8 @@
     -moz-osx-font-smoothing: grayscale;
     background-color: var(--color-studio-white);
     color: var(--color-studio-charcoal);
+    overflow-x: clip;
+    max-width: 100%;
   }
 
   :focus-visible {
