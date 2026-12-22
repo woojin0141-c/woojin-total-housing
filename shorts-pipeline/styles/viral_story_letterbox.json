@@ -1,0 +1,69 @@
+{
+  "id": "viral_story_letterbox",
+  "name": "썰·스토리 레터박스 쇼츠 (105만 벤치마크)",
+  "description": "상하 순수 블랙 레터박스 + 상단 초대형 2줄(흰색/형광노랑) 어그로 헤드라인 + 중앙 1:1 영상 + 하단 굵은 1줄 초단문 자막. 중저음 빠른 남성 썰 나레이션과 질문형 댓글 엔딩으로 폭발적 조회수·댓글 유도.",
+  "reference": {
+    "url": "https://youtube.com/shorts/QVIbI84_TMY",
+    "channel": "풀네임",
+    "views": 1055157,
+    "duration_sec": 24.9,
+    "avg_cut_sec": 1.92
+  },
+  "best_for": [
+    "유튜브 쇼츠 알고리즘 폭발·고조회수",
+    "현장 돌발 변수·비하인드 썰('엘베 없는 4층 타일 양중 썰')",
+    "댓글 토론 유도형(예산·자재 선택 논쟁)"
+  ],
+  "structure_formula": [
+    "0~2초: 호기심 자극 1줄 훅 (상단 2줄 헤드라인 그대로 고정)",
+    "2~20초: 1.5~2.0초 빠른 컷 전환 + 3~5어절 짧은 자막 스토리 전개",
+    "20~25초: 시청자 질문 엔딩('여러분이라면 뭘 고르시겠나요?') + 짧은 리액션 한마디"
+  ],
+  "voice": {
+    "engine": "edge",
+    "profile": "staff_main",
+    "edge_voice": "ko-KR-InJoonNeural",
+    "edge_rate": "+20%",
+    "edge_pitch": "-2Hz",
+    "speed": 1.12,
+    "tone_guide": "또렷하고 힘 있는 중저음 남성 썰 나레이션 (빠른 속도, 문장 끝 리액션 강조)"
+  },
+  "fonts": {
+    "headline": "fonts/BlackHanSans-Regular.ttf",
+    "headline_size": 92,
+    "subtitle": "fonts/BlackHanSans-Regular.ttf",
+    "subtitle_size": 68,
+    "subtitle_stroke_width": 8,
+    "cover_title": "fonts/BlackHanSans-Regular.ttf"
+  },
+  "layout": {
+    "mode": "letterbox_square",
+    "canvas_bg": [0, 0, 0],
+    "media_box_y": [520, 1400],
+    "headline_y": [245, 360],
+    "headline_line1_color": [255, 255, 255, 255],
+    "headline_line2_color": [248, 255, 46, 255],
+    "subtitle_y": 1300,
+    "subtitle_color": [255, 238, 56, 255],
+    "subtitle_stroke_color": [0, 0, 0, 255],
+    "show_top_vlog_tag": false,
+    "show_bottom_spec_pill": false,
+    "show_in_video_watermark": false,
+    "show_outro_brand_card": false
+  },
+  "pacing": {
+    "target_duration_sec": "22~30",
+    "avg_cut_sec": 1.8,
+    "min_cut_sec": 1.3,
+    "pad_after_voice_sec": 0.06,
+    "ken_burns_zoom_delta": 0.08
+  },
+  "audio": {
+    "bgm_style": "punchy_story_beat",
+    "bgm_volume": 0.20,
+    "sfx_style": "pop_whoosh",
+    "has_voice": true,
+    "export_nobgm_copy": false
+  },
+  "builder_script": "universal_style_builder.py"
+}

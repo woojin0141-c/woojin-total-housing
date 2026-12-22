@@ -1,0 +1,63 @@
+{
+  "id": "before_after_detail_loop",
+  "name": "무음성 비포애프터 디테일 루프 (588만 벤치마크)",
+  "description": "15~20초 초단편 무한 루프 최적화! 나레이션 없이 맑은 오르골/칼림바 BGM 위에서 'BEFORE(1.6초) → AFTER(2.2초)' 쌍을 3~4세트 연속 전환. 화면 중앙 초미니 산세리프 'BEFORE / AFTER' + 우상단 원형 우진 로고 뱃지로 전 세계 언어 장벽 없이 시청 완료율 150%+ 노리는 스타일.",
+  "reference": {
+    "url": "https://youtube.com/shorts/VL0VGHDQdOo",
+    "channel": "Truong Nguyen Construction",
+    "views": 5884959,
+    "duration_sec": 15.6,
+    "avg_cut_sec": 2.22
+  },
+  "best_for": [
+    "디테일 시공(매립 선반·졸리컷·조적욕조·간접조명) 전후 비교",
+    "시청 완료율·재재생률 극대화 15초 초단편 쇼츠/릴스",
+    "언어 장벽 없는 글로벌·감성 건축 포트폴리오"
+  ],
+  "structure_formula": [
+    "각 디테일 포인트당 BEFORE(1.6초) → 부드러운 컷/디졸브 → AFTER(2.2초)",
+    "총 4세트 = 약 15~18초 초단편 (끝나자마자 첫 컷으로 자연 루프)",
+    "화면 정중앙 초미니 'BEFORE' / 'AFTER' 1단어 + 우상단 원형 브랜드 로고 뱃지 + 하단 미니 워터마크"
+  ],
+  "voice": {
+    "engine": "none",
+    "profile": null,
+    "speed": 1.0,
+    "tone_guide": "무나레이션 (오르골/칼림바 몽환 멜로디 전용)"
+  },
+  "fonts": {
+    "label": "C:\\Windows\\Fonts\\Pretendard-Regular.ttf",
+    "label_size": 42,
+    "watermark": "C:\\Windows\\Fonts\\Pretendard-Regular.ttf",
+    "subtitle": "C:\\Windows\\Fonts\\Pretendard-Regular.ttf",
+    "cover_title": "C:\\Windows\\Fonts\\Pretendard-Bold.ttf"
+  },
+  "layout": {
+    "mode": "before_after_loop",
+    "label_y": 540,
+    "label_color": [255, 255, 255, 235],
+    "show_corner_logo_badge": true,
+    "logo_badge_pos": [860, 90],
+    "logo_badge_size": 155,
+    "bottom_brand_text": "WOOJIN DESIGN · 051-311-0141",
+    "bottom_brand_y": 1730,
+    "before_cut_sec": 1.6,
+    "after_cut_sec": 2.2,
+    "show_subtitles": false
+  },
+  "pacing": {
+    "target_duration_sec": "15~20",
+    "avg_cut_sec": 1.9,
+    "min_cut_sec": 1.5,
+    "pad_after_voice_sec": 0.0,
+    "ken_burns_zoom_delta": 0.035
+  },
+  "audio": {
+    "bgm_style": "musicbox_dreamy",
+    "bgm_volume": 0.75,
+    "sfx_style": "none",
+    "has_voice": false,
+    "export_nobgm_copy": false
+  },
+  "builder_script": "universal_style_builder.py"
+}

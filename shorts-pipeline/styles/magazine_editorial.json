@@ -1,0 +1,65 @@
+{
+  "id": "magazine_editorial",
+  "name": "매거진 쇼룸 브리핑 (우진 프리미엄 v1)",
+  "description": "건축 매거진·호텔 쇼룸 무드의 차분하고 신뢰감 있는 정보 브리핑 스타일. 고딕 2줄 자막 + 컷별 자재 스펙 고정 필 + 상단 브이로그 태그 + 엔딩 브랜드 명함 카드.",
+  "best_for": [
+    "고급 포트폴리오·홈페이지 임베드 영상",
+    "자재 스펙 저장 유도형 정보 릴스",
+    "신뢰감·전문성 강조 고객 안내용"
+  ],
+  "voice": {
+    "engine": "edge",
+    "profile": "staff_main",
+    "fallback_engine": "edge",
+    "edge_voice": "ko-KR-SunHiNeural",
+    "edge_rate": "+10%",
+    "edge_pitch": "+2Hz",
+    "speed": 1.0,
+    "tone_guide": "차분하고 또렷한 프리미엄 현장 브리핑 톤"
+  },
+  "fonts": {
+    "subtitle": "C:\\Windows\\Fonts\\Pretendard-Bold.ttf",
+    "subtitle_size": 52,
+    "subtitle_stroke_width": 4,
+    "top_script": "NanumPenScript-Regular.ttf",
+    "spec_pill": "C:\\Windows\\Fonts\\Pretendard-Regular.ttf",
+    "cover_title": "C:\\Windows\\Fonts\\Pretendard-Bold.ttf",
+    "cover_title_size": 92,
+    "cover_sub_size": 80,
+    "brand_watermark": "C:\\Windows\\Fonts\\Pretendard-Bold.ttf"
+  },
+  "layout": {
+    "subtitle_y_two_line": 1390,
+    "subtitle_y_one_line": 1435,
+    "subtitle_color": [255, 255, 255, 255],
+    "subtitle_accent_line2": true,
+    "subtitle_accent_color": [255, 224, 102, 255],
+    "show_top_vlog_tag": true,
+    "top_left_text": "woojin vlog",
+    "top_right_text": "INSIL.VAN · 33PY",
+    "show_bottom_spec_pill": true,
+    "show_in_video_watermark": true,
+    "show_outro_brand_card": true,
+    "show_top_stamp": false
+  },
+  "cover": {
+    "title_color": [255, 220, 90, 255],
+    "subtitle_color": [255, 255, 255, 255],
+    "stroke_width": 10,
+    "show_location_pill": true,
+    "show_woojin_design": true
+  },
+  "pacing": {
+    "target_duration_sec": "45~58",
+    "min_cut_sec": 3.0,
+    "pad_after_voice_sec": 0.35,
+    "ken_burns_zoom_delta": 0.055
+  },
+  "audio": {
+    "bgm_style": "warm_jazz",
+    "bgm_volume": 0.24,
+    "sfx_style": "soft_whoosh",
+    "export_nobgm_copy": false
+  },
+  "builder_script": "build_instagram_reel.py"
+}

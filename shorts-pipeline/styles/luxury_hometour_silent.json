@@ -1,0 +1,65 @@
+{
+  "id": "luxury_hometour_silent",
+  "name": "무자막 하이엔드 랜선홈투어 (한성아이디 벤치마크)",
+  "description": "나레이션 0% · 자막 0%! 오프닝 2.5초 얇은 영문 타이틀('HOME TOUR by Woojin') + 상단 초미니 반투명 연락처('시공문의 051-311-0141')만 두고, 4.5초 롱테이크 슬로우 줌/팬 + 부드러운 크로스페이드 + 감성 로파이/R&B BGM으로 하이엔드 고급감만 극대화.",
+  "reference": {
+    "url": "https://youtube.com/shorts/Hn2W5tCKfAU",
+    "channel": "쇼콜라tv :: 한성아이디 인테리어",
+    "views": 25458,
+    "duration_sec": 25.3,
+    "avg_cut_sec": 5.06
+  },
+  "best_for": [
+    "30~50평대 프리미엄 올수리 랜선홈투어",
+    "홈페이지·쇼룸 TV 상시 재생 감성 필름",
+    "인스타그램 감성 피드·고단가 고객 신뢰 구축"
+  ],
+  "structure_formula": [
+    "0~2.8초: 현관/시그니처 컷 + 중앙 얇은 영문 오프닝 타이틀('HOME TOUR / by Woojin Design') 페이드아웃",
+    "2.8~25초: 공간별 4.5~5.0초 롱테이크 슬로우 무빙 + 0.6초 부드러운 크로스페이드 전환",
+    "전 구간: 상단 중앙 초미니 반투명 연락처('시공문의 051-311-0141')만 절제 배치"
+  ],
+  "voice": {
+    "engine": "none",
+    "profile": null,
+    "speed": 1.0,
+    "tone_guide": "무나레이션 (100% 감성 BGM 중심)"
+  },
+  "fonts": {
+    "opening_title": "C:\\Windows\\Fonts\\Pretendard-Regular.ttf",
+    "opening_script": "NanumPenScript-Regular.ttf",
+    "watermark": "C:\\Windows\\Fonts\\Pretendard-Regular.ttf",
+    "subtitle": "C:\\Windows\\Fonts\\Pretendard-Regular.ttf",
+    "cover_title": "C:\\Windows\\Fonts\\Pretendard-Bold.ttf"
+  },
+  "layout": {
+    "mode": "silent_luxury_hometour",
+    "opening_title_main": "HOME TOUR",
+    "opening_title_sub": "by Woojin Design",
+    "opening_duration_sec": 2.8,
+    "top_contact_text": "시공문의 051-311-0141",
+    "top_contact_y": 130,
+    "top_contact_alpha": 145,
+    "crossfade_sec": 0.6,
+    "show_subtitles": false,
+    "show_top_vlog_tag": false,
+    "show_bottom_spec_pill": false,
+    "show_in_video_watermark": false,
+    "show_outro_brand_card": false
+  },
+  "pacing": {
+    "target_duration_sec": "24~28",
+    "avg_cut_sec": 4.8,
+    "min_cut_sec": 4.2,
+    "pad_after_voice_sec": 0.0,
+    "ken_burns_zoom_delta": 0.055
+  },
+  "audio": {
+    "bgm_style": "lofi_chill_piano",
+    "bgm_volume": 0.72,
+    "sfx_style": "none",
+    "has_voice": false,
+    "export_nobgm_copy": true
+  },
+  "builder_script": "universal_style_builder.py"
+}

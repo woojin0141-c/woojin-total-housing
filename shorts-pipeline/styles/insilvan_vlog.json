@@ -1,0 +1,63 @@
+{
+  "id": "insilvan_vlog",
+  "name": "인실반 오리지널 브이로그 (@insil_van v2)",
+  "description": "기존 @insil_van 인기 릴스(56.9만·16.4만·3만)를 1:1로 복제한 친근·경쾌 반말 숏폼 스타일. 군더더기 없는 손글씨 자막 + 복제 시그니처 목소리 + 빠른 컷 전환.",
+  "best_for": [
+    "인스타그램 릴스 (@insil_van)",
+    "유튜브 쇼츠 바이럴·구독자 확장",
+    "비포/애프터 반전 현장"
+  ],
+  "voice": {
+    "engine": "qwen",
+    "profile": "insil_van_sig",
+    "fallback_engine": "tuned",
+    "edge_voice": "ko-KR-SunHiNeural",
+    "edge_rate": "+22%",
+    "edge_pitch": "+18Hz",
+    "speed": 1.03,
+    "tone_guide": "친근한 반말 스토리텔링 ('안녕 인실반 친구들! Let's go!')"
+  },
+  "fonts": {
+    "subtitle": "fonts/GamjaFlower-Regular.ttf",
+    "subtitle_size": 56,
+    "subtitle_stroke_width": 4,
+    "stamp": "fonts/Gaegu-Bold.ttf",
+    "stamp_size": 76,
+    "cover_title": "fonts/Cafe24Ssurround.ttf",
+    "cover_title_size": 98,
+    "cover_sub_size": 84,
+    "brand_watermark": "C:\\Windows\\Fonts\\Pretendard-Bold.ttf"
+  },
+  "layout": {
+    "subtitle_y_two_line": 1225,
+    "subtitle_y_one_line": 1260,
+    "subtitle_color": [255, 255, 255, 255],
+    "subtitle_accent_line2": false,
+    "show_top_vlog_tag": false,
+    "show_bottom_spec_pill": false,
+    "show_in_video_watermark": false,
+    "show_outro_brand_card": false,
+    "show_top_stamp": true,
+    "stamp_y": 215
+  },
+  "cover": {
+    "title_color": [255, 224, 72, 255],
+    "subtitle_color": [255, 255, 255, 255],
+    "stroke_width": 12,
+    "show_location_pill": false,
+    "show_woojin_design": true
+  },
+  "pacing": {
+    "target_duration_sec": "32~42",
+    "min_cut_sec": 1.65,
+    "pad_after_voice_sec": 0.14,
+    "ken_burns_zoom_delta": 0.075
+  },
+  "audio": {
+    "bgm_style": "cute_marimba",
+    "bgm_volume": 0.28,
+    "sfx_style": "finger_snap",
+    "export_nobgm_copy": true
+  },
+  "builder_script": "build_instagram_reel_v2.py"
+}

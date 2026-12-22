@@ -1,0 +1,68 @@
+{
+  "id": "fast_list_tips",
+  "name": "초고속 자재·꿀템 TOP 리스트 (58만 벤치마크)",
+  "description": "1.0~1.4초 초고속 컷 전환 + 상단 파스텔 블루 번호 배지('1. 600각 포세린') + 얇은 손글씨 초단문 자막 + 속사포 친근 여성 나레이션. 인테리어 자재 추천·리모델링 필수 체크리스트 저장률 폭발 스타일.",
+  "reference": {
+    "url": "https://youtube.com/shorts/yORh9I2nln8",
+    "channel": "야미살림",
+    "views": 580973,
+    "duration_sec": 44.5,
+    "avg_cut_sec": 1.03
+  },
+  "best_for": [
+    "욕실·주방 자재 추천 TOP 5~10",
+    "리모델링 안 하면 후회하는 옵션 리스트",
+    "저장·공유 폭발 정보형 쇼츠/릴스"
+  ],
+  "structure_formula": [
+    "0~2.5초: 경험+숫자 훅('욕실만 500번 시공하고 무조건 추천하는 찐 자재 7가지!')",
+    "2.5~40초: 번호 배지(1.~7.)별로 1.0~1.5초 초고속 클로즈업 + 핵심 장점 한 줄씩 속사포 전개",
+    "40~44초: 저장·댓글 유도('저장해 두고 견적 볼 때 그대로 보여주세요!')"
+  ],
+  "voice": {
+    "engine": "edge",
+    "profile": "insil_van_sig",
+    "edge_voice": "ko-KR-SunHiNeural",
+    "edge_rate": "+26%",
+    "edge_pitch": "+4Hz",
+    "speed": 1.15,
+    "tone_guide": "매우 빠르고 친근한 수다형 여성 나레이션 (쉼표 없이 톡톡 이어지는 템포)"
+  },
+  "fonts": {
+    "badge": "fonts/HiMelody-Regular.ttf",
+    "badge_size": 50,
+    "subtitle": "fonts/HiMelody-Regular.ttf",
+    "subtitle_size": 52,
+    "subtitle_stroke_width": 2,
+    "cover_title": "fonts/Cafe24Ssurround.ttf"
+  },
+  "layout": {
+    "mode": "fullscreen_top_badge",
+    "badge_y": 410,
+    "badge_bg_color": [142, 168, 230, 225],
+    "badge_dot_color": [68, 114, 238, 255],
+    "badge_text_color": [255, 255, 255, 255],
+    "subtitle_y": 560,
+    "subtitle_color": [255, 255, 255, 255],
+    "subtitle_stroke_color": [30, 30, 30, 190],
+    "show_top_vlog_tag": false,
+    "show_bottom_spec_pill": false,
+    "show_in_video_watermark": false,
+    "show_outro_brand_card": false
+  },
+  "pacing": {
+    "target_duration_sec": "30~45",
+    "avg_cut_sec": 1.25,
+    "min_cut_sec": 1.0,
+    "pad_after_voice_sec": 0.03,
+    "ken_burns_zoom_delta": 0.09
+  },
+  "audio": {
+    "bgm_style": "soft_lofi_tips",
+    "bgm_volume": 0.18,
+    "sfx_style": "soft_click",
+    "has_voice": true,
+    "export_nobgm_copy": true
+  },
+  "builder_script": "universal_style_builder.py"
+}

@@ -34,6 +34,8 @@ shorts-pipeline/__pycache__/
 shorts-pipeline/voices/
 shorts-pipeline/voice_finetune/dataset/wavs/
 shorts-pipeline/voice_finetune/dataset/*.wav
+shorts-pipeline/.venv/
+shorts-pipeline/output/
 **/__pycache__/
 
 
