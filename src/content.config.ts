@@ -34,6 +34,8 @@ const projects = defineCollection({
     beforeImages: z.array(imageItemSchema).optional(),
     blogUrl: z.string().url().optional(),
     blogUrls: z.array(blogLinkSchema).optional(),
+    youtubeUrl: z.string().url().optional(),
+    youtubeTitle: z.string().optional(),
     driveFolderId: z.string().optional(),
     needsReview: z.boolean().optional(),
   }),

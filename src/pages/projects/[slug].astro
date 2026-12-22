@@ -127,6 +127,37 @@ const breadcrumbSchema = {
     { '@type': 'ListItem', position: 3, name: project.data.title, item: `${baseUrl}${pagePath}` },
   ],
 };
+const extractYouTubeId = (rawUrl?: string) => {
+  if (!rawUrl) return null;
+  const m = rawUrl.match(/(?:youtube\.com\/(?:shorts\/|watch\?v=|embed\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/);
+  return m ? m[1] : null;
+};
+const youtubeId = extractYouTubeId(project.data.youtubeUrl);
+const youtubeIsShorts = Boolean(project.data.youtubeUrl?.includes('/shorts/'));
+
+const videoSchema = youtubeId
+  ? {
+      '@context': 'https://schema.org',
+      '@type': 'VideoObject',
+      name: project.data.youtubeTitle ?? project.data.title,
+      description: project.data.summary,
+      thumbnailUrl: [
+        `https://i.ytimg.com/vi/${youtubeId}/hqdefault.jpg`,
+        ...(project.data.coverImage ? [`${baseUrl}${project.data.coverImage}`] : []),
+      ],
+      uploadDate: isoDate,
+      contentUrl: project.data.youtubeUrl,
+      embedUrl: `https://www.youtube-nocookie.com/embed/${youtubeId}`,
+      publisher: {
+        '@type': 'Organization',
+        '@id': `${baseUrl}/#organization`,
+        name: company.fullName,
+        url: baseUrl,
+      },
+    }
+  : null;
+
+const extraSchemas = [articleSchema, breadcrumbSchema, ...(videoSchema ? [videoSchema] : [])];
 ---
 
 <BaseLayout
@@ -135,7 +166,7 @@ const breadcrumbSchema = {
   canonicalPath={pagePath}
   ogImage={project.data.coverImage ?? '/images/hero-minimal.webp'}
   includeFaqSchema={false}
-  extraJsonLd={[articleSchema, breadcrumbSchema]}
+  extraJsonLd={extraSchemas}
 >
   <article class="bg-studio-white">
     <header class="border-b border-studio-line pt-14 pb-14 sm:pt-20 sm:pb-16">
@@ -239,6 +270,41 @@ const breadcrumbSchema = {
       <div class="project-prose">
         <Content />
       </div>
+
+      {youtubeId && (
+        <section aria-label="현장 영상 투어" class="mt-16 border-t border-studio-line pt-12">
+          <div class="flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <p class="text-[11px] font-medium tracking-[0.16em] text-studio-muted uppercase">
+                Site Video · YouTube Shorts
+              </p>
+              <h2 class="mt-2 text-xl font-semibold tracking-[-0.02em] text-studio-charcoal">
+                {project.data.youtubeTitle ?? '현장 완성 영상 투어'}
+              </h2>
+            </div>
+            <a
+              href={project.data.youtubeUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="border-b border-studio-charcoal pb-0.5 text-xs font-medium text-studio-charcoal hover:opacity-60"
+            >
+              유튜브(@인실반)에서 보기 &rarr;
+            </a>
+          </div>
+          <div class="mt-6 border border-studio-line bg-studio-ivory p-5 sm:p-8">
+            <div class={youtubeIsShorts ? 'mx-auto w-full max-w-[360px] border border-studio-line bg-studio-charcoal' : 'w-full border border-studio-line bg-studio-charcoal'}>
+              <iframe
+                src={`https://www.youtube-nocookie.com/embed/${youtubeId}?rel=0`}
+                title={project.data.youtubeTitle ?? project.data.title}
+                loading="lazy"
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                allowfullscreen
+                class={youtubeIsShorts ? 'aspect-[9/16] w-full block' : 'aspect-video w-full block'}
+              />
+            </div>
+          </div>
+        </section>
+      )}
 
       {project.data.beforeImages && project.data.beforeImages.length > 0 && (
         <section aria-label="시공 전 현장 기록" class="mt-16 border-t border-studio-line pt-12">
