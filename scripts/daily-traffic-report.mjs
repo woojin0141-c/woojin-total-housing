@@ -256,7 +256,7 @@ async function fetchSearchConsoleKeywords(dates) {
   try {
     const token = await getGoogleAccessToken(sa, 'https://www.googleapis.com/auth/webmasters.readonly');
     const siteProperty = encodeURIComponent(`${SITE_URL}/`);
-    const endpoint = `https://www.googleapis.com/webmasters/v3/sites/${siteProperty}/searchAnalytics/query`;
+    const endpoint = `https://searchconsole.googleapis.com/webmasters/v3/sites/${siteProperty}/searchAnalytics/query`;
 
     const queryGsc = async (dimensions, rowLimit = 15) => {
       const res = await fetch(endpoint, {
@@ -280,13 +280,14 @@ async function fetchSearchConsoleKeywords(dates) {
 
     if (!kwRes.ok) {
       const errMsg = kwRes.json?.error?.message || `HTTP ${kwRes.status}`;
-      const isPerm = kwRes.status === 403 || /permission/i.test(errMsg);
+      console.error(`[GSC] API error (HTTP ${kwRes.status}): ${errMsg}`);
+      const isPerm = /sufficient permission/i.test(errMsg);
       return {
         status: isPerm ? 'needs_permission' : 'error',
         serviceAccountEmail: saEmail,
         note: isPerm
           ? `Google Search Console [설정 → 사용자 및 권한 → 사용자 추가]에서 서비스 계정(${saEmail})을 '제한됨(읽기)' 권한으로 1회 추가해 주세요.`
-          : `Google Search Console 조회 오류: ${errMsg}`,
+          : `Google Search Console 조회 오류 (HTTP ${kwRes.status}): ${errMsg}`,
         totalClicks: 0,
         totalImpressions: 0,
         avgCtr: 0,
