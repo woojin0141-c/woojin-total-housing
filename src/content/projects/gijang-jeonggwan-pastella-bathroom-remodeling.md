@@ -60,6 +60,8 @@ blogUrls:
     url: "https://blog.naver.com/woojin0141/224399764429"
   - title: "기장 정관파스텔라 타운하우스 블랙욕실 인테리어 (조적욕조, 매립수전, 타일세면대, 아메리칸스텐다드블랙변기)"
     url: "https://blog.naver.com/woojin0141/224401837010"
+youtubeUrl: "https://www.youtube.com/shorts/YntcOl6JxHI"
+youtubeTitle: "같은 집 욕실 맞나요? 3층 노랑 감성 vs 2층 올블랙 호텔 반전 욕실 | 정관파스텔라 33평"
 driveFolderId: "1zepLwQjHmgu5y_Kh-vvUADnytkhAINpy"
 ---
 
