@@ -1,0 +1,941 @@
+"""
+FFmpeg, Pillow, edge-tts, and safe ASCII-staging media utilities
+for 2026 High-Retention 9:16 (1080x1920, 30fps) YouTube Shorts production on Windows.
+
+2026 Trend Features:
+- Dual-font typography: Gmarket Sans Bold (high-CTR hooks/headers/impact) + Pretendard Bold (clean modern captions)
+- Simultaneous 50:50 split-screen contrast opening (3F Yellow vs 2F All-Black real videos!)
+- Persistent top hook header + current section tag + animated top gold progress bar
+- Clean outline+shadow pop-in subtitles (no heavy black box) with automatic keyword color highlighting
+- HDR HLG -> Rec.709 Mobius tonemapping for 10-bit DJI videos
+- Jitter-free 1.5x supersampled Ken Burns motion for Google Drive photos
+- Crisp SFX mixing (impact / whoosh / pop) + normalized voiceover + soft ambient BGM
+"""
+from __future__ import annotations
+
+import asyncio
+import os
+import re
+import shutil
+import subprocess
+from pathlib import Path
+from typing import Any
+
+import edge_tts
+import imageio_ffmpeg
+from PIL import Image, ImageDraw, ImageFilter, ImageFont, ImageOps
+
+WIDTH = 1080
+HEIGHT = 1920
+FPS = 30
+
+# 2026 High-View Korean Shorts Font Hierarchy
+FONT_TREND_HOOK_CANDIDATES = [
+    r"C:\Windows\Fonts\GmarketSansTTFBold.ttf",
+    r"C:\Windows\Fonts\NotoSansKR-Black.ttf",
+    r"C:\Windows\Fonts\Pretendard-Bold.ttf",
+    r"C:\Windows\Fonts\malgunbd.ttf",
+]
+FONT_BOLD_CANDIDATES = [
+    r"C:\Windows\Fonts\Pretendard-Bold.ttf",
+    r"C:\Windows\Fonts\GmarketSansTTFBold.ttf",
+    r"C:\Windows\Fonts\NotoSansKR-ExtraBold.ttf",
+    r"C:\Windows\Fonts\malgunbd.ttf",
+]
+FONT_REGULAR_CANDIDATES = [
+    r"C:\Windows\Fonts\Pretendard-Regular.ttf",
+    r"C:\Windows\Fonts\GmarketSansTTFMedium.ttf",
+    r"C:\Windows\Fonts\NotoSansKR-Medium.ttf",
+    r"C:\Windows\Fonts\malgun.ttf",
+]
+
+# Keywords automatically highlighted in vibrant Trend Yellow (#FFE047) inside ASS captions
+DEFAULT_HIGHLIGHT_KEYWORDS = [
+    "노랑 모자이크", "노랑", "옐로우", "올블랙", "5성급", "반전 욕실", "반전",
+    "600각 포세린", "600각", "포세린", "인력 양중", "4개 층",
+    "아치형 거울", "라우체", "코인수전", "하늘색", "자동개폐 변기",
+    "45도 졸리컷", "졸리컷", "퍼플렉스", "180도",
+    "조적욕조", "타일 세면대", "매립 블랙 수전", "매립 수전",
+    "3색 LED", "힘펠 휴젠트", "삼각형 맞춤 수납장", "삼각형 맞춤장", "삼각형",
+    "우진토탈하우징",
+]
+
+
+def get_ffmpeg_exe() -> str:
+    found = shutil.which("ffmpeg")
+    if found:
+        return found
+    return imageio_ffmpeg.get_ffmpeg_exe()
+
+
+def pick_font(candidates: list[str]) -> str:
+    for p in candidates:
+        if os.path.exists(p):
+            return p
+    return r"C:\Windows\Fonts\malgunbd.ttf"
+
+
+def run_ffmpeg(args: list[str], desc: str = "ffmpeg") -> None:
+    ff = get_ffmpeg_exe()
+    cmd = [ff, "-y", "-hide_banner", "-loglevel", "error", *args]
+    res = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace")
+    if res.returncode != 0:
+        raise RuntimeError(f"[{desc}] FFmpeg failed (code {res.returncode}):\n{res.stderr}\nCMD: {' '.join(cmd)}")
+
+
+def probe_media_info(path: Path) -> dict[str, Any]:
+    """Probe duration & HDR flags via ffmpeg -i stderr (works without ffprobe)."""
+    ff = get_ffmpeg_exe()
+    res = subprocess.run(
+        [ff, "-hide_banner", "-i", str(path)],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+    )
+    txt = res.stderr
+    dur = 0.0
+    m = re.search(r"Duration:\s*(\d+):(\d+):(\d+(?:\.\d+)?)", txt)
+    if m:
+        dur = int(m.group(1)) * 3600 + int(m.group(2)) * 60 + float(m.group(3))
+    is_hdr = any(k in txt.lower() for k in ("arib-std-b67", "smpte2084", "bt2020", "yuv420p10"))
+    return {"duration": dur, "is_hdr": is_hdr, "raw": txt}
+
+
+def stage_file_ascii(src: Path, tmp_dir: Path, alias: str) -> Path:
+    """Copy a file from Korean / Google Drive path to an ASCII-only staging directory."""
+    if not src.exists():
+        raise FileNotFoundError(f"소스 파일을 찾을 수 없습니다: {src}")
+    tmp_dir.mkdir(parents=True, exist_ok=True)
+    ext = src.suffix.lower() or ".bin"
+    dst = tmp_dir / f"{alias}{ext}"
+    if not dst.exists() or dst.stat().st_size != src.stat().st_size:
+        shutil.copy2(src, dst)
+    return dst
+
+
+async def _tts_async(text: str, out_mp3: Path, voice: str, rate: str, pitch: str) -> None:
+    comm = edge_tts.Communicate(text=text, voice=voice, rate=rate, pitch=pitch)
+    await comm.save(str(out_mp3))
+
+
+def synthesize_tts(
+    text: str,
+    out_mp3: Path,
+    voice: str = "ko-KR-InJoonNeural",
+    rate: str = "+20%",
+    pitch: str = "+0Hz",
+) -> float:
+    """Generate Korean TTS mp3 via edge-tts, trim leading/trailing silence, and return exact duration."""
+    out_mp3.parent.mkdir(parents=True, exist_ok=True)
+    raw_mp3 = out_mp3.with_name(out_mp3.stem + "_raw.mp3")
+    asyncio.run(_tts_async(text, raw_mp3, voice, rate, pitch))
+    run_ffmpeg(
+        [
+            "-i", str(raw_mp3),
+            "-af", "silenceremove=start_periods=1:start_silence=0.04:start_threshold=-40dB,"
+                   "areverse,silenceremove=start_periods=1:start_silence=0.04:start_threshold=-40dB,areverse",
+            "-c:a", "libmp3lame",
+            "-q:a", "2",
+            str(out_mp3),
+        ],
+        desc=f"trim_tts({out_mp3.name})",
+    )
+    raw_mp3.unlink(missing_ok=True)
+    info = probe_media_info(out_mp3)
+    return max(0.9, info["duration"])
+
+
+def prepare_portrait_photo(src_img: Path, dst_png: Path, target_w: int = 1620, target_h: int = 2880) -> Path:
+    """Auto-orient EXIF and prepare a high-res 9:16 frame for smooth Ken Burns."""
+    im = ImageOps.exif_transpose(Image.open(src_img)).convert("RGB")
+    w, h = im.size
+    ratio = w / h
+
+    if ratio <= 1.05:
+        out = ImageOps.fit(im, (target_w, target_h), method=Image.Resampling.LANCZOS, centering=(0.5, 0.5))
+    else:
+        bg = ImageOps.fit(im, (target_w, target_h), method=Image.Resampling.LANCZOS)
+        bg = bg.filter(ImageFilter.GaussianBlur(radius=42))
+        dark = Image.new("RGB", (target_w, target_h), (18, 18, 18))
+        bg = Image.blend(bg, dark, alpha=0.45)
+        fg_w = target_w
+        fg_h = int(round(target_w / ratio))
+        fg = im.resize((fg_w, fg_h), Image.Resampling.LANCZOS)
+        bg.paste(fg, (0, (target_h - fg_h) // 2))
+        out = bg
+
+    dst_png.parent.mkdir(parents=True, exist_ok=True)
+    out.save(dst_png, format="PNG")
+    return dst_png
+
+
+def make_ai_label_overlay(out_png: Path, label: str = "*AI 연출 예시") -> Path:
+    """Create a transparent 1080x1920 PNG with a subtle bottom-right '*AI 연출 예시' caption."""
+    canvas = Image.new("RGBA", (WIDTH, HEIGHT), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(canvas)
+    font = ImageFont.truetype(pick_font(FONT_REGULAR_CANDIDATES), 27)
+    bbox = draw.textbbox((0, 0), label, font=font)
+    tw, th = bbox[2] - bbox[0], bbox[3] - bbox[1]
+    pad_x, pad_y = 16, 8
+    x2 = WIDTH - 44
+    y2 = HEIGHT - 225
+    x1 = x2 - tw - pad_x * 2
+    y1 = y2 - th - pad_y * 2
+    draw.rectangle([x1, y1, x2, y2], fill=(18, 18, 18, 150))
+    draw.text((x1 + pad_x, y1 + pad_y - 2), label, font=font, fill=(242, 242, 242, 235))
+    out_png.parent.mkdir(parents=True, exist_ok=True)
+    canvas.save(out_png, format="PNG")
+    return out_png
+
+
+def _paste_character_sticker(canvas: Image.Image, char_png: Path, max_h: int = 305) -> None:
+    """
+    Composite a transparent reaction character sticker cleanly in the Shorts golden safe zone
+    (bottom-left above the subtitle band: x=24, bottom y=1415) with a soft drop shadow.
+    """
+    if not char_png or not char_png.exists():
+        return
+    ch = Image.open(char_png).convert("RGBA")
+    # Tight trim transparent margins so sizing is consistent
+    bbox = ch.getbbox()
+    if bbox:
+        ch = ch.crop(bbox)
+    w, h = ch.size
+    scale = max_h / max(1, h)
+    nw, nh = int(round(w * scale)), int(round(h * scale))
+    if nw > 290:
+        scale2 = 290 / nw
+        nw, nh = int(round(nw * scale2)), int(round(nh * scale2))
+    ch = ch.resize((nw, nh), Image.Resampling.LANCZOS)
+
+    # Subtle soft drop shadow for clean separation from tiles
+    alpha = ch.split()[3]
+    shadow = Image.new("RGBA", (nw + 24, nh + 24), (0, 0, 0, 0))
+    sh_alpha = alpha.point(lambda a: int(a * 0.45))
+    sh_fill = Image.new("RGBA", (nw, nh), (0, 0, 0, 255))
+    sh_fill.putalpha(sh_alpha)
+    shadow.paste(sh_fill, (12, 16))
+    shadow = shadow.filter(ImageFilter.GaussianBlur(radius=8))
+
+    x = 26
+    y = 1418 - nh
+    canvas.alpha_composite(shadow, (x - 12, y - 10))
+    canvas.alpha_composite(ch, (x, y))
+
+
+def make_trend_header_overlay(
+    out_png: Path,
+    header_eyebrow: str,
+    header_title: str,
+    section_badge: str,
+    split_labels: tuple[str, str] | None = None,
+    character_png: Path | None = None,
+) -> Path:
+    """
+    2026 High-View Korean Interior Shorts Persistent Top Header + Section Tag:
+    - Smooth dark top gradient fade for legibility without harsh boxing
+    - Gmarket Sans Bold persistent hook title (viewer grasps topic in 0.3s!)
+    - Crisp minimalist section tag right underneath
+    - Optional split-screen center divider & floor badges for 0~2.5s contrast opening
+    """
+    canvas = Image.new("RGBA", (WIDTH, HEIGHT), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(canvas)
+
+    # Smooth top vignette gradient (y=0..330)
+    grad_h = 340
+    for y in range(grad_h):
+        alpha = int(185 * ((1.0 - y / grad_h) ** 1.45))
+        draw.line([(0, y), (WIDTH, y)], fill=(14, 14, 14, alpha))
+
+    # Subtle bottom shadow gradient for clean outline subtitle contrast (y=1420..1920)
+    b_start = 1380
+    b_h = HEIGHT - b_start
+    for i in range(b_h):
+        alpha = int(150 * ((i / b_h) ** 1.6))
+        draw.line([(0, b_start + i), (WIDTH, b_start + i)], fill=(12, 12, 12, alpha))
+
+    f_eye = ImageFont.truetype(pick_font(FONT_BOLD_CANDIDATES), 30)
+    f_title = ImageFont.truetype(pick_font(FONT_TREND_HOOK_CANDIDATES), 56)
+    f_badge = ImageFont.truetype(pick_font(FONT_BOLD_CANDIDATES), 30)
+
+    def draw_centered_text(y: int, text: str, font: ImageFont.FreeTypeFont, fill, stroke_fill=(0, 0, 0, 235), sw=4):
+        bbox = draw.textbbox((0, 0), text, font=font, stroke_width=sw)
+        tw = bbox[2] - bbox[0]
+        draw.text(((WIDTH - tw) // 2, y), text, font=font, fill=fill, stroke_width=sw, stroke_fill=stroke_fill)
+
+    # Eyebrow location tag
+    if header_eyebrow:
+        draw_centered_text(98, header_eyebrow, f_eye, (255, 224, 92, 250), (0, 0, 0, 220), sw=3)
+
+    # Bold persistent hook title (Gmarket Sans Bold)
+    if header_title:
+        if "VS" in header_title.upper():
+            parts = re.split(r"(\s*VS\s*)", header_title, maxsplit=1, flags=re.IGNORECASE)
+            # Measure combined width for crisp centered 2-color rendering
+            seg_specs = [
+                (parts[0], (255, 230, 105, 255)),
+                (parts[1] if len(parts) > 1 else "", (255, 255, 255, 230)),
+                (parts[2] if len(parts) > 2 else "", (255, 255, 255, 255)),
+            ]
+            total_w = sum(draw.textbbox((0, 0), s, font=f_title, stroke_width=5)[2] for s, _ in seg_specs)
+            cx = (WIDTH - total_w) // 2
+            for s, col in seg_specs:
+                draw.text((cx, 146), s, font=f_title, fill=col, stroke_width=5, stroke_fill=(0, 0, 0, 245))
+                cx += draw.textbbox((0, 0), s, font=f_title, stroke_width=5)[2]
+        else:
+            draw_centered_text(146, header_title, f_title, (255, 255, 255, 255), (0, 0, 0, 245), sw=5)
+
+    # Crisp centered minimalist section tag directly below header
+    if section_badge:
+        bbox = draw.textbbox((0, 0), section_badge, font=f_badge)
+        tw, th = bbox[2] - bbox[0], bbox[3] - bbox[1]
+        pad_x, pad_y = 24, 10
+        x1 = (WIDTH - tw) // 2 - pad_x
+        y1 = 232
+        x2 = x1 + tw + pad_x * 2
+        y2 = y1 + th + pad_y * 2
+        draw.rectangle([x1, y1, x2, y2], fill=(20, 20, 20, 185), outline=(255, 224, 92, 220), width=2)
+        draw.text((x1 + pad_x, y1 + pad_y - 2), section_badge, font=f_badge, fill=(255, 255, 255, 252))
+
+    # Optional split-screen divider & top/bottom floor tags for 0~2.5s contrast opening
+    if split_labels:
+        top_lbl, bot_lbl = split_labels
+        mid_y = HEIGHT // 2
+        draw.rectangle([0, mid_y - 4, WIDTH, mid_y + 4], fill=(255, 224, 71, 255))
+        f_sp = ImageFont.truetype(pick_font(FONT_TREND_HOOK_CANDIDATES), 40)
+
+        # Top badge (left, above seam)
+        tb = draw.textbbox((0, 0), top_lbl, font=f_sp)
+        draw.rectangle([48, mid_y - 84, 48 + (tb[2] - tb[0]) + 40, mid_y - 18], fill=(255, 224, 71, 242))
+        draw.text((68, mid_y - 72), top_lbl, font=f_sp, fill=(20, 20, 20, 255))
+
+        # Bottom badge (left, below seam)
+        bb = draw.textbbox((0, 0), bot_lbl, font=f_sp)
+        draw.rectangle([48, mid_y + 20, 48 + (bb[2] - bb[0]) + 40, mid_y + 86], fill=(20, 20, 20, 232), outline=(255, 224, 71, 240), width=2)
+        draw.text((68, mid_y + 32), bot_lbl, font=f_sp, fill=(255, 224, 71, 255))
+
+    if character_png is not None:
+        _paste_character_sticker(canvas, character_png)
+
+    out_png.parent.mkdir(parents=True, exist_ok=True)
+    canvas.save(out_png, format="PNG")
+    return out_png
+
+
+def _hdr_filter_chain(is_hdr: bool) -> list[str]:
+    if is_hdr:
+        return [
+            "zscale=t=linear:npl=100,format=gbrpf32le,"
+            "zscale=p=bt709,tonemap=mobius:desat=0,"
+            "zscale=t=bt709:m=bt709:r=tv,format=yuv420p",
+            "eq=brightness=0.025:contrast=1.06:saturation=1.10",
+        ]
+    return ["format=yuv420p"]
+
+
+def render_split_video_clip(
+    top_video: Path,
+    bot_video: Path,
+    out_mp4: Path,
+    top_start: float,
+    bot_start: float,
+    duration_sec: float,
+    header_png: Path,
+    speed: float = 1.2,
+) -> Path:
+    """
+    2026 High-Retention Split-Screen Opening:
+    Plays 3F bright yellow bathroom on TOP half (1080x960) and 2F all-black hotel bathroom
+    on BOTTOM half (1080x960) simultaneously so scroll-stopping contrast hits at 0.00s!
+    """
+    info_t = probe_media_info(top_video)
+    info_b = probe_media_info(bot_video)
+    half_h = HEIGHT // 2
+    needed = duration_sec * speed + 0.5
+
+    t_chain = _hdr_filter_chain(info_t["is_hdr"]) + [
+        f"setpts=PTS/{speed:.4f}",
+        f"fps={FPS}",
+        f"scale={WIDTH}:{half_h}:force_original_aspect_ratio=increase,crop={WIDTH}:{half_h},setsar=1",
+        f"trim=duration={duration_sec:.3f},setpts=PTS-STARTPTS",
+    ]
+    b_chain = _hdr_filter_chain(info_b["is_hdr"]) + [
+        f"setpts=PTS/{speed:.4f}",
+        f"fps={FPS}",
+        f"scale={WIDTH}:{half_h}:force_original_aspect_ratio=increase,crop={WIDTH}:{half_h},setsar=1",
+        f"trim=duration={duration_sec:.3f},setpts=PTS-STARTPTS",
+    ]
+
+    fc = (
+        f"[0:v]{','.join(t_chain)}[vt];"
+        f"[1:v]{','.join(b_chain)}[vb];"
+        f"[vt][vb]vstack=inputs=2[vs];"
+        f"[vs][2:v]overlay=0:0:eof_action=repeat[vout]"
+    )
+    args = [
+        "-ss", f"{top_start:.3f}", "-t", f"{needed:.3f}", "-i", str(top_video),
+        "-ss", f"{bot_start:.3f}", "-t", f"{needed:.3f}", "-i", str(bot_video),
+        "-i", str(header_png),
+        "-filter_complex", fc,
+        "-map", "[vout]",
+        "-an",
+        "-c:v", "libx264",
+        "-preset", "medium",
+        "-crf", "18",
+        "-pix_fmt", "yuv420p",
+        "-r", str(FPS),
+        "-t", f"{duration_sec:.3f}",
+        str(out_mp4),
+    ]
+    run_ffmpeg(args, desc=f"render_split_video({out_mp4.name})")
+    return out_mp4
+
+
+def render_video_clip(
+    src_video: Path,
+    out_mp4: Path,
+    start_sec: float,
+    duration_sec: float,
+    header_png: Path | None = None,
+    ai_overlay_png: Path | None = None,
+    speed: float = 1.0,
+) -> Path:
+    """Extract & normalize a real video clip to 1080x1920@30fps SDR Rec.709."""
+    info = probe_media_info(src_video)
+    src_dur = max(0.5, info["duration"])
+    needed_src = duration_sec * speed
+    safe_start = min(start_sec, max(0.0, src_dur - needed_src - 0.1))
+
+    filters = _hdr_filter_chain(info["is_hdr"])
+    if abs(speed - 1.0) > 0.01:
+        filters.append(f"setpts=PTS/{speed:.4f}")
+    filters.append(f"fps={FPS}")
+    filters.append(f"scale={WIDTH}:{HEIGHT}:force_original_aspect_ratio=increase,crop={WIDTH}:{HEIGHT},setsar=1")
+    filters.append(f"trim=duration={duration_sec:.3f},setpts=PTS-STARTPTS")
+
+    inputs = ["-ss", f"{safe_start:.3f}", "-t", f"{needed_src + 0.5:.3f}", "-i", str(src_video)]
+    fc_parts = [f"[0:v]{','.join(filters)}[v0]"]
+    cur = "v0"
+    in_idx = 1
+
+    if header_png is not None:
+        inputs += ["-i", str(header_png)]
+        fc_parts.append(f"[{cur}][{in_idx}:v]overlay=0:0:eof_action=repeat[v{in_idx}]")
+        cur = f"v{in_idx}"
+        in_idx += 1
+
+    if ai_overlay_png is not None:
+        inputs += ["-i", str(ai_overlay_png)]
+        fc_parts.append(f"[{cur}][{in_idx}:v]overlay=0:0:eof_action=repeat[v{in_idx}]")
+        cur = f"v{in_idx}"
+        in_idx += 1
+
+    args = [
+        *inputs,
+        "-filter_complex", ";".join(fc_parts),
+        "-map", f"[{cur}]",
+        "-an",
+        "-c:v", "libx264",
+        "-preset", "medium",
+        "-crf", "18",
+        "-pix_fmt", "yuv420p",
+        "-r", str(FPS),
+        "-t", f"{duration_sec:.3f}",
+        str(out_mp4),
+    ]
+    run_ffmpeg(args, desc=f"render_video_clip({out_mp4.name})")
+    return out_mp4
+
+
+def render_ken_burns_clip(
+    src_img: Path,
+    out_mp4: Path,
+    duration_sec: float,
+    motion: str = "zoom_in",
+    work_dir: Path | None = None,
+    header_png: Path | None = None,
+    ai_overlay_png: Path | None = None,
+) -> Path:
+    """Render a smooth 9:16 Ken Burns clip from a still photo (no -loop 1 with zoompan)."""
+    prep_dir = work_dir or out_mp4.parent
+    prep_png = prepare_portrait_photo(src_img, prep_dir / f"{out_mp4.stem}_hi.png", target_w=1620, target_h=2880)
+    frames = max(15, int(round(duration_sec * FPS)))
+    p = f"(on/{max(1, frames - 1)})"
+
+    if motion == "zoom_in":
+        z_expr, x_expr, y_expr = f"1.0+0.13*{p}", "iw/2-(iw/zoom/2)", "ih/2-(ih/zoom/2)"
+    elif motion == "zoom_out":
+        z_expr, x_expr, y_expr = f"1.13-0.13*{p}", "iw/2-(iw/zoom/2)", "ih/2-(ih/zoom/2)"
+    elif motion == "pan_right":
+        z_expr, x_expr, y_expr = "1.13", f"(iw-iw/zoom)*{p}", "ih/2-(ih/zoom/2)"
+    elif motion == "pan_left":
+        z_expr, x_expr, y_expr = "1.13", f"(iw-iw/zoom)*(1-{p})", "ih/2-(ih/zoom/2)"
+    elif motion == "pan_up":
+        z_expr, x_expr, y_expr = "1.13", "iw/2-(iw/zoom/2)", f"(ih-ih/zoom)*(1-{p})"
+    else:
+        z_expr, x_expr, y_expr = "1.13", "iw/2-(iw/zoom/2)", f"(ih-ih/zoom)*{p}"
+
+    zp = f"zoompan=z='{z_expr}':x='{x_expr}':y='{y_expr}':d={frames}:s={WIDTH}x{HEIGHT}:fps={FPS},setsar=1,format=yuv420p"
+    inputs = ["-i", str(prep_png)]
+    fc_parts = [f"[0:v]{zp}[v0]"]
+    cur = "v0"
+    in_idx = 1
+
+    if header_png is not None:
+        inputs += ["-i", str(header_png)]
+        fc_parts.append(f"[{cur}][{in_idx}:v]overlay=0:0:eof_action=repeat[v{in_idx}]")
+        cur = f"v{in_idx}"
+        in_idx += 1
+
+    if ai_overlay_png is not None:
+        inputs += ["-i", str(ai_overlay_png)]
+        fc_parts.append(f"[{cur}][{in_idx}:v]overlay=0:0:eof_action=repeat[v{in_idx}]")
+        cur = f"v{in_idx}"
+        in_idx += 1
+
+    args = [
+        *inputs,
+        "-filter_complex", ";".join(fc_parts),
+        "-map", f"[{cur}]",
+        "-an",
+        "-c:v", "libx264",
+        "-preset", "medium",
+        "-crf", "18",
+        "-pix_fmt", "yuv420p",
+        "-r", str(FPS),
+        "-t", f"{duration_sec:.3f}",
+        str(out_mp4),
+    ]
+    run_ffmpeg(args, desc=f"render_ken_burns({out_mp4.name})")
+    return out_mp4
+
+
+def render_brand_outro(
+    out_mp4: Path,
+    work_dir: Path,
+    duration_sec: float = 2.8,
+    brand_title: str = "우진토탈하우징",
+    brand_sub: str = "우진인테리어디자인",
+    line1: str = "1층 건자재 도소매 · 2층 인테리어 상담 쇼룸",
+    line2: str = "부산 사상구 강변대로 570",
+    phone: str = "051-311-0141",
+    logo_png: Path | None = None,
+) -> Path:
+    """
+    Minimalist warm-ivory architectural studio outro card featuring the official
+    WOOJIN INTERIOR DESIGN illustration logo (matches brand_assets/logo.png & AGENTS.md palette).
+    """
+    card_png = work_dir / "brand_outro_card.png"
+    use_logo = logo_png is not None and logo_png.exists()
+
+    if use_logo:
+        # Warm ivory (#F8F7F4) + Deep Charcoal (#181818) + 1px hairline (#E5E3DD) matching official Woojin brand!
+        img = Image.new("RGB", (WIDTH, HEIGHT), (248, 247, 244))
+        draw = ImageDraw.Draw(img)
+        margin = 72
+        draw.rectangle([margin, margin + 120, WIDTH - margin, HEIGHT - margin - 160], outline=(215, 212, 205), width=2)
+
+        # Paste official logo cleanly (white background matches/blends into ivory smoothly via multiply/trim)
+        logo = Image.open(logo_png).convert("RGBA")
+        # Convert pure white logo background pixels to transparent so it sits natively on warm ivory
+        pix = logo.load()
+        lw0, lh0 = logo.size
+        for yy in range(lh0):
+            for xx in range(lw0):
+                r, g, b, a = pix[xx, yy]
+                if r > 240 and g > 240 and b > 240:
+                    pix[xx, yy] = (r, g, b, 0)
+        lb = logo.getbbox()
+        if lb:
+            logo = logo.crop(lb)
+        target_lw = 760
+        target_lh = int(round(logo.height * (target_lw / max(1, logo.width))))
+        logo = logo.resize((target_lw, target_lh), Image.Resampling.LANCZOS)
+        img_rgba = img.convert("RGBA")
+        img_rgba.alpha_composite(logo, ((WIDTH - target_lw) // 2, 470))
+        img = img_rgba.convert("RGB")
+        draw = ImageDraw.Draw(img)
+
+        f_title = ImageFont.truetype(pick_font(FONT_TREND_HOOK_CANDIDATES), 62)
+        f_info = ImageFont.truetype(pick_font(FONT_REGULAR_CANDIDATES), 36)
+        f_phone = ImageFont.truetype(pick_font(FONT_TREND_HOOK_CANDIDATES), 62)
+        f_cta = ImageFont.truetype(pick_font(FONT_BOLD_CANDIDATES), 34)
+
+        def draw_c(y: int, text: str, font: ImageFont.FreeTypeFont, fill: tuple[int, int, int]) -> None:
+            bbox = draw.textbbox((0, 0), text, font=font)
+            draw.text(((WIDTH - (bbox[2] - bbox[0])) // 2, y), text, font=font, fill=fill)
+
+        y_base = 470 + target_lh + 56
+        draw.line([(WIDTH // 2 - 200, y_base - 24), (WIDTH // 2 + 200, y_base - 24)], fill=(24, 24, 24), width=2)
+        draw_c(y_base + 10, f"{brand_title} ({brand_sub})", f_title, (24, 24, 24))
+        draw_c(y_base + 100, line1, f_info, (62, 62, 62))
+        draw_c(y_base + 158, line2, f_info, (88, 86, 82))
+
+        box_w, box_h = 620, 120
+        bx1 = (WIDTH - box_w) // 2
+        by1 = y_base + 240
+        draw.rectangle([bx1, by1, bx1 + box_w, by1 + box_h], fill=(24, 24, 24))
+        draw_c(by1 + 26, phone, f_phone, (255, 224, 71))
+        draw_c(by1 + 165, "저장해 두고 욕실 리모델링할 때 꺼내 보세요", f_cta, (24, 24, 24))
+    else:
+        img = Image.new("RGB", (WIDTH, HEIGHT), (24, 24, 24))
+        draw = ImageDraw.Draw(img)
+        margin = 76
+        draw.rectangle([margin, margin + 120, WIDTH - margin, HEIGHT - margin - 160], outline=(82, 80, 76), width=2)
+        f_eyebrow = ImageFont.truetype(pick_font(FONT_REGULAR_CANDIDATES), 30)
+        f_title = ImageFont.truetype(pick_font(FONT_TREND_HOOK_CANDIDATES), 78)
+        f_sub = ImageFont.truetype(pick_font(FONT_REGULAR_CANDIDATES), 38)
+        f_info = ImageFont.truetype(pick_font(FONT_REGULAR_CANDIDATES), 36)
+        f_phone = ImageFont.truetype(pick_font(FONT_TREND_HOOK_CANDIDATES), 62)
+        f_cta = ImageFont.truetype(pick_font(FONT_BOLD_CANDIDATES), 34)
+
+        def draw_centered(y: int, text: str, font: ImageFont.FreeTypeFont, fill: tuple[int, int, int]) -> None:
+            bbox = draw.textbbox((0, 0), text, font=font)
+            draw.text(((WIDTH - (bbox[2] - bbox[0])) // 2, y), text, font=font, fill=fill)
+
+        draw_centered(545, "ARCHITECTURAL INTERIOR STUDIO", f_eyebrow, (255, 224, 92))
+        draw_centered(625, brand_title, f_title, (248, 247, 244))
+        draw_centered(735, f"({brand_sub})", f_sub, (214, 210, 202))
+        draw.line([(WIDTH // 2 - 180, 845), (WIDTH // 2 + 180, 845)], fill=(255, 224, 92), width=2)
+        draw_centered(915, line1, f_info, (242, 240, 235))
+        draw_centered(990, line2, f_info, (206, 202, 194))
+        box_w, box_h = 640, 126
+        bx1 = (WIDTH - box_w) // 2
+        by1 = 1115
+        draw.rectangle([bx1, by1, bx1 + box_w, by1 + box_h], fill=(248, 247, 244))
+        draw_centered(by1 + 28, phone, f_phone, (24, 24, 24))
+        draw_centered(1310, "저장해 두고 욕실 리모델링할 때 꺼내 보세요", f_cta, (255, 224, 92))
+
+    img.save(card_png, format="PNG")
+
+    args = [
+        "-loop", "1",
+        "-t", f"{duration_sec:.3f}",
+        "-i", str(card_png),
+        "-vf", f"fps={FPS},format=yuv420p,fade=t=in:st=0:d=0.30,fade=t=out:st={max(0.1, duration_sec - 0.30):.3f}:d=0.30",
+        "-an",
+        "-c:v", "libx264",
+        "-preset", "medium",
+        "-crf", "18",
+        "-pix_fmt", "yuv420p",
+        "-r", str(FPS),
+        str(out_mp4),
+    ]
+    run_ffmpeg(args, desc="render_brand_outro")
+    return out_mp4
+
+
+def render_thumbnail(
+    bg_image: Path,
+    out_png: Path,
+    top_text: str,
+    main_text: str,
+    sub_text: str,
+    is_ai_bg: bool = True,
+    mascot_png: Path | None = None,
+) -> Path:
+    """2026 High-CTR Gmarket Sans Bold YouTube Shorts Thumbnail."""
+    base = ImageOps.fit(
+        ImageOps.exif_transpose(Image.open(bg_image)).convert("RGB"),
+        (WIDTH, HEIGHT),
+        method=Image.Resampling.LANCZOS,
+    ).convert("RGBA")
+
+    overlay = Image.new("RGBA", (WIDTH, HEIGHT), (0, 0, 0, 0))
+    odraw = ImageDraw.Draw(overlay)
+    odraw.rectangle([0, 0, WIDTH, 265], fill=(15, 15, 15, 125))
+    band_y1, band_y2 = 785, 1145
+    odraw.rectangle([0, band_y1, WIDTH, band_y2], fill=(16, 16, 16, 228))
+    odraw.line([(0, band_y1), (WIDTH, band_y1)], fill=(255, 224, 71, 255), width=7)
+    odraw.line([(0, band_y2), (WIDTH, band_y2)], fill=(255, 224, 71, 255), width=7)
+
+    comp = Image.alpha_composite(base, overlay)
+    draw = ImageDraw.Draw(comp)
+
+    f_top = ImageFont.truetype(pick_font(FONT_TREND_HOOK_CANDIDATES), 76)
+    f_main = ImageFont.truetype(pick_font(FONT_TREND_HOOK_CANDIDATES), 86)
+    f_sub = ImageFont.truetype(pick_font(FONT_BOLD_CANDIDATES), 42)
+    f_tag = ImageFont.truetype(pick_font(FONT_TREND_HOOK_CANDIDATES), 36)
+    f_ai = ImageFont.truetype(pick_font(FONT_REGULAR_CANDIDATES), 26)
+
+    def draw_centered_stroke(y: int, text: str, font: ImageFont.FreeTypeFont, fill: tuple, stroke_fill=(0, 0, 0), sw=6):
+        bbox = draw.textbbox((0, 0), text, font=font, stroke_width=sw)
+        tw = bbox[2] - bbox[0]
+        draw.text(((WIDTH - tw) // 2, y), text, font=font, fill=fill, stroke_width=sw, stroke_fill=stroke_fill)
+
+    draw_centered_stroke(102, top_text, f_top, (255, 255, 255, 255), (0, 0, 0, 255), sw=8)
+
+    draw.rectangle([52, 290, 395, 362], fill=(255, 224, 71, 245))
+    draw.text((78, 307), "3F 옐로우 감성", font=f_tag, fill=(20, 20, 20, 255))
+
+    draw.rectangle([52, 1185, 425, 1257], fill=(20, 20, 20, 235), outline=(255, 224, 71, 240), width=2)
+    draw.text((78, 1202), "2F 올블랙 호텔", font=f_tag, fill=(255, 224, 71, 255))
+
+    if "vs" in main_text.lower():
+        parts = re.split(r"\s*[vV][sS]\s*", main_text, maxsplit=1)
+        draw_centered_stroke(826, parts[0].strip(), f_main, (255, 224, 71, 255), (0, 0, 0, 255), sw=6)
+        draw_centered_stroke(936, f"VS  {parts[1].strip()}", f_main, (255, 255, 255, 255), (0, 0, 0, 255), sw=6)
+    else:
+        draw_centered_stroke(870, main_text, f_main, (255, 224, 71, 255), (0, 0, 0, 255), sw=6)
+
+    draw_centered_stroke(1062, sub_text, f_sub, (232, 230, 224, 255), (0, 0, 0, 255), sw=3)
+
+    draw.rectangle([0, HEIGHT - 150, WIDTH, HEIGHT], fill=(18, 18, 18, 210))
+    draw_centered_stroke(HEIGHT - 116, "우진토탈하우징 · 부산 기장 정관파스텔라", f_tag, (245, 243, 238, 255), (0, 0, 0, 255), sw=2)
+
+    if mascot_png is not None and mascot_png.exists():
+        m_im = Image.open(mascot_png).convert("RGBA")
+        mb = m_im.getbbox()
+        if mb:
+            m_im = m_im.crop(mb)
+        mh = 410
+        mw = int(round(m_im.width * (mh / max(1, m_im.height))))
+        m_im = m_im.resize((mw, mh), Image.Resampling.LANCZOS)
+        comp.alpha_composite(m_im, (WIDTH - mw - 22, HEIGHT - 150 - mh + 12))
+
+    if is_ai_bg:
+        ai_txt = "*AI 연출 예시"
+        bbox = draw.textbbox((0, 0), ai_txt, font=f_ai)
+        tw = bbox[2] - bbox[0]
+        draw.text((WIDTH - tw - 36, HEIGHT - 46), ai_txt, font=f_ai, fill=(205, 205, 205, 230))
+
+    out_png.parent.mkdir(parents=True, exist_ok=True)
+    comp.convert("RGB").save(out_png, format="PNG")
+    return out_png
+
+
+def _fmt_srt_time(sec: float) -> str:
+    ms = int(round(max(0.0, sec) * 1000))
+    h, rem = divmod(ms, 3600_000)
+    m, rem = divmod(rem, 60_000)
+    s, ms = divmod(rem, 1000)
+    return f"{h:02d}:{m:02d}:{s:02d},{ms:03d}"
+
+
+def _fmt_ass_time(sec: float) -> str:
+    cs = int(round(max(0.0, sec) * 100))
+    h, rem = divmod(cs, 360_000)
+    m, rem = divmod(rem, 6_000)
+    s, cs = divmod(rem, 100)
+    return f"{h}:{m:02d}:{s:02d}.{cs:02d}"
+
+
+def _apply_keyword_highlights(text: str, keywords: list[str]) -> str:
+    """Wrap high-impact interior keywords with Trend Yellow ASS inline color override."""
+    # Sort longest first so "600각 포세린" matches before "포세린"
+    ordered = sorted(set(keywords), key=len, reverse=True)
+    if not ordered:
+        return text
+    pattern = re.compile("(" + "|".join(re.escape(k) for k in ordered) + ")")
+    return pattern.sub(r"{\\c&H0047E0FF&}\1{\\c&H00FFFFFF&}", text)
+
+
+def write_subtitles(
+    entries: list[dict[str, Any]],
+    srt_path: Path,
+    ass_path: Path,
+    highlight_keywords: list[str] | None = None,
+) -> None:
+    """
+    Write 2026 High-Retention Trend Subtitles:
+    - Rapid-fire phrase chunking: if a scene has 2 lines, display Line 1 then Line 2
+      sequentially (1.1~1.8s per burst!) with subtle 85ms pop-in scale animation!
+    - Clean bold outline + drop shadow (BorderStyle=1, zero bulky black box!)
+    - Dual-font: Gmarket Sans TTF Bold for Hooks & high-impact keywords, Pretendard Bold for Body
+    - Automatic Trend Yellow keyword color highlights!
+    """
+    kws = highlight_keywords or DEFAULT_HIGHLIGHT_KEYWORDS
+
+    # Expand 2-line entries into crisp sequential rhythmic bursts when duration >= 2.2s
+    expanded: list[dict[str, Any]] = []
+    for e in entries:
+        lines = [l.strip() for l in e["lines"] if l.strip()]
+        if not lines:
+            continue
+        st, en = float(e["start"]), float(e["end"])
+        dur = max(0.4, en - st)
+        if len(lines) >= 2 and dur >= 2.1:
+            weights = [max(4, len(l)) for l in lines]
+            tot_w = sum(weights)
+            cur = st
+            for i, line in enumerate(lines):
+                seg_d = dur * (weights[i] / tot_w)
+                seg_en = en if i == len(lines) - 1 else round(cur + seg_d, 3)
+                expanded.append(
+                    {
+                        "start": cur,
+                        "end": max(cur + 0.35, seg_en),
+                        "text": line,
+                        "is_hook": bool(e.get("is_hook")),
+                    }
+                )
+                cur = seg_en
+        else:
+            expanded.append(
+                {
+                    "start": st,
+                    "end": en,
+                    "text": r"\N".join(lines),
+                    "is_hook": bool(e.get("is_hook")),
+                }
+            )
+
+    # SRT
+    srt_lines = []
+    for idx, e in enumerate(expanded, 1):
+        srt_lines.append(str(idx))
+        srt_lines.append(f"{_fmt_srt_time(e['start'])} --> {_fmt_srt_time(e['end'])}")
+        srt_lines.append(e["text"].replace(r"\N", "\n"))
+        srt_lines.append("")
+    srt_path.write_text("\n".join(srt_lines), encoding="utf-8")
+
+    # ASS: Clean crisp outline + soft shadow (2026 Korean Interior Shorts gold standard!)
+    hook_font = "Gmarket Sans TTF" if os.path.exists(r"C:\Windows\Fonts\GmarketSansTTFBold.ttf") else "Pretendard"
+    body_font = "Gmarket Sans TTF" if os.path.exists(r"C:\Windows\Fonts\GmarketSansTTFBold.ttf") else "Pretendard"
+
+    ass_header = f"""[Script Info]
+ScriptType: v4.00+
+PlayResX: {WIDTH}
+PlayResY: {HEIGHT}
+ScaledBorderAndShadow: yes
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Body,{body_font},68,&H00FFFFFF,&H0047E0FF,&H00121212,&H90000000,-1,0,0,0,100,100,1,0,1,7,3,2,64,64,395,1
+Style: Hook,{hook_font},76,&H0047E0FF,&H00FFFFFF,&H00101010,&H99000000,-1,0,0,0,100,100,1,0,1,8,4,2,60,60,395,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+"""
+    ev_lines = []
+    for e in expanded:
+        is_hook = e["is_hook"]
+        style = "Hook" if is_hook else "Body"
+        txt = e["text"]
+        if not is_hook:
+            txt = _apply_keyword_highlights(txt, kws)
+        # Subtle 85ms snappy pop-in animation
+        pop = r"{\fscx108\fscy108\t(0,85,\fscx100\fscy100)}"
+        ev_lines.append(
+            f"Dialogue: 0,{_fmt_ass_time(e['start'])},{_fmt_ass_time(e['end'])},{style},,0,0,0,,{pop}{txt}"
+        )
+    ass_path.write_text(ass_header + "\n".join(ev_lines) + "\n", encoding="utf-8")
+
+
+def concat_video_clips(clip_paths: list[Path], out_mp4: Path, work_dir: Path) -> Path:
+    list_file = work_dir / "concat_list.txt"
+    lines = [f"file '{p.as_posix()}'" for p in clip_paths]
+    list_file.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    run_ffmpeg(["-f", "concat", "-safe", "0", "-i", str(list_file), "-c", "copy", str(out_mp4)], desc="concat_video_clips")
+    return out_mp4
+
+
+def build_synced_voice_track(
+    audio_segments: list[tuple[Path, float, float]],
+    total_duration: float,
+    out_wav: Path,
+    sfx_events: list[tuple[Path, float, float]] | None = None,
+) -> Path:
+    """
+    Place each scene's narration clip at its exact timestamp, normalize voice to -14 LUFS,
+    and optionally layer crisp transition SFX (whoosh / pop / impact) on top!
+    """
+    inputs: list[str] = ["-f", "lavfi", "-t", f"{total_duration:.3f}", "-i", "anullsrc=r=48000:cl=stereo"]
+    fc_parts: list[str] = []
+    vo_labels = ["[0:a]"]
+    idx = 1
+
+    for mp3, start_sec, _dur in audio_segments:
+        inputs += ["-i", str(mp3)]
+        delay_ms = int(round(start_sec * 1000))
+        fc_parts.append(
+            f"[{idx}:a]aresample=48000,aformat=channel_layouts=stereo,"
+            f"adelay={delay_ms}|{delay_ms}[a{idx}]"
+        )
+        vo_labels.append(f"[a{idx}]")
+        idx += 1
+
+    fc_parts.append(
+        f"{''.join(vo_labels)}amix=inputs={len(vo_labels)}:duration=first:normalize=0,"
+        f"loudnorm=I=-14:TP=-1.5:LRA=10[vonorm]"
+    )
+
+    if sfx_events:
+        mix_all = ["[vonorm]"]
+        for sfx_p, ts, vol in sfx_events:
+            inputs += ["-i", str(sfx_p)]
+            d_ms = int(round(max(0.0, ts) * 1000))
+            fc_parts.append(
+                f"[{idx}:a]aresample=48000,aformat=channel_layouts=stereo,"
+                f"volume={vol:.3f},adelay={d_ms}|{d_ms}[s{idx}]"
+            )
+            mix_all.append(f"[s{idx}]")
+            idx += 1
+        fc_parts.append(
+            f"{''.join(mix_all)}amix=inputs={len(mix_all)}:duration=first:normalize=0,"
+            f"alimiter=limit=0.96[aout]"
+        )
+    else:
+        fc_parts.append("[vonorm]acopy[aout]")
+
+    args = [
+        *inputs,
+        "-filter_complex", ";".join(fc_parts),
+        "-map", "[aout]",
+        "-c:a", "pcm_s16le",
+        "-ar", "48000",
+        "-ac", "2",
+        str(out_wav),
+    ]
+    run_ffmpeg(args, desc="build_synced_voice_track")
+    return out_wav
+
+
+def finalize_shorts_video(
+    concat_video: Path,
+    voice_wav: Path,
+    bgm_wav: Path,
+    ass_path: Path,
+    out_mp4: Path,
+    total_duration: float,
+    bgm_volume: float = 0.13,
+) -> Path:
+    """
+    Burn ASS pop-in subtitles + animated top gold progress bar onto video,
+    and mix normalized voice/SFX + soft ambient BGM.
+    """
+    ass_escaped = ass_path.as_posix().replace(":", r"\:")
+    # Animated 8px top retention progress bar (fills smoothly 0 -> 1080px over total_duration)
+    bar_bg = f"drawbox=x=0:y=0:w={WIDTH}:h=8:color=black@0.45:t=fill"
+    bar_fg = f"drawbox=x=0:y=0:w='min({WIDTH}, {WIDTH}*t/{total_duration:.3f})':h=8:color=0xFFE047@0.95:t=fill"
+
+    fc = (
+        f"[0:v]ass='{ass_escaped}',{bar_bg},{bar_fg}[vsub];"
+        f"[1:a]aresample=48000,volume=1.0[vo];"
+        f"[2:a]aresample=48000,aloop=loop=-1:size=2e+09,atrim=0:{total_duration:.3f},"
+        f"volume={bgm_volume:.3f},afade=t=in:st=0:d=1.0,afade=t=out:st={max(0.5, total_duration - 1.8):.3f}:d=1.8[bgm];"
+        f"[vo][bgm]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.95[aout]"
+    )
+    args = [
+        "-i", str(concat_video),
+        "-i", str(voice_wav),
+        "-i", str(bgm_wav),
+        "-filter_complex", fc,
+        "-map", "[vsub]",
+        "-map", "[aout]",
+        "-c:v", "libx264",
+        "-preset", "medium",
+        "-crf", "18",
+        "-pix_fmt", "yuv420p",
+        "-r", str(FPS),
+        "-c:a", "aac",
+        "-b:a", "192k",
+        "-ar", "48000",
+        "-ac", "2",
+        "-movflags", "+faststart",
+        "-t", f"{total_duration:.3f}",
+        str(out_mp4),
+    ]
+    run_ffmpeg(args, desc="finalize_shorts_video")
+    return out_mp4

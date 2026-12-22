@@ -26,4 +26,11 @@ Thumbs.db
 .sync-report.json
 .sync-pr-body.md
 
+# Local Shorts pipeline secrets & cache
+shorts-pipeline/.env
+shorts-pipeline/__pycache__/
+shorts-pipeline/voices/
+**/__pycache__/
+
+
 

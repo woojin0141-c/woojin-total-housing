@@ -21,17 +21,6 @@ export async function getStaticPaths() {
 const { project, prevProject, nextProject } = Astro.props;
 const { Content } = await render(project);
 
-const lightboxPhotos = [
-  ...(project.data.coverImage
-    ? [{ src: project.data.coverImage, alt: project.data.coverAlt ?? project.data.title, tag: '대표 사진' }]
-    : []),
-  ...(project.data.beforeImages ?? []).map((img) => ({ ...img, tag: '시공 전' })),
-  ...(project.data.gallery ?? []).map((img) => ({
-    ...img,
-    tag: img.section ? img.section : '시공 완료',
-  })),
-];
-
 type GalleryGroup = {
   section: string | null;
   items: NonNullable<typeof project.data.gallery>;
@@ -189,25 +178,20 @@ const breadcrumbSchema = {
 
     <div class="mx-auto max-w-[1040px] px-6 py-14 sm:px-10 sm:py-20">
       {project.data.coverImage && (
-        <figure class="mb-14 border border-studio-line bg-studio-ivory">
-          <button
-            type="button"
-            data-lightbox-open={project.data.coverImage}
-            aria-label="대표 사진 크게 보기"
-            class="group block w-full cursor-zoom-in overflow-hidden text-left"
-          >
+        <figure class="mb-14 border border-studio-line bg-studio-ivory select-none" oncontextmenu="return false;">
+          <div class="w-full overflow-hidden">
             <img
               src={project.data.coverImage}
               alt={project.data.coverAlt ?? project.data.title}
               loading="eager"
               decoding="async"
-              class="aspect-[16/10] w-full object-cover transition-transform duration-500 group-hover:scale-[1.015]"
+              draggable="false"
+              class="pointer-events-none aspect-[16/10] w-full select-none object-cover"
             />
-          </button>
+          </div>
           {project.data.coverAlt && (
-            <figcaption class="flex items-center justify-between gap-4 border-t border-studio-line px-5 py-3 text-xs text-studio-muted">
-              <span>{project.data.coverAlt}</span>
-              <span class="shrink-0 text-[11px] opacity-75">클릭하여 확대</span>
+            <figcaption class="border-t border-studio-line px-5 py-3 text-xs text-studio-muted">
+              {project.data.coverAlt}
             </figcaption>
           )}
         </figure>
@@ -264,21 +248,17 @@ const breadcrumbSchema = {
           </h2>
           <div class="mt-6 grid gap-6 sm:grid-cols-2">
             {project.data.beforeImages.map((img) => (
-              <figure class="border border-studio-line bg-studio-ivory">
-                <button
-                  type="button"
-                  data-lightbox-open={img.src}
-                  aria-label={`${img.alt} 크게 보기`}
-                  class="group block w-full cursor-zoom-in overflow-hidden text-left"
-                >
+              <figure class="border border-studio-line bg-studio-ivory select-none" oncontextmenu="return false;">
+                <div class="w-full overflow-hidden">
                   <img
                     src={img.src}
                     alt={img.alt}
                     loading="lazy"
                     decoding="async"
-                    class="aspect-[4/3] w-full object-cover transition-transform duration-500 group-hover:scale-[1.02]"
+                    draggable="false"
+                    class="pointer-events-none aspect-[4/3] w-full select-none object-cover"
                   />
-                </button>
+                </div>
                 <figcaption class="border-t border-studio-line px-4 py-3 text-xs text-studio-muted">
                   {img.alt}
                 </figcaption>
@@ -309,21 +289,17 @@ const breadcrumbSchema = {
                   )}
                   <div class="grid gap-6 sm:grid-cols-2">
                     {group.items.map((img) => (
-                      <figure class="border border-studio-line bg-studio-ivory">
-                        <button
-                          type="button"
-                          data-lightbox-open={img.src}
-                          aria-label={`${img.alt} 크게 보기`}
-                          class="group block w-full cursor-zoom-in overflow-hidden text-left"
-                        >
+                      <figure class="border border-studio-line bg-studio-ivory select-none" oncontextmenu="return false;">
+                        <div class="w-full overflow-hidden">
                           <img
                             src={img.src}
                             alt={img.alt}
                             loading="lazy"
                             decoding="async"
-                            class="aspect-[4/3] w-full object-cover transition-transform duration-500 group-hover:scale-[1.02]"
+                            draggable="false"
+                            class="pointer-events-none aspect-[4/3] w-full select-none object-cover"
                           />
-                        </button>
+                        </div>
                         <figcaption class="border-t border-studio-line px-4 py-3 text-xs leading-relaxed text-studio-muted">
                           {img.alt}
                         </figcaption>
@@ -336,21 +312,17 @@ const breadcrumbSchema = {
           ) : (
             <div class="mt-6 grid gap-6 sm:grid-cols-2">
               {project.data.gallery.map((img) => (
-                <figure class="border border-studio-line bg-studio-ivory">
-                  <button
-                    type="button"
-                    data-lightbox-open={img.src}
-                    aria-label={`${img.alt} 크게 보기`}
-                    class="group block w-full cursor-zoom-in overflow-hidden text-left"
-                  >
+                <figure class="border border-studio-line bg-studio-ivory select-none" oncontextmenu="return false;">
+                  <div class="w-full overflow-hidden">
                     <img
                       src={img.src}
                       alt={img.alt}
                       loading="lazy"
                       decoding="async"
-                      class="aspect-[4/3] w-full object-cover transition-transform duration-500 group-hover:scale-[1.02]"
+                      draggable="false"
+                      class="pointer-events-none aspect-[4/3] w-full select-none object-cover"
                     />
-                  </button>
+                  </div>
                   <figcaption class="border-t border-studio-line px-4 py-3 text-xs leading-relaxed text-studio-muted">
                     {img.alt}
                   </figcaption>
@@ -455,119 +427,4 @@ const breadcrumbSchema = {
       </div>
     </div>
   </article>
-
-  {lightboxPhotos.length > 0 && (
-    <div
-      id="photo-lightbox"
-      role="dialog"
-      aria-modal="true"
-      aria-label="시공 사진 확대 보기"
-      class="fixed inset-0 z-50 hidden items-center justify-center bg-studio-charcoal/92 p-4 sm:p-8"
-    >
-      <div class="relative flex max-h-full w-full max-w-5xl flex-col">
-        <div class="mb-3 flex items-center justify-between text-xs text-studio-white/80">
-          <span id="lightbox-counter">1 / {lightboxPhotos.length}</span>
-          <button
-            type="button"
-            id="lightbox-close"
-            class="cursor-pointer border border-studio-white/30 px-3 py-1.5 text-xs text-studio-white hover:border-studio-white"
-          >
-            닫기 (ESC)
-          </button>
-        </div>
-
-        <div class="relative flex items-center justify-center bg-black/40">
-          <img
-            id="lightbox-img"
-            src=""
-            alt=""
-            class="max-h-[75vh] w-auto max-w-full object-contain"
-          />
-          {lightboxPhotos.length > 1 && (
-            <>
-              <button
-                type="button"
-                id="lightbox-prev"
-                aria-label="이전 사진"
-                class="absolute left-3 cursor-pointer border border-studio-white/30 bg-studio-charcoal/80 px-3.5 py-2 text-sm text-studio-white hover:border-studio-white"
-              >
-                &larr;
-              </button>
-              <button
-                type="button"
-                id="lightbox-next"
-                aria-label="다음 사진"
-                class="absolute right-3 cursor-pointer border border-studio-white/30 bg-studio-charcoal/80 px-3.5 py-2 text-sm text-studio-white hover:border-studio-white"
-              >
-                &rarr;
-              </button>
-            </>
-          )}
-        </div>
-
-        <p id="lightbox-caption" class="mt-3 text-center text-xs text-studio-white/85"></p>
-      </div>
-    </div>
-  )}
-
-  <script is:inline define:vars={{ lightboxPhotos }}>
-    (() => {
-      if (!Array.isArray(lightboxPhotos) || lightboxPhotos.length === 0) return;
-      const modal = document.getElementById('photo-lightbox');
-      const imgEl = document.getElementById('lightbox-img');
-      const captionEl = document.getElementById('lightbox-caption');
-      const counterEl = document.getElementById('lightbox-counter');
-      const closeBtn = document.getElementById('lightbox-close');
-      const prevBtn = document.getElementById('lightbox-prev');
-      const nextBtn = document.getElementById('lightbox-next');
-      if (!modal || !imgEl || !captionEl || !counterEl) return;
-
-      let currentIndex = 0;
-
-      const render = (idx) => {
-        currentIndex = (idx + lightboxPhotos.length) % lightboxPhotos.length;
-        const item = lightboxPhotos[currentIndex];
-        imgEl.setAttribute('src', item.src);
-        imgEl.setAttribute('alt', item.alt || '');
-        captionEl.textContent = item.tag ? `[${item.tag}] ${item.alt || ''}` : item.alt || '';
-        counterEl.textContent = `${currentIndex + 1} / ${lightboxPhotos.length}`;
-      };
-
-      const openAtSrc = (src) => {
-        const found = lightboxPhotos.findIndex((p) => p.src === src);
-        render(found >= 0 ? found : 0);
-        modal.classList.remove('hidden');
-        modal.classList.add('flex');
-        document.body.style.overflow = 'hidden';
-      };
-
-      const close = () => {
-        modal.classList.add('hidden');
-        modal.classList.remove('flex');
-        document.body.style.overflow = '';
-      };
-
-      document.querySelectorAll('[data-lightbox-open]').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          const src = btn.getAttribute('data-lightbox-open');
-          if (src) openAtSrc(src);
-        });
-      });
-
-      if (closeBtn) closeBtn.addEventListener('click', close);
-      if (prevBtn) prevBtn.addEventListener('click', () => render(currentIndex - 1));
-      if (nextBtn) nextBtn.addEventListener('click', () => render(currentIndex + 1));
-
-      modal.addEventListener('click', (event) => {
-        if (event.target === modal) close();
-      });
-
-      document.addEventListener('keydown', (event) => {
-        if (modal.classList.contains('hidden')) return;
-        if (event.key === 'Escape') close();
-        if (event.key === 'ArrowLeft') render(currentIndex - 1);
-        if (event.key === 'ArrowRight') render(currentIndex + 1);
-      });
-    })();
-  </script>
 </BaseLayout>
