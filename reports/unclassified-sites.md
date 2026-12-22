@@ -1,6 +1,6 @@
 # 비분류 · 오분류 · 보류 현장 검수 보고서
 
-- **최종 갱신 시각 (UTC)**: 2026-12-20T20:52:44.490Z
+- **최종 갱신 시각 (UTC)**: 2026-12-22T02:39:25.046Z
 - **자동 업로드 기준**: 네이버 블로그 작성일이 **2026년**으로 명확히 매칭되고, 완성 사진 및 오분류 검수를 통과한 현장만 업로드
 - **보류/비분류 현장 수**: **37건**
 
@@ -25,7 +25,7 @@
 | **26.04 서면 이편한세상**<br>`1j5jW44AcFGmDwjACO3Wxv5WI3pEL6vNa` | `BLOG_UNMATCHED`<br>(블로그 미매칭) | 매칭되는 네이버 블로그 글 없음 (명확한 2026년 자료만 업로드 정책) | - | 2026년 블로그 글이 있다면 link.txt, 블로그 없이 수동 등록할 현장은 info.txt 추가 후 재실행 |
 | **25.12 가야센트레빌**<br>`11xS0vU4tj5kA-8AdkdaMx8hP_j5xWwGr` | `BLOG_UNMATCHED`<br>(블로그 미매칭) | 매칭되는 네이버 블로그 글 없음 (명확한 2026년 자료만 업로드 정책) | - | 2026년 블로그 글이 있다면 link.txt, 블로그 없이 수동 등록할 현장은 info.txt 추가 후 재실행 |
 | **25.02 구평자유**<br>`10cekCOh5v7YBe1SImXXUKBVAqcICTzsz` | `BLOG_UNMATCHED`<br>(블로그 미매칭) | 매칭되는 네이버 블로그 글 없음 (명확한 2026년 자료만 업로드 정책) | - | 2026년 블로그 글이 있다면 link.txt, 블로그 없이 수동 등록할 현장은 info.txt 추가 후 재실행 |
-| **26.02 명지엘크루**<br>`1m3lYgtDiIlbhzAH7iFbrUv9ph_YzcFk_` | `SUSPECTED_MISCLASSIFICATION`<br>(오분류·간판 불일치 의심) | 사진 내 간판·현장명 불일치 의심: 사무실 및 회의실 공간으로 주거 리모델링 현장과 무관함 / 오피스 로비 및 안내 데스크 공간 | [링크](https://blog.naver.com/woojin0141/224312836635) (2026-06-11) | 폴더명·실제 현장명(간판) 확인 및 사진 정리 후 수동 검수 |
+| **26.02 명지엘크루**<br>`1m3lYgtDiIlbhzAH7iFbrUv9ph_YzcFk_` | `SUSPECTED_MISCLASSIFICATION`<br>(오분류·간판 불일치 의심) | 사진 내 간판·현장명 불일치 의심: 현장명이 아파트가 아닌 회의실/사무공간(한국선급)으로 표기됨 / 사무공간/회의실 인테리어로 현장 범위 불일치 | [링크](https://blog.naver.com/woojin0141/224312836635) (2026-06-11) | 폴더명·실제 현장명(간판) 확인 및 사진 정리 후 수동 검수 |
 | **26.01 반여선수촌48평**<br>`14pxQxI_FRuCTu57ERT_5xTbJq65JziCg` | `BLOG_UNMATCHED`<br>(블로그 미매칭) | 매칭되는 네이버 블로그 글 없음 (명확한 2026년 자료만 업로드 정책) | - | 2026년 블로그 글이 있다면 link.txt, 블로그 없이 수동 등록할 현장은 info.txt 추가 후 재실행 |
 | **25.02 대연힐스테이트푸르지오**<br>`1cqDgA4S9CaT0YmSnyPd9m2zkZIy-TeWg` | `BLOG_UNMATCHED`<br>(블로그 미매칭) | 매칭되는 네이버 블로그 글 없음 (명확한 2026년 자료만 업로드 정책) | - | 2026년 블로그 글이 있다면 link.txt, 블로그 없이 수동 등록할 현장은 info.txt 추가 후 재실행 |
 | **26.01 명지중흥에듀오션 (욕실2개 도배,필름)**<br>`1h5qeh9CiCNklouvBIsmB4a_80rC98Q7S` | `BLOG_UNMATCHED`<br>(블로그 미매칭) | 매칭되는 네이버 블로그 글 없음 (명확한 2026년 자료만 업로드 정책) | - | 2026년 블로그 글이 있다면 link.txt, 블로그 없이 수동 등록할 현장은 info.txt 추가 후 재실행 |
@@ -41,7 +41,7 @@
 | **24.04 서면 범천동 이편한세상**<br>`1B0Sj3MUNfqoPY7cmwyJfX8NNUMsSZw3e` | `BLOG_UNMATCHED`<br>(블로그 미매칭) | 매칭되는 네이버 블로그 글 없음 (명확한 2026년 자료만 업로드 정책) | - | 2026년 블로그 글이 있다면 link.txt, 블로그 없이 수동 등록할 현장은 info.txt 추가 후 재실행 |
 | **24.07 하단SK뷰**<br>`1un_vMsJ6tRRGYI8XaWbXToe7pf0VT6tK` | `BLOG_UNMATCHED`<br>(블로그 미매칭) | 매칭되는 네이버 블로그 글 없음 (명확한 2026년 자료만 업로드 정책) | - | 2026년 블로그 글이 있다면 link.txt, 블로그 없이 수동 등록할 현장은 info.txt 추가 후 재실행 |
 | **24.07 서면쌍용홈파크 (거주중)**<br>`1pjl3D4bnT_XZwAM397viyr-OEUB1mEym` | `BLOG_UNMATCHED`<br>(블로그 미매칭) | 매칭되는 네이버 블로그 글 없음 (명확한 2026년 자료만 업로드 정책) | - | 2026년 블로그 글이 있다면 link.txt, 블로그 없이 수동 등록할 현장은 info.txt 추가 후 재실행 |
-| **24.13 신평한성기린2동508호**<br>`1cYOJDGRNcWQHBJdZC9p_BMqlaGXIStC1` | `BLOG_UNMATCHED`<br>(블로그 미매칭) | 매칭되는 네이버 블로그 글 없음 (명확한 2026년 자료만 업로드 정책) | - | 2026년 블로그 글이 있다면 link.txt, 블로그 없이 수동 등록할 현장은 info.txt 추가 후 재실행 |
+| **24.13 신평한성기린**<br>`1cYOJDGRNcWQHBJdZC9p_BMqlaGXIStC1` | `BLOG_UNMATCHED`<br>(블로그 미매칭) | 매칭되는 네이버 블로그 글 없음 (명확한 2026년 자료만 업로드 정책) | - | 2026년 블로그 글이 있다면 link.txt, 블로그 없이 수동 등록할 현장은 info.txt 추가 후 재실행 |
 | **24.10 초량동원**<br>`1fvXgGrxCSN5ii2IZ2nUS84my5SD8IT39` | `BLOG_UNMATCHED`<br>(블로그 미매칭) | 매칭되는 네이버 블로그 글 없음 (명확한 2026년 자료만 업로드 정책) | - | 2026년 블로그 글이 있다면 link.txt, 블로그 없이 수동 등록할 현장은 info.txt 추가 후 재실행 |
 | **24.04 신평한성기린 44py**<br>`1CLRIC0HXv-FU2gB47LEw6nt_BQJLsWXX` | `BLOG_UNMATCHED`<br>(블로그 미매칭) | 매칭되는 네이버 블로그 글 없음 (명확한 2026년 자료만 업로드 정책) | - | 2026년 블로그 글이 있다면 link.txt, 블로그 없이 수동 등록할 현장은 info.txt 추가 후 재실행 |
 | **24.06 영도주택**<br>`1wrXMQ94IXk3_XSFceFyeDu7371SuTGZ7` | `BLOG_UNMATCHED`<br>(블로그 미매칭) | 매칭되는 네이버 블로그 글 없음 (명확한 2026년 자료만 업로드 정책) | - | 2026년 블로그 글이 있다면 link.txt, 블로그 없이 수동 등록할 현장은 info.txt 추가 후 재실행 |
