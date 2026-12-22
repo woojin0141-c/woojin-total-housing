@@ -10,6 +10,10 @@ export const GET: APIRoute = async () => {
 
   const baseUrl = company.siteUrl.replace(/\/+$/, '');
 
+  const brandLines = (company.brandPartners || [])
+    .map((b) => `- **${b.nameKo} (${b.wordmark})** [${b.group} · ${b.badge}]: ${b.products}`)
+    .join('\n');
+
   const materialsLines = company.materials
     .map((m) => `- **${m.category}**: ${m.brands} — ${m.highlights}`)
     .join('\n');
@@ -90,6 +94,10 @@ ${credentialsLines}
 ## 상담 및 시공 프로세스
 
 ${processLines}
+
+## 취급 주요 브랜드 (${(company.brandPartners || []).length}개사 · 정품 건자재·공구 직영)
+
+${brandLines}
 
 ## 취급 브랜드 및 건자재
 

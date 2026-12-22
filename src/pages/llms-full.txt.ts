@@ -18,6 +18,10 @@ export const GET: APIRoute = async () => {
     .map((p) => `- **${p.step}. ${p.title} (${p.en})**: ${p.detail}`)
     .join('\n');
 
+  const brandLines = (company.brandPartners || [])
+    .map((b) => `| ${b.nameKo} (${b.wordmark}) | ${b.group} | ${b.badge} | ${b.products} |`)
+    .join('\n');
+
   const materialsLines = company.materials
     .map((m) => `| ${m.category} | ${m.brands} | ${m.highlights} |`)
     .join('\n');
@@ -125,7 +129,13 @@ ${guideSections}
 
 ${processLines}
 
-## 5. 취급 브랜드 및 건자재 스펙 표
+## 5. 취급 주요 브랜드 (${(company.brandPartners || []).length}개사) 및 건자재 스펙 표
+
+| 브랜드 | 분류 | 구분 | 주요 취급 품목 |
+| --- | --- | --- | --- |
+${brandLines}
+
+### 자재 분류별 스펙 요약
 
 | 자재 분류 | 주요 취급 브랜드 및 제품군 | 특징 및 적용 분야 |
 | --- | --- | --- |

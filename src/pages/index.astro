@@ -27,6 +27,23 @@ const categoryCounts = Object.fromEntries(
   ])
 );
 
+const brandPartners = company.brandPartners ?? [];
+const brandGroups = [
+  '전체',
+  '필름·창호·도어',
+  '마루·타일·부자재',
+  '주방·욕실·가전',
+  '전문 공구·시공자재',
+] as const;
+const brandGroupCounts = Object.fromEntries(
+  brandGroups.map((grp) => [
+    grp,
+    grp === '전체'
+      ? brandPartners.length
+      : brandPartners.filter((b) => b.group === grp).length,
+  ])
+);
+
 const services = [
   {
     number: '01',
@@ -164,6 +181,51 @@ const services = [
       </div>
     </div>
   </section>
+
+  <!-- 1-2. 공식·주요 취급 브랜드 모노톤 마퀴 바 (1F 건자재 직영 · 정품 유통 신뢰 스트립) -->
+  {brandPartners.length > 0 && (
+    <section aria-label="주요 취급 브랜드 안내" class="border-t border-studio-line bg-studio-white py-6">
+      <div class="mx-auto max-w-[1320px] px-6 sm:px-10">
+        <div class="mb-4 flex items-center justify-between gap-4">
+          <p class="text-[10px] font-semibold tracking-[0.18em] text-studio-muted uppercase">
+            Authorized &amp; Curated Brands · {brandPartners.length} Brands in Stock
+          </p>
+          <a
+            href="#materials"
+            class="text-[11px] font-medium text-studio-charcoal hover:opacity-60"
+          >
+            전체 취급 브랜드 보기 <span class="studio-arrow">&rarr;</span>
+          </a>
+        </div>
+      </div>
+      <div class="studio-marquee-wrap overflow-hidden border-y border-studio-line bg-studio-ivory/60 py-4">
+        <div class="studio-marquee-track items-center">
+          <ul class="flex shrink-0 items-center">
+            {brandPartners.map((b) => (
+              <li class="flex shrink-0 items-center gap-3 px-7 sm:px-9">
+                <span class="text-sm font-semibold tracking-[0.12em] text-studio-charcoal/85 uppercase sm:text-[15px]">
+                  {b.wordmark}
+                </span>
+                <span class="text-[11px] text-studio-muted">{b.nameKo}</span>
+                <span class="ml-4 text-studio-line" aria-hidden="true">/</span>
+              </li>
+            ))}
+          </ul>
+          <ul class="studio-marquee-dup flex shrink-0 items-center" aria-hidden="true">
+            {brandPartners.map((b) => (
+              <li class="flex shrink-0 items-center gap-3 px-7 sm:px-9">
+                <span class="text-sm font-semibold tracking-[0.12em] text-studio-charcoal/85 uppercase sm:text-[15px]">
+                  {b.wordmark}
+                </span>
+                <span class="text-[11px] text-studio-muted">{b.nameKo}</span>
+                <span class="ml-4 text-studio-line">/</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+    </section>
+  )}
 
   <!-- 2. 시공 사례 포트폴리오 (대형 프레임 + 여백 중심) -->
   <section id="projects" class="scroll-mt-20 border-t border-studio-line bg-studio-ivory py-24 sm:py-32">
@@ -451,6 +513,84 @@ const services = [
               </figcaption>
             </figure>
           ))}
+        </div>
+      )}
+
+      <!-- 취급 주요 브랜드 모노톤 워드마크 월 (18개사 · 카테고리 필터 + 1px 그리드) -->
+      {brandPartners.length > 0 && (
+        <div class="mt-16 border-t border-studio-charcoal pt-10" data-reveal>
+          <div class="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+            <div>
+              <p class="text-[11px] font-medium tracking-[0.18em] text-studio-muted uppercase">
+                Brand Lineup · 1F Wholesale &amp; 2F Showroom
+              </p>
+              <h3 class="mt-2 text-xl font-semibold tracking-[-0.02em] text-studio-charcoal sm:text-2xl">
+                취급 공식 · 주요 건축자재 및 전문 공구 브랜드 ({brandPartners.length}개사)
+              </h3>
+            </div>
+            <p class="text-xs text-studio-muted">
+              정품 자재·전동공구 1층 직영 공급 및 현장 책임 시공
+            </p>
+          </div>
+
+          <div
+            role="tablist"
+            aria-label="취급 브랜드 분류 필터"
+            class="mt-6 flex flex-wrap gap-2"
+            data-brand-filter-tabs
+          >
+            {brandGroups.map((grp, idx) => (
+              <button
+                type="button"
+                role="tab"
+                aria-selected={idx === 0 ? 'true' : 'false'}
+                data-brand-filter={grp}
+                class:list={[
+                  'cursor-pointer border px-3.5 py-2 text-xs font-medium tracking-[0.02em] transition-colors',
+                  idx === 0
+                    ? 'border-studio-charcoal bg-studio-charcoal text-studio-white'
+                    : 'border-studio-line bg-studio-white text-studio-muted hover:border-studio-charcoal hover:text-studio-charcoal',
+                ]}
+              >
+                {grp} <span class="ml-1 opacity-70">{brandGroupCounts[grp]}</span>
+              </button>
+            ))}
+          </div>
+
+          <ul
+            id="brand-partners-grid"
+            class="mt-6 grid grid-cols-2 gap-px border border-studio-line bg-studio-line sm:grid-cols-3 lg:grid-cols-6"
+          >
+            {brandPartners.map((brand) => (
+              <li
+                data-brand-group={brand.group}
+                class="group flex flex-col justify-between bg-studio-white p-5 transition-colors duration-300 hover:bg-studio-ivory"
+              >
+                <div class="flex items-center justify-between gap-2 text-[10px] tracking-[0.04em] text-studio-muted">
+                  <span>{brand.group}</span>
+                </div>
+                <div class="my-4">
+                  <p class="text-[15px] font-bold tracking-[0.06em] text-studio-charcoal transition-opacity duration-200 group-hover:opacity-100 sm:text-base">
+                    {brand.wordmark}
+                  </p>
+                  <p class="mt-1 text-xs font-medium text-studio-charcoal/80">
+                    {brand.nameKo}
+                  </p>
+                </div>
+                <div class="border-t border-studio-line pt-2.5">
+                  <p class="text-[10px] font-semibold tracking-[0.04em] text-studio-charcoal">
+                    {brand.badge}
+                  </p>
+                  <p class="mt-0.5 text-[11px] leading-snug text-studio-muted">
+                    {brand.products}
+                  </p>
+                </div>
+              </li>
+            ))}
+          </ul>
+          <p class="mt-3 text-[11px] text-studio-muted">
+            * 표기된 각 브랜드의 상표권은 해당 제조사에 있으며, 우진토탈하우징 1층 건자재 도소매 매장 및 시공 현장에서 정품 취급·공급 안내 목적으로 표기합니다.
+          </p>
         </div>
       )}
 
@@ -964,6 +1104,36 @@ const services = [
       tabs.forEach((tab) => {
         tab.addEventListener('click', () => {
           applyFilter(tab.getAttribute('data-filter-value') || '전체');
+        });
+      });
+    })();
+
+    // 1-2) 취급 브랜드 카테고리 필터 탭
+    (() => {
+      const tabContainer = document.querySelector('[data-brand-filter-tabs]');
+      const grid = document.getElementById('brand-partners-grid');
+      if (!tabContainer || !grid) return;
+
+      const tabs = Array.from(tabContainer.querySelectorAll('[data-brand-filter]'));
+      const items = Array.from(grid.querySelectorAll('[data-brand-group]'));
+
+      tabs.forEach((tab) => {
+        tab.addEventListener('click', () => {
+          const selected = tab.getAttribute('data-brand-filter') || '전체';
+          items.forEach((el) => {
+            const grp = el.getAttribute('data-brand-group');
+            el.classList.toggle('hidden', selected !== '전체' && grp !== selected);
+          });
+          tabs.forEach((t) => {
+            const active = t === tab;
+            t.setAttribute('aria-selected', active ? 'true' : 'false');
+            t.classList.toggle('border-studio-charcoal', active);
+            t.classList.toggle('bg-studio-charcoal', active);
+            t.classList.toggle('text-studio-white', active);
+            t.classList.toggle('border-studio-line', !active);
+            t.classList.toggle('bg-studio-white', !active);
+            t.classList.toggle('text-studio-muted', !active);
+          });
         });
       });
     })();

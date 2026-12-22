@@ -155,6 +155,27 @@ a:hover > .studio-arrow {
   will-change: transform;
 }
 
+/* Monochrome Architectural Brand Marquee */
+@keyframes studio-marquee {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.studio-marquee-track {
+  display: flex;
+  width: max-content;
+  animation: studio-marquee 44s linear infinite;
+  will-change: transform;
+}
+
+.studio-marquee-wrap:hover .studio-marquee-track {
+  animation-play-state: paused;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   .studio-hero-enter,
@@ -162,6 +183,15 @@ a:hover > .studio-arrow {
   .studio-hero-img,
   details.studio-faq[open] > div {
     animation: none !important;
+  }
+  .studio-marquee-track {
+    animation: none !important;
+    flex-wrap: wrap;
+    width: 100%;
+    justify-content: center;
+  }
+  .studio-marquee-dup {
+    display: none !important;
   }
   html.motion-ready [data-reveal]:not(.is-visible) {
     opacity: 1 !important;

@@ -157,16 +157,149 @@
       "alt": "우진토탈하우징 2층 쇼룸 마감재 및 인테리어 필름 샘플 라이브러리"
     }
   ],
+  "brandPartners": [
+    {
+      "wordmark": "HYUNDAI L&C",
+      "nameKo": "현대L&C",
+      "group": "필름·창호·도어",
+      "badge": "경남 총판/대리점",
+      "products": "보닥필름 · 준불연 현대보닥월"
+    },
+    {
+      "wordmark": "HYUNDAI LIVART",
+      "nameKo": "현대리바트",
+      "group": "주방·욕실·가전",
+      "badge": "공식 파트너십",
+      "products": "주방 · 바스 · 깜포르테 · 더 룸 솔루션"
+    },
+    {
+      "wordmark": "LX HAUSYS",
+      "nameKo": "LX하우시스",
+      "group": "필름·창호·도어",
+      "badge": "정품 취급",
+      "products": "디아망 · 베스띠 · 에디톤 · 지인 창호"
+    },
+    {
+      "wordmark": "SAMSUNG",
+      "nameKo": "삼성전자",
+      "group": "주방·욕실·가전",
+      "badge": "공식 파트너십",
+      "products": "시스템에어컨 · 빌트인 가전 연계"
+    },
+    {
+      "wordmark": "KCC",
+      "nameKo": "KCC",
+      "group": "필름·창호·도어",
+      "badge": "정품 취급",
+      "products": "1등급 로이유리 창호 · 석고보드 · 도료"
+    },
+    {
+      "wordmark": "EAGON WINDOW",
+      "nameKo": "이건창호",
+      "group": "필름·창호·도어",
+      "badge": "정품 취급",
+      "products": "프리미엄 시스템 창호 · 단열 창호"
+    },
+    {
+      "wordmark": "YOUNGLIM",
+      "nameKo": "영림",
+      "group": "필름·창호·도어",
+      "badge": "정품 취급",
+      "products": "ABS 도어 · 중문 · 몰딩 · 인테리어필름"
+    },
+    {
+      "wordmark": "YERIM",
+      "nameKo": "예림",
+      "group": "필름·창호·도어",
+      "badge": "정품 취급",
+      "products": "도어 · 슬림 중문 · 몰딩 · 인테리어 시트"
+    },
+    {
+      "wordmark": "EAGON MARU",
+      "nameKo": "이건마루",
+      "group": "마루·타일·부자재",
+      "badge": "정품 취급",
+      "products": "프리미엄 강마루 · 천연·원목마루"
+    },
+    {
+      "wordmark": "HANSOL",
+      "nameKo": "한솔홈데코",
+      "group": "마루·타일·부자재",
+      "badge": "정품 취급",
+      "products": "한솔 강마루 · SB마루 · 스토리보드"
+    },
+    {
+      "wordmark": "NOVA MARU",
+      "nameKo": "노바마루",
+      "group": "마루·타일·부자재",
+      "badge": "정품 취급",
+      "products": "친환경 황토풀 · 광폭 강마루 · 원목마루"
+    },
+    {
+      "wordmark": "ARDEX",
+      "nameKo": "아덱스",
+      "group": "마루·타일·부자재",
+      "badge": "독일 정품",
+      "products": "타일 접착제 · 방수재 · 프리미엄 줄눈"
+    },
+    {
+      "wordmark": "American Standard",
+      "nameKo": "아메리칸스탠다드",
+      "group": "주방·욕실·가전",
+      "badge": "정품 취급",
+      "products": "프리미엄 위생도기 · 매립·무광 수전"
+    },
+    {
+      "wordmark": "DAELIM BATH",
+      "nameKo": "대림바스",
+      "group": "주방·욕실·가전",
+      "badge": "정품 취급",
+      "products": "위생도기 · 일체형 비데 · 욕실 패키지"
+    },
+    {
+      "wordmark": "HIMPEL",
+      "nameKo": "힘펠",
+      "group": "주방·욕실·가전",
+      "badge": "정품 취급",
+      "products": "휴젠뜨 복합환풍기 · 욕실 환기 시스템"
+    },
+    {
+      "wordmark": "Milwaukee",
+      "nameKo": "밀워키",
+      "group": "전문 공구·시공자재",
+      "badge": "정품 판매",
+      "products": "전문 전동공구 · 충전 장비 · 현장 툴"
+    },
+    {
+      "wordmark": "DEWALT",
+      "nameKo": "디월트",
+      "group": "전문 공구·시공자재",
+      "badge": "정품 판매",
+      "products": "목공·설비 전문 전동공구 · 액세서리"
+    },
+    {
+      "wordmark": "3M",
+      "nameKo": "3M",
+      "group": "전문 공구·시공자재",
+      "badge": "정품 판매",
+      "products": "산업용 테이프 · 보양 · 접착·마감 부자재"
+    }
+  ],
   "materials": [
     {
       "category": "인테리어 필름 / 벽면재",
-      "brands": "현대L&C 보닥필름 (경남 총판/대리점), 준불연 현대보닥월",
+      "brands": "현대L&C 보닥필름 (경남 총판/대리점), 준불연 현대보닥월, 영림·예림 필름",
       "highlights": "다양한 컬러·우드·스톤 패턴 재고 운영, 상업·공공시설 소방법 대응 준불연 벽면재 공급 및 시공"
     },
     {
+      "category": "창호 / 도어 / 중문",
+      "brands": "KCC 창호, 이건창호, LX하우시스 지인 창호, 영림·예림 도어 및 중문",
+      "highlights": "1등급 로이유리 단열 창호·시스템 창호, ABS 도어·9mm 슬림 문선·히든도어·초슬림 중문 일괄 공급"
+    },
+    {
       "category": "주방 / 욕실 / 가구",
-      "brands": "현대리바트 (주방, 바스, 깜포르테 싱크볼, 더 룸 솔루션 맞춤가구)",
-      "highlights": "주거 동선에 맞춘 시스템 주방·욕실 설계, 사각 스텐 싱크볼 및 붙박이·드레스룸 맞춤 제작"
+      "brands": "현대리바트 (주방·바스·깜포르테·더 룸 솔루션), 아메리칸스탠다드, 대림바스, 힘펠 휴젠뜨",
+      "highlights": "주거 동선에 맞춘 시스템 주방·욕실 설계, 프리미엄 위생도기·수전·복합환풍기 및 맞춤가구 제작"
     },
     {
       "category": "벽지",
@@ -174,14 +307,14 @@
       "highlights": "회벽·페인트 질감의 프리미엄 실크벽지, 무몰딩·무걸레받이 마감에 최적화된 평활도 구현"
     },
     {
-      "category": "바닥재",
-      "brands": "LX 에디톤, 한솔마루, 데코타일, 카펫타일, 인조잔디",
-      "highlights": "주거용 프리미엄 마루·스톤 바닥재부터 상가·오피스·관공서용 고내구성 타일·인조잔디까지 폭넓은 라인업"
+      "category": "바닥재 / 마루",
+      "brands": "이건마루, 한솔마루, 노바마루, LX 에디톤, 데코타일, 카펫타일, 인조잔디",
+      "highlights": "친환경 황토풀 강마루·원목마루·스톤 바닥재부터 상가·오피스·관공서용 고내구성 타일·인조잔디까지 완비"
     },
     {
-      "category": "기타 / 설비",
-      "brands": "블라인드, 탄성코트, 휴젠뜨, 융스위치",
-      "highlights": "욕실 복합환풍기(휴젠뜨), 미니멀 배선기구(융스위치), 베란다 결로 방지 탄성코트 및 맞춤 창호 블라인드"
+      "category": "전문 공구 / 시공 부자재",
+      "brands": "밀워키(Milwaukee), 디월트(DEWALT), 아덱스(ARDEX), 3M, 융스위치, 탄성코트, 블라인드",
+      "highlights": "현장 시공용 프리미엄 전동공구, 독일 아덱스 타일접착·방수·줄눈재, 3M 보양·접착 부자재 도소매 상시 구비"
     }
   ],
   "faqs": [

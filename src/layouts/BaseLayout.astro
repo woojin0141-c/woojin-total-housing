@@ -103,14 +103,10 @@ const localBusinessSchema = {
     { '@type': 'AdministrativeArea', name: '경상남도 양산시' },
     { '@type': 'AdministrativeArea', name: '울산광역시' },
   ],
-  brand: [
-    { '@type': 'Brand', name: '현대L&C 보닥필름' },
-    { '@type': 'Brand', name: '준불연 현대보닥월' },
-    { '@type': 'Brand', name: '현대리바트' },
-    { '@type': 'Brand', name: 'LX하우시스 디아망' },
-    { '@type': 'Brand', name: 'LX 에디톤' },
-    { '@type': 'Brand', name: '삼성' },
-  ],
+  brand: (company.brandPartners || []).map((b) => ({
+    '@type': 'Brand',
+    name: `${b.nameKo} (${b.wordmark})`,
+  })),
   hasCredential: {
     '@type': 'EducationalOccupationalCredential',
     credentialCategory: '정부인증',
@@ -137,6 +133,9 @@ const localBusinessSchema = {
     '준불연 현대보닥월 및 방염 인테리어 필름 타일카펫',
     '현대리바트 주방 바스 깜포르테 싱크볼',
     'LX하우시스 디아망 베스띠 에디톤',
+    'KCC 창호 이건창호 이건마루 한솔마루 노바마루 영림 예림 도어',
+    '아메리칸스탠다드 대림바스 힘펠 휴젠뜨 아덱스 타일접착제 방수재',
+    '밀워키 디월트 전동공구 3M 건축시공 부자재 도소매',
     '부산건축자재판매단지 1층 건자재 도소매 및 2층 인테리어 자재 쇼룸',
   ],
   hasOfferCatalog: {
