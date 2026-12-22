@@ -360,17 +360,22 @@ def build_overlay_for_style(st: dict[str, Any], sb: dict[str, Any], sc: dict[str
         if lbl:
             f_lbl = ImageFont.truetype(str(resolve_font_path(st["fonts"]["label"])), st["fonts"]["label_size"])
             draw_centered_text(draw, st["layout"]["label_y"], lbl, f_lbl, tuple(st["layout"]["label_color"]), stroke_w=2, stroke_fill=(0, 0, 0, 110))
-        # Top-right circular brand logo badge
-        if st["layout"].get("show_corner_logo_badge"):
-            bx, by = st["layout"]["logo_badge_pos"]
-            bsz = st["layout"]["logo_badge_size"]
-            draw.ellipse([bx, by, bx + bsz, by + bsz], fill=(16, 44, 78, 235), outline=(255, 255, 255, 220), width=4)
-            f_b1 = ImageFont.truetype(str(resolve_font_path(st["fonts"]["cover_title"])), 24)
-            f_b2 = ImageFont.truetype(str(resolve_font_path(st["fonts"]["watermark"])), 17)
-            for txt, fnt, dy in [("WOOJIN", f_b1, 46), ("DESIGN", f_b2, 82), ("051-311-0141", f_b2, 108)]:
-                bb = draw.textbbox((0, 0), txt, font=fnt)
-                tw = bb[2] - bb[0]
-                draw.text((bx + (bsz - tw) // 2, by + dy), txt, font=fnt, fill=(255, 255, 255, 245))
+        # Top-right official 3-character Woojin Interior Design logo pill
+        if st["layout"].get("show_corner_logo_badge") and BRAND_LOGO.exists():
+            from PIL import ImageChops
+            raw_l = Image.open(BRAND_LOGO).convert("RGBA")
+            diff = ImageChops.difference(raw_l.convert("RGB"), Image.new("RGB", raw_l.size, (255, 255, 255)))
+            bb_l = diff.getbbox()
+            if bb_l:
+                raw_l = raw_l.crop(bb_l)
+            lw = 296
+            lh = max(24, int(round(raw_l.height * (lw / raw_l.width))))
+            raw_l = raw_l.resize((lw, lh), Image.Resampling.LANCZOS)
+            pw, ph = lw + 34, lh + 28
+            bx, by = W - pw - 38, 72
+            draw.rounded_rectangle([bx + 2, by + 5, bx + pw + 2, by + ph + 5], radius=24, fill=(0, 0, 0, 65))
+            draw.rounded_rectangle([bx, by, bx + pw, by + ph], radius=24, fill=(255, 255, 255, 238), outline=(225, 225, 225, 240), width=2)
+            ov.paste(raw_l, (bx + 17, by + 14), raw_l)
         # Subtle bottom brand mark
         f_bot = ImageFont.truetype(str(resolve_font_path(st["fonts"]["watermark"])), 24)
         draw_centered_text(draw, st["layout"]["bottom_brand_y"], st["layout"]["bottom_brand_text"], f_bot, (255, 255, 255, 165))
