@@ -5,9 +5,9 @@
 
 ---
 
-## 0. Cloudflare Pages 최초 1회 Git 연결 (자동 배포 활성화)
+## 0. Cloudflare Pages Git 연결 (✅ 완료)
 
-> Cloudflare 계정(`A.boss89@gamil.com's Account`)에 Pages 프로젝트가 아직 연결되지 않은 상태입니다. 아래 1회 연결만 완료하면 이후 모든 GitHub `main` 푸시·PR 병합 시 자동 빌드 및 배포됩니다.
+> Cloudflare 계정(`A.boss89@gamil.com's Account`)의 **`woojin-total-housing`** Pages 프로젝트가 GitHub `main` 브랜치와 연결되어 자동 배포 중입니다 (`https://woojin-total-housing.pages.dev`).
 
 1. 접속: https://dash.cloudflare.com/ → 좌측 메뉴 **Workers & Pages** → **Create** → **Pages** 탭 → **Connect to Git**
 2. GitHub 계정(`woojin0141-c`) 연결 후 **`woojin-total-housing`** 저장소 선택 → **Begin setup**
@@ -25,7 +25,9 @@
 
 ---
 
-## 1. 네이버 서치어드바이저 등록 (국내 검색 핵심)
+## 1. 네이버 서치어드바이저 등록 (✅ 소유확인·robots.txt 검증 완료)
+
+> 현재 `naver-site-verification` 메타태그 및 `robots.txt` (`Yeti` 허용 / `/upload` 차단) 검증이 완료되었습니다. 사이트맵(`sitemap-index.xml`) 및 RSS(`rss.xml`) 제출 상태만 웹마스터 도구에서 주기적으로 확인하세요.
 
 1. 접속: https://searchadvisor.naver.com/ → 네이버 계정 로그인 → **웹마스터 도구**
 2. **사이트 등록**: `https://woojin-total-housing.pages.dev` 입력
@@ -40,7 +42,9 @@
 
 ---
 
-## 2. 구글 서치콘솔 등록 (구글 검색 · AI 오버뷰)
+## 2. 구글 서치콘솔 등록 (✅ 소유권 확인·사이트맵 제출 완료)
+
+> 현재 Google Search Console 소유권 확인(`google-site-verification`) 및 `sitemap-index.xml` 제출이 완료되었습니다.
 
 1. 접속: https://search.google.com/search-console → 구글 계정 로그인 → **속성 추가**
 2. **URL 접두어** 선택 → `https://woojin-total-housing.pages.dev` 입력
@@ -59,15 +63,16 @@
 
 ---
 
-## 4. 네이버 스마트플레이스 · 카카오맵 · 블로그 · 유튜브 연결
+## 4. 구글 비즈니스 프로필 · 네이버 스마트플레이스 · 카카오맵 · SNS 연결 (대표자 계정 필요)
 
+- **구글 비즈니스 프로필** (https://business.google.com/): 우진토탈하우징 등록 · 주소(`부산광역시 사상구 강변대로 570, D동 7호`) · 영업시간(`평일 08:30~18:00 / 토요일 08:30~16:00 / 일요일 휴무`) · 홈페이지 URL 일치 입력
 - **네이버 스마트플레이스** (https://new.smartplace.naver.com/): 업체 정보 → 홈페이지 URL에 `https://woojin-total-housing.pages.dev` 등록
 - **카카오맵 매장관리** (https://store.kakao.com/): 홈페이지 URL 등록
-- **네이버 블로그** (`blog.naver.com/woojin0141`) 프로필 및 **유튜브(`@인실반`)** 채널 정보에 공식 홈페이지 링크 추가
+- **네이버 블로그** (`blog.naver.com/woojin0141`) · **유튜브(`@인실반`)** · **인스타그램(`@insil_van`)** 프로필에 공식 홈페이지 링크 추가
 
 ---
 
-## 5. Cloudflare Pages 선택 환경변수 (상담 자동 알림 · 모바일 `/upload`)
+## 5. Cloudflare Pages 환경변수 (상담 자동 알림 ✅ 운영 중 · 모바일 `/upload`)
 
 Cloudflare Pages **Settings → Environment variables**에 아래 값을 등록하면 즉시 작동합니다.
 
