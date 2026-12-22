@@ -28,8 +28,12 @@ Thumbs.db
 
 # Local Shorts pipeline secrets & cache
 shorts-pipeline/.env
+shorts-pipeline/client_secrets.json
+shorts-pipeline/youtube_token.json
 shorts-pipeline/__pycache__/
 shorts-pipeline/voices/
+shorts-pipeline/voice_finetune/dataset/wavs/
+shorts-pipeline/voice_finetune/dataset/*.wav
 **/__pycache__/
 
 

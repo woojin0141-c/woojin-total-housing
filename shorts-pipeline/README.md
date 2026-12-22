@@ -1,27 +1,27 @@
-# 우진토탈하우징 유튜브 숏츠(9:16) 자동 제작 파이프라인 (2026 트렌드 + 직원 음성 클로닝)
+# 우진토탈하우징 유튜브 숏츠(9:16) 자동 제작 파이프라인 (1·2·3단계 음성 고도화 + 트렌드 자동 학습 + 브랜드 캐릭터)
 
-로컬 영상 폴더(`D:\숏츠`)와 구글 드라이브 사진 폴더(`G:\내 드라이브`), 그리고 **우리 회사 직원의 실제 목소리(Qwen3-TTS RTX GPU 로컬 클로닝)**를 조합해 **2026 유튜브 고조회수 트렌드 포맷 숏츠**를 자동 생성합니다.
+## 1. 3단계 직원 음성 엔진
+| 단계 | 엔진 | 사용 방법 |
+| :--- | :--- | :--- |
+| **1단계 (기본·무료·로컬 GPU)** | **Qwen3-TTS 고도화** (문단 통합 생성 · 원속도 `1.0x` · 한글 발음 정규화 · 완결 문장 참조) | `--voice-engine clone` (또는 기본값 `auto`) |
+| **2단계 (무료·로컬 파인튜닝)** | **GPT-SoVITS v4** & **Qwen3-TTS LoRA** (RTX 3060 Ti 학습용 12클립 92.7초 데이터셋 준비 완료) | `voice_finetune\setup_gptsovits_v4.ps1` 실행 후 `--voice-engine gptsovits` |
+| **3단계 (방송급·클라우드 API)** | **ElevenLabs Multilingual v2** | `.env`에 `ELEVENLABS_API_KEY` 입력 → `python shorts-pipeline\train_voice.py --upload-elevenlabs` → `.env`에 `ELEVENLABS_VOICE_ID` 입력 후 자동 적용 |
 
-## 1. 회사 직원 음성 학습(등록)
-1. 조용한 곳에서 직원이 5~15초 내외로 말한 녹음 파일(`.m4a`, `.mp3`, `.wav`, `.mp4`)을 `D:\숏츠\직원음성\` 폴더에 넣습니다.
-2. 아래 명령으로 음성을 등록·테스트합니다 (Gemini가 대사를 자동 전사하고 Qwen3-TTS 프로필로 저장):
+### 새 직원 음성 추가 / 데이터셋 재구축
+1. `D:\숏츠\직원음성\` 폴더에 녹음 파일(`.m4a`/`.wav`/`.mp3`)을 추가합니다.
+2. `python shorts-pipeline\voice_finetune\prepare_dataset.py` 실행 → 전체 문장 자동 분리·전사 + Stage 1/2 데이터셋 자동 갱신!
+
+## 2. 최근 트렌드 쇼츠 자동 학습 (`trend_learner.py`)
 ```powershell
-python shorts-pipeline\train_voice.py --input "D:\숏츠\직원음성\직원_녹음목소리.m4a" --name staff_main
+python shorts-pipeline\trend_learner.py --max-videos 4
 ```
+- `D:\숏츠\트렌드_레퍼런스.txt`에 벤치마킹할 유튜브 쇼츠 URL이나 키워드를 추가하면 `yt-dlp` + **Gemini 멀티모달 영상 분석**으로 `trend_playbook.json`과 `D:\숏츠\트렌드_분석리포트.md`를 자동 갱신하고, 다음 쇼츠 제작 시 대본·자막·편집에 자동 반영됩니다.
 
-## 2. 숏츠 자동 생성 실행
+## 3. 브랜드 로고 & 감정 캐릭터 에셋 (`shorts-pipeline/brand_assets/`)
+- 공식 로고(`logo.png`) → 엔딩 브랜드 아웃트로 카드에 자동 적용
+- 캐릭터 리액션(`char_point.png`, `char_happy.png`, `char_sad.png`, `char_idea.png`, `host_real.png`) → `projects/*.json` 각 씬의 `"character"` 필드로 자동 배치
+
+## 4. 쇼츠 제작 실행
 ```powershell
 python shorts-pipeline\pipeline.py --config shorts-pipeline\projects\jeonggwan_pastella.json
 ```
-- 기본값(`--voice-engine auto`): 등록된 직원 음성(`staff_main`)을 RTX GPU `Qwen3-TTS`로 자동 클로닝해 내레이션 생성
-- 다른 직원 음성으로 바꾸려면: `--staff-voice "D:\숏츠\직원음성\다른직원.m4a" --voice-profile staff_2`
-- 기존 `edge-tts`로 임시 실행하려면: `--voice-engine edge`
-
-## 3. 적용된 2026 유튜브 쇼츠 고조회수 트렌드 요소
-- **0초 상하 분할 반전 오프닝**: 시작 첫 프레임부터 3F 옐로우 vs 2F 올블랙 실제 영상을 상하 분할 동시 노출해 이탈률 방어
-- **상단 고정 Gmarket Sans 후킹 헤더 + 골드 프로그레스 바**: 0.3초 만에 주제 인지 + 완시율 상승 유도
-- **1.0~1.8초 팝인 키워드 컬러 자막**: 무거운 검은 박스 대신 굵은 외곽선 + 핵심 키워드 옐로우 하이라이트 + 팝인 모션
-- **14컷 고속 리듬 + 전환 SFX**: `impact` / `whoosh` / `pop` 효과음 + HDR 톤매핑 + Ken Burns + AI 브릿지(`*AI 연출 예시`) + 2.8초 브랜드 아웃트로
-
-## 4. API 키 설정 (`.env`)
-프로젝트 루트(`d:\woojin home\.env`)의 `GEMINI_API_KEY`에 Google AI Studio API 키를 입력합니다.

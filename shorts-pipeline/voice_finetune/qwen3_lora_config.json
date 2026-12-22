@@ -2,8 +2,8 @@
   "base_model": "Qwen/Qwen3-TTS-12Hz-1.7B-Base",
   "fallback_model": "Qwen/Qwen3-TTS-12Hz-0.6B-Base",
   "train_jsonl": "D:\\woojin home\\shorts-pipeline\\voice_finetune\\dataset\\qwen3_lora\\train.jsonl",
-  "num_samples": 12,
-  "total_duration_sec": 92.7,
+  "num_samples": 33,
+  "total_duration_sec": 239.1,
   "recommended_rtx3060ti_8gb": {
     "dtype": "bfloat16",
     "lora_rank": 16,

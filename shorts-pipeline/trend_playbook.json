@@ -1,0 +1,68 @@
+{
+  "updated_at": "2026-12-22 15:06",
+  "sample_count": 4,
+  "recommended_avg_cut_sec": 2.6,
+  "recommended_max_chars_per_subtitle_line": 13,
+  "top_hook_patterns": [
+    "Before/After 시각적 대비를 통한 즉각적인 공간 변화 및 호기심 유발",
+    "완성된 호텔식 욕실 전체 뷰와 핵심 시각 포인트(매립 수전, 조명 등)를 첫 3초 내 클로즈업",
+    "인테리어 현장 용어나 소비자의 애로사항을 질문형으로 던져 공감대 형성"
+  ],
+  "script_tone_guidelines": [
+    "내레이션 없이 트렌디한 로파이(Lo-fi) BGM과 시각적 몰입감 중심의 구성 활용",
+    "전문적이고 신뢰감을 주는 차분한 존댓말 또는 빠르고 경쾌한 에너지의 혼잣말 톤 적용",
+    "구체적인 수치(4차 방수 등)와 시공 디테일을 언급하여 전문 시공 신뢰도 어필"
+  ],
+  "visual_editing_guidelines": [
+    "평균 컷 전환 시간 2.4초~3.5초를 유지하여 지루함 방지 및 시청 지속시간 확보",
+    "고딕 계열의 굵은 폰트를 사용하고 핵심 단어에 컬러 포인트를 준 하단 중앙 자막 배치",
+    "동일 앵글의 비교 샷이나 수전, 타일 메지 등 마감 디테일 클로즈업 적극 활용"
+  ],
+  "cta_templates": [
+    "시공 디테일과 장점을 순차적으로 강조하며 전문 시공 신뢰감 전달",
+    "궁금증 유발 문구와 함께 채널 구독 및 다음 화 시청 유도"
+  ],
+  "prompt_injection_summary": "우진토탈하우징 쇼츠 제작 시 첫 3초 내에 Before/After 또는 호텔식 욕실 완성 뷰를 배치하여 시선을 사로잡으세요. 평균 컷 간격 2.6초 내외의 빠른 전환을 유지하고, 굵은 고딕 계열의 1줄 13자 내외 직관적인 자막을 사용하세요. 내레이션이 없는 경우 로파이 BGM과 고퀄리티 영상미에 집중하고, 내레이션이 있는 경우 전문성과 신뢰감을 주는 톤을 유지하세요.",
+  "sources": [
+    {
+      "id": "0SxEYi1aJRE",
+      "title": "조적욕조 화장실인테리어 고민중이세요?",
+      "channel": "지우인테리어디자인이하나",
+      "view_count": 1243,
+      "duration": 17,
+      "url": "https://www.youtube.com/watch?v=0SxEYi1aJRE",
+      "hook_formula": "Before/After 시각적 대비를 통한 즉각적인 호기심 유발 (질문형 텍스트 + 극적인 공간 변화)",
+      "avg_cut_sec": 2.4
+    },
+    {
+      "id": "HpGbWC2p2iU",
+      "title": "조적욕조원하시는분들 꼭시청하세요😍 조적욕조 디테일 모두 공개. 호텔욕실로 만드는방법👍 #청주인테리어",
+      "channel": "청주인테리어 더함",
+      "view_count": 425,
+      "duration": 60,
+      "url": "https://www.youtube.com/watch?v=HpGbWC2p2iU",
+      "hook_formula": "\"여기는 ~현장이에요, 욕실 한번 보시죠\" (위치 정보 + 즉각적인 공간 전환 시각 기법)",
+      "avg_cut_sec": 3.5
+    },
+    {
+      "id": "B7kldsVLOLw",
+      "title": "호텔욕실처럼...제이바스 욕실디자인 인테리어  #욕실디자인 #욕실인테리어 #홈데코 #홈스윗홈 #스윗홈 #오늘의집 #홈인테리어 #집인테리어 #셀프인테리어",
+      "channel": "제이바스",
+      "view_count": 227,
+      "duration": 14,
+      "url": "https://www.youtube.com/watch?v=B7kldsVLOLw",
+      "hook_formula": "천장 매립형 샤워기에서 물이 쏟아지는 시각적 임팩트로 시작하여 시청자의 호기심을 즉각 자극",
+      "avg_cut_sec": 2.8
+    },
+    {
+      "id": "F2tF5EuBXBc",
+      "title": "욕실 리모델링 용어 한번에 알고 싶다면? 월간욕실로! #Shorts",
+      "channel": "이누스",
+      "view_count": 191,
+      "duration": 60,
+      "url": "https://www.youtube.com/watch?v=F2tF5EuBXBc",
+      "hook_formula": "인테리어 현장 용어(젠다이, 코너비드, 졸리컷 등)를 빠르게 쏟아내며 시청자의 '이해 불가' 공감대를 건드리는 질문형 훅",
+      "avg_cut_sec": 2.4
+    }
+  ]
+}

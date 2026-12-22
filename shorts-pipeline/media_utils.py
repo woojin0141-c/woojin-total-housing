@@ -53,11 +53,11 @@ FONT_REGULAR_CANDIDATES = [
 DEFAULT_HIGHLIGHT_KEYWORDS = [
     "노랑 모자이크", "노랑", "옐로우", "올블랙", "5성급", "반전 욕실", "반전",
     "600각 포세린", "600각", "포세린", "인력 양중", "4개 층",
-    "아치형 거울", "라우체", "코인수전", "하늘색", "자동개폐 변기",
+    "아치형 거울", "라우체", "코인 수전", "코인수전", "하늘색", "아메리칸 스탠다드", "자동 개폐 변기", "자동개폐 변기",
     "45도 졸리컷", "졸리컷", "퍼플렉스", "180도",
-    "조적욕조", "타일 세면대", "매립 블랙 수전", "매립 수전",
+    "조적 욕조", "조적욕조", "타일 세면대", "매립 블랙 수전", "매립 수전",
     "3색 LED", "힘펠 휴젠트", "삼각형 맞춤 수납장", "삼각형 맞춤장", "삼각형",
-    "우진토탈하우징",
+    "우진토탈하우징", "우진 토탈 하우징",
 ]
 
 
@@ -530,54 +530,86 @@ def render_brand_outro(
     use_logo = logo_png is not None and logo_png.exists()
 
     if use_logo:
-        # Warm ivory (#F8F7F4) + Deep Charcoal (#181818) + 1px hairline (#E5E3DD) matching official Woojin brand!
+        # Ultra-clean minimalist warm-ivory architectural studio closing card (#F8F7F4)
+        # Every element strictly constrained inside the inner hairline frame with generous breathing room!
         img = Image.new("RGB", (WIDTH, HEIGHT), (248, 247, 244))
         draw = ImageDraw.Draw(img)
-        margin = 72
-        draw.rectangle([margin, margin + 120, WIDTH - margin, HEIGHT - margin - 160], outline=(215, 212, 205), width=2)
+        margin_x = 88
+        frame_top = 240
+        frame_bot = HEIGHT - 280
+        draw.rectangle([margin_x, frame_top, WIDTH - margin_x, frame_bot], outline=(218, 214, 206), width=2)
 
-        # Paste official logo cleanly (white background matches/blends into ivory smoothly via multiply/trim)
+        # Cleanly strip white background from official logo so artwork blends natively onto #F8F7F4
         logo = Image.open(logo_png).convert("RGBA")
-        # Convert pure white logo background pixels to transparent so it sits natively on warm ivory
         pix = logo.load()
         lw0, lh0 = logo.size
         for yy in range(lh0):
             for xx in range(lw0):
                 r, g, b, a = pix[xx, yy]
-                if r > 240 and g > 240 and b > 240:
+                if r > 238 and g > 238 and b > 238:
                     pix[xx, yy] = (r, g, b, 0)
         lb = logo.getbbox()
         if lb:
             logo = logo.crop(lb)
-        target_lw = 760
+
+        # Well-proportioned logo size (580px wide, plenty of margin inside 904px frame!)
+        target_lw = 580
         target_lh = int(round(logo.height * (target_lw / max(1, logo.width))))
         logo = logo.resize((target_lw, target_lh), Image.Resampling.LANCZOS)
+
         img_rgba = img.convert("RGBA")
-        img_rgba.alpha_composite(logo, ((WIDTH - target_lw) // 2, 470))
+        logo_y = 510
+        img_rgba.alpha_composite(logo, ((WIDTH - target_lw) // 2, logo_y))
         img = img_rgba.convert("RGB")
         draw = ImageDraw.Draw(img)
 
-        f_title = ImageFont.truetype(pick_font(FONT_TREND_HOOK_CANDIDATES), 62)
-        f_info = ImageFont.truetype(pick_font(FONT_REGULAR_CANDIDATES), 36)
-        f_phone = ImageFont.truetype(pick_font(FONT_TREND_HOOK_CANDIDATES), 62)
-        f_cta = ImageFont.truetype(pick_font(FONT_BOLD_CANDIDATES), 34)
+        max_text_w = WIDTH - margin_x * 2 - 96  # Guaranteed inner margin >= 48px on each side
+
+        def fit_font(font_candidates: list[str], start_size: int, text: str) -> ImageFont.FreeTypeFont:
+            fp = pick_font(font_candidates)
+            sz = start_size
+            while sz > 18:
+                f = ImageFont.truetype(fp, sz)
+                bb = draw.textbbox((0, 0), text, font=f)
+                if (bb[2] - bb[0]) <= max_text_w:
+                    return f
+                sz -= 2
+            return ImageFont.truetype(fp, 18)
 
         def draw_c(y: int, text: str, font: ImageFont.FreeTypeFont, fill: tuple[int, int, int]) -> None:
             bbox = draw.textbbox((0, 0), text, font=font)
             draw.text(((WIDTH - (bbox[2] - bbox[0])) // 2, y), text, font=font, fill=fill)
 
-        y_base = 470 + target_lh + 56
-        draw.line([(WIDTH // 2 - 200, y_base - 24), (WIDTH // 2 + 200, y_base - 24)], fill=(24, 24, 24), width=2)
-        draw_c(y_base + 10, f"{brand_title} ({brand_sub})", f_title, (24, 24, 24))
-        draw_c(y_base + 100, line1, f_info, (62, 62, 62))
-        draw_c(y_base + 158, line2, f_info, (88, 86, 82))
+        f_eye = ImageFont.truetype(pick_font(FONT_REGULAR_CANDIDATES), 23)
+        draw_c(375, "BUSAN · GYEONGNAM INTERIOR STUDIO", f_eye, (145, 140, 132))
+        draw.line([(WIDTH // 2 - 70, 422), (WIDTH // 2 + 70, 422)], fill=(205, 200, 192), width=2)
 
-        box_w, box_h = 620, 120
+        y_cur = logo_y + target_lh + 64
+        draw.line([(WIDTH // 2 - 90, y_cur), (WIDTH // 2 + 90, y_cur)], fill=(200, 196, 188), width=2)
+
+        # Refined 2-line Korean studio name in Pretendard (sleek, balanced, never clunky!)
+        f_name = fit_font(FONT_BOLD_CANDIDATES, 46, brand_title)
+        f_sub = fit_font(FONT_REGULAR_CANDIDATES, 27, brand_sub)
+        f_info = fit_font(FONT_REGULAR_CANDIDATES, 29, line1)
+        f_phone = fit_font(FONT_BOLD_CANDIDATES, 40, phone)
+        f_cta = fit_font(FONT_REGULAR_CANDIDATES, 26, "저장해 두고 욕실 리모델링할 때 꺼내 보세요")
+
+        draw_c(y_cur + 36, brand_title, f_name, (24, 24, 24))
+        draw_c(y_cur + 100, brand_sub, f_sub, (116, 112, 106))
+
+        draw_c(y_cur + 178, line1, f_info, (68, 66, 62))
+        draw_c(y_cur + 224, line2, f_info, (108, 104, 98))
+
+        # Sleek minimal charcoal contact bar
+        box_w, box_h = 430, 82
         bx1 = (WIDTH - box_w) // 2
-        by1 = y_base + 240
+        by1 = y_cur + 300
         draw.rectangle([bx1, by1, bx1 + box_w, by1 + box_h], fill=(24, 24, 24))
-        draw_c(by1 + 26, phone, f_phone, (255, 224, 71))
-        draw_c(by1 + 165, "저장해 두고 욕실 리모델링할 때 꺼내 보세요", f_cta, (24, 24, 24))
+        bb_p = draw.textbbox((0, 0), phone, font=f_phone)
+        pw, ph = bb_p[2] - bb_p[0], bb_p[3] - bb_p[1]
+        draw.text(((WIDTH - pw) // 2, by1 + (box_h - ph) // 2 - 4), phone, font=f_phone, fill=(248, 247, 244))
+
+        draw_c(by1 + box_h + 44, "저장해 두고 욕실 리모델링할 때 꺼내 보세요", f_cta, (118, 113, 106))
     else:
         img = Image.new("RGB", (WIDTH, HEIGHT), (24, 24, 24))
         draw = ImageDraw.Draw(img)

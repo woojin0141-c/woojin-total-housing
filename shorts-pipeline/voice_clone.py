@@ -44,13 +44,25 @@ def _load_env() -> None:
 
 def normalize_korean_for_tts(text: str) -> str:
     """
-    Convert interior specs/numbers/English abbreviations into natural spoken Korean
-    for TTS synthesis ONLY (visual subtitles keep crisp display text like 600각, 3F, LED).
+    Convert interior specs/numbers/English abbreviations AND long compound Korean words
+    into natural spoken Korean phrasing with clean spacing for TTS synthesis ONLY.
     """
     replacements = [
+        (r"아메리칸스탠다드", "아메리칸 스탠다드"),
+        (r"정관파스텔라", "정관 파스텔라"),
+        (r"우진토탈하우징", "우진 토탈 하우징"),
+        (r"우진인테리어디자인", "우진 인테리어 디자인"),
+        (r"자동개폐", "자동 개폐"),
+        (r"조적욕조", "조적 욕조"),
+        (r"코인수전", "코인 수전"),
+        (r"매립수전", "매립 수전"),
+        (r"타일세면대", "타일 세면대"),
+        (r"맞춤수납장", "맞춤 수납장"),
+        (r"욕실장", "욕실장"),
         (r"600각", "육백각"),
         (r"46\.4평형?", "마흔여섯 평"),
         (r"46평", "마흔여섯 평"),
+        (r"33평형?", "서른세 평"),
         (r"45도|45°", "사십오도"),
         (r"180도|180°", "백팔십도"),
         (r"5성급", "오성급"),
