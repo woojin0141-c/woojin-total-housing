@@ -7,8 +7,8 @@
  * - 다중 공정 장바구니 합산, 실제 우진 시공 완료 현장 사진 자동 매칭, 상담 폼 전달 요약 생성 지원.
  */
 
-const LARGE_TILE_LABOR_PER_BATH = { min: 400000, max: 600000 };
-const RECESSED_FAUCET_PLUMBING_PER_BATH = { min: 250000, max: 350000 };
+const LARGE_TILE_LABOR_PER_BATH = { min: 350000, max: 520000 };
+const RECESSED_FAUCET_PLUMBING_PER_BATH = { min: 220000, max: 300000 };
 
 /**
  * 만 원 단위로 깔끔하게 반올림 (10만 원 이상은 10만 원 단위 근사, 소액은 5만 원 단위)
@@ -236,8 +236,8 @@ export function calculateProcessEstimate(catalog, processId, state = {}) {
         maxTotal += opt.maxAmount * mult;
       }
     }
-    minTotal = Math.max(600000, minTotal);
-    maxTotal = Math.max(800000, maxTotal);
+    minTotal = Math.max(520000, minTotal);
+    maxTotal = Math.max(700000, maxTotal);
   } else if (processId === 'film') {
     const gradeOpt = optionById.get(state.grade);
     const gradeMult = Number(gradeOpt?.multiplier) || 1.0;
@@ -265,10 +265,10 @@ export function calculateProcessEstimate(catalog, processId, state = {}) {
       maxTotal += opt.maxAmount * qty * gradeMult;
     }
 
-    if (totalUnits > 0 && minTotal < 450000) {
+    if (totalUnits > 0 && minTotal < 400000) {
       // 소량 출장 최소 시공비 보정
-      minTotal = Math.max(minTotal, 450000);
-      maxTotal = Math.max(maxTotal, 600000);
+      minTotal = Math.max(minTotal, 400000);
+      maxTotal = Math.max(maxTotal, 520000);
       autoNotices.push('필름 소량 시공은 1일 최소 출장·시공비 기준이 적용됩니다.');
     }
   } else if (processId === 'mid-door') {
@@ -349,8 +349,8 @@ export function calculateProcessEstimate(catalog, processId, state = {}) {
 
     if (tradeCount > 0) {
       // 전체 올수리 기본 가설·철거·보양·현장 관리비 범위 반영
-      minTotal += 2200000 * pyMult;
-      maxTotal += 3000000 * pyMult;
+      minTotal += 1900000 * pyMult;
+      maxTotal += 2600000 * pyMult;
       metaNotes.push(`선택 공정 ${tradeCount}개 + 가설·보양·현장관리 기준 포함`);
     } else {
       minTotal = 0;

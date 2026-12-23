@@ -8,7 +8,13 @@ export default defineConfig({
   output: 'static',
   integrations: [
     sitemap({
-      filter: (page) => !page.includes('/upload'),
+      filter: (page) => {
+        if (page.includes('/upload')) return false;
+        if (company.featureFlags?.visualEstimatorEnabled === false && page.includes('/estimate')) {
+          return false;
+        }
+        return true;
+      },
       lastmod: new Date(),
     }),
   ],

@@ -103,21 +103,98 @@
         }
       ],
       "steps": [
-        { "id": "bathCount", "stepNum": "STEP 0-1", "title": "시공 욕실 개수", "mode": "single" },
-        { "id": "workMethod", "stepNum": "STEP 0-2", "title": "철거 · 방수 시공 방식", "mode": "single" },
-        { "id": "occupancy", "stepNum": "STEP 0-3", "title": "거주 상태", "mode": "single" },
-        { "id": "wallTile", "stepNum": "STEP 2", "title": "벽타일 선택", "mode": "single" },
-        { "id": "floorTile", "stepNum": "STEP 3", "title": "바닥타일 선택", "mode": "single" },
-        { "id": "cornerFinish", "stepNum": "STEP 3-A", "title": "코너 마감 (600각 이상 자동 연동)", "mode": "single", "conditional": true },
-        { "id": "grout", "stepNum": "STEP 3-B", "title": "줄눈 등급 (대형·포인트 타일 연동)", "mode": "single", "conditional": true },
-        { "id": "toilet", "stepNum": "STEP 4-1", "title": "양변기 선택", "mode": "single" },
-        { "id": "sink", "stepNum": "STEP 4-2", "title": "세면대 선택", "mode": "single" },
-        { "id": "faucet", "stepNum": "STEP 4-3", "title": "수전 · 악세사리", "mode": "single" },
-        { "id": "showerZone", "stepNum": "STEP 5", "title": "샤워 · 욕조 · 파티션", "mode": "single" },
-        { "id": "ceiling", "stepNum": "STEP 6-1", "title": "천장 마감", "mode": "single" },
-        { "id": "storage", "stepNum": "STEP 6-2", "title": "수납장 · 거울", "mode": "single" },
-        { "id": "ventilation", "stepNum": "STEP 6-3", "title": "환기 설비", "mode": "single" },
-        { "id": "lighting", "stepNum": "STEP 6-4", "title": "조명 디테일", "mode": "single" }
+        {
+          "id": "bathCount",
+          "stepNum": "STEP 0-1",
+          "title": "시공 욕실 개수",
+          "mode": "single"
+        },
+        {
+          "id": "workMethod",
+          "stepNum": "STEP 0-2",
+          "title": "철거 · 방수 시공 방식",
+          "mode": "single"
+        },
+        {
+          "id": "occupancy",
+          "stepNum": "STEP 0-3",
+          "title": "거주 상태",
+          "mode": "single"
+        },
+        {
+          "id": "wallTile",
+          "stepNum": "STEP 2",
+          "title": "벽타일 선택",
+          "mode": "single"
+        },
+        {
+          "id": "floorTile",
+          "stepNum": "STEP 3",
+          "title": "바닥타일 선택",
+          "mode": "single"
+        },
+        {
+          "id": "cornerFinish",
+          "stepNum": "STEP 3-A",
+          "title": "코너 마감 (600각 이상 자동 연동)",
+          "mode": "single",
+          "conditional": true
+        },
+        {
+          "id": "grout",
+          "stepNum": "STEP 3-B",
+          "title": "줄눈 등급 (대형·포인트 타일 연동)",
+          "mode": "single",
+          "conditional": true
+        },
+        {
+          "id": "toilet",
+          "stepNum": "STEP 4-1",
+          "title": "양변기 선택",
+          "mode": "single"
+        },
+        {
+          "id": "sink",
+          "stepNum": "STEP 4-2",
+          "title": "세면대 선택",
+          "mode": "single"
+        },
+        {
+          "id": "faucet",
+          "stepNum": "STEP 4-3",
+          "title": "수전 · 악세사리",
+          "mode": "single"
+        },
+        {
+          "id": "showerZone",
+          "stepNum": "STEP 5",
+          "title": "샤워 · 욕조 · 파티션",
+          "mode": "single"
+        },
+        {
+          "id": "ceiling",
+          "stepNum": "STEP 6-1",
+          "title": "천장 마감",
+          "mode": "single"
+        },
+        {
+          "id": "storage",
+          "stepNum": "STEP 6-2",
+          "title": "수납장 · 거울",
+          "mode": "single"
+        },
+        {
+          "id": "ventilation",
+          "stepNum": "STEP 6-3",
+          "title": "환기 설비",
+          "mode": "single"
+        },
+        {
+          "id": "lighting",
+          "stepNum": "STEP 6-4",
+          "title": "조명 디테일",
+          "mode": "single"
+        }
       ]
     },
     {
@@ -129,10 +206,30 @@
       "subtitle": "LX하우시스 디아망·베스띠 정품 직영 공급 기준으로 평형·벽지 등급·바탕 작업에 따른 예상 범위를 확인합니다.",
       "defaultScope": "부분 시공",
       "steps": [
-        { "id": "pyeong", "stepNum": "STEP 1", "title": "공급 평형 선택", "mode": "single" },
-        { "id": "grade", "stepNum": "STEP 2", "title": "벽지 등급 선택", "mode": "single" },
-        { "id": "occupancy", "stepNum": "STEP 3", "title": "공실 / 거주 중", "mode": "single" },
-        { "id": "prep", "stepNum": "STEP 4", "title": "바탕 작업 · 무몰딩 퍼티", "mode": "single" }
+        {
+          "id": "pyeong",
+          "stepNum": "STEP 1",
+          "title": "공급 평형 선택",
+          "mode": "single"
+        },
+        {
+          "id": "grade",
+          "stepNum": "STEP 2",
+          "title": "벽지 등급 선택",
+          "mode": "single"
+        },
+        {
+          "id": "occupancy",
+          "stepNum": "STEP 3",
+          "title": "공실 / 거주 중",
+          "mode": "single"
+        },
+        {
+          "id": "prep",
+          "stepNum": "STEP 4",
+          "title": "바탕 작업 · 무몰딩 퍼티",
+          "mode": "single"
+        }
       ]
     },
     {
@@ -144,10 +241,30 @@
       "subtitle": "한솔·이건·노바 강마루부터 LX 에디톤 스톤마루까지 기존 바닥 철거·샌딩을 포함해 산출합니다.",
       "defaultScope": "부분 시공",
       "steps": [
-        { "id": "pyeong", "stepNum": "STEP 1", "title": "공급 평형 선택", "mode": "single" },
-        { "id": "expansion", "stepNum": "STEP 2", "title": "확장 여부", "mode": "single" },
-        { "id": "material", "stepNum": "STEP 3", "title": "바닥재 등급 선택", "mode": "single" },
-        { "id": "demo", "stepNum": "STEP 4", "title": "기존 바닥 철거 · 샌딩", "mode": "single" }
+        {
+          "id": "pyeong",
+          "stepNum": "STEP 1",
+          "title": "공급 평형 선택",
+          "mode": "single"
+        },
+        {
+          "id": "expansion",
+          "stepNum": "STEP 2",
+          "title": "확장 여부",
+          "mode": "single"
+        },
+        {
+          "id": "material",
+          "stepNum": "STEP 3",
+          "title": "바닥재 등급 선택",
+          "mode": "single"
+        },
+        {
+          "id": "demo",
+          "stepNum": "STEP 4",
+          "title": "기존 바닥 철거 · 샌딩",
+          "mode": "single"
+        }
       ]
     },
     {
@@ -159,8 +276,18 @@
       "subtitle": "경남 총판/대리점 정품 보닥필름 기준으로 필요한 부위와 수량(+/-)만 골라 장바구니처럼 계산합니다.",
       "defaultScope": "부분 시공",
       "steps": [
-        { "id": "grade", "stepNum": "STEP 1", "title": "현대L&C 보닥필름 등급", "mode": "single" },
-        { "id": "items", "stepNum": "STEP 2", "title": "시공 부위별 수량 선택", "mode": "quantity" }
+        {
+          "id": "grade",
+          "stepNum": "STEP 1",
+          "title": "현대L&C 보닥필름 등급",
+          "mode": "single"
+        },
+        {
+          "id": "items",
+          "stepNum": "STEP 2",
+          "title": "시공 부위별 수량 선택",
+          "mode": "quantity"
+        }
       ]
     },
     {
@@ -172,10 +299,30 @@
       "subtitle": "개폐 구조와 유리 질감, 현대리바트·슬림 프레임 사양에 따른 예상 시공 범위를 비교해 보세요.",
       "defaultScope": "부분 시공",
       "steps": [
-        { "id": "openType", "stepNum": "STEP 1", "title": "중문 개폐 타입", "mode": "single" },
-        { "id": "glass", "stepNum": "STEP 2", "title": "유리 사양", "mode": "single" },
-        { "id": "brand", "stepNum": "STEP 3", "title": "프레임 · 브랜드 등급", "mode": "single" },
-        { "id": "partition", "stepNum": "STEP 4", "title": "가벽 · 파티션 유무", "mode": "single" }
+        {
+          "id": "openType",
+          "stepNum": "STEP 1",
+          "title": "중문 개폐 타입",
+          "mode": "single"
+        },
+        {
+          "id": "glass",
+          "stepNum": "STEP 2",
+          "title": "유리 사양",
+          "mode": "single"
+        },
+        {
+          "id": "brand",
+          "stepNum": "STEP 3",
+          "title": "프레임 · 브랜드 등급",
+          "mode": "single"
+        },
+        {
+          "id": "partition",
+          "stepNum": "STEP 4",
+          "title": "가벽 · 파티션 유무",
+          "mode": "single"
+        }
       ]
     },
     {
@@ -187,11 +334,36 @@
       "subtitle": "평형별 표준 주방 길이(m) 자동 추정에 구조·현대리바트 M100·상판·깜포르테 싱크볼 옵션을 더해 계산합니다.",
       "defaultScope": "부분 시공",
       "steps": [
-        { "id": "pyeong", "stepNum": "STEP 1", "title": "평형 선택 (표준 길이 자동 추정)", "mode": "single" },
-        { "id": "layout", "stepNum": "STEP 2", "title": "주방 구조 · 형태", "mode": "single" },
-        { "id": "grade", "stepNum": "STEP 3", "title": "주방 도어 · 브랜드 등급", "mode": "single" },
-        { "id": "countertop", "stepNum": "STEP 4", "title": "상판 자재", "mode": "single" },
-        { "id": "extras", "stepNum": "STEP 5", "title": "싱크볼 · 수납 · 설비 옵션 (다중 선택)", "mode": "multi" }
+        {
+          "id": "pyeong",
+          "stepNum": "STEP 1",
+          "title": "평형 선택 (표준 길이 자동 추정)",
+          "mode": "single"
+        },
+        {
+          "id": "layout",
+          "stepNum": "STEP 2",
+          "title": "주방 구조 · 형태",
+          "mode": "single"
+        },
+        {
+          "id": "grade",
+          "stepNum": "STEP 3",
+          "title": "주방 도어 · 브랜드 등급",
+          "mode": "single"
+        },
+        {
+          "id": "countertop",
+          "stepNum": "STEP 4",
+          "title": "상판 자재",
+          "mode": "single"
+        },
+        {
+          "id": "extras",
+          "stepNum": "STEP 5",
+          "title": "싱크볼 · 수납 · 설비 옵션 (다중 선택)",
+          "mode": "multi"
+        }
       ]
     },
     {
@@ -203,10 +375,30 @@
       "subtitle": "평형, 아파트 연식(구축 예비비 자동 반영), 미니멀 마감 레벨, 포함 공정을 체크해 전체 예산을 빠르게 가늠합니다.",
       "defaultScope": "전체 리모델링",
       "steps": [
-        { "id": "pyeong", "stepNum": "STEP 1", "title": "공급 평형 선택", "mode": "single" },
-        { "id": "age", "stepNum": "STEP 2", "title": "아파트 연식 (구축 예비비 연동)", "mode": "single" },
-        { "id": "finishLevel", "stepNum": "STEP 3", "title": "미니멀 마감 레벨", "mode": "single" },
-        { "id": "includedTrades", "stepNum": "STEP 4", "title": "포함 공정 ON / OFF", "mode": "multi" }
+        {
+          "id": "pyeong",
+          "stepNum": "STEP 1",
+          "title": "공급 평형 선택",
+          "mode": "single"
+        },
+        {
+          "id": "age",
+          "stepNum": "STEP 2",
+          "title": "아파트 연식 (구축 예비비 연동)",
+          "mode": "single"
+        },
+        {
+          "id": "finishLevel",
+          "stepNum": "STEP 3",
+          "title": "미니멀 마감 레벨",
+          "mode": "single"
+        },
+        {
+          "id": "includedTrades",
+          "stepNum": "STEP 4",
+          "title": "포함 공정 ON / OFF",
+          "mode": "multi"
+        }
       ]
     }
   ],
@@ -219,15 +411,19 @@
       "specSummary": "표준 공용 욕실 1개소 기준 (기본 배관·타일·도기 일체)",
       "brand": "우진 직영 시공",
       "priceMode": "base",
-      "minAmount": 3100000,
-      "maxAmount": 3500000,
+      "minAmount": 2700000,
+      "maxAmount": 3050000,
       "priceBadge": "1개소 기준",
       "productImage": "/images/materials/bathroom/count-main.webp",
       "showroomAvailable": true,
       "pros": "생활 동선이 가장 많은 메인 욕실을 집중 리모델링",
       "tip": "욕조·파티션 구성에 따라 방수·설비 기간이 3~5일 소요됩니다.",
       "autoUnlockStepIds": [],
-      "tags": ["욕실", "거실욕실", "공용욕실"],
+      "tags": [
+        "욕실",
+        "거실욕실",
+        "공용욕실"
+      ],
       "svgKind": "bath-plan"
     },
     {
@@ -238,15 +434,19 @@
       "specSummary": "안방 욕실 1개소 기준 (컴팩트 샤워·세면대 구성)",
       "brand": "우진 직영 시공",
       "priceMode": "base",
-      "minAmount": 2700000,
-      "maxAmount": 3100000,
+      "minAmount": 2350000,
+      "maxAmount": 2700000,
       "priceBadge": "안방 1개소 기준",
       "productImage": "/images/materials/bathroom/count-master.webp",
       "showroomAvailable": true,
       "pros": "면적이 효율적이어서 고급 포세린·수전 투자 효율이 높음",
       "tip": "안방 욕실은 환기 성능이 중요해 휴젠뜨 복합환풍기 조합 만족도가 높습니다.",
       "autoUnlockStepIds": [],
-      "tags": ["욕실", "안방욕실", "부부욕실"],
+      "tags": [
+        "욕실",
+        "안방욕실",
+        "부부욕실"
+      ],
       "svgKind": "bath-plan"
     },
     {
@@ -257,18 +457,21 @@
       "specSummary": "욕실 2개소 동시 진행 (인력·양중·폐기물 동시 효율 반영)",
       "brand": "우진 직영 시공",
       "priceMode": "base",
-      "minAmount": 5500000,
-      "maxAmount": 6300000,
+      "minAmount": 4800000,
+      "maxAmount": 5500000,
       "priceBadge": "2개소 동시 효율",
       "productImage": "/images/materials/bathroom/count-two.webp",
       "showroomAvailable": true,
       "pros": "1개소씩 따로 시공할 때보다 철거·폐기물·운반비 절감",
       "tip": "거주 중이라면 1개소씩 순차 시공 일정도 조율 가능합니다.",
       "autoUnlockStepIds": [],
-      "tags": ["욕실", "욕실 2개소", "호텔식 욕실"],
+      "tags": [
+        "욕실",
+        "욕실 2개소",
+        "호텔식 욕실"
+      ],
       "svgKind": "bath-plan-2"
     },
-
     {
       "id": "bath-method-overlay",
       "processId": "bathroom",
@@ -285,7 +488,10 @@
       "pros": "소음·분진·공사 기간 및 철거 폐기물 비용 절감",
       "tip": "기존 타일 접착 상태가 불량하거나 2회 이상 덧방된 현장은 전체 철거가 안전합니다.",
       "autoUnlockStepIds": [],
-      "tags": ["욕실", "덧방"],
+      "tags": [
+        "욕실",
+        "덧방"
+      ],
       "svgKind": "layer-overlay"
     },
     {
@@ -296,15 +502,20 @@
       "specSummary": "기존 타일·욕조 완전 철거 + 1·2차 액체·도막 방수 + 미장",
       "brand": "아덱스(ARDEX) 방수",
       "priceMode": "delta",
-      "minAmount": 650000,
-      "maxAmount": 900000,
-      "priceBadge": "+65~90만원대",
+      "minAmount": 570000,
+      "maxAmount": 790000,
+      "priceBadge": "+57~79만원대",
       "productImage": "/images/materials/bathroom/method-full-demo.webp",
       "showroomAvailable": true,
       "pros": "15년 이상 구축·누수 이력·UBR 현장에서 가장 확실한 내구성",
       "tip": "조적욕조·매립수전·대형 600각 이상 타일은 전체 철거+방수 후 시공을 권장합니다.",
       "autoUnlockStepIds": [],
-      "tags": ["욕실", "방수", "철거", "아덱스"],
+      "tags": [
+        "욕실",
+        "방수",
+        "철거",
+        "아덱스"
+      ],
       "svgKind": "layer-demo"
     },
     {
@@ -315,18 +526,20 @@
       "specSummary": "타일 들뜸·UBR 여부·배관 상태를 현장 실측으로 판정",
       "brand": "무료 현장 점검",
       "priceMode": "delta",
-      "minAmount": 250000,
-      "maxAmount": 550000,
-      "priceBadge": "실측 판정 (+25~55만원대 반영)",
+      "minAmount": 220000,
+      "maxAmount": 480000,
+      "priceBadge": "실측 판정 (+22~48만원대 반영)",
       "productImage": "/images/materials/bathroom/method-check.webp",
       "showroomAvailable": false,
       "pros": "불필요한 과잉 철거 방지 및 누수 리스크 사전 진단",
       "tip": "예산이 크게 흔들리지 않도록 중간 예비 범위를 안전하게 반영해 계산합니다.",
       "autoUnlockStepIds": [],
-      "tags": ["욕실", "실측"],
+      "tags": [
+        "욕실",
+        "실측"
+      ],
       "svgKind": "layer-check"
     },
-
     {
       "id": "bath-occ-empty",
       "processId": "bathroom",
@@ -343,7 +556,9 @@
       "pros": "분진·동선 제약 없이 가장 빠르고 깔끔한 시공 가능",
       "tip": "입주 청소 전 타일·도기·실리콘 양생 일정을 여유 있게 확보합니다.",
       "autoUnlockStepIds": [],
-      "tags": ["욕실"],
+      "tags": [
+        "욕실"
+      ],
       "svgKind": "occ-empty"
     },
     {
@@ -354,18 +569,21 @@
       "specSummary": "바닥·가구·출입구 3M 이중 보양 + 분진 차단막 + 일일 정리",
       "brand": "3M 보양 자재",
       "priceMode": "delta",
-      "minAmount": 250000,
-      "maxAmount": 400000,
-      "priceBadge": "+25~40만원대",
+      "minAmount": 220000,
+      "maxAmount": 350000,
+      "priceBadge": "+22~35만원대",
       "productImage": "/images/materials/bathroom/occ-living.webp",
       "showroomAvailable": false,
       "pros": "이사 없이 생활하면서 욕실만 깔끔하게 리모델링 가능",
       "tip": "엄궁대림·엄궁롯데캐슬 등 부산 거주 중 욕실·부분 시공 노하우를 그대로 적용합니다.",
       "autoUnlockStepIds": [],
-      "tags": ["거주 중", "욕실", "부분 인테리어"],
+      "tags": [
+        "거주 중",
+        "욕실",
+        "부분 인테리어"
+      ],
       "svgKind": "occ-living"
     },
-
     {
       "id": "bath-wall-300x600",
       "processId": "bathroom",
@@ -382,7 +600,11 @@
       "pros": "가성비와 시공 안정성이 우수하고 관리가 편리함",
       "tip": "밝은 웜그레이·아이보리 무광 패턴을 고르면 좁은 욕실도 넓어 보입니다.",
       "autoUnlockStepIds": [],
-      "tags": ["300x600", "욕실", "리바트 바스"],
+      "tags": [
+        "300x600",
+        "욕실",
+        "리바트 바스"
+      ],
       "svgKind": "tile-300x600"
     },
     {
@@ -393,16 +615,24 @@
       "specSummary": "호텔식 욕실의 표준 · 600각 저흡수 포세린 타일 (줄눈 최소화)",
       "brand": "600각 포세린",
       "priceMode": "delta",
-      "minAmount": 550000,
-      "maxAmount": 750000,
-      "priceBadge": "+55~75만원대",
+      "minAmount": 480000,
+      "maxAmount": 660000,
+      "priceBadge": "+48~66만원대",
       "productImage": "/images/materials/bathroom/tile-600.webp",
       "showroomAvailable": true,
       "pros": "메지(줄눈) 라인이 크게 줄어 고급스럽고 곰팡이 관리가 쉬움",
       "tip": "600각 이상은 대형 타일 전용 접착제(아덱스)와 코너·줄눈 마감이 자동 연동됩니다.",
-      "autoUnlockStepIds": ["cornerFinish", "grout"],
+      "autoUnlockStepIds": [
+        "cornerFinish",
+        "grout"
+      ],
       "triggersLargeTileLabor": true,
-      "tags": ["600각 포세린", "포세린", "호텔식 욕실", "욕실"],
+      "tags": [
+        "600각 포세린",
+        "포세린",
+        "호텔식 욕실",
+        "욕실"
+      ],
       "svgKind": "tile-600x600"
     },
     {
@@ -413,16 +643,24 @@
       "specSummary": "웅장한 대판 질감 · 800각 대형 포세린 벽체 시공",
       "brand": "대형 포세린",
       "priceMode": "delta",
-      "minAmount": 950000,
-      "maxAmount": 1300000,
-      "priceBadge": "+95~130만원대",
+      "minAmount": 830000,
+      "maxAmount": 1150000,
+      "priceBadge": "+83~115만원대",
       "productImage": "/images/materials/bathroom/tile-800.webp",
       "showroomAvailable": true,
       "pros": "천연석 슬랩에 가까운 광활한 면 분할과 미니멀한 무드",
       "tip": "타일 하중이 커서 바탕 평탄도와 대형 타일 전문 기술자 2인 시공이 필수입니다.",
-      "autoUnlockStepIds": ["cornerFinish", "grout"],
+      "autoUnlockStepIds": [
+        "cornerFinish",
+        "grout"
+      ],
       "triggersLargeTileLabor": true,
-      "tags": ["600각 포세린", "포세린", "대형 포세린", "호텔식 욕실"],
+      "tags": [
+        "600각 포세린",
+        "포세린",
+        "대형 포세린",
+        "호텔식 욕실"
+      ],
       "svgKind": "tile-800x800"
     },
     {
@@ -433,16 +671,23 @@
       "specSummary": "호텔 스위트룸 사양 · 1200×600 초대형 직사각 포세린",
       "brand": "빅슬랩 포세린",
       "priceMode": "delta",
-      "minAmount": 1200000,
-      "maxAmount": 1650000,
-      "priceBadge": "+120~165만원대",
+      "minAmount": 1050000,
+      "maxAmount": 1450000,
+      "priceBadge": "+105~145만원대",
       "productImage": "/images/materials/bathroom/tile-1200x600.webp",
       "showroomAvailable": true,
       "pros": "세로 또는 가로 이음선이 극도로 줄어 하이엔드 건축미 극대화",
       "tip": "승강기 양중 치수와 벽체 수직도 확인 후 실측 단계에서 로스율을 확정합니다.",
-      "autoUnlockStepIds": ["cornerFinish", "grout"],
+      "autoUnlockStepIds": [
+        "cornerFinish",
+        "grout"
+      ],
       "triggersLargeTileLabor": true,
-      "tags": ["포세린", "이태리 포세린", "호텔식 욕실"],
+      "tags": [
+        "포세린",
+        "이태리 포세린",
+        "호텔식 욕실"
+      ],
       "svgKind": "tile-1200x600"
     },
     {
@@ -453,16 +698,24 @@
       "specSummary": "이탈리아 직수입 프리미엄 질감 · 천연 스톤/트래버틴 무늬",
       "brand": "이태리 수입 타일",
       "priceMode": "delta",
-      "minAmount": 1150000,
-      "maxAmount": 1600000,
-      "priceBadge": "+115~160만원대",
+      "minAmount": 1000000,
+      "maxAmount": 1400000,
+      "priceBadge": "+100~140만원대",
       "productImage": "/images/materials/bathroom/tile-italy.webp",
       "showroomAvailable": true,
       "pros": "깊이감 있는 표면 텍스처와 패턴 반복이 적은 독보적 고급감",
       "tip": "명지대방노블랜드·정관파스텔라 등 실제 이태리 포세린 시공 사례를 쇼룸에서 비교하실 수 있습니다.",
-      "autoUnlockStepIds": ["cornerFinish", "grout"],
+      "autoUnlockStepIds": [
+        "cornerFinish",
+        "grout"
+      ],
       "triggersLargeTileLabor": true,
-      "tags": ["이태리 포세린", "600각 포세린", "포세린", "호텔식 욕실"],
+      "tags": [
+        "이태리 포세린",
+        "600각 포세린",
+        "포세린",
+        "호텔식 욕실"
+      ],
       "svgKind": "tile-italy"
     },
     {
@@ -473,18 +726,23 @@
       "specSummary": "세면대·샤워벽 포인트 모자이크 + 베이스 포세린 조합",
       "brand": "포인트 모자이크",
       "priceMode": "delta",
-      "minAmount": 650000,
-      "maxAmount": 950000,
-      "priceBadge": "+65~95만원대",
+      "minAmount": 570000,
+      "maxAmount": 830000,
+      "priceBadge": "+57~83만원대",
       "productImage": "/images/materials/bathroom/tile-mosaic.webp",
       "showroomAvailable": true,
       "pros": "개성 있는 컬러·패턴으로 부티크 호텔 같은 반전 공간 연출",
       "tip": "줄눈 면적이 넓어 에폭시·컬러 탄성 줄눈과 조합하면 오염 방지에 탁월합니다.",
-      "autoUnlockStepIds": ["grout"],
-      "tags": ["모자이크", "정관파스텔라", "욕실"],
+      "autoUnlockStepIds": [
+        "grout"
+      ],
+      "tags": [
+        "모자이크",
+        "정관파스텔라",
+        "욕실"
+      ],
       "svgKind": "tile-mosaic"
     },
-
     {
       "id": "bath-floor-300x300",
       "processId": "bathroom",
@@ -501,7 +759,10 @@
       "pros": "배수 구배 잡기가 수월하고 미끄럼 저항성이 우수함",
       "tip": "벽타일과 톤온톤 컬러를 맞추면 합리적인 예산으로 통일감을 낼 수 있습니다.",
       "autoUnlockStepIds": [],
-      "tags": ["욕실", "300x600"],
+      "tags": [
+        "욕실",
+        "300x600"
+      ],
       "svgKind": "tile-300x300"
     },
     {
@@ -512,16 +773,23 @@
       "specSummary": "벽과 동일 600각 포세린으로 줄눈선을 일치시키는 일체형 마감",
       "brand": "600각 논슬립 포세린",
       "priceMode": "delta",
-      "minAmount": 350000,
-      "maxAmount": 500000,
-      "priceBadge": "+35~50만원대",
+      "minAmount": 310000,
+      "maxAmount": 440000,
+      "priceBadge": "+31~44만원대",
       "productImage": "/images/materials/bathroom/floor-600.webp",
       "showroomAvailable": true,
       "pros": "벽·바닥 메지 라인을 맞춘 정밀 시공으로 호텔 욕실 완성도 구현",
       "tip": "물빠짐을 위해 타일 육가(매립 유가) 시공을 함께 추천합니다.",
-      "autoUnlockStepIds": ["cornerFinish", "grout"],
+      "autoUnlockStepIds": [
+        "cornerFinish",
+        "grout"
+      ],
       "triggersLargeTileLabor": true,
-      "tags": ["600각 포세린", "포세린", "호텔식 욕실"],
+      "tags": [
+        "600각 포세린",
+        "포세린",
+        "호텔식 욕실"
+      ],
       "svgKind": "tile-600x600"
     },
     {
@@ -532,16 +800,23 @@
       "specSummary": "대형 타일 전용 선형 트렌치 배수 유가 일체 구배 시공",
       "brand": "대형 포세린 · 트렌치 유가",
       "priceMode": "delta",
-      "minAmount": 550000,
-      "maxAmount": 800000,
-      "priceBadge": "+55~80만원대",
+      "minAmount": 480000,
+      "maxAmount": 700000,
+      "priceBadge": "+48~70만원대",
       "productImage": "/images/materials/bathroom/floor-800.webp",
       "showroomAvailable": true,
       "pros": "한 방향 구배로 대판 타일 컷팅선을 최소화하고 배수구 노출 억제",
       "tip": "트렌치 유가 매립 깊이를 현장 배관 위치와 함께 실측 확인합니다.",
-      "autoUnlockStepIds": ["cornerFinish", "grout"],
+      "autoUnlockStepIds": [
+        "cornerFinish",
+        "grout"
+      ],
       "triggersLargeTileLabor": true,
-      "tags": ["포세린", "대형 포세린", "호텔식 욕실"],
+      "tags": [
+        "포세린",
+        "대형 포세린",
+        "호텔식 욕실"
+      ],
       "svgKind": "tile-800x800"
     },
     {
@@ -552,16 +827,23 @@
       "specSummary": "유럽 R10~R11 등급 논슬립 이태리 수입 바닥 포세린",
       "brand": "이태리 수입 타일",
       "priceMode": "delta",
-      "minAmount": 550000,
-      "maxAmount": 850000,
-      "priceBadge": "+55~85만원대",
+      "minAmount": 480000,
+      "maxAmount": 740000,
+      "priceBadge": "+48~74만원대",
       "productImage": "/images/materials/bathroom/floor-italy.webp",
       "showroomAvailable": true,
       "pros": "맨발 촉감이 부드러우면서도 물기에서 미끄럽지 않은 고급 질감",
       "tip": "벽과 동일 시리즈로 시공 시 일체감이 극대화됩니다.",
-      "autoUnlockStepIds": ["cornerFinish", "grout"],
+      "autoUnlockStepIds": [
+        "cornerFinish",
+        "grout"
+      ],
       "triggersLargeTileLabor": true,
-      "tags": ["이태리 포세린", "포세린", "호텔식 욕실"],
+      "tags": [
+        "이태리 포세린",
+        "포세린",
+        "호텔식 욕실"
+      ],
       "svgKind": "tile-italy"
     },
     {
@@ -572,18 +854,22 @@
       "specSummary": "미끄럼 방지에 뛰어난 소형 논슬립 모자이크 바닥 마감",
       "brand": "포인트 모자이크",
       "priceMode": "delta",
-      "minAmount": 400000,
-      "maxAmount": 600000,
-      "priceBadge": "+40~60만원대",
+      "minAmount": 350000,
+      "maxAmount": 530000,
+      "priceBadge": "+35~53만원대",
       "productImage": "/images/materials/bathroom/floor-mosaic.webp",
       "showroomAvailable": true,
       "pros": "배수구 주변 자연스러운 구배 형성 및 유니크한 디자인",
       "tip": "오염 방지를 위해 에폭시 퍼플렉스 줄눈 조합을 권장합니다.",
-      "autoUnlockStepIds": ["grout"],
-      "tags": ["모자이크", "욕실"],
+      "autoUnlockStepIds": [
+        "grout"
+      ],
+      "tags": [
+        "모자이크",
+        "욕실"
+      ],
       "svgKind": "tile-mosaic"
     },
-
     {
       "id": "bath-corner-bead",
       "processId": "bathroom",
@@ -600,7 +886,9 @@
       "pros": "모서리 파손 방지와 깔끔한 라인 정리",
       "tip": "타일 색상과 유사한 무광 컬러 비드를 매칭합니다.",
       "autoUnlockStepIds": [],
-      "tags": ["욕실"],
+      "tags": [
+        "욕실"
+      ],
       "svgKind": "corner-bead"
     },
     {
@@ -611,15 +899,19 @@
       "specSummary": "세면대·양변기 상부 일체형 인조대리석(또는 포세린) 젠다이 선반",
       "brand": "인조대리석 / 포세린",
       "priceMode": "delta",
-      "minAmount": 250000,
-      "maxAmount": 380000,
-      "priceBadge": "+25~38만원대",
+      "minAmount": 220000,
+      "maxAmount": 330000,
+      "priceBadge": "+22~33만원대",
       "productImage": "/images/materials/bathroom/corner-jendai.webp",
       "showroomAvailable": true,
       "pros": "욕실 용품 수납 편의성 극대화 및 물고임 방지",
       "tip": "하부 간접 LED와 결합하면 세면대 존 분위기가 크게 살아납니다.",
       "autoUnlockStepIds": [],
-      "tags": ["젠다이", "600각 포세린", "욕실"],
+      "tags": [
+        "젠다이",
+        "600각 포세린",
+        "욕실"
+      ],
       "svgKind": "corner-jendai"
     },
     {
@@ -630,18 +922,22 @@
       "specSummary": "타일 모서리를 45도로 정밀 연마 접합해 이질감 없는 일체형 각 마감",
       "brand": "우진 하이엔드 타일 공법",
       "priceMode": "delta",
-      "minAmount": 450000,
-      "maxAmount": 700000,
-      "priceBadge": "+45~70만원대",
+      "minAmount": 390000,
+      "maxAmount": 610000,
+      "priceBadge": "+39~61만원대",
       "productImage": "/images/materials/bathroom/corner-jollycut.webp",
       "showroomAvailable": true,
       "pros": "코너비드 없이 석재 블록을 깎아낸 듯한 순수 미니멀 마감",
       "tip": "명지대방노블랜드·정관파스텔라 현장의 핵심 디테일로 에폭시 보강이 필수입니다.",
       "autoUnlockStepIds": [],
-      "tags": ["졸리컷", "600각 포세린", "이태리 포세린", "호텔식 욕실"],
+      "tags": [
+        "졸리컷",
+        "600각 포세린",
+        "이태리 포세린",
+        "호텔식 욕실"
+      ],
       "svgKind": "corner-jollycut"
     },
-
     {
       "id": "bath-grout-standard",
       "processId": "bathroom",
@@ -658,7 +954,9 @@
       "pros": "기본 포함 사양으로 경제적",
       "tip": "타일 색상에 맞춘 그레이·아이보리 톤 선택이 가능합니다.",
       "autoUnlockStepIds": [],
-      "tags": ["욕실"],
+      "tags": [
+        "욕실"
+      ],
       "svgKind": "grout"
     },
     {
@@ -669,15 +967,19 @@
       "specSummary": "독일 아덱스(ARDEX) 발수·항균 컬러 탄성 줄눈재",
       "brand": "아덱스(ARDEX)",
       "priceMode": "delta",
-      "minAmount": 180000,
-      "maxAmount": 280000,
-      "priceBadge": "+18~28만원대",
+      "minAmount": 160000,
+      "maxAmount": 250000,
+      "priceBadge": "+16~25만원대",
       "productImage": "/images/materials/bathroom/grout-color.webp",
       "showroomAvailable": true,
       "pros": "수분 흡수율이 낮아 곰팡이·백화 현상을 크게 억제",
       "tip": "1층 건자재 매장에서 독일 아덱스 정품 컬러 차트를 직접 매칭할 수 있습니다.",
       "autoUnlockStepIds": [],
-      "tags": ["아덱스", "포세린", "욕실"],
+      "tags": [
+        "아덱스",
+        "포세린",
+        "욕실"
+      ],
       "svgKind": "grout"
     },
     {
@@ -688,18 +990,22 @@
       "specSummary": "완전 비흡수·변색 방지 하이엔드 에폭시 퍼플렉스 줄눈",
       "brand": "퍼플렉스 에폭시",
       "priceMode": "delta",
-      "minAmount": 350000,
-      "maxAmount": 500000,
-      "priceBadge": "+35~50만원대",
+      "minAmount": 310000,
+      "maxAmount": 440000,
+      "priceBadge": "+31~44만원대",
       "productImage": "/images/materials/bathroom/grout-epoxy.webp",
       "showroomAvailable": true,
       "pros": "물때·곰팡이·탈락을 원천 차단하고 45도 졸리컷 모서리 강도 보강",
       "tip": "조적욕조·대형 포세린·모자이크 현장에 가장 추천하는 마감입니다.",
       "autoUnlockStepIds": [],
-      "tags": ["졸리컷", "조적욕조", "이태리 포세린", "포세린"],
+      "tags": [
+        "졸리컷",
+        "조적욕조",
+        "이태리 포세린",
+        "포세린"
+      ],
       "svgKind": "grout"
     },
-
     {
       "id": "bath-toilet-exposed",
       "processId": "bathroom",
@@ -716,7 +1022,10 @@
       "pros": "부품 수급과 유지 보수가 간편한 합리적 표준 사양",
       "tip": "기존 비데 재설치가 간편합니다.",
       "autoUnlockStepIds": [],
-      "tags": ["욕실", "대림바스"],
+      "tags": [
+        "욕실",
+        "대림바스"
+      ],
       "svgKind": "toilet"
     },
     {
@@ -727,15 +1036,19 @@
       "specSummary": "하부 배관 굴곡을 가린 매끈한 풀치마형 투피스",
       "brand": "대림바스 / 아메리칸스탠다드",
       "priceMode": "delta",
-      "minAmount": 120000,
-      "maxAmount": 180000,
-      "priceBadge": "+12~18만원대",
+      "minAmount": 110000,
+      "maxAmount": 160000,
+      "priceBadge": "+11~16만원대",
       "productImage": "/images/materials/bathroom/toilet-skirt.webp",
       "showroomAvailable": true,
       "pros": "측면 먼지·물때가 끼지 않아 청소 편의성이 크게 향상",
       "tip": "가성비와 청소 편의성 균형이 가장 좋은 인기 모델입니다.",
       "autoUnlockStepIds": [],
-      "tags": ["욕실", "아메리칸스탠다드", "대림바스"],
+      "tags": [
+        "욕실",
+        "아메리칸스탠다드",
+        "대림바스"
+      ],
       "svgKind": "toilet"
     },
     {
@@ -746,15 +1059,19 @@
       "specSummary": "물탱크·바디 일체형 저소음 프리미엄 원피스 양변기",
       "brand": "아메리칸스탠다드",
       "priceMode": "delta",
-      "minAmount": 280000,
-      "maxAmount": 420000,
-      "priceBadge": "+28~42만원대",
+      "minAmount": 250000,
+      "maxAmount": 370000,
+      "priceBadge": "+25~37만원대",
       "productImage": "/images/materials/bathroom/toilet-onepiece.webp",
       "showroomAvailable": true,
       "pros": "낮고 안정적인 호텔식 실루엣과 조용한 수세 성능",
       "tip": "2층 쇼룸에서 아메리칸스탠다드 실물 도기를 직접 확인하실 수 있습니다.",
       "autoUnlockStepIds": [],
-      "tags": ["아메리칸스탠다드", "호텔식 욕실", "리바트 바스"],
+      "tags": [
+        "아메리칸스탠다드",
+        "호텔식 욕실",
+        "리바트 바스"
+      ],
       "svgKind": "toilet-onepiece"
     },
     {
@@ -765,18 +1082,20 @@
       "specSummary": "탱크리스·자동물내림·자동개폐 프리미엄 일체형 비데 도기",
       "brand": "아메리칸스탠다드 / 대림바스",
       "priceMode": "delta",
-      "minAmount": 850000,
-      "maxAmount": 1350000,
-      "priceBadge": "+85~135만원대",
+      "minAmount": 740000,
+      "maxAmount": 1200000,
+      "priceBadge": "+74~120만원대",
       "productImage": "/images/materials/bathroom/toilet-bidet.webp",
       "showroomAvailable": true,
       "pros": "전선 노출 최소화 및 5성급 호텔 수준의 자동 위생 편의성",
       "tip": "전용 방수 콘센트 위치 및 수압 확인 후 설치합니다.",
       "autoUnlockStepIds": [],
-      "tags": ["아메리칸스탠다드", "호텔식 욕실"],
+      "tags": [
+        "아메리칸스탠다드",
+        "호텔식 욕실"
+      ],
       "svgKind": "toilet-onepiece"
     },
-
     {
       "id": "bath-sink-pedestal",
       "processId": "bathroom",
@@ -793,7 +1112,9 @@
       "pros": "바닥 배수 구조 구축 아파트에 설비 변경 없이 안정적 설치",
       "tip": "벽배수 전환이 어려운 현장에서도 깔끔하게 마감됩니다.",
       "autoUnlockStepIds": [],
-      "tags": ["욕실"],
+      "tags": [
+        "욕실"
+      ],
       "svgKind": "sink"
     },
     {
@@ -804,15 +1125,19 @@
       "specSummary": "바닥이 떠 있어 물청소가 편리한 모던 반다리 세면대",
       "brand": "아메리칸스탠다드 / 대림바스",
       "priceMode": "delta",
-      "minAmount": 100000,
-      "maxAmount": 160000,
-      "priceBadge": "+10~16만원대",
+      "minAmount": 90000,
+      "maxAmount": 140000,
+      "priceBadge": "+9~14만원대",
       "productImage": "/images/materials/bathroom/sink-half.webp",
       "showroomAvailable": true,
       "pros": "하부 공간 개방감과 간편한 바닥 청소",
       "tip": "벽배수 위치에 맞춰 젠다이와 조합 시 가장 깔끔합니다.",
       "autoUnlockStepIds": [],
-      "tags": ["욕실", "아메리칸스탠다드", "리바트 바스"],
+      "tags": [
+        "욕실",
+        "아메리칸스탠다드",
+        "리바트 바스"
+      ],
       "svgKind": "sink"
     },
     {
@@ -823,15 +1148,19 @@
       "specSummary": "방수 PS·도장 하부장 + 인조대리석 상판 + 탑볼/언더볼 세면대",
       "brand": "현대리바트 / 맞춤 하부장",
       "priceMode": "delta",
-      "minAmount": 450000,
-      "maxAmount": 750000,
-      "priceBadge": "+45~75만원대",
+      "minAmount": 390000,
+      "maxAmount": 660000,
+      "priceBadge": "+39~66만원대",
       "productImage": "/images/materials/bathroom/sink-cabinet.webp",
       "showroomAvailable": true,
       "pros": "배관 완전 은폐 + 넉넉한 하부 수납 + 파우더룸 같은 세련된 무드",
       "tip": "건식 또는 샤워부스 분리형 욕실에 특히 잘 어울립니다.",
       "autoUnlockStepIds": [],
-      "tags": ["리바트 바스", "호텔식 욕실", "하부장"],
+      "tags": [
+        "리바트 바스",
+        "호텔식 욕실",
+        "하부장"
+      ],
       "svgKind": "sink-cabinet"
     },
     {
@@ -842,18 +1171,21 @@
       "specSummary": "벽타일과 동일한 포세린으로 45도 졸리컷 가공한 맞춤 세면대",
       "brand": "우진 맞춤 제작",
       "priceMode": "delta",
-      "minAmount": 850000,
-      "maxAmount": 1250000,
-      "priceBadge": "+85~125만원대",
+      "minAmount": 740000,
+      "maxAmount": 1100000,
+      "priceBadge": "+74~110만원대",
       "productImage": "/images/materials/bathroom/sink-tile.webp",
       "showroomAvailable": true,
       "pros": "타일과 세면대가 하나로 이어지는 하이엔드 건축 일체감",
       "tip": "벽체 매립수전과 조합 시 부티크 호텔과 동일한 디테일이 구현됩니다.",
       "autoUnlockStepIds": [],
-      "tags": ["이태리 포세린", "졸리컷", "호텔식 욕실"],
+      "tags": [
+        "이태리 포세린",
+        "졸리컷",
+        "호텔식 욕실"
+      ],
       "svgKind": "sink-cabinet"
     },
-
     {
       "id": "bath-faucet-chrome",
       "processId": "bathroom",
@@ -870,7 +1202,9 @@
       "pros": "변색에 강하고 부품 호환성이 우수한 표준 사양",
       "tip": "모든 타일 톤과 무난하게 어우러집니다.",
       "autoUnlockStepIds": [],
-      "tags": ["욕실"],
+      "tags": [
+        "욕실"
+      ],
       "svgKind": "faucet"
     },
     {
@@ -881,15 +1215,19 @@
       "specSummary": "지문·물때가 덜 보이는 무광 스테인리스 수전 + 악세사리 풀세트",
       "brand": "SUS 304 무광",
       "priceMode": "delta",
-      "minAmount": 180000,
-      "maxAmount": 280000,
-      "priceBadge": "+18~28만원대",
+      "minAmount": 160000,
+      "maxAmount": 250000,
+      "priceBadge": "+16~25만원대",
       "productImage": "/images/materials/bathroom/faucet-sus.webp",
       "showroomAvailable": true,
       "pros": "600각 포세린·웜그레이 타일과 최고의 궁합 및 물자국 최소화",
       "tip": "욕실 시공 고객님들이 가장 많이 선택하는 베스트셀러 마감입니다.",
       "autoUnlockStepIds": [],
-      "tags": ["무광수전", "600각 포세린", "호텔식 욕실"],
+      "tags": [
+        "무광수전",
+        "600각 포세린",
+        "호텔식 욕실"
+      ],
       "svgKind": "faucet"
     },
     {
@@ -900,15 +1238,19 @@
       "specSummary": "공간 포인트가 되는 PVD 코팅 건메탈·블랙 수전 및 악세사리",
       "brand": "PVD 컬러 수전",
       "priceMode": "delta",
-      "minAmount": 260000,
-      "maxAmount": 380000,
-      "priceBadge": "+26~38만원대",
+      "minAmount": 230000,
+      "maxAmount": 330000,
+      "priceBadge": "+23~33만원대",
       "productImage": "/images/materials/bathroom/faucet-color.webp",
       "showroomAvailable": true,
       "pros": "모자이크·블랙 조적·브론즈 부스와 강렬한 대비 연출",
       "tip": "내마모성이 높은 PVD 코팅 제품을 선별 시공합니다.",
       "autoUnlockStepIds": [],
-      "tags": ["블랙", "조적욕조", "모자이크"],
+      "tags": [
+        "블랙",
+        "조적욕조",
+        "모자이크"
+      ],
       "svgKind": "faucet"
     },
     {
@@ -919,19 +1261,23 @@
       "specSummary": "벽면 타일 속 배관 매립 + 미니멀 스파웃·핸들만 노출",
       "brand": "매립수전 + 설비 배관",
       "priceMode": "delta",
-      "minAmount": 650000,
-      "maxAmount": 950000,
-      "priceBadge": "+65~95만원대 (설비 포함)",
+      "minAmount": 570000,
+      "maxAmount": 830000,
+      "priceBadge": "+57~83만원대 (설비 포함)",
       "productImage": "/images/materials/bathroom/faucet-recessed.webp",
       "showroomAvailable": true,
       "pros": "세면대·샤워부스 위 물때 쌓임 없이 극도의 미니멀리즘 구현",
       "tip": "벽체 까대기·배관 이설·방수 보강 공정이 자동으로 함께 반영됩니다.",
       "autoUnlockStepIds": [],
       "triggersPlumbingWork": true,
-      "tags": ["매립수전", "조적욕조", "이태리 포세린", "호텔식 욕실"],
+      "tags": [
+        "매립수전",
+        "조적욕조",
+        "이태리 포세린",
+        "호텔식 욕실"
+      ],
       "svgKind": "faucet-recessed"
     },
-
     {
       "id": "bath-shower-none",
       "processId": "bathroom",
@@ -948,7 +1294,9 @@
       "pros": "협소한 안방 욕실의 동선을 최대한 넓게 확보",
       "tip": "바닥 구배를 배수구 중심으로 정교하게 잡습니다.",
       "autoUnlockStepIds": [],
-      "tags": ["욕실"],
+      "tags": [
+        "욕실"
+      ],
       "svgKind": "shower-open"
     },
     {
@@ -959,15 +1307,19 @@
       "specSummary": "10T 안전 강화유리 고정 파티션 (투명/브론즈 선택)",
       "brand": "10T 강화유리",
       "priceMode": "delta",
-      "minAmount": 250000,
-      "maxAmount": 380000,
-      "priceBadge": "+25~38만원대",
+      "minAmount": 220000,
+      "maxAmount": 330000,
+      "priceBadge": "+22~33만원대",
       "productImage": "/images/materials/bathroom/shower-glass.webp",
       "showroomAvailable": true,
       "pros": "개방감을 유지하면서 세면대 쪽 물튐 효과적 차단",
       "tip": "타일 매립 브라켓 시공 시 철물 노출을 최소화할 수 있습니다.",
       "autoUnlockStepIds": [],
-      "tags": ["유리파티션", "욕실", "호텔식 욕실"],
+      "tags": [
+        "유리파티션",
+        "욕실",
+        "호텔식 욕실"
+      ],
       "svgKind": "shower-partition"
     },
     {
@@ -978,15 +1330,19 @@
       "specSummary": "하부 동일 타일 조적벽 + 상부 모루(플루트)·브론즈 유리 조합",
       "brand": "조적 + 강화유리",
       "priceMode": "delta",
-      "minAmount": 650000,
-      "maxAmount": 900000,
-      "priceBadge": "+65~90만원대",
+      "minAmount": 570000,
+      "maxAmount": 790000,
+      "priceBadge": "+57~79만원대",
       "productImage": "/images/materials/bathroom/shower-half-masonry.webp",
       "showroomAvailable": true,
       "pros": "세면대 하부 시선 차단과 안정감, 내측 매립 선반(니치) 구성 가능",
       "tip": "조적 상단 45도 졸리컷과 조합하면 완성도가 한층 높아집니다.",
       "autoUnlockStepIds": [],
-      "tags": ["반조적", "600각 포세린", "호텔식 욕실"],
+      "tags": [
+        "반조적",
+        "600각 포세린",
+        "호텔식 욕실"
+      ],
       "svgKind": "shower-half-masonry"
     },
     {
@@ -997,15 +1353,20 @@
       "specSummary": "도어 일체형 브론즈 강화유리 샤워부스 (물튐 완벽 차단)",
       "brand": "브론즈 샤워부스",
       "priceMode": "delta",
-      "minAmount": 550000,
-      "maxAmount": 800000,
-      "priceBadge": "+55~80만원대",
+      "minAmount": 480000,
+      "maxAmount": 700000,
+      "priceBadge": "+48~70만원대",
       "productImage": "/images/materials/bathroom/shower-booth.webp",
       "showroomAvailable": true,
       "pros": "건식·습식 분리 효과 및 겨울철 보온성 우수",
       "tip": "명지대방노블랜드 34평 호텔식 욕실 실제 시공 인기 사양입니다.",
       "autoUnlockStepIds": [],
-      "tags": ["브론즈부스", "브론즈 글라스", "호텔식 욕실", "이태리 포세린"],
+      "tags": [
+        "브론즈부스",
+        "브론즈 글라스",
+        "호텔식 욕실",
+        "이태리 포세린"
+      ],
       "svgKind": "shower-booth"
     },
     {
@@ -1016,15 +1377,19 @@
       "specSummary": "표준 매립형 욕조 + 앞치마(에이프런) 또는 타일 측면 마감",
       "brand": "국산 정품 / 현대리바트",
       "priceMode": "delta",
-      "minAmount": 380000,
-      "maxAmount": 580000,
-      "priceBadge": "+38~58만원대",
+      "minAmount": 330000,
+      "maxAmount": 510000,
+      "priceBadge": "+33~51만원대",
       "productImage": "/images/materials/bathroom/shower-tub.webp",
       "showroomAvailable": true,
       "pros": "아이가 있는 가정·반신욕 선호 세대의 실용적 구성",
       "tip": "욕조 측면을 벽과 동일한 600각 타일로 마감하면 훨씬 깔끔합니다.",
       "autoUnlockStepIds": [],
-      "tags": ["욕조", "욕실", "리바트 바스"],
+      "tags": [
+        "욕조",
+        "욕실",
+        "리바트 바스"
+      ],
       "svgKind": "bathtub"
     },
     {
@@ -1035,18 +1400,22 @@
       "specSummary": "현장 맞춤 조적 축조 + 다층 도막방수 + 600각 포세린 일체 마감",
       "brand": "우진 하이엔드 조적",
       "priceMode": "delta",
-      "minAmount": 1250000,
-      "maxAmount": 1750000,
-      "priceBadge": "+125~175만원대",
+      "minAmount": 1100000,
+      "maxAmount": 1550000,
+      "priceBadge": "+110~155만원대",
       "productImage": "/images/materials/bathroom/shower-masonry-tub.webp",
       "showroomAvailable": true,
       "pros": "우리 집 치수에 딱 맞는 스파·풀빌라형 시그니처 욕실 완성",
       "tip": "정관파스텔라 블랙 조적욕조처럼 2중 담수 방수 테스트 후 타일 마감합니다.",
       "autoUnlockStepIds": [],
-      "tags": ["조적욕조", "정관파스텔라", "600각 포세린", "이태리 포세린"],
+      "tags": [
+        "조적욕조",
+        "정관파스텔라",
+        "600각 포세린",
+        "이태리 포세린"
+      ],
       "svgKind": "masonry-tub"
     },
-
     {
       "id": "bath-ceiling-smc",
       "processId": "bathroom",
@@ -1063,7 +1432,9 @@
       "pros": "점검구 유지보수가 편리하고 습기 내구성이 검증됨",
       "tip": "미니멀 인테리어에는 단차 없는 SMC 평천장을 추천합니다.",
       "autoUnlockStepIds": [],
-      "tags": ["욕실"],
+      "tags": [
+        "욕실"
+      ],
       "svgKind": "ceiling"
     },
     {
@@ -1074,18 +1445,21 @@
       "specSummary": "눈부심 없는 은은한 광확산 스트레치 천장 (호텔 스파 무드)",
       "brand": "이노솔 / 바리솔",
       "priceMode": "delta",
-      "minAmount": 550000,
-      "maxAmount": 850000,
-      "priceBadge": "+55~85만원대",
+      "minAmount": 480000,
+      "maxAmount": 740000,
+      "priceBadge": "+48~74만원대",
       "productImage": "/images/materials/bathroom/ceiling-barrisol.webp",
       "showroomAvailable": true,
       "pros": "천장 전체가 부드럽게 발광해 포세린 질감을 가장 고급스럽게 표현",
       "tip": "점검구 접근성과 환풍기 타공 위치를 사전 설계에 반영합니다.",
       "autoUnlockStepIds": [],
-      "tags": ["바리솔", "호텔식 욕실", "이태리 포세린"],
+      "tags": [
+        "바리솔",
+        "호텔식 욕실",
+        "이태리 포세린"
+      ],
       "svgKind": "ceiling-barrisol"
     },
-
     {
       "id": "bath-storage-basic",
       "processId": "bathroom",
@@ -1102,7 +1476,9 @@
       "pros": "실용적 구성과 합리적 예산",
       "tip": "안방 서브 욕실에 깔끔하게 어울립니다.",
       "autoUnlockStepIds": [],
-      "tags": ["욕실"],
+      "tags": [
+        "욕실"
+      ],
       "svgKind": "mirror-basic"
     },
     {
@@ -1113,15 +1489,18 @@
       "specSummary": "1200mm급 대형 은경 슬라이딩 수납장 (수건·생활용품 넉넉 수납)",
       "brand": "현대리바트 / 국내 정품",
       "priceMode": "delta",
-      "minAmount": 180000,
-      "maxAmount": 280000,
-      "priceBadge": "+18~28만원대",
+      "minAmount": 160000,
+      "maxAmount": 250000,
+      "priceBadge": "+16~25만원대",
       "productImage": "/images/materials/bathroom/storage-sliding.webp",
       "showroomAvailable": true,
       "pros": "수납량 극대화 및 전면 거울 효과로 욕실이 넓어 보임",
       "tip": "하부 간접 LED 센서등을 추가하면 야간 이용이 매우 편리합니다.",
       "autoUnlockStepIds": [],
-      "tags": ["욕실", "리바트 바스"],
+      "tags": [
+        "욕실",
+        "리바트 바스"
+      ],
       "svgKind": "mirror-sliding"
     },
     {
@@ -1132,15 +1511,19 @@
       "specSummary": "벽면 안쪽으로 매립해 돌출감을 없앤 프리미엄 맞춤 수납장",
       "brand": "우진 맞춤 제작",
       "priceMode": "delta",
-      "minAmount": 420000,
-      "maxAmount": 650000,
-      "priceBadge": "+42~65만원대",
+      "minAmount": 370000,
+      "maxAmount": 570000,
+      "priceBadge": "+37~57만원대",
       "productImage": "/images/materials/bathroom/storage-recessed.webp",
       "showroomAvailable": true,
       "pros": "세면대 위 답답함 제거 및 미니멀 수직 라인 완성",
       "tip": "명지 퀸덤 욕실 리모델링 실제 시공 인기 옵션입니다 (벽체 깊이 확인).",
       "autoUnlockStepIds": [],
-      "tags": ["매립욕실장", "600각 포세린", "호텔식 욕실"],
+      "tags": [
+        "매립욕실장",
+        "600각 포세린",
+        "호텔식 욕실"
+      ],
       "svgKind": "mirror-recessed"
     },
     {
@@ -1151,18 +1534,21 @@
       "specSummary": "김서림 방지·3색 조광 LED 거울 + 슬림 수납장 세트",
       "brand": "LED 디자인 거울",
       "priceMode": "delta",
-      "minAmount": 260000,
-      "maxAmount": 420000,
-      "priceBadge": "+26~42만원대",
+      "minAmount": 230000,
+      "maxAmount": 370000,
+      "priceBadge": "+23~37만원대",
       "productImage": "/images/materials/bathroom/storage-led.webp",
       "showroomAvailable": true,
       "pros": "은은한 백라이트로 호텔 파우더룸 감성 연출",
       "tip": "하부장 세면대와 조합하면 수납 부족 없이 완성도가 극대화됩니다.",
       "autoUnlockStepIds": [],
-      "tags": ["간접조명", "호텔식 욕실", "욕실"],
+      "tags": [
+        "간접조명",
+        "호텔식 욕실",
+        "욕실"
+      ],
       "svgKind": "mirror-led"
     },
-
     {
       "id": "bath-vent-basic",
       "processId": "bathroom",
@@ -1179,7 +1565,10 @@
       "pros": "역류 차단 전동댐퍼로 담배·음식 냄새 유입 방지",
       "tip": "배기 덕트 연결부 기밀 테이핑까지 꼼꼼히 시공합니다.",
       "autoUnlockStepIds": [],
-      "tags": ["욕실", "힘펠"],
+      "tags": [
+        "욕실",
+        "힘펠"
+      ],
       "svgKind": "vent"
     },
     {
@@ -1190,18 +1579,21 @@
       "specSummary": "온풍·제습·헤어/바디 드라이·환기 올인원 프리미엄 복합환풍기",
       "brand": "힘펠 휴젠뜨",
       "priceMode": "delta",
-      "minAmount": 350000,
-      "maxAmount": 480000,
-      "priceBadge": "+35~48만원대",
+      "minAmount": 310000,
+      "maxAmount": 420000,
+      "priceBadge": "+31~42만원대",
       "productImage": "/images/materials/bathroom/vent-himpel.webp",
       "showroomAvailable": true,
       "pros": "겨울철 예열·장마철 빠른 건조로 곰팡이 예방과 가족 만족도 최상",
       "tip": "전용 단독 전원선 배선 여부 확인 후 안전하게 시공합니다.",
       "autoUnlockStepIds": [],
-      "tags": ["휴젠뜨", "힘펠", "호텔식 욕실"],
+      "tags": [
+        "휴젠뜨",
+        "힘펠",
+        "호텔식 욕실"
+      ],
       "svgKind": "vent-himpel"
     },
-
     {
       "id": "bath-light-basic",
       "processId": "bathroom",
@@ -1218,7 +1610,9 @@
       "pros": "밝고 균일한 조도 확보",
       "tip": "주백색(4000K)을 고르면 타일 색감이 가장 자연스럽게 표현됩니다.",
       "autoUnlockStepIds": [],
-      "tags": ["욕실"],
+      "tags": [
+        "욕실"
+      ],
       "svgKind": "light"
     },
     {
@@ -1229,18 +1623,22 @@
       "specSummary": "깊은 반사판 COB 3인치 + 상부장 하부 T5 간접등 + 야간 센서등",
       "brand": "COB / 방수 T5 간접",
       "priceMode": "delta",
-      "minAmount": 220000,
-      "maxAmount": 360000,
-      "priceBadge": "+22~36만원대",
+      "minAmount": 190000,
+      "maxAmount": 320000,
+      "priceBadge": "+19~32만원대",
       "productImage": "/images/materials/bathroom/light-cob.webp",
       "showroomAvailable": true,
       "pros": "타일 표면 입체감을 살리고 밤중 눈부심 없는 호텔 조명 구현",
       "tip": "간접등 단독 스위치 분리 또는 인체감지 센서 연동 선택이 가능합니다.",
       "autoUnlockStepIds": [],
-      "tags": ["간접조명", "COB", "호텔식 욕실", "600각 포세린"],
+      "tags": [
+        "간접조명",
+        "COB",
+        "호텔식 욕실",
+        "600각 포세린"
+      ],
       "svgKind": "light-cob"
     },
-
     {
       "id": "wp-py-20",
       "processId": "wallpaper",
@@ -1249,15 +1647,19 @@
       "specSummary": "방 2~3개 · 거실 표준 도배 면적 기준",
       "brand": "표준 면적 계수",
       "priceMode": "base",
-      "minAmount": 950000,
-      "maxAmount": 1150000,
+      "minAmount": 830000,
+      "maxAmount": 1000000,
       "priceBadge": "20평대 기준",
       "productImage": "/images/materials/wallpaper/py-20.webp",
       "showroomAvailable": false,
       "pros": "1~2일 내 신속 시공 가능",
       "tip": "발코니 확장 방 개수에 따라 소요 롤 수가 달라집니다.",
       "autoUnlockStepIds": [],
-      "tags": ["도배", "22평", "24평"],
+      "tags": [
+        "도배",
+        "22평",
+        "24평"
+      ],
       "multiplier": 0.78,
       "svgKind": "plan-area"
     },
@@ -1269,15 +1671,18 @@
       "specSummary": "방 3개 · 거실 표준 도배 면적 기준",
       "brand": "표준 면적 계수",
       "priceMode": "base",
-      "minAmount": 1150000,
-      "maxAmount": 1400000,
+      "minAmount": 1000000,
+      "maxAmount": 1250000,
       "priceBadge": "25평대 기준",
       "productImage": "/images/materials/wallpaper/py-25.webp",
       "showroomAvailable": false,
       "pros": "신혼·실속 3베이 구조 표준 구성",
       "tip": "전포협성·금림빌라 등 25평대 인기 평형 기준입니다.",
       "autoUnlockStepIds": [],
-      "tags": ["도배", "25평"],
+      "tags": [
+        "도배",
+        "25평"
+      ],
       "multiplier": 0.9,
       "svgKind": "plan-area"
     },
@@ -1289,16 +1694,20 @@
       "specSummary": "방 3개 · 거실·주방 표준 도배 면적 기준",
       "brand": "표준 면적 계수",
       "priceMode": "base",
-      "minAmount": 1350000,
-      "maxAmount": 1650000,
+      "minAmount": 1200000,
+      "maxAmount": 1450000,
       "priceBadge": "30평대 기준",
       "productImage": "/images/materials/wallpaper/py-30.webp",
       "showroomAvailable": false,
       "pros": "거실·방 전체 일체감 있는 톤 매칭에 적합",
       "tip": "천장·벽면 동일 화이트/아이보리 톤 시공이 트렌드입니다.",
       "autoUnlockStepIds": [],
-      "tags": ["도배", "32평", "33평"],
-      "multiplier": 1.0,
+      "tags": [
+        "도배",
+        "32평",
+        "33평"
+      ],
+      "multiplier": 1,
       "svgKind": "plan-area"
     },
     {
@@ -1309,15 +1718,19 @@
       "specSummary": "방 3~4개 · 알파룸·드레스룸 포함 84㎡ 표준",
       "brand": "표준 면적 계수",
       "priceMode": "base",
-      "minAmount": 1500000,
-      "maxAmount": 1850000,
+      "minAmount": 1300000,
+      "maxAmount": 1600000,
       "priceBadge": "34평대 기준",
       "productImage": "/images/materials/wallpaper/py-34.webp",
       "showroomAvailable": false,
       "pros": "부산·경남 가장 많은 아파트 표준 평형 기준",
       "tip": "명지·울산 다운2우미린 등 34평대 실측 데이터 기반 범위입니다.",
       "autoUnlockStepIds": [],
-      "tags": ["도배", "34평", "디아망"],
+      "tags": [
+        "도배",
+        "34평",
+        "디아망"
+      ],
       "multiplier": 1.12,
       "svgKind": "plan-area"
     },
@@ -1329,19 +1742,22 @@
       "specSummary": "방 4개 이상 대형 평형 도배 기준",
       "brand": "표준 면적 계수",
       "priceMode": "base",
-      "minAmount": 1950000,
-      "maxAmount": 2450000,
+      "minAmount": 1700000,
+      "maxAmount": 2150000,
       "priceBadge": "40평대+ 기준",
       "productImage": "/images/materials/wallpaper/py-40.webp",
       "showroomAvailable": false,
       "pros": "대형 거실 면적에 회벽·페인트 질감의 깊이감이 극대화",
       "tip": "천고가 높거나 복도가 긴 평형은 실측 시 롤 수를 정확히 산출합니다.",
       "autoUnlockStepIds": [],
-      "tags": ["도배", "46평", "47평"],
+      "tags": [
+        "도배",
+        "46평",
+        "47평"
+      ],
       "multiplier": 1.42,
       "svgKind": "plan-area"
     },
-
     {
       "id": "wp-grade-hapji",
       "processId": "wallpaper",
@@ -1350,15 +1766,17 @@
       "specSummary": "친환경 종이 기반 합지 벽지 (전월세·실속 시공)",
       "brand": "국산 광폭 합지",
       "priceMode": "delta",
-      "minAmount": -280000,
-      "maxAmount": -180000,
-      "priceBadge": "-18~28만원대 절감",
+      "minAmount": -250000,
+      "maxAmount": -160000,
+      "priceBadge": "-16~25만원대 절감",
       "productImage": "/images/materials/wallpaper/grade-hapji.webp",
       "showroomAvailable": true,
       "pros": "가장 합리적인 비용과 빠른 건조",
       "tip": "겹침 시공 특성상 미세한 이음선이 보일 수 있습니다.",
       "autoUnlockStepIds": [],
-      "tags": ["도배"],
+      "tags": [
+        "도배"
+      ],
       "svgKind": "wallpaper"
     },
     {
@@ -1377,7 +1795,10 @@
       "pros": "맞대기 시공으로 이음매가 깔끔하고 생활 오염 관리가 쉬움",
       "tip": "아이보리·크림화이트 계열이 가장 무난하고 넓어 보입니다.",
       "autoUnlockStepIds": [],
-      "tags": ["도배", "실크벽지"],
+      "tags": [
+        "도배",
+        "실크벽지"
+      ],
       "svgKind": "wallpaper"
     },
     {
@@ -1388,15 +1809,19 @@
       "specSummary": "입체 엠보와 내추럴 패브릭·페인트 질감의 중상급 실크 벽지",
       "brand": "LX하우시스 베스띠",
       "priceMode": "delta",
-      "minAmount": 200000,
-      "maxAmount": 350000,
-      "priceBadge": "+20~35만원대",
+      "minAmount": 180000,
+      "maxAmount": 310000,
+      "priceBadge": "+18~31만원대",
       "productImage": "/images/materials/wallpaper/grade-besti.webp",
       "showroomAvailable": true,
       "pros": "합리적 가격대로 페인트 도장 느낌에 가까운 깔끔한 마감 구현",
       "tip": "2층 쇼룸에서 LX 베스띠 최신 샘플북을 직접 만져보실 수 있습니다.",
       "autoUnlockStepIds": [],
-      "tags": ["베스띠", "도배", "LX"],
+      "tags": [
+        "베스띠",
+        "도배",
+        "LX"
+      ],
       "svgKind": "wallpaper"
     },
     {
@@ -1407,18 +1832,22 @@
       "specSummary": "일반 실크 대비 30% 두꺼운 프리미엄 회벽·석고 질감 벽지",
       "brand": "LX하우시스 디아망",
       "priceMode": "delta",
-      "minAmount": 550000,
-      "maxAmount": 850000,
-      "priceBadge": "+55~85만원대",
+      "minAmount": 480000,
+      "maxAmount": 740000,
+      "priceBadge": "+48~74만원대",
       "productImage": "/images/materials/wallpaper/grade-diamant.webp",
       "showroomAvailable": true,
       "pros": "벽면 미세 굴곡 커버력이 뛰어나고 무몰딩 미니멀 공간의 정석",
       "tip": "다대롯데캐슬·울산 다운2우미린 등 우진 최다 시공 프리미엄 벽지입니다.",
       "autoUnlockStepIds": [],
-      "tags": ["디아망", "회벽", "도배", "무몰딩"],
+      "tags": [
+        "디아망",
+        "회벽",
+        "도배",
+        "무몰딩"
+      ],
       "svgKind": "wallpaper-diamant"
     },
-
     {
       "id": "wp-occ-empty",
       "processId": "wallpaper",
@@ -1435,7 +1864,9 @@
       "pros": "추가 보양·짐 이동 비용 없이 깔끔한 시공",
       "tip": "도배 직후 2~3일간 자연 건조를 위해 창문을 닫아두는 것이 좋습니다.",
       "autoUnlockStepIds": [],
-      "tags": ["도배"],
+      "tags": [
+        "도배"
+      ],
       "svgKind": "occ-empty"
     },
     {
@@ -1446,18 +1877,20 @@
       "specSummary": "가구·가전 보양 및 구역별 이동하며 순차 도배 진행",
       "brand": "거주 중 전담 공정",
       "priceMode": "delta",
-      "minAmount": 350000,
-      "maxAmount": 600000,
-      "priceBadge": "+35~60만원대",
+      "minAmount": 310000,
+      "maxAmount": 530000,
+      "priceBadge": "+31~53만원대",
       "productImage": "/images/materials/wallpaper/occ-living.webp",
       "showroomAvailable": false,
       "pros": "이사 없이 하루~이틀 만에 실내 분위기 전면 리프레시",
       "tip": "붙박이장·시스템에어컨 주변은 보양 후 정밀 재단 마감합니다.",
       "autoUnlockStepIds": [],
-      "tags": ["거주 중", "도배"],
+      "tags": [
+        "거주 중",
+        "도배"
+      ],
       "svgKind": "occ-living"
     },
-
     {
       "id": "wp-prep-basic",
       "processId": "wallpaper",
@@ -1474,7 +1907,9 @@
       "pros": "상태가 양호한 준신축·일반 벽체에 적합",
       "tip": "결로·곰팡이가 발견되면 항균 프라이머 처리가 추가될 수 있습니다.",
       "autoUnlockStepIds": [],
-      "tags": ["도배"],
+      "tags": [
+        "도배"
+      ],
       "svgKind": "layer-overlay"
     },
     {
@@ -1485,15 +1920,18 @@
       "specSummary": "벽면 전체 띄움 부직포 초배로 평활도 및 크랙 방지 강화",
       "brand": "정밀 초배 공법",
       "priceMode": "delta",
-      "minAmount": 280000,
-      "maxAmount": 450000,
-      "priceBadge": "+28~45만원대",
+      "minAmount": 250000,
+      "maxAmount": 390000,
+      "priceBadge": "+25~39만원대",
       "productImage": "/images/materials/wallpaper/prep-nonwoven.webp",
       "showroomAvailable": false,
       "pros": "디아망·무광 실크 벽지의 이음매 벌어짐과 요철 최소화",
       "tip": "구축 콘크리트 벽체·신규 목공 석고보드 벽에 강력 추천합니다.",
       "autoUnlockStepIds": [],
-      "tags": ["디아망", "도배"],
+      "tags": [
+        "디아망",
+        "도배"
+      ],
       "svgKind": "layer-demo"
     },
     {
@@ -1504,18 +1942,22 @@
       "specSummary": "천장·벽체 경계 올퍼티 + 샌딩 + 9mm/무몰딩 정밀 마감",
       "brand": "우진 미니멀 특화",
       "priceMode": "delta",
-      "minAmount": 750000,
-      "maxAmount": 1200000,
-      "priceBadge": "+75~120만원대",
+      "minAmount": 660000,
+      "maxAmount": 1050000,
+      "priceBadge": "+66~105만원대",
       "productImage": "/images/materials/wallpaper/prep-putty.webp",
       "showroomAvailable": true,
       "pros": "도장한 듯한 직선 모서리와 갤러리 같은 미니멀 공간 완성",
       "tip": "천장 평탄화 목공과 연계할 때 최상의 직선미가 구현됩니다.",
       "autoUnlockStepIds": [],
-      "tags": ["무몰딩", "디아망", "히든도어", "9mm 문선"],
+      "tags": [
+        "무몰딩",
+        "디아망",
+        "히든도어",
+        "9mm 문선"
+      ],
       "svgKind": "minimal-line"
     },
-
     {
       "id": "fl-py-20",
       "processId": "flooring",
@@ -1524,15 +1966,18 @@
       "specSummary": "실 시공 면적 약 13~16평 기준",
       "brand": "면적 계수",
       "priceMode": "base",
-      "minAmount": 1600000,
-      "maxAmount": 1950000,
+      "minAmount": 1400000,
+      "maxAmount": 1700000,
       "priceBadge": "20평대 기준",
       "productImage": "/images/materials/flooring/py-20.webp",
       "showroomAvailable": false,
       "pros": "1일 시공 완료 가능",
       "tip": "실제 마루 박스 수량은 가구 하부 시공 여부에 따라 확정됩니다.",
       "autoUnlockStepIds": [],
-      "tags": ["바닥재", "강마루"],
+      "tags": [
+        "바닥재",
+        "강마루"
+      ],
       "multiplier": 0.72,
       "svgKind": "plan-area"
     },
@@ -1544,15 +1989,19 @@
       "specSummary": "실 시공 면적 약 16~19평 기준",
       "brand": "면적 계수",
       "priceMode": "base",
-      "minAmount": 1950000,
-      "maxAmount": 2350000,
+      "minAmount": 1700000,
+      "maxAmount": 2050000,
       "priceBadge": "25평대 기준",
       "productImage": "/images/materials/flooring/py-25.webp",
       "showroomAvailable": false,
       "pros": "25평 아파트 표준 마루 소요량 기준",
       "tip": "스톤마루 적용 시 25평도 훨씬 넓어 보이는 시각 효과가 있습니다.",
       "autoUnlockStepIds": [],
-      "tags": ["바닥재", "스톤마루", "25평"],
+      "tags": [
+        "바닥재",
+        "스톤마루",
+        "25평"
+      ],
       "multiplier": 0.86,
       "svgKind": "plan-area"
     },
@@ -1564,16 +2013,20 @@
       "specSummary": "실 시공 면적 약 21~24평 기준",
       "brand": "면적 계수",
       "priceMode": "base",
-      "minAmount": 2350000,
-      "maxAmount": 2800000,
+      "minAmount": 2050000,
+      "maxAmount": 2450000,
       "priceBadge": "30평대 기준",
       "productImage": "/images/materials/flooring/py-30.webp",
       "showroomAvailable": false,
       "pros": "광폭·스톤마루 패턴의 여유가 살아나는 면적",
       "tip": "문턱 제거 후 방과 거실을 끊김 없이 연결 시공합니다.",
       "autoUnlockStepIds": [],
-      "tags": ["바닥재", "강마루", "에디톤"],
-      "multiplier": 1.0,
+      "tags": [
+        "바닥재",
+        "강마루",
+        "에디톤"
+      ],
+      "multiplier": 1,
       "svgKind": "plan-area"
     },
     {
@@ -1584,15 +2037,20 @@
       "specSummary": "실 시공 면적 약 24~27평 기준",
       "brand": "면적 계수",
       "priceMode": "base",
-      "minAmount": 2650000,
-      "maxAmount": 3150000,
+      "minAmount": 2300000,
+      "maxAmount": 2750000,
       "priceBadge": "34평대 기준",
       "productImage": "/images/materials/flooring/py-34.webp",
       "showroomAvailable": false,
       "pros": "부산·경남 34평대 실측 표준 기준",
       "tip": "확장형 34평은 26~28평 분량의 자재가 소요됩니다.",
       "autoUnlockStepIds": [],
-      "tags": ["바닥재", "에디톤", "강마루", "34평"],
+      "tags": [
+        "바닥재",
+        "에디톤",
+        "강마루",
+        "34평"
+      ],
       "multiplier": 1.12,
       "svgKind": "plan-area"
     },
@@ -1604,19 +2062,22 @@
       "specSummary": "실 시공 면적 약 32평 이상 기준",
       "brand": "면적 계수",
       "priceMode": "base",
-      "minAmount": 3450000,
-      "maxAmount": 4150000,
+      "minAmount": 3000000,
+      "maxAmount": 3650000,
       "priceBadge": "40평대+ 기준",
       "productImage": "/images/materials/flooring/py-40.webp",
       "showroomAvailable": false,
       "pros": "대형 평형 거실에 광폭·타일마루 존재감 극대화",
       "tip": "현장 바닥 수평 상태에 따라 셀프레벨링 필요 여부를 함께 점검합니다.",
       "autoUnlockStepIds": [],
-      "tags": ["바닥재", "에디톤", "46평"],
+      "tags": [
+        "바닥재",
+        "에디톤",
+        "46평"
+      ],
       "multiplier": 1.45,
       "svgKind": "plan-area"
     },
-
     {
       "id": "fl-exp-no",
       "processId": "flooring",
@@ -1633,7 +2094,9 @@
       "pros": "불필요한 자재 로스 없음",
       "tip": "발코니 타일과 거실 경계부 깔끔한 마감재 처리 포함입니다.",
       "autoUnlockStepIds": [],
-      "tags": ["바닥재"],
+      "tags": [
+        "바닥재"
+      ],
       "svgKind": "plan-area"
     },
     {
@@ -1644,18 +2107,21 @@
       "specSummary": "확장된 거실·침실 발코니 바닥까지 일체 시공",
       "brand": "확장 면적 반영",
       "priceMode": "delta",
-      "minAmount": 380000,
-      "maxAmount": 580000,
-      "priceBadge": "+38~58만원대",
+      "minAmount": 330000,
+      "maxAmount": 510000,
+      "priceBadge": "+33~51만원대",
       "productImage": "/images/materials/flooring/exp-yes.webp",
       "showroomAvailable": false,
       "pros": "창가까지 이어지는 개방감 있는 바닥 라인",
       "tip": "확장부 난방 배관·미장 단차 여부를 사전 확인합니다.",
       "autoUnlockStepIds": [],
-      "tags": ["바닥재", "강마루", "에디톤"],
+      "tags": [
+        "바닥재",
+        "강마루",
+        "에디톤"
+      ],
       "svgKind": "plan-area"
     },
-
     {
       "id": "fl-mat-sheet",
       "processId": "flooring",
@@ -1664,15 +2130,18 @@
       "specSummary": "층간소음 완화·보행감이 부드러운 3.2mm 쿠션 장판",
       "brand": "LX하우시스 / 국내 정품",
       "priceMode": "delta",
-      "minAmount": -450000,
-      "maxAmount": -250000,
-      "priceBadge": "-25~45만원대 절감",
+      "minAmount": -390000,
+      "maxAmount": -220000,
+      "priceBadge": "-22~39만원대 절감",
       "productImage": "/images/materials/flooring/mat-sheet.webp",
       "showroomAvailable": true,
       "pros": "반려동물·유아 가정의 충격 흡수 및 우수한 방수성",
       "tip": "타일 패턴·우드 패턴 모두 1층 매장에서 실물 확인 가능합니다.",
       "autoUnlockStepIds": [],
-      "tags": ["바닥재", "장판"],
+      "tags": [
+        "바닥재",
+        "장판"
+      ],
       "svgKind": "flooring-wood"
     },
     {
@@ -1691,7 +2160,12 @@
       "pros": "난방 효율·내구성·가격 밸런스가 가장 뛰어난 표준 마루",
       "tip": "1층 건자재 직영 공급으로 정품 한솔·이건 마루를 합리적으로 제공합니다.",
       "autoUnlockStepIds": [],
-      "tags": ["강마루", "한솔마루", "이건마루", "바닥재"],
+      "tags": [
+        "강마루",
+        "한솔마루",
+        "이건마루",
+        "바닥재"
+      ],
       "svgKind": "flooring-wood"
     },
     {
@@ -1702,15 +2176,20 @@
       "specSummary": "폭 140~165mm 광폭 규격 + 친환경 황토풀 시공",
       "brand": "노바마루 / 이건마루",
       "priceMode": "delta",
-      "minAmount": 550000,
-      "maxAmount": 850000,
-      "priceBadge": "+55~85만원대",
+      "minAmount": 480000,
+      "maxAmount": 740000,
+      "priceBadge": "+48~74만원대",
       "productImage": "/images/materials/flooring/mat-wide.webp",
       "showroomAvailable": true,
       "pros": "판재 폭이 넓어 공간이 시원하게 확장되고 원목마루 감성 구현",
       "tip": "노바마루 친환경 황토풀 시공으로 새집증후군 걱정을 줄입니다.",
       "autoUnlockStepIds": [],
-      "tags": ["강마루", "노바마루", "이건마루", "바닥재"],
+      "tags": [
+        "강마루",
+        "노바마루",
+        "이건마루",
+        "바닥재"
+      ],
       "svgKind": "flooring-wide"
     },
     {
@@ -1721,18 +2200,22 @@
       "specSummary": "대리석·포세린 타일 질감을 따뜻하게 구현한 사각 스톤마루",
       "brand": "LX하우시스 에디톤",
       "priceMode": "delta",
-      "minAmount": 850000,
-      "maxAmount": 1300000,
-      "priceBadge": "+85~130만원대",
+      "minAmount": 740000,
+      "maxAmount": 1150000,
+      "priceBadge": "+74~115만원대",
       "productImage": "/images/materials/flooring/mat-editone.webp",
       "showroomAvailable": true,
       "pros": "포세린 타일의 고급감 + 마루의 보행 안전성과 충격 흡수 결합",
       "tip": "전포협성그린피아·다대롯데캐슬 실제 시공 고객 만족도가 매우 높은 자재입니다.",
       "autoUnlockStepIds": [],
-      "tags": ["에디톤", "스톤마루", "타일마루", "바닥재"],
+      "tags": [
+        "에디톤",
+        "스톤마루",
+        "타일마루",
+        "바닥재"
+      ],
       "svgKind": "flooring-stone"
     },
-
     {
       "id": "fl-demo-none",
       "processId": "flooring",
@@ -1749,7 +2232,9 @@
       "pros": "철거 비용 없이 바로 시공",
       "tip": "바닥 청소 및 수분 측정 후 접착 시공합니다.",
       "autoUnlockStepIds": [],
-      "tags": ["바닥재"],
+      "tags": [
+        "바닥재"
+      ],
       "svgKind": "layer-overlay"
     },
     {
@@ -1760,15 +2245,18 @@
       "specSummary": "기존 장판/데코타일 걷어냄 + 폐기물 반출 + 본드 정리",
       "brand": "철거 공정",
       "priceMode": "delta",
-      "minAmount": 280000,
-      "maxAmount": 420000,
-      "priceBadge": "+28~42만원대",
+      "minAmount": 250000,
+      "maxAmount": 370000,
+      "priceBadge": "+25~37만원대",
       "productImage": "/images/materials/flooring/demo-sheet.webp",
       "showroomAvailable": false,
       "pros": "기존 바닥재 완전 제거로 신규 마루 접착력 확보",
       "tip": "장판 위 덧시공은 하자 원인이 되므로 철거 후 시공이 원칙입니다.",
       "autoUnlockStepIds": [],
-      "tags": ["바닥재", "철거"],
+      "tags": [
+        "바닥재",
+        "철거"
+      ],
       "svgKind": "layer-demo"
     },
     {
@@ -1779,18 +2267,21 @@
       "specSummary": "강마루 기계 철거 + 접착제 잔여물 연삭 샌딩 + 폐기물 처리",
       "brand": "기계 철거 · 샌딩",
       "priceMode": "delta",
-      "minAmount": 850000,
-      "maxAmount": 1250000,
-      "priceBadge": "+85~125만원대",
+      "minAmount": 740000,
+      "maxAmount": 1100000,
+      "priceBadge": "+74~110만원대",
       "productImage": "/images/materials/flooring/demo-maru.webp",
       "showroomAvailable": false,
       "pros": "본드 요철을 완전히 평탄화해 신규 에디톤·강마루 들뜸 원천 차단",
       "tip": "강마루 철거는 소음·분진이 발생하므로 관리사무소 공사 신고가 필요합니다.",
       "autoUnlockStepIds": [],
-      "tags": ["강마루", "에디톤", "철거"],
+      "tags": [
+        "강마루",
+        "에디톤",
+        "철거"
+      ],
       "svgKind": "layer-demo"
     },
-
     {
       "id": "film-grade-solid",
       "processId": "film",
@@ -1807,8 +2298,12 @@
       "pros": "가장 깔끔하고 정돈된 미니멀 화이트·웜톤 리폼에 최적",
       "tip": "1층 보닥필름 경남 총판 매장에서 수백 종 컬러를 직접 대조해 고를 수 있습니다.",
       "autoUnlockStepIds": [],
-      "tags": ["보닥필름", "인테리어 필름", "필름"],
-      "multiplier": 1.0,
+      "tags": [
+        "보닥필름",
+        "인테리어 필름",
+        "필름"
+      ],
+      "multiplier": 1,
       "svgKind": "film-swatch"
     },
     {
@@ -1827,7 +2322,11 @@
       "pros": "도어·현관·주방 가구에 따뜻한 우드·석재 고급감 부여",
       "tip": "지문이 잘 묻지 않는 지문방지 매트 텍스처도 쇼룸에 구비되어 있습니다.",
       "autoUnlockStepIds": [],
-      "tags": ["보닥필름", "우드", "필름"],
+      "tags": [
+        "보닥필름",
+        "우드",
+        "필름"
+      ],
       "multiplier": 1.12,
       "svgKind": "film-swatch"
     },
@@ -1847,11 +2346,15 @@
       "pros": "낙동아트센터·공공시설 적용 검증 정품 방염·프리미엄 내구성",
       "tip": "상가·오피스·관공서는 방염 성적서 및 필증 발급까지 원스톱 지원합니다.",
       "autoUnlockStepIds": [],
-      "tags": ["보닥필름", "방염필름", "낙동아트센터", "관공서"],
+      "tags": [
+        "보닥필름",
+        "방염필름",
+        "낙동아트센터",
+        "관공서"
+      ],
       "multiplier": 1.25,
       "svgKind": "film-swatch"
     },
-
     {
       "id": "film-item-door",
       "processId": "film",
@@ -1860,9 +2363,9 @@
       "specSummary": "도어 양면 + 문틀 + 9mm/기본 문선 래핑 (경첩·손잡이 탈부착)",
       "brand": "보닥필름 시공",
       "priceMode": "unit",
-      "minAmount": 170000,
-      "maxAmount": 230000,
-      "priceBadge": "세트당 17~23만원대",
+      "minAmount": 150000,
+      "maxAmount": 200000,
+      "priceBadge": "세트당 15~20만원대",
       "unitLabel": "세트",
       "defaultQty": 3,
       "maxQty": 10,
@@ -1871,7 +2374,11 @@
       "pros": "문짝 교체 없이 새 문처럼 깔끔하게 톤 통일",
       "tip": "도어 손잡이를 무광 니켈로 함께 교체하면 만족도가 2배 높아집니다.",
       "autoUnlockStepIds": [],
-      "tags": ["보닥필름", "필름", "9mm 문선"],
+      "tags": [
+        "보닥필름",
+        "필름",
+        "9mm 문선"
+      ],
       "svgKind": "door"
     },
     {
@@ -1882,9 +2389,9 @@
       "specSummary": "현관문 안쪽 면 + 철제 문틀 프라이머 도포 후 정밀 래핑",
       "brand": "보닥필름 시공",
       "priceMode": "unit",
-      "minAmount": 180000,
-      "maxAmount": 250000,
-      "priceBadge": "개소당 18~25만원대",
+      "minAmount": 160000,
+      "maxAmount": 220000,
+      "priceBadge": "개소당 16~22만원대",
       "unitLabel": "개소",
       "defaultQty": 1,
       "maxQty": 3,
@@ -1893,7 +2400,11 @@
       "pros": "집의 첫인상인 현관 톤을 벽·신발장과 일체화",
       "tip": "도어락·말굽·안전고리 탈거 후 정밀 마감합니다.",
       "autoUnlockStepIds": [],
-      "tags": ["보닥필름", "현관", "필름"],
+      "tags": [
+        "보닥필름",
+        "현관",
+        "필름"
+      ],
       "svgKind": "door"
     },
     {
@@ -1904,9 +2415,9 @@
       "specSummary": "거실·방 샷시 내측 프레임 보이는 면 기준 필름 리폼",
       "brand": "보닥필름 시공",
       "priceMode": "unit",
-      "minAmount": 220000,
-      "maxAmount": 320000,
-      "priceBadge": "창당 22~32만원대",
+      "minAmount": 190000,
+      "maxAmount": 280000,
+      "priceBadge": "창당 19~28만원대",
       "unitLabel": "창",
       "defaultQty": 2,
       "maxQty": 10,
@@ -1915,7 +2426,11 @@
       "pros": "체리색·노후 샷시를 교체 비용의 1/5 수준으로 화이트·그레이 전환",
       "tip": "필름은 보이는 면 시공 기준이며 거실 대형 분합창은 1.5~2창으로 산정됩니다.",
       "autoUnlockStepIds": [],
-      "tags": ["보닥필름", "샷시", "필름"],
+      "tags": [
+        "보닥필름",
+        "샷시",
+        "필름"
+      ],
       "svgKind": "window"
     },
     {
@@ -1926,9 +2441,9 @@
       "specSummary": "기존 주방 상·하부장 도어 및 노출 측판 필름 래핑 (1식)",
       "brand": "보닥필름 시공",
       "priceMode": "unit",
-      "minAmount": 550000,
-      "maxAmount": 850000,
-      "priceBadge": "1식 55~85만원대",
+      "minAmount": 480000,
+      "maxAmount": 740000,
+      "priceBadge": "1식 48~74만원대",
       "unitLabel": "식",
       "defaultQty": 0,
       "maxQty": 2,
@@ -1937,7 +2452,11 @@
       "pros": "구조가 멀쩡한 주방의 색감만 1~2일 만에 신축급으로 전환",
       "tip": "동래 명륜아이파크 등 부분 리폼 현장에서 가장 선호되는 항목입니다.",
       "autoUnlockStepIds": [],
-      "tags": ["보닥필름", "주방", "리폼"],
+      "tags": [
+        "보닥필름",
+        "주방",
+        "리폼"
+      ],
       "svgKind": "kitchen"
     },
     {
@@ -1948,9 +2467,9 @@
       "specSummary": "현관 신발장 또는 안방 붙박이장 도어·서라운드 필름 래핑",
       "brand": "보닥필름 시공",
       "priceMode": "unit",
-      "minAmount": 280000,
-      "maxAmount": 420000,
-      "priceBadge": "1개소 28~42만원대",
+      "minAmount": 250000,
+      "maxAmount": 370000,
+      "priceBadge": "1개소 25~37만원대",
       "unitLabel": "개소",
       "defaultQty": 0,
       "maxQty": 5,
@@ -1959,7 +2478,11 @@
       "pros": "기존 수납장을 살리면서 최신 무광 화이트·웜그레이로 변신",
       "tip": "도어 경첩 조정까지 함께 점검해 드립니다.",
       "autoUnlockStepIds": [],
-      "tags": ["보닥필름", "붙박이장", "필름"],
+      "tags": [
+        "보닥필름",
+        "붙박이장",
+        "필름"
+      ],
       "svgKind": "cabinet"
     },
     {
@@ -1970,9 +2493,9 @@
       "specSummary": "거실·복도 몰딩/걸레받이 또는 아트월 프레임 필름 래핑",
       "brand": "보닥필름 시공",
       "priceMode": "unit",
-      "minAmount": 250000,
-      "maxAmount": 380000,
-      "priceBadge": "구역당 25~38만원대",
+      "minAmount": 220000,
+      "maxAmount": 330000,
+      "priceBadge": "구역당 22~33만원대",
       "unitLabel": "구역",
       "defaultQty": 0,
       "maxQty": 4,
@@ -1981,10 +2504,12 @@
       "pros": "도배 전에 선시공해 벽·바닥 경계를 완벽하게 톤 통일",
       "tip": "부분 인테리어 시 도배 직전 필름 공정을 배치하는 것이 정석입니다.",
       "autoUnlockStepIds": [],
-      "tags": ["보닥필름", "필름"],
+      "tags": [
+        "보닥필름",
+        "필름"
+      ],
       "svgKind": "minimal-line"
     },
-
     {
       "id": "md-type-3slide",
       "processId": "mid-door",
@@ -1993,15 +2518,19 @@
       "specSummary": "개방폭 약 66% · 기밀성과 단열이 우수한 가장 대중적인 슬림 3연동",
       "brand": "초슬림 알루미늄",
       "priceMode": "base",
-      "minAmount": 1050000,
-      "maxAmount": 1280000,
+      "minAmount": 920000,
+      "maxAmount": 1100000,
       "priceBadge": "3연동 기준",
       "productImage": "/images/materials/mid-door/type-3slide.webp",
       "showroomAvailable": true,
       "pros": "좁은 현관에서도 문 열림 간섭 없이 방풍·방음 효과 탁월",
       "tip": "하부 초슬림 레일로 유모차·캐리어 이동이 수월합니다.",
       "autoUnlockStepIds": [],
-      "tags": ["3연동 중문", "중문", "현관"],
+      "tags": [
+        "3연동 중문",
+        "중문",
+        "현관"
+      ],
       "svgKind": "middoor-3slide"
     },
     {
@@ -2012,15 +2541,19 @@
       "specSummary": "군더더기 없는 1도어 통유리 슬라이딩 · 하부 레일리스 가능",
       "brand": "미니멀 원슬라이딩",
       "priceMode": "base",
-      "minAmount": 1250000,
-      "maxAmount": 1550000,
+      "minAmount": 1100000,
+      "maxAmount": 1350000,
       "priceBadge": "원슬라이딩 기준",
       "productImage": "/images/materials/mid-door/type-1slide.webp",
       "showroomAvailable": true,
       "pros": "세로 프레임이 적어 현대적 개방감과 미니멀 디자인 최상",
       "tip": "문이 슬라이딩되어 들어갈 벽면 포켓 공간 확보 여부를 실측 확인합니다.",
       "autoUnlockStepIds": [],
-      "tags": ["중문", "원슬라이딩", "무몰딩"],
+      "tags": [
+        "중문",
+        "원슬라이딩",
+        "무몰딩"
+      ],
       "svgKind": "middoor-1slide"
     },
     {
@@ -2031,15 +2564,18 @@
       "specSummary": "앞·뒤 양방향 개폐 + 90% 이상 넓은 개방폭 확보",
       "brand": "스윙 중문",
       "priceMode": "base",
-      "minAmount": 1200000,
-      "maxAmount": 1480000,
+      "minAmount": 1050000,
+      "maxAmount": 1300000,
       "priceBadge": "스윙 기준",
       "productImage": "/images/materials/mid-door/type-swing.webp",
       "showroomAvailable": true,
       "pros": "하부 레일이 전혀 없어 청소 편하고 가구 반입 동선 확보 우수",
       "tip": "개폐 반경 내 신발장 문과 간섭이 없는지 실측 체크합니다.",
       "autoUnlockStepIds": [],
-      "tags": ["중문", "현관"],
+      "tags": [
+        "중문",
+        "현관"
+      ],
       "svgKind": "middoor-swing"
     },
     {
@@ -2050,18 +2586,20 @@
       "specSummary": "고급 대칭/비대칭 양개 여닫이 도어 (넓은 현관 특화)",
       "brand": "양개 중문",
       "priceMode": "base",
-      "minAmount": 1350000,
-      "maxAmount": 1700000,
+      "minAmount": 1200000,
+      "maxAmount": 1500000,
       "priceBadge": "양개 기준",
       "productImage": "/images/materials/mid-door/type-french.webp",
       "showroomAvailable": true,
       "pros": "100% 개방감과 클래식·모던 하이엔드 현관 포인트",
       "tip": "전실이 넓은 34~40평대 현관에 가장 우아하게 어울립니다.",
       "autoUnlockStepIds": [],
-      "tags": ["중문", "현관"],
+      "tags": [
+        "중문",
+        "현관"
+      ],
       "svgKind": "middoor-swing"
     },
-
     {
       "id": "md-glass-clear",
       "processId": "mid-door",
@@ -2078,7 +2616,9 @@
       "pros": "현관과 복도가 시각적으로 이어져 집이 가장 넓어 보임",
       "tip": "현관 신발·정돈 상태가 노출되는 점을 고려해 선택하세요.",
       "autoUnlockStepIds": [],
-      "tags": ["중문"],
+      "tags": [
+        "중문"
+      ],
       "svgKind": "glass-clear"
     },
     {
@@ -2089,15 +2629,18 @@
       "specSummary": "세로 스트라이프 굴절 질감으로 채광은 살리고 시선은 부드럽게 차단",
       "brand": "디자인 모루유리",
       "priceMode": "delta",
-      "minAmount": 120000,
-      "maxAmount": 200000,
-      "priceBadge": "+12~20만원대",
+      "minAmount": 110000,
+      "maxAmount": 180000,
+      "priceBadge": "+11~18만원대",
       "productImage": "/images/materials/mid-door/glass-moru.webp",
       "showroomAvailable": true,
       "pros": "현관 신발·택배 박스 시선을 자연스럽게 가려주는 베스트셀러",
       "tip": "화이트·웜그레이·샴페인골드 프레임 모두와 조화롭습니다.",
       "autoUnlockStepIds": [],
-      "tags": ["중문", "모루유리"],
+      "tags": [
+        "중문",
+        "모루유리"
+      ],
       "svgKind": "glass-moru"
     },
     {
@@ -2108,18 +2651,20 @@
       "specSummary": "따뜻하고 차분한 브론즈 틴트 안전 강화유리",
       "brand": "브론즈 강화유리",
       "priceMode": "delta",
-      "minAmount": 120000,
-      "maxAmount": 180000,
-      "priceBadge": "+12~18만원대",
+      "minAmount": 110000,
+      "maxAmount": 160000,
+      "priceBadge": "+11~16만원대",
       "productImage": "/images/materials/mid-door/glass-bronze.webp",
       "showroomAvailable": true,
       "pros": "우드·포세린·간접조명 현관에 호텔 로비 같은 고급감 부여",
       "tip": "브론즈 프레임 또는 블랙 슬림 프레임과 조합 시 깊이감이 살아납니다.",
       "autoUnlockStepIds": [],
-      "tags": ["중문", "브론즈"],
+      "tags": [
+        "중문",
+        "브론즈"
+      ],
       "svgKind": "glass-bronze"
     },
-
     {
       "id": "md-brand-std",
       "processId": "mid-door",
@@ -2136,7 +2681,11 @@
       "pros": "합리적 가격과 다양한 프레임 컬러 선택 폭",
       "tip": "1층 취급 정품 브랜드 하드웨어로 처짐 없이 시공합니다.",
       "autoUnlockStepIds": [],
-      "tags": ["중문", "영림", "예림"],
+      "tags": [
+        "중문",
+        "영림",
+        "예림"
+      ],
       "svgKind": "middoor-3slide"
     },
     {
@@ -2147,18 +2696,21 @@
       "specSummary": "현대리바트 본사 규격 품질 관리 및 정품 A/S 지원",
       "brand": "현대리바트",
       "priceMode": "delta",
-      "minAmount": 280000,
-      "maxAmount": 420000,
-      "priceBadge": "+28~42만원대",
+      "minAmount": 250000,
+      "maxAmount": 370000,
+      "priceBadge": "+25~37만원대",
       "productImage": "/images/materials/mid-door/brand-livart.webp",
       "showroomAvailable": true,
       "pros": "본사 품질 보증과 정교한 도장 마감 · 주방/가구와 톤 통일",
       "tip": "2층 현대리바트 파트너십 쇼룸에서 실물 프레임 샘플을 보실 수 있습니다.",
       "autoUnlockStepIds": [],
-      "tags": ["중문", "현대리바트", "리바트"],
+      "tags": [
+        "중문",
+        "현대리바트",
+        "리바트"
+      ],
       "svgKind": "middoor-1slide"
     },
-
     {
       "id": "md-part-none",
       "processId": "mid-door",
@@ -2175,7 +2727,9 @@
       "pros": "목공 추가 없이 반나절 내 간편 시공",
       "tip": "기존 벽체 수직도를 레이저로 측정해 기밀하게 마감합니다.",
       "autoUnlockStepIds": [],
-      "tags": ["중문"],
+      "tags": [
+        "중문"
+      ],
       "svgKind": "middoor-3slide"
     },
     {
@@ -2186,18 +2740,21 @@
       "specSummary": "오픈형 현관에 맞춤 가벽·필름 마감 + 고정 유리 파티션 제작",
       "brand": "목공 + 보닥필름 + 유리",
       "priceMode": "delta",
-      "minAmount": 480000,
-      "maxAmount": 720000,
-      "priceBadge": "+48~72만원대",
+      "minAmount": 420000,
+      "maxAmount": 630000,
+      "priceBadge": "+42~63만원대",
       "productImage": "/images/materials/mid-door/part-add.webp",
       "showroomAvailable": true,
       "pros": "중문이 없던 개방형 구축 현관에도 독립된 전실 공간 창출",
       "tip": "가벽 마감은 보닥필름 또는 벽지 일체 마감 중 선택 가능합니다.",
       "autoUnlockStepIds": [],
-      "tags": ["중문", "가벽", "보닥필름"],
+      "tags": [
+        "중문",
+        "가벽",
+        "보닥필름"
+      ],
       "svgKind": "shower-half-masonry"
     },
-
     {
       "id": "kt-py-20",
       "processId": "kitchen",
@@ -2206,8 +2763,8 @@
       "specSummary": "소형·신혼 주방 표준 길이 자동 추정 (상·하부장 기준)",
       "brand": "표준 길이 추정",
       "priceMode": "base",
-      "minAmount": 2700000,
-      "maxAmount": 3250000,
+      "minAmount": 2350000,
+      "maxAmount": 2850000,
       "priceBadge": "약 2.4~3.0m 기준",
       "estimatedLengthM": "2.4~3.0m",
       "productImage": "/images/materials/kitchen/py-20.webp",
@@ -2215,7 +2772,11 @@
       "pros": "동선을 압축하고 상부장·아일랜드로 수납 효율 극대화",
       "tip": "해운대 좌동 SK뷰 24평처럼 좁은 주방도 레이아웃 변경으로 넓어집니다.",
       "autoUnlockStepIds": [],
-      "tags": ["주방", "24평", "싱크대"],
+      "tags": [
+        "주방",
+        "24평",
+        "싱크대"
+      ],
       "svgKind": "kitchen"
     },
     {
@@ -2226,8 +2787,8 @@
       "specSummary": "25평 아파트 표준 주방 길이 자동 추정",
       "brand": "표준 길이 추정",
       "priceMode": "base",
-      "minAmount": 3200000,
-      "maxAmount": 3850000,
+      "minAmount": 2800000,
+      "maxAmount": 3350000,
       "priceBadge": "약 3.0~3.6m 기준",
       "estimatedLengthM": "3.0~3.6m",
       "productImage": "/images/materials/kitchen/py-25.webp",
@@ -2235,7 +2796,11 @@
       "pros": "일자형·ㄱ자형·11자 대면형 등 구조 변형이 유연한 평형",
       "tip": "금림빌라·전포협성 25평 실제 리바트 주방 시공 사례를 확인해 보세요.",
       "autoUnlockStepIds": [],
-      "tags": ["주방", "25평", "리바트 주방"],
+      "tags": [
+        "주방",
+        "25평",
+        "리바트 주방"
+      ],
       "svgKind": "kitchen"
     },
     {
@@ -2246,8 +2811,8 @@
       "specSummary": "30평 아파트 표준 주방 길이 자동 추정",
       "brand": "표준 길이 추정",
       "priceMode": "base",
-      "minAmount": 3700000,
-      "maxAmount": 4450000,
+      "minAmount": 3250000,
+      "maxAmount": 3900000,
       "priceBadge": "약 3.6~4.2m 기준",
       "estimatedLengthM": "3.6~4.2m",
       "productImage": "/images/materials/kitchen/py-30.webp",
@@ -2255,7 +2820,11 @@
       "pros": "냉장고장·가전소물장 연계 구성이 여유로움",
       "tip": "식기세척기·인덕션 규격을 미리 알려주시면 정확히 설계합니다.",
       "autoUnlockStepIds": [],
-      "tags": ["주방", "리바트 주방", "32평"],
+      "tags": [
+        "주방",
+        "리바트 주방",
+        "32평"
+      ],
       "svgKind": "kitchen"
     },
     {
@@ -2266,8 +2835,8 @@
       "specSummary": "국민평형 84㎡ 표준 주방 길이 자동 추정",
       "brand": "표준 길이 추정",
       "priceMode": "base",
-      "minAmount": 4200000,
-      "maxAmount": 5050000,
+      "minAmount": 3700000,
+      "maxAmount": 4400000,
       "priceBadge": "약 4.0~4.8m 기준",
       "estimatedLengthM": "4.0~4.8m",
       "productImage": "/images/materials/kitchen/py-34.webp",
@@ -2275,7 +2844,12 @@
       "pros": "ㄷ자·대면형 아일랜드·키큰장 조합 완성도가 가장 높은 평형",
       "tip": "현대리바트 M100 + 깜포르테 사각볼 조합이 가장 인기 있습니다.",
       "autoUnlockStepIds": [],
-      "tags": ["주방", "리바트 M100", "34평", "깜포르테"],
+      "tags": [
+        "주방",
+        "리바트 M100",
+        "34평",
+        "깜포르테"
+      ],
       "svgKind": "kitchen"
     },
     {
@@ -2286,8 +2860,8 @@
       "specSummary": "대형 평형 확장 주방·보조주방 기준 길이 자동 추정",
       "brand": "표준 길이 추정",
       "priceMode": "base",
-      "minAmount": 5200000,
-      "maxAmount": 6300000,
+      "minAmount": 4550000,
+      "maxAmount": 5500000,
       "priceBadge": "약 4.8~5.6m+ 기준",
       "estimatedLengthM": "4.8~5.6m+",
       "productImage": "/images/materials/kitchen/py-40.webp",
@@ -2295,10 +2869,13 @@
       "pros": "대형 대면 아일랜드와 빌트인 가전 일체형 럭셔리 주방 구현",
       "tip": "엄궁롯데캐슬 46평 등 대형 평형 주방 맞춤 설계 경험이 풍부합니다.",
       "autoUnlockStepIds": [],
-      "tags": ["주방", "46평", "리바트 M100"],
+      "tags": [
+        "주방",
+        "46평",
+        "리바트 M100"
+      ],
       "svgKind": "kitchen"
     },
-
     {
       "id": "kt-lay-linear",
       "processId": "kitchen",
@@ -2315,7 +2892,10 @@
       "pros": "코너 데드스페이스 없이 합리적인 비용과 넓은 다이닝 공간 확보",
       "tip": "상부장을 슬림하게 설계하면 훨씬 개방감 있게 연출됩니다.",
       "autoUnlockStepIds": [],
-      "tags": ["주방", "일자형"],
+      "tags": [
+        "주방",
+        "일자형"
+      ],
       "svgKind": "kitchen-linear"
     },
     {
@@ -2326,15 +2906,18 @@
       "specSummary": "코너 회전 조리대 확보 · 냉장고·싱크·쿡탑 삼각 동선",
       "brand": "레이아웃",
       "priceMode": "delta",
-      "minAmount": 550000,
-      "maxAmount": 850000,
-      "priceBadge": "+55~85만원대",
+      "minAmount": 480000,
+      "maxAmount": 740000,
+      "priceBadge": "+48~74만원대",
       "productImage": "/images/materials/kitchen/layout-l.webp",
       "showroomAvailable": true,
       "pros": "넉넉한 조리 공간과 효율적인 작업 동선",
       "tip": "코너장 내부 수납 하드웨어 구성을 함께 상담해 드립니다.",
       "autoUnlockStepIds": [],
-      "tags": ["주방", "리바트 주방"],
+      "tags": [
+        "주방",
+        "리바트 주방"
+      ],
       "svgKind": "kitchen-l"
     },
     {
@@ -2345,15 +2928,19 @@
       "specSummary": "아일랜드 연장 ㄷ자형 · 조리대+수납+바테이블 겸용",
       "brand": "레이아웃",
       "priceMode": "delta",
-      "minAmount": 1150000,
-      "maxAmount": 1650000,
-      "priceBadge": "+115~165만원대",
+      "minAmount": 1000000,
+      "maxAmount": 1450000,
+      "priceBadge": "+100~145만원대",
       "productImage": "/images/materials/kitchen/layout-u.webp",
       "showroomAvailable": true,
       "pros": "최대 수납력과 주방·거실 자연스러운 공간 구획",
       "tip": "아일랜드 하부 식탁 겸용 무릎 공간(니 스페이스) 설계가 가능합니다.",
       "autoUnlockStepIds": [],
-      "tags": ["주방", "아일랜드", "리바트 M100"],
+      "tags": [
+        "주방",
+        "아일랜드",
+        "리바트 M100"
+      ],
       "svgKind": "kitchen-u"
     },
     {
@@ -2364,18 +2951,22 @@
       "specSummary": "거실을 바라보며 요리하는 독립 아일랜드 + 후면 키큰장 구성",
       "brand": "대면형 설계",
       "priceMode": "delta",
-      "minAmount": 1600000,
-      "maxAmount": 2300000,
-      "priceBadge": "+160~230만원대",
+      "minAmount": 1400000,
+      "maxAmount": 2000000,
+      "priceBadge": "+140~200만원대",
       "productImage": "/images/materials/kitchen/layout-island.webp",
       "showroomAvailable": true,
       "pros": "가족과 소통하는 하이엔드 갤러리형 주방 구조",
       "tip": "금림빌라 25평 대면형 11자 주방 사례처럼 설비·배수 이설과 함께 검토합니다.",
       "autoUnlockStepIds": [],
-      "tags": ["대면형", "11자 주방", "아일랜드", "리바트 주방"],
+      "tags": [
+        "대면형",
+        "11자 주방",
+        "아일랜드",
+        "리바트 주방"
+      ],
       "svgKind": "kitchen-island"
     },
-
     {
       "id": "kt-grade-pet",
       "processId": "kitchen",
@@ -2392,7 +2983,10 @@
       "pros": "비규격 구축 현장 치수에도 1mm 단위 맞춤 제작과 합리적 예산",
       "tip": "지문방지 무광 화이트·도브·캐시미어 컬러가 인기입니다.",
       "autoUnlockStepIds": [],
-      "tags": ["주방", "싱크대"],
+      "tags": [
+        "주방",
+        "싱크대"
+      ],
       "svgKind": "kitchen"
     },
     {
@@ -2403,18 +2997,22 @@
       "specSummary": "현대리바트 공식 파트너십 정품 · E0 친환경 자재 + 본사 직영 시공·A/S",
       "brand": "현대리바트 M100",
       "priceMode": "delta",
-      "minAmount": 950000,
-      "maxAmount": 1450000,
-      "priceBadge": "+95~145만원대",
+      "minAmount": 830000,
+      "maxAmount": 1250000,
+      "priceBadge": "+83~125만원대",
       "productImage": "/images/materials/kitchen/grade-livart.webp",
       "showroomAvailable": true,
       "pros": "도브화이트 등 세련된 톤, 균일한 품질, 최대 3년 본사 A/S 보증",
       "tip": "2층 쇼룸에서 현대리바트 도어 컬러와 하드웨어를 직접 여닫아 보실 수 있습니다.",
       "autoUnlockStepIds": [],
-      "tags": ["리바트 M100", "현대리바트", "리바트 주방", "도브화이트"],
+      "tags": [
+        "리바트 M100",
+        "현대리바트",
+        "리바트 주방",
+        "도브화이트"
+      ],
       "svgKind": "kitchen"
     },
-
     {
       "id": "kt-top-mma",
       "processId": "kitchen",
@@ -2431,7 +3029,10 @@
       "pros": "접합선이 보이지 않고 추후 샌딩 복원이 가능한 실용적 상판",
       "tip": "12T 슬림 상판으로 가공하면 미니멀 주방 라인이 살아납니다.",
       "autoUnlockStepIds": [],
-      "tags": ["주방", "인조대리석"],
+      "tags": [
+        "주방",
+        "인조대리석"
+      ],
       "svgKind": "countertop"
     },
     {
@@ -2442,15 +3043,20 @@
       "specSummary": "천연 석영 90% 이상 · 김칫국물·열·스크래치에 강한 프리미엄 상판",
       "brand": "현대 칸스톤 / LX 비아테라",
       "priceMode": "delta",
-      "minAmount": 900000,
-      "maxAmount": 1400000,
-      "priceBadge": "+90~140만원대",
+      "minAmount": 790000,
+      "maxAmount": 1250000,
+      "priceBadge": "+79~125만원대",
       "productImage": "/images/materials/kitchen/top-stone.webp",
       "showroomAvailable": true,
       "pros": "천연 대리석 패턴의 고급감과 반영구적 표면 경도",
       "tip": "현대리바트 M100과 가장 많이 조합되는 인기 상판입니다.",
       "autoUnlockStepIds": [],
-      "tags": ["주방", "칸스톤", "엔지니어드스톤", "리바트 M100"],
+      "tags": [
+        "주방",
+        "칸스톤",
+        "엔지니어드스톤",
+        "리바트 M100"
+      ],
       "svgKind": "countertop"
     },
     {
@@ -2461,18 +3067,21 @@
       "specSummary": "고온·칼질·오염에 절대 강한 하이엔드 포세린 세라믹 상판",
       "brand": "수입 세라믹 상판",
       "priceMode": "delta",
-      "minAmount": 1900000,
-      "maxAmount": 2800000,
-      "priceBadge": "+190~280만원대",
+      "minAmount": 1650000,
+      "maxAmount": 2450000,
+      "priceBadge": "+165~245만원대",
       "productImage": "/images/materials/kitchen/top-ceramic.webp",
       "showroomAvailable": true,
       "pros": "뜨거운 냄비를 바로 올려도 변형 없는 최상위 주방 스펙",
       "tip": "대면형 아일랜드의 시그니처 마감으로 강력 추천합니다.",
       "autoUnlockStepIds": [],
-      "tags": ["세라믹", "대면형", "주방"],
+      "tags": [
+        "세라믹",
+        "대면형",
+        "주방"
+      ],
       "svgKind": "countertop"
     },
-
     {
       "id": "kt-ext-campoforte",
       "processId": "kitchen",
@@ -2481,15 +3090,19 @@
       "specSummary": "스크래치 최소화 엠보 가공 + 넓은 사각 디자인 + 거위목 수전 연계",
       "brand": "백조 / 현대리바트 깜포르테",
       "priceMode": "delta",
-      "minAmount": 350000,
-      "maxAmount": 500000,
-      "priceBadge": "+35~50만원대",
+      "minAmount": 310000,
+      "maxAmount": 440000,
+      "priceBadge": "+31~44만원대",
       "productImage": "/images/materials/kitchen/ext-campoforte.webp",
       "showroomAvailable": true,
       "pros": "직각 사각볼의 미려한 디자인과 물튐·기스 억제 성능",
       "tip": "2층 쇼룸에서 실물 깜포르테 볼의 깊이와 배수구 구조를 확인하실 수 있습니다.",
       "autoUnlockStepIds": [],
-      "tags": ["깜포르테", "리바트 주방", "주방"],
+      "tags": [
+        "깜포르테",
+        "리바트 주방",
+        "주방"
+      ],
       "svgKind": "sink-kitchen"
     },
     {
@@ -2500,15 +3113,19 @@
       "specSummary": "비스포크·오브제 맞춤 냉장고장 + 전자레인지/밥솥 슬라이드장",
       "brand": "현대리바트 / 맞춤 제작",
       "priceMode": "delta",
-      "minAmount": 850000,
-      "maxAmount": 1350000,
-      "priceBadge": "+85~135만원대",
+      "minAmount": 740000,
+      "maxAmount": 1200000,
+      "priceBadge": "+74~120만원대",
       "productImage": "/images/materials/kitchen/ext-tall.webp",
       "showroomAvailable": true,
       "pros": "가전 모델명 기준 딱 떨어지는 빌트인 라인 완성",
       "tip": "삼성 공식 파트너십 연계로 가전 치수 사전 체크를 지원합니다.",
       "autoUnlockStepIds": [],
-      "tags": ["키큰장", "리바트 주방", "맞춤가구"],
+      "tags": [
+        "키큰장",
+        "리바트 주방",
+        "맞춤가구"
+      ],
       "svgKind": "cabinet"
     },
     {
@@ -2519,18 +3136,21 @@
       "specSummary": "기존 싱크대 철거·폐기물 + 주방 벽타일 보수 + 급배수·덕트 이설",
       "brand": "우진 철거 · 설비",
       "priceMode": "delta",
-      "minAmount": 550000,
-      "maxAmount": 950000,
-      "priceBadge": "+55~95만원대",
+      "minAmount": 480000,
+      "maxAmount": 830000,
+      "priceBadge": "+48~83만원대",
       "productImage": "/images/materials/kitchen/ext-plumbing.webp",
       "showroomAvailable": false,
       "pros": "싱크볼·인덕션 위치 이동 및 대면형 주방 전환 필수 공정",
       "tip": "인덕션 단독 배선(직결선) 증설 필요 여부도 현장 실측 시 확인합니다.",
       "autoUnlockStepIds": [],
-      "tags": ["주방", "설비", "철거"],
+      "tags": [
+        "주방",
+        "설비",
+        "철거"
+      ],
       "svgKind": "layer-demo"
     },
-
     {
       "id": "fr-py-20",
       "processId": "full-remodel",
@@ -2548,7 +3168,11 @@
       "pros": "컴팩트한 구조로 동선·수납 효율 개선 효과가 큼",
       "tip": "공사 기간은 보통 3~4주 소요됩니다.",
       "autoUnlockStepIds": [],
-      "tags": ["22평", "24평", "주거 리모델링"],
+      "tags": [
+        "22평",
+        "24평",
+        "주거 리모델링"
+      ],
       "svgKind": "house"
     },
     {
@@ -2568,7 +3192,11 @@
       "pros": "25평대 신혼·3인 가족 미니멀 리모델링 인기 평형",
       "tip": "공사 기간은 보통 3.5~4.5주 소요됩니다.",
       "autoUnlockStepIds": [],
-      "tags": ["25평", "28평", "주거 리모델링"],
+      "tags": [
+        "25평",
+        "28평",
+        "주거 리모델링"
+      ],
       "svgKind": "house"
     },
     {
@@ -2582,13 +3210,17 @@
       "minAmount": 0,
       "maxAmount": 0,
       "priceBadge": "30평대 기준",
-      "multiplier": 1.0,
+      "multiplier": 1,
       "productImage": "/images/materials/full-remodel/py-30.webp",
       "showroomAvailable": false,
       "pros": "표준 3베이·4베이 가족 공간 리모델링 기준",
       "tip": "공사 기간은 보통 4~5주 소요됩니다.",
       "autoUnlockStepIds": [],
-      "tags": ["32평", "33평", "주거 리모델링"],
+      "tags": [
+        "32평",
+        "33평",
+        "주거 리모델링"
+      ],
       "svgKind": "house"
     },
     {
@@ -2608,7 +3240,12 @@
       "pros": "명지 호반베르디움·다대롯데캐슬 등 34평대 최다 시공 노하우",
       "tip": "공사 기간은 보통 4~5.5주 소요됩니다.",
       "autoUnlockStepIds": [],
-      "tags": ["34평", "35평", "무몰딩", "주거 리모델링"],
+      "tags": [
+        "34평",
+        "35평",
+        "무몰딩",
+        "주거 리모델링"
+      ],
       "svgKind": "house"
     },
     {
@@ -2628,10 +3265,13 @@
       "pros": "대형 평형 거실 라인조명·히든도어·시스템에어컨 연계 설계 특화",
       "tip": "공사 기간은 보통 5~6.5주 소요됩니다.",
       "autoUnlockStepIds": [],
-      "tags": ["46평", "47평", "주거 리모델링"],
+      "tags": [
+        "46평",
+        "47평",
+        "주거 리모델링"
+      ],
       "svgKind": "house"
     },
-
     {
       "id": "fr-age-under10",
       "processId": "full-remodel",
@@ -2648,7 +3288,11 @@
       "pros": "기초 설비 교체를 줄이고 마감·디자인에 예산 집중 가능",
       "tip": "필름·도배·조명·부분 목공만으로도 드라마틱한 변화가 가능합니다.",
       "autoUnlockStepIds": [],
-      "tags": ["신축", "무몰딩", "주거 리모델링"],
+      "tags": [
+        "신축",
+        "무몰딩",
+        "주거 리모델링"
+      ],
       "svgKind": "house"
     },
     {
@@ -2659,15 +3303,17 @@
       "specSummary": "부분 전기·단열 보강 및 욕실·주방 방수 보강 반영",
       "brand": "연식 조건",
       "priceMode": "delta",
-      "minAmount": 1800000,
-      "maxAmount": 2800000,
-      "priceBadge": "기초 보강 +180~280만원대",
+      "minAmount": 1600000,
+      "maxAmount": 2450000,
+      "priceBadge": "기초 보강 +160~245만원대",
       "productImage": "/images/materials/full-remodel/age-10to20.webp",
       "showroomAvailable": false,
       "pros": "배선·방수·단열을 점검해 향후 10년 이상 안심 거주",
       "tip": "확장부 결로 이력이 있으면 아이소핑크 단열 보강을 함께 진행합니다.",
       "autoUnlockStepIds": [],
-      "tags": ["주거 리모델링"],
+      "tags": [
+        "주거 리모델링"
+      ],
       "svgKind": "house"
     },
     {
@@ -2678,18 +3324,21 @@
       "specSummary": "노후 급배수관·분전반·단열·철거 보강 예비비 자동 포함",
       "brand": "구축 안전 예비비",
       "priceMode": "delta",
-      "minAmount": 4200000,
-      "maxAmount": 6500000,
-      "priceBadge": "구축 예비비 +420~650만원대",
+      "minAmount": 3700000,
+      "maxAmount": 5700000,
+      "priceBadge": "구축 예비비 +370~570만원대",
       "productImage": "/images/materials/full-remodel/age-over20.webp",
       "showroomAvailable": false,
       "pros": "철거 후 돌발 추가비 리스크를 사전에 안전하게 반영",
       "tip": "장림윌더하임 21년 구축 올수리처럼 1등급 창호·단열·설비를 체계적으로 정비합니다.",
       "autoUnlockStepIds": [],
-      "tags": ["구축", "1등급 창호", "올수리"],
+      "tags": [
+        "구축",
+        "1등급 창호",
+        "올수리"
+      ],
       "svgKind": "house-old"
     },
-
     {
       "id": "fr-finish-basic",
       "processId": "full-remodel",
@@ -2706,7 +3355,9 @@
       "pros": "가장 합리적인 예산으로 깔끔하고 정돈된 주거 환경 구현",
       "tip": "화이트·웜아이보리 톤으로 통일하면 기본 마감도 충분히 세련됩니다.",
       "autoUnlockStepIds": [],
-      "tags": ["주거 리모델링"],
+      "tags": [
+        "주거 리모델링"
+      ],
       "svgKind": "minimal-basic"
     },
     {
@@ -2717,15 +3368,20 @@
       "specSummary": "우진 시그니처 9mm 문선 + 슬림 걸레받이 + 마이너스 천장 몰딩",
       "brand": "우진 미니멀 시그니처",
       "priceMode": "delta",
-      "minAmount": 3200000,
-      "maxAmount": 4800000,
-      "priceBadge": "+320~480만원대",
+      "minAmount": 2800000,
+      "maxAmount": 4200000,
+      "priceBadge": "+280~420만원대",
       "productImage": "/images/materials/full-remodel/finish-9mm.webp",
       "showroomAvailable": true,
       "pros": "비용 대비 디자인 체감도가 가장 뛰어난 미니멀 업그레이드",
       "tip": "도어·문틀 보닥필름과 LX 디아망 도배 조합 시 완벽한 직선미가 완성됩니다.",
       "autoUnlockStepIds": [],
-      "tags": ["9mm 문선", "무몰딩", "디아망", "보닥필름"],
+      "tags": [
+        "9mm 문선",
+        "무몰딩",
+        "디아망",
+        "보닥필름"
+      ],
       "svgKind": "minimal-line"
     },
     {
@@ -2736,18 +3392,22 @@
       "specSummary": "석고 2P 평탄화 목공 + 히든도어 + 무몰딩·무걸레받이 + 매립 라인조명",
       "brand": "우진 하이엔드 미니멀",
       "priceMode": "delta",
-      "minAmount": 7500000,
-      "maxAmount": 11500000,
-      "priceBadge": "+750~1,150만원대",
+      "minAmount": 6550000,
+      "maxAmount": 10050000,
+      "priceBadge": "+655~1,005만원대",
       "productImage": "/images/materials/full-remodel/finish-highend.webp",
       "showroomAvailable": true,
       "pros": "불필요한 선을 완전히 비운 건축 갤러리 수준의 하이엔드 공간",
       "tip": "해운대 34평·명지 호반베르디움·삼한골든뷰 실제 시공 디테일 기준입니다.",
       "autoUnlockStepIds": [],
-      "tags": ["무몰딩", "히든도어", "라인조명", "9mm 문선"],
+      "tags": [
+        "무몰딩",
+        "히든도어",
+        "라인조명",
+        "9mm 문선"
+      ],
       "svgKind": "minimal-highend"
     },
-
     {
       "id": "fr-trade-bath",
       "processId": "full-remodel",
@@ -2756,9 +3416,9 @@
       "specSummary": "타일·도기·수전·파티션·환풍기·방수 포함 2개소 기준",
       "brand": "현대리바트 / 포세린",
       "priceMode": "delta",
-      "minAmount": 6200000,
-      "maxAmount": 7800000,
-      "priceBadge": "620~780만원대",
+      "minAmount": 5450000,
+      "maxAmount": 6850000,
+      "priceBadge": "545~685만원대",
       "scaleByPyeong": false,
       "defaultChecked": true,
       "productImage": "/images/materials/full-remodel/trade-bath.webp",
@@ -2766,7 +3426,11 @@
       "pros": "전체 공사 시 타일·설비 연계로 공기와 비용 효율 극대화",
       "tip": "세부 타일·조적 옵션은 [욕실 리모델링] 탭에서 정밀 조합 가능합니다.",
       "autoUnlockStepIds": [],
-      "tags": ["욕실", "600각 포세린", "호텔식 욕실"],
+      "tags": [
+        "욕실",
+        "600각 포세린",
+        "호텔식 욕실"
+      ],
       "svgKind": "bath-plan-2"
     },
     {
@@ -2777,9 +3441,9 @@
       "specSummary": "상·하부장 + 인조대리석/스톤 상판 + 사각볼 + 후드·쿡탑 연계",
       "brand": "현대리바트 주방",
       "priceMode": "delta",
-      "minAmount": 4600000,
-      "maxAmount": 6000000,
-      "priceBadge": "460~600만원대",
+      "minAmount": 4050000,
+      "maxAmount": 5250000,
+      "priceBadge": "405~525만원대",
       "scaleByPyeong": true,
       "defaultChecked": true,
       "productImage": "/images/materials/full-remodel/trade-kitchen.webp",
@@ -2787,7 +3451,11 @@
       "pros": "주방 벽타일·전기·설비와 오차 없이 일괄 설계",
       "tip": "대면형 아일랜드·세라믹 상판은 주방 탭에서 세부 확인 가능합니다.",
       "autoUnlockStepIds": [],
-      "tags": ["주방", "리바트 M100", "깜포르테"],
+      "tags": [
+        "주방",
+        "리바트 M100",
+        "깜포르테"
+      ],
       "svgKind": "kitchen"
     },
     {
@@ -2798,9 +3466,9 @@
       "specSummary": "천장·벽면 전체 정품 실크/디아망 도배 + 밑작업",
       "brand": "LX하우시스 디아망/베스띠",
       "priceMode": "delta",
-      "minAmount": 1700000,
-      "maxAmount": 2300000,
-      "priceBadge": "170~230만원대",
+      "minAmount": 1500000,
+      "maxAmount": 2000000,
+      "priceBadge": "150~200만원대",
       "scaleByPyeong": true,
       "defaultChecked": true,
       "productImage": "/images/materials/full-remodel/trade-wallpaper.webp",
@@ -2808,7 +3476,10 @@
       "pros": "실내 전체 밝기와 질감을 결정짓는 핵심 마감",
       "tip": "무몰딩 선택 시 올퍼티 공정과 함께 연동됩니다.",
       "autoUnlockStepIds": [],
-      "tags": ["도배", "디아망"],
+      "tags": [
+        "도배",
+        "디아망"
+      ],
       "svgKind": "wallpaper"
     },
     {
@@ -2819,9 +3490,9 @@
       "specSummary": "기존 바닥 철거·샌딩 + 강마루 또는 스톤마루 시공",
       "brand": "한솔 / 이건 / LX 에디톤",
       "priceMode": "delta",
-      "minAmount": 3200000,
-      "maxAmount": 4200000,
-      "priceBadge": "320~420만원대",
+      "minAmount": 2800000,
+      "maxAmount": 3700000,
+      "priceBadge": "280~370만원대",
       "scaleByPyeong": true,
       "defaultChecked": true,
       "productImage": "/images/materials/full-remodel/trade-flooring.webp",
@@ -2829,7 +3500,11 @@
       "pros": "1층 건자재 직영 자재로 정품 마루 합리적 시공",
       "tip": "문턱 제거 후 방과 거실 일체 시공이 기본입니다.",
       "autoUnlockStepIds": [],
-      "tags": ["바닥재", "강마루", "에디톤"],
+      "tags": [
+        "바닥재",
+        "강마루",
+        "에디톤"
+      ],
       "svgKind": "flooring-stone"
     },
     {
@@ -2840,9 +3515,9 @@
       "specSummary": "도어·문틀·현관문·샷시·목공부위 보닥필름 일괄 래핑",
       "brand": "현대L&C 보닥필름",
       "priceMode": "delta",
-      "minAmount": 1800000,
-      "maxAmount": 2600000,
-      "priceBadge": "180~260만원대",
+      "minAmount": 1600000,
+      "maxAmount": 2300000,
+      "priceBadge": "160~230만원대",
       "scaleByPyeong": true,
       "defaultChecked": true,
       "productImage": "/images/materials/full-remodel/trade-film.webp",
@@ -2850,7 +3525,10 @@
       "pros": "경남 총판 정품 보닥필름으로 목공·도어 색감 완벽 통일",
       "tip": "샷시 교체 시 샷시 필름 물량은 자동으로 줄어듭니다.",
       "autoUnlockStepIds": [],
-      "tags": ["보닥필름", "필름"],
+      "tags": [
+        "보닥필름",
+        "필름"
+      ],
       "svgKind": "film-swatch"
     },
     {
@@ -2861,9 +3539,9 @@
       "specSummary": "현관 단열·방음·먼지 차단용 슬림 중문 시공",
       "brand": "현대리바트 / 영림·예림",
       "priceMode": "delta",
-      "minAmount": 1200000,
-      "maxAmount": 1650000,
-      "priceBadge": "120~165만원대",
+      "minAmount": 1050000,
+      "maxAmount": 1450000,
+      "priceBadge": "105~145만원대",
       "scaleByPyeong": false,
       "defaultChecked": true,
       "productImage": "/images/materials/full-remodel/trade-middoor.webp",
@@ -2871,7 +3549,10 @@
       "pros": "냉난방비 절감 및 현관 소음 차단",
       "tip": "현관 타일·신발장 라인과 맞춰 디자인합니다.",
       "autoUnlockStepIds": [],
-      "tags": ["3연동 중문", "중문"],
+      "tags": [
+        "3연동 중문",
+        "중문"
+      ],
       "svgKind": "middoor-3slide"
     },
     {
@@ -2882,9 +3563,9 @@
       "specSummary": "내·외부 발코니 이중창·로이유리 1등급 창호 전면 교체",
       "brand": "KCC / 이건창호 / LX 지인",
       "priceMode": "delta",
-      "minAmount": 8500000,
-      "maxAmount": 12000000,
-      "priceBadge": "850~1,200만원대",
+      "minAmount": 7450000,
+      "maxAmount": 10500000,
+      "priceBadge": "745~1,050만원대",
       "scaleByPyeong": true,
       "defaultChecked": false,
       "productImage": "/images/materials/full-remodel/trade-window.webp",
@@ -2892,7 +3573,12 @@
       "pros": "20년 이상 구축 아파트의 단열·결로·소음을 근본 해결",
       "tip": "장림윌더하임 28평 1등급 창호 교체 사례처럼 구축 현장에 추천합니다.",
       "autoUnlockStepIds": [],
-      "tags": ["1등급 창호", "KCC", "이건창호", "구축"],
+      "tags": [
+        "1등급 창호",
+        "KCC",
+        "이건창호",
+        "구축"
+      ],
       "svgKind": "window"
     },
     {
@@ -2903,9 +3589,9 @@
       "specSummary": "현관 신발장 + 안방 붙박이장 + 현대리바트 더 룸 솔루션 연계",
       "brand": "현대리바트 / 맞춤 제작",
       "priceMode": "delta",
-      "minAmount": 2800000,
-      "maxAmount": 4200000,
-      "priceBadge": "280~420만원대",
+      "minAmount": 2450000,
+      "maxAmount": 3700000,
+      "priceBadge": "245~370만원대",
       "scaleByPyeong": true,
       "defaultChecked": true,
       "productImage": "/images/materials/full-remodel/trade-furniture.webp",
@@ -2913,7 +3599,11 @@
       "pros": "천장까지 딱 맞는 무서라운드 맞춤 수납으로 깔끔한 실내 유지",
       "tip": "명지 엘크루블루오션·울산 다운2우미린 맞춤가구 사례를 참고해 보세요.",
       "autoUnlockStepIds": [],
-      "tags": ["맞춤가구", "붙박이장", "현대리바트"],
+      "tags": [
+        "맞춤가구",
+        "붙박이장",
+        "현대리바트"
+      ],
       "svgKind": "cabinet"
     },
     {
@@ -2924,9 +3614,9 @@
       "specSummary": "매립 다운라이트·커튼박스 간접등·배선기구·실링팬 보강",
       "brand": "COB 조명 / 실링팬 / 융스위치",
       "priceMode": "delta",
-      "minAmount": 2100000,
-      "maxAmount": 3100000,
-      "priceBadge": "210~310만원대",
+      "minAmount": 1850000,
+      "maxAmount": 2700000,
+      "priceBadge": "185~270만원대",
       "scaleByPyeong": true,
       "defaultChecked": true,
       "productImage": "/images/materials/full-remodel/trade-lighting.webp",
@@ -2934,7 +3624,12 @@
       "pros": "조명 계획만으로 공간 분위기와 자재 질감이 극적으로 업그레이드",
       "tip": "광안비치그린 실링팬·삼한골든뷰 라인조명 등 실제 연출을 확인하세요.",
       "autoUnlockStepIds": [],
-      "tags": ["라인조명", "실링팬", "간접조명", "융스위치"],
+      "tags": [
+        "라인조명",
+        "실링팬",
+        "간접조명",
+        "융스위치"
+      ],
       "svgKind": "light-cob"
     }
   ]
