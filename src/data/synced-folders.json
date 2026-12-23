@@ -1,6 +1,86 @@
 {
   "synced": [
     {
+      "folderId": "1JhurxYUw6Vt2KfKxn2h0BhE-4iSj9qpy",
+      "maskedFolderName": "시립미술관 (부산현대미술관)",
+      "slug": "busan-moca-public-counter-film",
+      "title": "차콜 솔리드 보닥필름 & 대형 라운지 바 카운터, 부산현대미술관 공공문화시설 시공",
+      "markdownPath": "src/content/projects/busan-moca-public-counter-film.md",
+      "blogMatched": false,
+      "manualOverride": true,
+      "imageCounts": {
+        "cover": 1,
+        "detail": 7,
+        "before": 2,
+        "excluded": 0
+      },
+      "syncedAt": "2026-12-23T15:25:00.000Z"
+    },
+    {
+      "folderId": "1e61q3EfngtL1iEoIHJwE3xT65J4v38MK",
+      "maskedFolderName": "25.07 센텀sk 욕실2개소",
+      "slug": "busan-haeundae-centum-sk-bathroom-remodeling",
+      "title": "600각 베이지 포세린 & 매립 타일선반, 해운대 센텀SK뷰 욕실 2개소 호텔식 리모델링",
+      "markdownPath": "src/content/projects/busan-haeundae-centum-sk-bathroom-remodeling.md",
+      "blogMatched": false,
+      "manualOverride": true,
+      "imageCounts": {
+        "cover": 1,
+        "detail": 8,
+        "before": 0,
+        "excluded": 0
+      },
+      "syncedAt": "2026-12-23T15:25:00.000Z"
+    },
+    {
+      "folderId": "1PC76FWsa0TKqcdoxObcceVwCqW58fpxo",
+      "maskedFolderName": "25.05 일광비스타동원",
+      "slug": "busan-gijang-ilgwang-vista-dongwon-remodeling",
+      "title": "우물천장 간접조명 & 브론즈 샤워부스, 기장 일광비스타동원 30평대 주거 리모델링",
+      "markdownPath": "src/content/projects/busan-gijang-ilgwang-vista-dongwon-remodeling.md",
+      "blogMatched": false,
+      "manualOverride": true,
+      "imageCounts": {
+        "cover": 1,
+        "detail": 10,
+        "before": 0,
+        "excluded": 0
+      },
+      "syncedAt": "2026-12-23T15:25:00.000Z"
+    },
+    {
+      "folderId": "1xIayfG8CRTpbNQpxQ4BNDe7uY1VIz2KF",
+      "maskedFolderName": "울산_천성리버타운",
+      "slug": "ulsan-cheonsung-rivertown-remodeling",
+      "title": "현대L&C 창호 & 결로·곰팡이 발코니 완벽 복원, 울산 천성리버타운 구축 올수리",
+      "markdownPath": "src/content/projects/ulsan-cheonsung-rivertown-remodeling.md",
+      "blogMatched": false,
+      "manualOverride": true,
+      "imageCounts": {
+        "cover": 1,
+        "detail": 7,
+        "before": 3,
+        "excluded": 0
+      },
+      "syncedAt": "2026-12-23T15:25:00.000Z"
+    },
+    {
+      "folderId": "1GTNstjZjfgdWCfFr7JUSsPJwAJgJFWCg",
+      "maskedFolderName": "거제도",
+      "slug": "gyeongnam-geoje-duplex-remodeling",
+      "title": "복층 계단실·천창 단열 창호 & 도배·욕실·주방 리뉴얼, 경남 거제 복층 주택 리모델링",
+      "markdownPath": "src/content/projects/gyeongnam-geoje-duplex-remodeling.md",
+      "blogMatched": false,
+      "manualOverride": true,
+      "imageCounts": {
+        "cover": 1,
+        "detail": 6,
+        "before": 2,
+        "excluded": 0
+      },
+      "syncedAt": "2026-12-23T15:25:00.000Z"
+    },
+    {
       "folderId": "14pxQxI_FRuCTu57ERT_5xTbJq65JziCg",
       "maskedFolderName": "26.01 반여선수촌48평",
       "slug": "busan-haeundae-banyeo-seonsuchon-48py",
