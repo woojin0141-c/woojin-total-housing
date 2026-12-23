@@ -98,8 +98,12 @@ def probe_media_info(path: Path) -> dict[str, Any]:
     m = re.search(r"Duration:\s*(\d+):(\d+):(\d+(?:\.\d+)?)", txt)
     if m:
         dur = int(m.group(1)) * 3600 + int(m.group(2)) * 60 + float(m.group(3))
-    is_hdr = any(k in txt.lower() for k in ("arib-std-b67", "smpte2084", "bt2020", "yuv420p10"))
-    return {"duration": dur, "is_hdr": is_hdr, "raw": txt}
+    low = txt.lower()
+    is_hlg = "arib-std-b67" in low
+    is_pq = "smpte2084" in low
+    is_hdr = is_hlg or is_pq or ("bt2020" in low) or ("yuv420p10" in low)
+    hdr_mode = "hlg" if is_hlg else ("pq" if is_pq else ("bt2020" if is_hdr else "sdr"))
+    return {"duration": dur, "is_hdr": is_hdr, "hdr_mode": hdr_mode, "raw": txt}
 
 
 def stage_file_ascii(src: Path, tmp_dir: Path, alias: str) -> Path:
@@ -323,13 +327,20 @@ def make_trend_header_overlay(
     return out_png
 
 
-def _hdr_filter_chain(is_hdr: bool) -> list[str]:
+def _hdr_filter_chain(is_hdr: bool, hdr_mode: str = "hlg") -> list[str]:
     if is_hdr:
+        if hdr_mode == "pq":
+            return [
+                "zscale=t=linear:npl=100,format=gbrpf32le,"
+                "zscale=p=bt709,tonemap=mobius:desat=0,"
+                "zscale=t=bt709:m=bt709:r=tv,format=yuv420p",
+                "eq=contrast=1.06:saturation=1.08",
+            ]
+        # iPhone/Galaxy HLG (arib-std-b67): direct bt2020->bt709 gamut map + balanced architectural exposure
+        # (avoids zscale linear npl=100 10x highlight blowout!)
         return [
-            "zscale=t=linear:npl=100,format=gbrpf32le,"
-            "zscale=p=bt709,tonemap=mobius:desat=0,"
-            "zscale=t=bt709:m=bt709:r=tv,format=yuv420p",
-            "eq=brightness=0.025:contrast=1.06:saturation=1.10",
+            "zscale=p=bt709:m=bt709:r=tv,format=yuv420p",
+            "eq=brightness=-0.025:contrast=1.09:gamma=0.91:saturation=1.08",
         ]
     return ["format=yuv420p"]
 
@@ -354,13 +365,13 @@ def render_split_video_clip(
     half_h = HEIGHT // 2
     needed = duration_sec * speed + 0.5
 
-    t_chain = _hdr_filter_chain(info_t["is_hdr"]) + [
+    t_chain = _hdr_filter_chain(info_t["is_hdr"], info_t.get("hdr_mode", "hlg")) + [
         f"setpts=PTS/{speed:.4f}",
         f"fps={FPS}",
         f"scale={WIDTH}:{half_h}:force_original_aspect_ratio=increase,crop={WIDTH}:{half_h},setsar=1",
         f"trim=duration={duration_sec:.3f},setpts=PTS-STARTPTS",
     ]
-    b_chain = _hdr_filter_chain(info_b["is_hdr"]) + [
+    b_chain = _hdr_filter_chain(info_b["is_hdr"], info_b.get("hdr_mode", "hlg")) + [
         f"setpts=PTS/{speed:.4f}",
         f"fps={FPS}",
         f"scale={WIDTH}:{half_h}:force_original_aspect_ratio=increase,crop={WIDTH}:{half_h},setsar=1",
@@ -407,7 +418,7 @@ def render_video_clip(
     needed_src = duration_sec * speed
     safe_start = min(start_sec, max(0.0, src_dur - needed_src - 0.1))
 
-    filters = _hdr_filter_chain(info["is_hdr"])
+    filters = _hdr_filter_chain(info["is_hdr"], info.get("hdr_mode", "hlg"))
     if abs(speed - 1.0) > 0.01:
         filters.append(f"setpts=PTS/{speed:.4f}")
     filters.append(f"fps={FPS}")

@@ -199,7 +199,10 @@ def load_staff_profile(profile_name: str = "staff_main") -> dict[str, Any] | Non
     if not p.exists():
         return None
     data = json.loads(p.read_text(encoding="utf-8"))
-    if not Path(data["ref_wav"]).exists():
+    local_wav = VOICES_DIR / profile_name / "ref.wav"
+    if local_wav.exists():
+        data["ref_wav"] = str(local_wav)
+    elif not Path(data.get("ref_wav", "")).exists():
         return None
     return data
 
@@ -258,8 +261,19 @@ class QwenVoiceCloner:
         from qwen_tts import Qwen3TTSModel
 
         self.device = "cuda:0" if torch.cuda.is_available() else "cpu"
-        dtype = torch.bfloat16 if self.device.startswith("cuda") else torch.float32
-        candidates = [model_id] if model_id else DEFAULT_QWEN_MODELS
+        if self.device.startswith("cuda"):
+            major, _minor = torch.cuda.get_device_capability(0)
+            if major >= 8:
+                dtype = torch.bfloat16
+                default_list = DEFAULT_QWEN_MODELS
+            else:
+                # Turing/Volta (e.g., Laptop GTX 1660 Ti sm_75): float32 + 0.6B avoids fp16 NaN overflow & fits 6GB VRAM
+                dtype = torch.float32
+                default_list = ["Qwen/Qwen3-TTS-12Hz-0.6B-Base", "Qwen/Qwen3-TTS-12Hz-1.7B-Base"]
+        else:
+            dtype = torch.float32
+            default_list = ["Qwen/Qwen3-TTS-12Hz-0.6B-Base"]
+        candidates = [model_id] if model_id else default_list
         last_err = None
         for mid in candidates:
             try:
