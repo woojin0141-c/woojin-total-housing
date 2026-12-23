@@ -94,10 +94,12 @@
 
 ## 5. 네이버 스마트플레이스 (Naver Smartplace)
 
-- **홈페이지(웹사이트) 칸 입력용 완성 URL**:
-  `https://woojin-total-housing.pages.dev/?utm_source=naver_place&utm_medium=local&utm_campaign=smartplace_home`
+> ※ 네이버 스마트플레이스 URL 입력란은 **최대 100자 제한**이 있어 79자 단축 UTM 형식을 사용합니다.
+
+- **홈페이지(웹사이트) 칸 입력용 완성 URL (79자)**:
+  `https://woojin-total-housing.pages.dev/?utm_source=naver_place&utm_medium=local`
 - **새소식 / 쿠폰 안내 링크용 URL**:
-  `https://woojin-total-housing.pages.dev/?utm_source=naver_place&utm_medium=local&utm_campaign=smartplace_news#reservation`
+  `https://woojin-total-housing.pages.dev/?utm_source=naver_place&utm_medium=local#reservation`
 
 ---
 
