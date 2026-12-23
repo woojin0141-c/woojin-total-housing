@@ -22,10 +22,15 @@ const otherGuides = GUIDES.filter((g) => g.slug !== guide.slug);
 
 const baseUrl = company.siteUrl.replace(/\/+$/, '');
 const pagePath = `/guides/${guide.slug}`;
+const resolvedOgImage =
+  guide.ogImage ??
+  guide.gallery?.[0]?.src ??
+  relatedProjects[0]?.data.coverImage ??
+  '/images/og-woojin-studio.webp';
 
 const inquiryParams = new URLSearchParams({
   scope: guide.inquiryScope,
-  ref: guide.shortTitle,
+  ref: `가이드_${guide.shortTitle}`,
 });
 const inquiryHref = `/?${inquiryParams.toString()}#reservation`;
 
@@ -38,9 +43,10 @@ const articleSchema = {
   datePublished: guide.updatedDate,
   dateModified: guide.updatedDate,
   inLanguage: 'ko-KR',
-  ...(guide.gallery && guide.gallery.length > 0
-    ? { image: guide.gallery.map((img) => `${baseUrl}${img.src}`) }
-    : {}),
+  image:
+    guide.gallery && guide.gallery.length > 0
+      ? guide.gallery.map((img) => `${baseUrl}${img.src}`)
+      : [resolvedOgImage.startsWith('http') ? resolvedOgImage : `${baseUrl}${resolvedOgImage}`],
   author: {
     '@type': 'Organization',
     '@id': `${baseUrl}/#organization`,
@@ -84,6 +90,7 @@ const breadcrumbSchema = {
   title={`${guide.title} | ${company.fullName}`}
   description={guide.metaDescription}
   canonicalPath={pagePath}
+  ogImage={resolvedOgImage}
   includeFaqSchema={false}
   extraJsonLd={[articleSchema, faqSchema, breadcrumbSchema]}
 >
@@ -328,7 +335,7 @@ const breadcrumbSchema = {
                 href={inquiryHref}
                 class="inline-flex items-center justify-center border border-studio-charcoal bg-studio-charcoal px-6 py-3 text-xs font-medium text-studio-white transition-colors hover:bg-studio-white hover:text-studio-charcoal"
               >
-                맞춤 상담 예약하기
+                이 가이드와 비슷한 조건으로 무료 견적 문의
               </a>
               <a
                 href={`tel:${company.phone}`}

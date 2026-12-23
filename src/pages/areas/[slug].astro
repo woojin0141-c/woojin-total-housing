@@ -1,0 +1,373 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import company from '../../data/company.json';
+import { AREA_HUBS, type AreaHubItem } from '../../data/areas';
+import { GUIDES } from '../../data/guides';
+
+export async function getStaticPaths() {
+  return AREA_HUBS.map((area) => ({
+    params: { slug: area.slug },
+    props: { area },
+  }));
+}
+
+const { area } = Astro.props as { area: AreaHubItem };
+const allProjects = (await getCollection('projects')).sort(
+  (a, b) => a.data.order - b.data.order
+);
+const projectMap = new Map(allProjects.map((p) => [p.id, p]));
+
+// 1) 해당 지역 location 기반 자동 필터링
+const localProjects = allProjects.filter((p) =>
+  area.locationKeywords.some((kw) => `${p.data.location} ${p.data.title}`.includes(kw))
+);
+
+// 2) 부족 시 인접 대표 사례 보완 (중복 제거, 최소 3건 보장)
+const seen = new Set(localProjects.map((p) => p.id));
+const supplementedProjects = area.fallbackProjectSlugs
+  .map((slug) => projectMap.get(slug))
+  .filter((p): p is NonNullable<typeof p> => Boolean(p && !seen.has(p.id)));
+
+const displayProjects =
+  localProjects.length >= 3
+    ? localProjects
+    : [...localProjects, ...supplementedProjects].slice(0, Math.max(3, localProjects.length));
+
+const hasSupplemented = displayProjects.length > localProjects.length;
+
+const relatedGuides = area.relatedGuideSlugs
+  .map((slug) => GUIDES.find((g) => g.slug === slug))
+  .filter((g): g is NonNullable<typeof g> => Boolean(g));
+
+const otherAreas = AREA_HUBS.filter((item) => item.slug !== area.slug);
+
+const baseUrl = company.siteUrl.replace(/\/+$/, '');
+const pagePath = `/areas/${area.slug}`;
+const ogImage = displayProjects[0]?.data.coverImage ?? area.ogImage;
+
+const inquiryParams = new URLSearchParams({
+  location: area.regionName,
+  scope: area.inquiryScope,
+  ref: `지역허브_${area.slug}`,
+});
+const inquiryHref = `/?${inquiryParams.toString()}#reservation`;
+
+const serviceSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'Service',
+  name: area.title,
+  description: area.metaDescription,
+  url: `${baseUrl}${pagePath}`,
+  image: ogImage.startsWith('http') ? ogImage : `${baseUrl}${ogImage}`,
+  areaServed: {
+    '@type': 'AdministrativeArea',
+    name: area.regionName,
+  },
+  provider: {
+    '@type': 'HomeAndConstructionBusiness',
+    '@id': `${baseUrl}/#organization`,
+    name: company.fullName,
+    url: baseUrl,
+    telephone: company.phoneInternational,
+  },
+};
+
+const faqSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: area.faqs.map((faq) => ({
+    '@type': 'Question',
+    name: faq.question,
+    acceptedAnswer: {
+      '@type': 'Answer',
+      text: faq.answer,
+    },
+  })),
+};
+
+const breadcrumbSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: [
+    { '@type': 'ListItem', position: 1, name: '홈', item: `${baseUrl}/` },
+    { '@type': 'ListItem', position: 2, name: '권역별 시공 안내', item: `${baseUrl}/areas` },
+    { '@type': 'ListItem', position: 3, name: area.shortTitle, item: `${baseUrl}${pagePath}` },
+  ],
+};
+---
+
+<BaseLayout
+  title={`${area.title} | ${company.fullName}`}
+  description={area.metaDescription}
+  canonicalPath={pagePath}
+  ogImage={ogImage}
+  includeFaqSchema={false}
+  extraJsonLd={[serviceSchema, faqSchema, breadcrumbSchema]}
+>
+  <article class="bg-studio-white py-14 sm:py-20">
+    <div class="mx-auto max-w-[1040px] px-6 sm:px-10">
+      <nav aria-label="Breadcrumb" class="mb-8 flex flex-wrap items-center gap-2 text-xs text-studio-muted">
+        <a href="/" class="hover:text-studio-charcoal">Home</a>
+        <span>/</span>
+        <a href="/areas" class="hover:text-studio-charcoal">Service Areas</a>
+        <span>/</span>
+        <span class="text-studio-charcoal">{area.shortTitle}</span>
+      </nav>
+
+      <header class="border-b border-studio-charcoal pb-10">
+        <p class="text-[11px] font-medium tracking-[0.18em] text-studio-muted uppercase">
+          {area.eyebrow}
+        </p>
+        <h1 class="mt-3 text-3xl font-semibold leading-[1.25] tracking-[-0.03em] text-studio-charcoal sm:text-4xl">
+          {area.title}
+        </h1>
+        <p class="mt-3 text-xs text-studio-muted">
+          직영 시공 · 자재 공급: {company.fullName} | 최신 업데이트: {area.updatedDate} | 대표문의: {company.phone}
+        </p>
+
+        <!-- Answer-First 지역 핵심 요약 박스 -->
+        <div class="mt-7 border-l-2 border-studio-charcoal bg-studio-ivory p-6 sm:p-7">
+          <p class="text-[11px] font-semibold tracking-[0.14em] text-studio-charcoal uppercase">
+            지역 핵심 요약 (Quick Answer)
+          </p>
+          <p class="mt-2.5 text-sm leading-[1.9] text-studio-charcoal sm:text-[15px]">
+            {area.answerSummary}
+          </p>
+        </div>
+
+        <dl class="mt-8 grid gap-4 border-t border-studio-line pt-6 sm:grid-cols-2 lg:grid-cols-4">
+          {area.keyFacts.map((fact) => (
+            <div class="border border-studio-line bg-studio-white p-4">
+              <dt class="text-[11px] font-medium tracking-[0.08em] text-studio-muted uppercase">
+                {fact.label}
+              </dt>
+              <dd class="mt-1.5 text-xs font-medium leading-relaxed text-studio-charcoal">
+                {fact.value}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      </header>
+
+      <div class="mt-12 space-y-14">
+        <!-- 해당 지역 실제 시공 사례 자동 매칭 -->
+        <section>
+          <div class="flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <p class="text-[11px] font-medium tracking-[0.16em] text-studio-muted uppercase">
+                Verified Regional Works
+              </p>
+              <h2 class="mt-2 text-xl font-semibold tracking-[-0.02em] text-studio-charcoal sm:text-2xl">
+                {area.regionName} 실제 시공 사례 ({displayProjects.length}건)
+              </h2>
+              {hasSupplemented && (
+                <p class="mt-1.5 text-xs text-studio-muted">
+                  * 해당 권역 시공 실적과 인접·동일 공법 대표 사례를 함께 안내합니다.
+                </p>
+              )}
+            </div>
+            <a
+              href="/projects"
+              class="border-b border-studio-charcoal pb-0.5 text-xs font-medium text-studio-charcoal hover:opacity-60"
+            >
+              전체 시공 사례 보기 &rarr;
+            </a>
+          </div>
+
+          <div class="mt-7 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            {displayProjects.map((project) => (
+              <a
+                href={`/projects/${project.id}`}
+                class="group flex flex-col border border-studio-line bg-studio-white transition-colors hover:border-studio-charcoal"
+              >
+                {project.data.coverImage && (
+                  <div class="aspect-[4/3] overflow-hidden bg-studio-ivory">
+                    <img
+                      src={project.data.coverImage}
+                      alt={project.data.coverAlt ?? project.data.title}
+                      loading="lazy"
+                      decoding="async"
+                      class="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+                    />
+                  </div>
+                )}
+                <div class="flex flex-1 flex-col p-5">
+                  <p class="text-[11px] font-medium text-studio-muted">
+                    {project.data.category} · {project.data.location} · {project.data.area}
+                  </p>
+                  <h3 class="mt-2 text-sm font-semibold leading-snug text-studio-charcoal group-hover:underline">
+                    {project.data.title}
+                  </h3>
+                  <p class="mt-2 line-clamp-2 text-xs leading-relaxed text-studio-muted">
+                    {project.data.summary}
+                  </p>
+                </div>
+              </a>
+            ))}
+          </div>
+        </section>
+
+        <!-- 지역 환경 특징 및 우진토탈하우징 대응 솔루션 표 -->
+        <section class="space-y-4 border-t border-studio-line pt-12">
+          <p class="text-[11px] font-medium tracking-[0.16em] text-studio-muted uppercase">
+            Regional Environment &amp; Solutions
+          </p>
+          <h2 class="text-xl font-semibold tracking-[-0.02em] text-studio-charcoal sm:text-2xl">
+            {area.solutionTableTitle}
+          </h2>
+          <div class="overflow-x-auto border border-studio-line">
+            <table class="w-full min-w-[600px] border-collapse text-left text-sm">
+              <thead class="border-b border-studio-charcoal bg-studio-ivory">
+                <tr>
+                  <th class="px-4 py-3.5 text-xs font-semibold tracking-[0.04em] text-studio-charcoal">
+                    주요 현장 과제
+                  </th>
+                  <th class="px-4 py-3.5 text-xs font-semibold tracking-[0.04em] text-studio-charcoal">
+                    지역 주거·상업 환경 특징
+                  </th>
+                  <th class="px-4 py-3.5 text-xs font-semibold tracking-[0.04em] text-studio-charcoal">
+                    우진토탈하우징 대응 솔루션
+                  </th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-studio-line bg-studio-white">
+                {area.solutions.map((row) => (
+                  <tr>
+                    <td class="px-4 py-3.5 align-top font-medium text-studio-charcoal whitespace-nowrap">
+                      {row.issue}
+                    </td>
+                    <td class="px-4 py-3.5 align-top leading-relaxed text-studio-muted">
+                      {row.characteristic}
+                    </td>
+                    <td class="px-4 py-3.5 align-top leading-relaxed text-studio-charcoal/90">
+                      {row.solution}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- 관련 전문 실무 가이드 -->
+        {relatedGuides.length > 0 && (
+          <section class="border-t border-studio-line pt-12">
+            <div class="flex flex-wrap items-end justify-between gap-4">
+              <div>
+                <p class="text-[11px] font-medium tracking-[0.16em] text-studio-muted uppercase">
+                  Recommended Field Guides
+                </p>
+                <h2 class="mt-2 text-xl font-semibold tracking-[-0.02em] text-studio-charcoal sm:text-2xl">
+                  {area.regionName} 고객님께 추천하는 실무 가이드
+                </h2>
+              </div>
+              <a
+                href="/guides"
+                class="border-b border-studio-charcoal pb-0.5 text-xs font-medium text-studio-charcoal hover:opacity-60"
+              >
+                전체 가이드 보기 &rarr;
+              </a>
+            </div>
+            <div class="mt-6 grid gap-4 sm:grid-cols-3">
+              {relatedGuides.map((g) => (
+                <a
+                  href={`/guides/${g.slug}`}
+                  class="flex flex-col justify-between border border-studio-line bg-studio-white p-5 transition-colors hover:border-studio-charcoal"
+                >
+                  <div>
+                    <p class="text-[11px] text-studio-muted">{g.eyebrow}</p>
+                    <h3 class="mt-2 text-sm font-semibold leading-snug text-studio-charcoal">
+                      {g.shortTitle}
+                    </h3>
+                  </div>
+                  <span class="mt-4 text-xs font-medium text-studio-charcoal">
+                    가이드 보기 &rarr;
+                  </span>
+                </a>
+              ))}
+            </div>
+          </section>
+        )}
+
+        <!-- 지역 특화 FAQ (<details> 아코디언 + FAQPage JSON-LD) -->
+        <section class="border-t border-studio-line pt-12">
+          <p class="text-[11px] font-medium tracking-[0.16em] text-studio-muted uppercase">
+            Regional FAQ
+          </p>
+          <h2 class="mt-2 text-xl font-semibold tracking-[-0.02em] text-studio-charcoal sm:text-2xl">
+            {area.regionName} 시공 자주 묻는 질문
+          </h2>
+          <div class="mt-6 divide-y divide-studio-line border-y border-studio-line">
+            {area.faqs.map((faq, idx) => (
+              <details class="studio-faq group py-5" open={idx === 0}>
+                <summary class="flex cursor-pointer items-center justify-between gap-4 text-left">
+                  <span class="text-sm font-semibold text-studio-charcoal sm:text-[15px]">
+                    Q. {faq.question}
+                  </span>
+                  <span class="faq-plus shrink-0 text-lg font-light text-studio-charcoal" aria-hidden="true">
+                    +
+                  </span>
+                </summary>
+                <p class="mt-3 text-sm leading-[1.85] text-studio-muted">
+                  {faq.answer}
+                </p>
+              </details>
+            ))}
+          </div>
+        </section>
+
+        <!-- 하단 CTA: 이 지역 무료 방문 실측 · 2층 쇼룸 상담 예약 -->
+        <section class="border border-studio-charcoal bg-studio-ivory p-7 sm:p-9">
+          <div class="flex flex-col justify-between gap-6 sm:flex-row sm:items-center">
+            <div>
+              <p class="text-[11px] font-semibold tracking-[0.14em] text-studio-muted uppercase">
+                {company.fullName} · {area.regionName}
+              </p>
+              <h2 class="mt-1.5 text-lg font-semibold text-studio-charcoal sm:text-xl">
+                {area.regionName} 무료 방문 실측 및 2층 쇼룸 1:1 자재 상담
+              </h2>
+              <p class="mt-1.5 text-xs leading-relaxed text-studio-muted sm:text-sm">
+                {company.address.full} · {company.hours.summary}
+              </p>
+            </div>
+            <div class="flex flex-wrap gap-3">
+              <a
+                href={inquiryHref}
+                class="inline-flex items-center justify-center border border-studio-charcoal bg-studio-charcoal px-6 py-3 text-xs font-medium text-studio-white transition-colors hover:bg-studio-white hover:text-studio-charcoal"
+              >
+                이 지역 무료 방문 실측 · 2층 쇼룸 상담 예약
+              </a>
+              <a
+                href={`tel:${company.phone}`}
+                class="inline-flex items-center justify-center border border-studio-charcoal bg-studio-white px-6 py-3 text-xs font-medium text-studio-charcoal transition-opacity hover:opacity-70"
+              >
+                전화 {company.phone}
+              </a>
+            </div>
+          </div>
+        </section>
+
+        <!-- 다른 권역 시공 허브 내부 링크 -->
+        <section class="border-t border-studio-line pt-10">
+          <h2 class="text-sm font-semibold tracking-[0.06em] text-studio-charcoal uppercase">
+            다른 권역 시공 안내 보기
+          </h2>
+          <div class="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {otherAreas.map((item) => (
+              <a
+                href={`/areas/${item.slug}`}
+                class="border border-studio-line p-4 transition-colors hover:border-studio-charcoal"
+              >
+                <p class="text-[11px] text-studio-muted">{item.regionName}</p>
+                <p class="mt-1.5 text-sm font-semibold leading-snug text-studio-charcoal">
+                  {item.shortTitle}
+                </p>
+              </a>
+            ))}
+          </div>
+        </section>
+      </div>
+    </div>
+  </article>
+</BaseLayout>

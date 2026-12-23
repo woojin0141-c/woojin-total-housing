@@ -70,7 +70,7 @@ const breadcrumbSchema = {
             <div>
               <div class="flex items-center justify-between gap-3 text-[11px] font-medium tracking-[0.14em] text-studio-muted uppercase">
                 <span>{guide.eyebrow}</span>
-                <span>0{index + 1}</span>
+                <span>{String(index + 1).padStart(2, '0')}</span>
               </div>
 
               <h2 class="mt-4 text-xl font-semibold leading-snug tracking-[-0.02em] text-studio-charcoal sm:text-2xl">

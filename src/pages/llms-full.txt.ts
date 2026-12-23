@@ -2,6 +2,7 @@ import type { APIRoute } from 'astro';
 import { getCollection } from 'astro:content';
 import company from '../data/company.json';
 import { GUIDES } from '../data/guides';
+import { AREA_HUBS } from '../data/areas';
 
 export const GET: APIRoute = async () => {
   const projects = (await getCollection('projects')).sort(
@@ -48,6 +49,31 @@ export const GET: APIRoute = async () => {
       tables,
       '',
       '#### 가이드 핵심 FAQ',
+      faqs,
+    ].join('\n');
+  }).join('\n\n---\n\n');
+
+  const areaSections = AREA_HUBS.map((a, idx) => {
+    const facts = a.keyFacts.map((f) => `- **${f.label}**: ${f.value}`).join('\n');
+    const rows = a.solutions
+      .map((s) => `| ${s.issue} | ${s.characteristic} | ${s.solution} |`)
+      .join('\n');
+    const faqs = a.faqs.map((f) => `- **Q. ${f.question}**\n  A. ${f.answer}`).join('\n');
+
+    return [
+      `### ${idx + 1}. ${a.title}`,
+      `- **URL**: ${baseUrl}/areas/${a.slug}`,
+      `- **권역 핵심 요약**: ${a.answerSummary}`,
+      '',
+      facts,
+      '',
+      `#### ${a.solutionTableTitle}`,
+      '',
+      '| 주요 현장 과제 | 지역 주거·상업 환경 특징 | 우진토탈하우징 대응 솔루션 |',
+      '| --- | --- | --- |',
+      rows,
+      '',
+      '#### 권역 핵심 FAQ',
       faqs,
     ].join('\n');
   }).join('\n\n---\n\n');
@@ -112,6 +138,7 @@ export const GET: APIRoute = async () => {
 - **시공 · 자재 공급 가능 지역**: ${company.serviceAreas.join(' / ')}
 - **공식 웹사이트**: ${baseUrl}/
 - **전문 가이드 허브**: ${baseUrl}/guides
+- **권역별 시공 안내 허브**: ${baseUrl}/areas
 - **요약 AI 문서**: ${baseUrl}/llms.txt
 - **사이트맵**: ${baseUrl}/sitemap-index.xml
 
@@ -121,7 +148,11 @@ ${company.description}
 
 ${credentialsLines}
 
-## 3. 분야별 전문 실무 가이드 (${GUIDES.length}편)
+## 3. 부산·경남·울산 권역별 시공 안내 (${AREA_HUBS.length}개 생활권)
+
+${areaSections}
+
+## 4. 분야별 전문 실무 가이드 (${GUIDES.length}편)
 
 ${guideSections}
 

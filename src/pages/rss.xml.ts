@@ -3,6 +3,7 @@ import type { APIContext } from 'astro';
 import { getCollection } from 'astro:content';
 import company from '../data/company.json';
 import { GUIDES } from '../data/guides';
+import { AREA_HUBS } from '../data/areas';
 
 function parseCompletedDate(dateStr: string): Date {
   const match = String(dateStr || '').match(/^(\d{4})-(\d{2})(?:-(\d{2}))?/);
@@ -32,6 +33,14 @@ export async function GET(context: APIContext) {
     categories: ['전문 가이드', guide.shortTitle],
   }));
 
+  const areaItems = AREA_HUBS.map((area) => ({
+    title: `[권역별 시공 안내] ${area.title}`,
+    description: area.answerSummary,
+    pubDate: parseCompletedDate(area.updatedDate),
+    link: `/areas/${area.slug}/`,
+    categories: ['권역별 시공 안내', area.regionName],
+  }));
+
   const projectItems = projects.map((project) => ({
     title: project.data.title,
     description: `${project.data.category} | ${project.data.location} | ${project.data.area} — ${project.data.summary}`,
@@ -41,10 +50,10 @@ export async function GET(context: APIContext) {
   }));
 
   return rss({
-    title: `${company.fullName} — 시공 사례 및 전문 가이드`,
+    title: `${company.fullName} — 시공 사례 · 권역 안내 · 전문 가이드`,
     description: company.description,
     site,
     customData: '<language>ko</language>',
-    items: [...guideItems, ...projectItems],
+    items: [...guideItems, ...areaItems, ...projectItems],
   });
 }
