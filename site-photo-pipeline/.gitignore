@@ -1,0 +1,14 @@
+# Never commit raw field photos (EXIF GPS), contract PDFs, private site logs, or local caches!
+staging/
+state/
+config.json
+*.pdf
+*.xlsx
+*.xls
+*.tsv
+*.jpg
+*.jpeg
+*.png
+*.mp4
+*.heic
+__pycache__/

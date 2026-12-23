@@ -38,6 +38,9 @@ const articleSchema = {
   datePublished: guide.updatedDate,
   dateModified: guide.updatedDate,
   inLanguage: 'ko-KR',
+  ...(guide.gallery && guide.gallery.length > 0
+    ? { image: guide.gallery.map((img) => `${baseUrl}${img.src}`) }
+    : {}),
   author: {
     '@type': 'Organization',
     '@id': `${baseUrl}/#organization`,
@@ -131,6 +134,45 @@ const breadcrumbSchema = {
 
       <!-- 본문 섹션 -->
       <div class="mt-12 space-y-12">
+        {guide.gallery && guide.gallery.length > 0 && (
+          <section class="space-y-4">
+            <div class="flex flex-wrap items-end justify-between gap-2">
+              <div>
+                <p class="text-[11px] font-medium tracking-[0.16em] text-studio-muted uppercase">
+                  Field Inspection Photos
+                </p>
+                <h2 class="mt-1.5 text-xl font-semibold tracking-[-0.02em] text-studio-charcoal sm:text-2xl">
+                  실제 현장 체크포인트 사진 ({guide.gallery.length}컷)
+                </h2>
+              </div>
+              <p class="text-xs text-studio-muted">위치정보(GPS)·개인정보 제거 검증 완료</p>
+            </div>
+            <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {guide.gallery.map((photo) => (
+                <figure class="min-w-0 overflow-hidden border border-studio-line bg-studio-white">
+                  <div class="relative aspect-[3/4] overflow-hidden bg-studio-ivory">
+                    <img
+                      src={photo.src}
+                      alt={photo.alt}
+                      loading="lazy"
+                      decoding="async"
+                      class="h-full w-full object-cover"
+                    />
+                    {photo.tag && (
+                      <span class="absolute left-3 top-3 bg-studio-charcoal/85 px-2.5 py-1 text-[11px] font-medium text-studio-white">
+                        {photo.tag}
+                      </span>
+                    )}
+                  </div>
+                  <figcaption class="p-3.5 text-xs leading-relaxed text-studio-charcoal/90">
+                    {photo.caption}
+                  </figcaption>
+                </figure>
+              ))}
+            </div>
+          </section>
+        )}
+
         {guide.sections.map((section) => (
           <section class="space-y-4">
             <h2 class="text-xl font-semibold tracking-[-0.02em] text-studio-charcoal sm:text-2xl">
