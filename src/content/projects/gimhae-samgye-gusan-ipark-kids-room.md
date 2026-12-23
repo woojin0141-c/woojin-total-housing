@@ -44,6 +44,8 @@ beforeImages:
   - src: "/images/projects/gimhae-samgye-gusan-ipark-kids-room/before-02.webp"
     alt: "시공 전 오픈 행거와 기성 서랍장이 섞여 동선이 좁았던 기존 상태"
 blogUrl: "https://blog.naver.com/woojin0141/224446585918"
+youtubeUrl: "https://www.youtube.com/watch?v=Y0nZY6pQEWk"
+youtubeTitle: "부산·김해 리바트 더룸솔루션 아이방 맞춤가구 | 자기주도학습"
 ---
 
 ## 프로젝트 개요

@@ -36,6 +36,14 @@ const projects = defineCollection({
     blogUrls: z.array(blogLinkSchema).optional(),
     youtubeUrl: z.string().url().optional(),
     youtubeTitle: z.string().optional(),
+    youtubeVideos: z
+      .array(
+        z.object({
+          url: z.string().url(),
+          title: z.string(),
+        })
+      )
+      .optional(),
     driveFolderId: z.string().optional(),
     needsReview: z.boolean().optional(),
   }),

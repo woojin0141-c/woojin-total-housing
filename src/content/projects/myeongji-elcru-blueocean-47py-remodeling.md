@@ -64,6 +64,13 @@ beforeImages:
     alt: "리모델링 전 우드 마루와 창호가 있는 거실 전경"
 blogUrl: "https://blog.naver.com/woojin0141/224413845286"
 driveFolderId: "12QY39VbugKNtdGJT9gNf_YZxSQEmTxF9"
+youtubeUrl: "https://www.youtube.com/shorts/eems4BJNKEw"
+youtubeTitle: "명지 엘크루 블루오션 47평 인테리어 미리보기 숏츠"
+youtubeVideos:
+  - title: "명지 엘크루 블루오션 47평 인테리어 미리보기 숏츠"
+    url: "https://www.youtube.com/shorts/eems4BJNKEw"
+  - title: "유행 타는 집 vs 안 질리는 집, 결정적 차이는 '황금비율' | 명지 엘크루 47평 본편"
+    url: "https://www.youtube.com/watch?v=WXObtbgwwes"
 ---
 
 ## 프로젝트 개요

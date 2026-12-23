@@ -132,32 +132,56 @@ const extractYouTubeId = (rawUrl?: string) => {
   const m = rawUrl.match(/(?:youtube\.com\/(?:shorts\/|watch\?v=|embed\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/);
   return m ? m[1] : null;
 };
-const youtubeId = extractYouTubeId(project.data.youtubeUrl);
-const youtubeIsShorts = Boolean(project.data.youtubeUrl?.includes('/shorts/'));
 
-const videoSchema = youtubeId
-  ? {
-      '@context': 'https://schema.org',
-      '@type': 'VideoObject',
-      name: project.data.youtubeTitle ?? project.data.title,
-      description: project.data.summary,
-      thumbnailUrl: [
-        `https://i.ytimg.com/vi/${youtubeId}/hqdefault.jpg`,
-        ...(project.data.coverImage ? [`${baseUrl}${project.data.coverImage}`] : []),
-      ],
-      uploadDate: isoDate,
-      contentUrl: project.data.youtubeUrl,
-      embedUrl: `https://www.youtube-nocookie.com/embed/${youtubeId}`,
-      publisher: {
-        '@type': 'Organization',
-        '@id': `${baseUrl}/#organization`,
-        name: company.fullName,
-        url: baseUrl,
-      },
-    }
-  : null;
+type ResolvedVideo = {
+  id: string;
+  url: string;
+  title: string;
+  isShorts: boolean;
+};
 
-const extraSchemas = [articleSchema, breadcrumbSchema, ...(videoSchema ? [videoSchema] : [])];
+const rawVideoEntries =
+  project.data.youtubeVideos && project.data.youtubeVideos.length > 0
+    ? project.data.youtubeVideos
+    : project.data.youtubeUrl
+      ? [{ url: project.data.youtubeUrl, title: project.data.youtubeTitle ?? project.data.title }]
+      : [];
+
+const resolvedVideos: ResolvedVideo[] = [];
+const seenVideoIds = new Set<string>();
+for (const entry of rawVideoEntries) {
+  const id = extractYouTubeId(entry.url);
+  if (!id || seenVideoIds.has(id)) continue;
+  seenVideoIds.add(id);
+  resolvedVideos.push({
+    id,
+    url: entry.url,
+    title: entry.title,
+    isShorts: entry.url.includes('/shorts/'),
+  });
+}
+
+const videoSchemas = resolvedVideos.map((v) => ({
+  '@context': 'https://schema.org',
+  '@type': 'VideoObject',
+  name: v.title,
+  description: project.data.summary,
+  thumbnailUrl: [
+    `https://i.ytimg.com/vi/${v.id}/hqdefault.jpg`,
+    ...(project.data.coverImage ? [`${baseUrl}${project.data.coverImage}`] : []),
+  ],
+  uploadDate: isoDate,
+  contentUrl: v.url,
+  embedUrl: `https://www.youtube-nocookie.com/embed/${v.id}`,
+  publisher: {
+    '@type': 'Organization',
+    '@id': `${baseUrl}/#organization`,
+    name: company.fullName,
+    url: baseUrl,
+  },
+}));
+
+const extraSchemas = [articleSchema, breadcrumbSchema, ...videoSchemas];
 ---
 
 <BaseLayout
@@ -271,19 +295,19 @@ const extraSchemas = [articleSchema, breadcrumbSchema, ...(videoSchema ? [videoS
         <Content />
       </div>
 
-      {youtubeId && (
+      {resolvedVideos.length > 0 && (
         <section aria-label="현장 영상 투어" class="mt-16 border-t border-studio-line pt-12">
           <div class="flex flex-wrap items-end justify-between gap-4">
             <div>
               <p class="text-[11px] font-medium tracking-[0.16em] text-studio-muted uppercase">
-                Site Video · YouTube Shorts
+                Site Video · YouTube{resolvedVideos.every((v) => v.isShorts) ? ' Shorts' : ''}
               </p>
               <h2 class="mt-2 text-xl font-semibold tracking-[-0.02em] text-studio-charcoal">
-                {project.data.youtubeTitle ?? '현장 완성 영상 투어'}
+                {resolvedVideos.length === 1 ? resolvedVideos[0].title : `현장 완성 영상 투어 (${resolvedVideos.length}편)`}
               </h2>
             </div>
             <a
-              href={project.data.youtubeUrl}
+              href={resolvedVideos[0].url}
               target="_blank"
               rel="noopener noreferrer"
               class="border-b border-studio-charcoal pb-0.5 text-xs font-medium text-studio-charcoal hover:opacity-60"
@@ -291,18 +315,48 @@ const extraSchemas = [articleSchema, breadcrumbSchema, ...(videoSchema ? [videoS
               유튜브(@인실반)에서 보기 &rarr;
             </a>
           </div>
-          <div class="mt-6 border border-studio-line bg-studio-ivory p-5 sm:p-8">
-            <div class={youtubeIsShorts ? 'mx-auto w-full max-w-[360px] border border-studio-line bg-studio-charcoal' : 'w-full border border-studio-line bg-studio-charcoal'}>
-              <iframe
-                src={`https://www.youtube-nocookie.com/embed/${youtubeId}?rel=0`}
-                title={project.data.youtubeTitle ?? project.data.title}
-                loading="lazy"
-                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                allowfullscreen
-                class={youtubeIsShorts ? 'aspect-[9/16] w-full block' : 'aspect-video w-full block'}
-              />
+          {resolvedVideos.length === 1 ? (
+            <div class="mt-6 border border-studio-line bg-studio-ivory p-5 sm:p-8">
+              <div class={resolvedVideos[0].isShorts ? 'mx-auto w-full max-w-[360px] border border-studio-line bg-studio-charcoal' : 'w-full border border-studio-line bg-studio-charcoal'}>
+                <iframe
+                  src={`https://www.youtube-nocookie.com/embed/${resolvedVideos[0].id}?rel=0`}
+                  title={resolvedVideos[0].title}
+                  loading="lazy"
+                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                  allowfullscreen
+                  class={resolvedVideos[0].isShorts ? 'aspect-[9/16] w-full block' : 'aspect-video w-full block'}
+                />
+              </div>
             </div>
-          </div>
+          ) : (
+            <div class="mt-6 grid gap-6 md:grid-cols-2">
+              {resolvedVideos.map((vid) => (
+                <div class="flex flex-col justify-between border border-studio-line bg-studio-ivory p-5">
+                  <div class={vid.isShorts ? 'mx-auto w-full max-w-[300px] border border-studio-line bg-studio-charcoal' : 'w-full border border-studio-line bg-studio-charcoal'}>
+                    <iframe
+                      src={`https://www.youtube-nocookie.com/embed/${vid.id}?rel=0`}
+                      title={vid.title}
+                      loading="lazy"
+                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                      allowfullscreen
+                      class={vid.isShorts ? 'aspect-[9/16] w-full block' : 'aspect-video w-full block'}
+                    />
+                  </div>
+                  <div class="mt-4 flex items-center justify-between gap-3 border-t border-studio-line pt-3">
+                    <p class="text-xs font-medium leading-snug text-studio-charcoal">{vid.title}</p>
+                    <a
+                      href={vid.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      class="shrink-0 border-b border-studio-charcoal pb-0.5 text-[11px] font-medium text-studio-charcoal hover:opacity-60"
+                    >
+                      YouTube &rarr;
+                    </a>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
         </section>
       )}
 

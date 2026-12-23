@@ -45,6 +45,13 @@ beforeImages:
     alt: "리모델링 전 기존 마감재가 남아있는 침실 내부"
 blogUrl: "https://blog.naver.com/woojin0141/224459905198"
 driveFolderId: "1zA47vxYfHEd2uxm_q17wToTo8G_dxDOq"
+youtubeUrl: "https://www.youtube.com/shorts/8XP1APsiDI4"
+youtubeTitle: "24평 구축 아파트 인테리어 자재 모음 | 해운대 좌동 SK뷰 24평"
+youtubeVideos:
+  - title: "24평 구축 아파트 인테리어 자재 모음 (캡처 필수!) | 해운대 좌동 SK뷰 24평"
+    url: "https://www.youtube.com/shorts/8XP1APsiDI4"
+  - title: "24평 아파트에 '쇠테리어'를? 화이트 앤 오크 반전 인테리어 본편 | 해운대 좌동 SK뷰 24평"
+    url: "https://www.youtube.com/watch?v=fnYeyPI65E8"
 ---
 
 ## 프로젝트 개요

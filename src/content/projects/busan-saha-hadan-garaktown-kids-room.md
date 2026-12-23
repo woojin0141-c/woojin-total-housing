@@ -43,6 +43,8 @@ gallery:
     alt: "침대 공간과 붙박이장·스탠딩 화장대 동선이 깔끔하게 분리된 학생방 전경"
     section: "03. 집중력 높이는 ㄱ자 학습존 & 조명"
 blogUrl: "https://blog.naver.com/woojin0141/224279814907"
+youtubeUrl: "https://www.youtube.com/watch?v=Wa707vHMsV4"
+youtubeTitle: "아이방 100점짜리 공간배치 [살면서도 할 수 있나요?] | 하단 가락타운3단지 리바트 더룸"
 ---
 
 ## 프로젝트 개요

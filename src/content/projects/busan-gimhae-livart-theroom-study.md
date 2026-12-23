@@ -39,6 +39,8 @@ gallery:
     alt: "차분한 집중 환경을 만드는 리바트 더룸 솔루션 친환경 컬러 조합"
     section: "02. 가족 공동 학습 테이블 & 컬러 마감"
 blogUrl: "https://blog.naver.com/woojin0141/224433078347"
+youtubeUrl: "https://www.youtube.com/watch?v=MKiyBUhaNVA"
+youtubeTitle: "아이방·공부방 인테리어 리바트 THE ROOM 솔루션 학년별 BEST 조합 가이드"
 ---
 
 ## 프로젝트 개요
