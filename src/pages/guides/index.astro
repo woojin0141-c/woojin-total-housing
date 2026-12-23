@@ -4,6 +4,7 @@ import company from '../../data/company.json';
 import { GUIDES } from '../../data/guides';
 
 const baseUrl = company.siteUrl.replace(/\/+$/, '');
+const visualEstimatorEnabled = company.featureFlags?.visualEstimatorEnabled !== false;
 
 const collectionSchema = {
   '@context': 'https://schema.org',
@@ -126,6 +127,14 @@ const breadcrumbSchema = {
             >
               무료 견적 · 쇼룸 예약
             </a>
+            {visualEstimatorEnabled && (
+              <a
+                href="/estimate"
+                class="inline-flex items-center justify-center border border-studio-charcoal bg-studio-white px-6 py-3 text-xs font-medium text-studio-charcoal transition-colors hover:bg-studio-charcoal hover:text-studio-white"
+              >
+                1분 비주얼 셀프 견적 &rarr;
+              </a>
+            )}
             <a
               href="/projects"
               class="inline-flex items-center justify-center border border-studio-line bg-studio-white px-6 py-3 text-xs font-medium text-studio-charcoal transition-colors hover:border-studio-charcoal"

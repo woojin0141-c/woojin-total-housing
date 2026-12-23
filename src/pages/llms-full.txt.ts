@@ -111,6 +111,7 @@ export const GET: APIRoute = async () => {
 - **영업시간**: ${company.hours.summary} (${company.hours.note})
 - **시공 · 자재 공급 가능 지역**: ${company.serviceAreas.join(' / ')}
 - **공식 웹사이트**: ${baseUrl}/
+- **1분 비주얼 셀프 견적기**: ${baseUrl}/estimate (욕실 6단계·도배·바닥재·현대L&C 보닥필름·중문·현대리바트 주방·전체 올수리 7개 공정 ±10~15% 예상 범위 산출 및 실제 우진 시공 사진 자동 매칭)
 - **전문 가이드 허브**: ${baseUrl}/guides
 - **요약 AI 문서**: ${baseUrl}/llms.txt
 - **사이트맵**: ${baseUrl}/sitemap-index.xml
