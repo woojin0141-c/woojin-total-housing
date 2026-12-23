@@ -196,6 +196,29 @@ async function getGoogleDriveAccessToken(serviceAccountRaw: string): Promise<str
   return tokenData.access_token;
 }
 
+async function findOrCreateDriveFolder(
+  accessToken: string,
+  parentFolderId: string,
+  folderName: string
+): Promise<{ id: string; name: string }> {
+  const escapedName = folderName.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+  const q = `name='${escapedName}' and '${parentFolderId}' in parents and mimeType='application/vnd.google-apps.folder' and trashed=false`;
+  const searchUrl =
+    `https://www.googleapis.com/drive/v3/files?q=${encodeURIComponent(q)}` +
+    '&supportsAllDrives=true&includeItemsFromAllDrives=true&fields=files(id,name)&pageSize=1';
+
+  const searchRes = await fetch(searchUrl, {
+    headers: { Authorization: `Bearer ${accessToken}` },
+  });
+  if (searchRes.ok) {
+    const data = (await searchRes.json()) as { files?: { id: string; name: string }[] };
+    if (data.files && data.files.length > 0) {
+      return data.files[0];
+    }
+  }
+  return createDriveFolder(accessToken, parentFolderId, folderName);
+}
+
 async function createDriveFolder(
   accessToken: string,
   parentFolderId: string,
@@ -409,6 +432,54 @@ export async function onRequestPost(context: PagesContext): Promise<Response> {
 
       const action = cleanStr(formData.get('action'), 40) || 'file';
       const accessToken = await getGoogleDriveAccessToken(serviceAccountJson);
+
+      if (action === 'material') {
+        const processId = cleanStr(formData.get('processId'), 60).replace(/[^a-z0-9-]/gi, '');
+        const optionId = cleanStr(formData.get('optionId'), 80);
+        const targetFilenameRaw = cleanStr(formData.get('filename'), 140);
+        const fileEntry = formData.get('file');
+
+        if (!processId || !(fileEntry instanceof File)) {
+          return jsonResponse(
+            { ok: false, error: '공정(processId) 또는 자재 사진 파일이 누락되었습니다.' },
+            400
+          );
+        }
+
+        const safeName =
+          targetFilenameRaw.replace(/[\\/:*?"<>|]/g, '_') ||
+          `${optionId || 'material'}.webp`;
+
+        const materialsRoot = await findOrCreateDriveFolder(
+          accessToken,
+          rootFolderId,
+          'woojin-materials'
+        );
+        const processFolder = await findOrCreateDriveFolder(
+          accessToken,
+          materialsRoot.id,
+          processId
+        );
+
+        const mimeType = fileEntry.type || 'image/webp';
+        const bytes = new Uint8Array(await fileEntry.arrayBuffer());
+
+        const uploaded = await uploadFileToDrive(
+          accessToken,
+          processFolder.id,
+          safeName,
+          mimeType,
+          bytes
+        );
+
+        return jsonResponse({
+          ok: true,
+          fileId: uploaded.id,
+          name: uploaded.name,
+          drivePath: `woojin-materials/${processId}/${uploaded.name}`,
+          publicPath: `/images/materials/${processId}/${uploaded.name}`,
+        });
+      }
 
       if (action === 'file') {
         const folderId = cleanStr(formData.get('folderId'), 200);

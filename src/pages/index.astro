@@ -17,6 +17,7 @@ const showroomCards = (company.showroomImages ?? []).map((item) => {
 const allProjects = (await getCollection('projects')).sort(
   (a, b) => a.data.order - b.data.order
 );
+const visualEstimatorEnabled = company.featureFlags?.visualEstimatorEnabled !== false;
 
 const heroStatements = [
   { line1: '좋은 자재, 바른 시공.', line2: '25년 현장의 기준.' },
@@ -155,6 +156,15 @@ const services = [
               <span>무료 견적 및 쇼룸 방문 예약</span>
               <span class="studio-arrow" aria-hidden="true">&rarr;</span>
             </a>
+            {visualEstimatorEnabled && (
+              <a
+                href="/estimate"
+                class="inline-flex w-full items-center justify-center gap-2 border border-studio-charcoal bg-studio-white px-5 py-3.5 text-[13px] font-medium text-studio-charcoal transition-colors duration-300 hover:bg-studio-ivory min-[400px]:w-auto sm:px-6 sm:text-sm"
+              >
+                <span>1분 비주얼 셀프 견적</span>
+                <span aria-hidden="true">&rarr;</span>
+              </a>
+            )}
             <a
               href={`tel:${company.phone}`}
               class="border-b border-studio-charcoal pb-0.5 text-sm font-medium text-studio-charcoal transition-opacity hover:opacity-60"
@@ -1245,12 +1255,26 @@ const services = [
       const feedback = document.getElementById('inquiry-feedback');
       if (!form || !feedback) return;
 
-      // URL 쿼리(?location=...&area=...&scope=...&ref=...)로 전달된 시공 사례 조건 자동 입력
+      // URL 쿼리(?location=...&area=...&scope=...&budget=...&ref=...&estimateSummary=...) 및 sessionStorage 연동 자동 입력
       const params = new URLSearchParams(window.location.search);
+      let storedHandoff = null;
+      try {
+        const raw = window.sessionStorage.getItem('woojin_estimate_handoff');
+        if (raw) {
+          storedHandoff = JSON.parse(raw);
+          window.sessionStorage.removeItem('woojin_estimate_handoff');
+        }
+      } catch {
+        storedHandoff = null;
+      }
+
       const prefillLocation = params.get('location');
-      const prefillArea = params.get('area');
-      const prefillScope = params.get('scope');
+      const prefillArea = params.get('area') || (storedHandoff && storedHandoff.area) || '';
+      const prefillScope = params.get('scope') || (storedHandoff && storedHandoff.scope) || '';
+      const prefillBudget = params.get('budget') || (storedHandoff && storedHandoff.budget) || '';
       const prefillRef = params.get('ref');
+      const prefillEstimateSummary =
+        (storedHandoff && storedHandoff.summary) || params.get('estimateSummary') || '';
 
       const setVal = (id, value) => {
         const el = document.getElementById(id);
@@ -1261,6 +1285,7 @@ const services = [
 
       if (prefillLocation) setVal('inquiry-location', prefillLocation);
       if (prefillArea) setVal('inquiry-area', prefillArea);
+      if (prefillBudget) setVal('inquiry-budget', prefillBudget);
       if (prefillScope) {
         const scopeRadios = Array.from(form.querySelectorAll('input[name="scope"]'));
         const matchedRadio = scopeRadios.find(
@@ -1270,7 +1295,13 @@ const services = [
           matchedRadio.checked = true;
         }
       }
-      if (prefillRef) {
+      if (prefillEstimateSummary) {
+        const msgEl = document.getElementById('inquiry-message');
+        if (msgEl && 'value' in msgEl) {
+          msgEl.value = prefillEstimateSummary;
+          if ('rows' in msgEl) msgEl.rows = 7;
+        }
+      } else if (prefillRef) {
         const msgEl = document.getElementById('inquiry-message');
         if (msgEl && 'value' in msgEl && !String(msgEl.value).trim()) {
           msgEl.value = `[참고 시공 사례] ${prefillRef} 현장과 비슷한 조건으로 상담 희망합니다.`;

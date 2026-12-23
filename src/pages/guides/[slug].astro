@@ -22,6 +22,7 @@ const otherGuides = GUIDES.filter((g) => g.slug !== guide.slug);
 
 const baseUrl = company.siteUrl.replace(/\/+$/, '');
 const pagePath = `/guides/${guide.slug}`;
+const visualEstimatorEnabled = company.featureFlags?.visualEstimatorEnabled !== false;
 
 const inquiryParams = new URLSearchParams({
   scope: guide.inquiryScope,
@@ -330,9 +331,17 @@ const breadcrumbSchema = {
               >
                 맞춤 상담 예약하기
               </a>
+              {visualEstimatorEnabled && (
+                <a
+                  href="/estimate"
+                  class="inline-flex items-center justify-center border border-studio-charcoal bg-studio-white px-6 py-3 text-xs font-medium text-studio-charcoal transition-colors hover:bg-studio-charcoal hover:text-studio-white"
+                >
+                  1분 비주얼 셀프 견적 &rarr;
+                </a>
+              )}
               <a
                 href={`tel:${company.phone}`}
-                class="inline-flex items-center justify-center border border-studio-charcoal bg-studio-white px-6 py-3 text-xs font-medium text-studio-charcoal transition-opacity hover:opacity-70"
+                class="inline-flex items-center justify-center border border-studio-line bg-studio-white px-6 py-3 text-xs font-medium text-studio-charcoal transition-colors hover:border-studio-charcoal"
               >
                 전화 {company.phone}
               </a>
