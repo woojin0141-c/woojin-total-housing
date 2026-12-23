@@ -53,6 +53,8 @@ beforeImages:
     alt: "시공 전 기존 명지대방노블랜드 공용욕실 욕조 및 노후 타일 상태"
 blogUrl: "https://blog.naver.com/woojin0141/224434303236"
 driveFolderId: "1MCdVcDRuQVpC6AzuDl2I9hzdzXjomReF"
+youtubeUrl: "https://www.youtube.com/shorts/9FxdrX0widc"
+youtubeTitle: "이태리 대리석 600각 & 아메리칸 스탠다드 욕실 리모델링 디테일 | 명지대방노블랜드 34평"
 ---
 
 ## 프로젝트 개요

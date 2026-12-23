@@ -64,6 +64,15 @@ blogUrls:
   - title: "[울산 우미린더시그니처 33평, 34평] 좁은 아이방 맞춤가구 인테리어 시공"
     url: "https://blog.naver.com/woojin0141/224499422184"
 driveFolderId: "1rf3NlbiqHi2G3XtKPhFoOIgwD0Dn02vw"
+youtubeUrl: "https://www.youtube.com/shorts/v_0z0hmzUM4"
+youtubeTitle: "신축 무옵션 34평, 건설사 옵션 하나도 안 넣고 꾸몄더니?! | 울산 다운2지구 우미린더시그니처"
+youtubeVideos:
+  - title: "신축 무옵션 34평, 건설사 옵션 하나도 안 넣고 꾸몄더니?! | 울산 다운2지구 우미린더시그니처"
+    url: "https://www.youtube.com/shorts/v_0z0hmzUM4"
+  - title: "좁은 아이방 리바트 더룸 3D 맞춤가구·숨은 거울 수납장 | 울산 다운2지구 우미린더시그니처"
+    url: "https://www.youtube.com/shorts/Q99Rgfky1TE"
+  - title: "34평 신축 아파트, 조명·홈바만 바꿨는데 호텔 느낌 | 울산 다운2지구 우미린더시그니처"
+    url: "https://www.youtube.com/shorts/KxeDS8wfYkw"
 ---
 
 ## 프로젝트 개요

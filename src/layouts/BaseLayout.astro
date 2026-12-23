@@ -11,6 +11,7 @@ interface Props {
   includeFaqSchema?: boolean;
   includeProcessSchema?: boolean;
   noindex?: boolean;
+  hideMobileBottomBar?: boolean;
   extraJsonLd?: Record<string, unknown> | Record<string, unknown>[];
 }
 
@@ -22,6 +23,7 @@ const {
   includeFaqSchema = true,
   includeProcessSchema = false,
   noindex = false,
+  hideMobileBottomBar = false,
   extraJsonLd,
 } = Astro.props;
 
@@ -262,9 +264,12 @@ const extraSchemas = extraJsonLd
     : [extraJsonLd]
   : [];
 
+const visualEstimatorEnabled = company.featureFlags?.visualEstimatorEnabled !== false;
+
 const navItems = [
   { href: '/#projects', label: 'Works' },
   { href: '/#services', label: 'Expertise' },
+  ...(visualEstimatorEnabled ? [{ href: '/estimate', label: '셀프 견적' }] : []),
   { href: '/guides', label: 'Guides' },
   { href: '/#materials', label: 'Materials' },
   { href: '/#faq', label: 'FAQ' },
@@ -542,6 +547,9 @@ const navItems = [
             </h3>
             <ul class="mt-4 space-y-2.5 text-sm text-studio-muted">
               <li><a href="/#projects" class="hover:text-studio-charcoal">시공 사례 포트폴리오</a></li>
+              {visualEstimatorEnabled && (
+                <li><a href="/estimate" class="font-medium text-studio-charcoal hover:underline">1분 비주얼 셀프 견적</a></li>
+              )}
               <li><a href="/guides" class="hover:text-studio-charcoal">전문 실무 가이드</a></li>
               <li><a href="/areas" class="hover:text-studio-charcoal">권역별 시공 안내</a></li>
               <li><a href="/#services" class="hover:text-studio-charcoal">주요 사업 영역</a></li>
@@ -618,26 +626,28 @@ const navItems = [
       </div>
     </footer>
     <!-- 모바일 하단 고정 빠른 상담 바 (폴드4 344px 초협소 화면 완벽 대응) -->
-    <div
-      aria-label="빠른 상담 바"
-      class="fixed inset-x-0 bottom-0 z-40 grid w-full max-w-[100vw] grid-cols-2 border-t border-studio-line bg-studio-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-xs md:hidden"
-    >
-      <a
-        href={`tel:${company.phone}`}
-        class="flex min-w-0 items-center justify-center whitespace-nowrap border-r border-studio-line px-2 py-3.5 text-[11px] font-semibold tracking-[0.01em] text-studio-charcoal active:bg-studio-ivory min-[390px]:text-xs"
+    {!hideMobileBottomBar && (
+      <div
+        aria-label="빠른 상담 바"
+        class="fixed inset-x-0 bottom-0 z-40 grid w-full max-w-[100vw] grid-cols-2 border-t border-studio-line bg-studio-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-xs md:hidden"
       >
-        <span class="hidden min-[390px]:inline">전화 상담 ·&nbsp;</span>
-        <span class="min-[390px]:hidden">전화 ·&nbsp;</span>
-        <span>{company.phone}</span>
-      </a>
-      <a
-        href="/#reservation"
-        class="flex min-w-0 items-center justify-center whitespace-nowrap bg-studio-charcoal px-2 py-3.5 text-[11px] font-semibold tracking-[0.01em] text-studio-white active:opacity-85 min-[390px]:text-xs"
-      >
-        <span class="hidden min-[390px]:inline">무료 견적 · 쇼룸 예약</span>
-        <span class="min-[390px]:hidden">무료 견적 · 예약</span>
-      </a>
-    </div>
+        <a
+          href={`tel:${company.phone}`}
+          class="flex min-w-0 items-center justify-center whitespace-nowrap border-r border-studio-line px-2 py-3.5 text-[11px] font-semibold tracking-[0.01em] text-studio-charcoal active:bg-studio-ivory min-[390px]:text-xs"
+        >
+          <span class="hidden min-[390px]:inline">전화 상담 ·&nbsp;</span>
+          <span class="min-[390px]:hidden">전화 ·&nbsp;</span>
+          <span>{company.phone}</span>
+        </a>
+        <a
+          href="/#reservation"
+          class="flex min-w-0 items-center justify-center whitespace-nowrap bg-studio-charcoal px-2 py-3.5 text-[11px] font-semibold tracking-[0.01em] text-studio-white active:opacity-85 min-[390px]:text-xs"
+        >
+          <span class="hidden min-[390px]:inline">무료 견적 · 쇼룸 예약</span>
+          <span class="min-[390px]:hidden">무료 견적 · 예약</span>
+        </a>
+      </div>
+    )}
 
     <script is:inline>
       (() => {

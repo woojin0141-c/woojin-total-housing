@@ -67,6 +67,8 @@ blogUrls:
   - title: "부산 욕실 리모델링 서면 삼한골든뷰센트럴파크 35평 | 딥그레이 안방욕실"
     url: "https://blog.naver.com/woojin0141/224377162043"
 driveFolderId: "1Pu8xq2BKS_dVO_LMA7-cMdoME63hEJcE"
+youtubeUrl: "https://www.youtube.com/watch?v=_yti6vZl41k"
+youtubeTitle: "아파트 주방이 2배 넓어지는 치트키! 폭 1050 아일랜드 설계 디테일 | 삼한골든뷰 35평"
 ---
 
 ## 프로젝트 개요

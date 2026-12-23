@@ -10,6 +10,10 @@ export const GET: APIRoute = async () => {
   );
 
   const baseUrl = company.siteUrl.replace(/\/+$/, '');
+  const estimatorPublicLine =
+    company.featureFlags?.visualEstimatorEnabled !== false
+      ? `\n- [1분 비주얼 셀프 견적기](${baseUrl}/estimate): 욕실(600각 포세린·졸리컷·조적욕조·매립수전)·도배(LX 디아망)·바닥재(에디톤·강마루)·현대L&C 보닥필름·중문·현대리바트 주방·전체 올수리 예상 범위(±10~15%) 산출 및 실제 시공 사진 자동 매칭`
+      : '';
 
   const brandLines = (company.brandPartners || [])
     .map((b) => `- **${b.nameKo} (${b.wordmark})** [${b.group} · ${b.badge}]: ${b.products}`)
@@ -118,7 +122,7 @@ ${materialsLines}
 
 ## 주요 페이지 경로
 
-- [홈페이지 (전체 안내)](${baseUrl}/): 주요 사업 영역, 시공 사례 요약, 취급 브랜드·자재 표, FAQ, 오시는 길 및 상담 문의
+- [홈페이지 (전체 안내)](${baseUrl}/): 주요 사업 영역, 시공 사례 요약, 취급 브랜드·자재 표, FAQ, 오시는 길 및 상담 문의${estimatorPublicLine}
 - [권역별 시공 안내 허브](${baseUrl}/areas): 부산(강서·명지, 사상·사하, 해운대·수영·기장, 부산진·동래)·경남(창원·김해·양산)·울산 ${AREA_HUBS.length}개 권역 허브
 - [전문 실무 가이드 허브](${baseUrl}/guides): 관공서·방염 소방법, 구축 1등급 창호, 신축 무옵션 입주, 필름 리폼 vs 교체 등 ${GUIDES.length}편 가이드
 - [시공 사례 포트폴리오 목록](${baseUrl}/projects): 부산·경남·울산 실제 시공 사례 아카이브 (${projects.length}건)

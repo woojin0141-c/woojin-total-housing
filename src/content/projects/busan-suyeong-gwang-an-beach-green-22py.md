@@ -67,6 +67,8 @@ beforeImages:
     alt: "창호 및 벽체 철거 전 침실 공간"
 blogUrl: "https://blog.naver.com/woojin0141/224298120616"
 driveFolderId: "1lfuGrwzcw1--KlJuypUnPSt665DrJE-8"
+youtubeUrl: "https://www.youtube.com/shorts/why7Z-YfaRM"
+youtubeTitle: "랜선집들이 [광안비치그린 인테리어] 광안리 핫플"
 ---
 
 ## 프로젝트 개요

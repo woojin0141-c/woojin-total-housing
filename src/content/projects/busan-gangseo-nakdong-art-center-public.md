@@ -51,6 +51,13 @@ gallery:
     alt: "오염·훼손 시 부분 교체가 가능해 유지관리 비용을 낮추는 방염 타일카펫 마감"
     section: "03. 출연진 대기실 · 피아노 연습실 방염 타일카펫"
 blogUrl: "https://blog.naver.com/woojin0141/224447537913"
+youtubeUrl: "https://www.youtube.com/shorts/K-v5YyXL45I"
+youtubeTitle: "서부산 최초! 2026년 개막하는 '낙동아트센터' 내부 최초 공개"
+youtubeVideos:
+  - title: "서부산 최초! 2026년 개막하는 '낙동아트센터' 내부 최초 공개"
+    url: "https://www.youtube.com/shorts/K-v5YyXL45I"
+  - title: "국제낙동아트센터 타일 카펫 드론 시공 현장"
+    url: "https://www.youtube.com/shorts/ISg0N5lbVzM"
 ---
 
 ## 프로젝트 개요

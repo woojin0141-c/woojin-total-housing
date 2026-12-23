@@ -27,6 +27,7 @@ const resolvedOgImage =
   guide.gallery?.[0]?.src ??
   relatedProjects[0]?.data.coverImage ??
   '/images/og-woojin-studio.webp';
+const visualEstimatorEnabled = company.featureFlags?.visualEstimatorEnabled !== false;
 
 const inquiryParams = new URLSearchParams({
   scope: guide.inquiryScope,
@@ -337,9 +338,17 @@ const breadcrumbSchema = {
               >
                 이 가이드와 비슷한 조건으로 무료 견적 문의
               </a>
+              {visualEstimatorEnabled && (
+                <a
+                  href="/estimate"
+                  class="inline-flex items-center justify-center border border-studio-charcoal bg-studio-white px-6 py-3 text-xs font-medium text-studio-charcoal transition-colors hover:bg-studio-charcoal hover:text-studio-white"
+                >
+                  1분 비주얼 셀프 견적 &rarr;
+                </a>
+              )}
               <a
                 href={`tel:${company.phone}`}
-                class="inline-flex items-center justify-center border border-studio-charcoal bg-studio-white px-6 py-3 text-xs font-medium text-studio-charcoal transition-opacity hover:opacity-70"
+                class="inline-flex items-center justify-center border border-studio-line bg-studio-white px-6 py-3 text-xs font-medium text-studio-charcoal transition-colors hover:border-studio-charcoal"
               >
                 전화 {company.phone}
               </a>

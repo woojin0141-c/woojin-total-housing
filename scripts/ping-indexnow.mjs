@@ -28,6 +28,7 @@ function collectUrls() {
     `${baseUrl}/projects/`,
     `${baseUrl}/guides/`,
     `${baseUrl}/areas/`,
+    `${baseUrl}/estimate/`,
     `${baseUrl}/privacy/`,
     `${baseUrl}/llms.txt`,
     `${baseUrl}/llms-full.txt`,

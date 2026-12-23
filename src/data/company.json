@@ -13,6 +13,9 @@
   "phoneInternational": "+82-51-311-0141",
   "email": "woojin0141@naver.com",
   "formEndpoint": "/api/inquiry",
+  "featureFlags": {
+    "visualEstimatorEnabled": false
+  },
   "verification": {
     "naver": "0bf67871ddf36b5abdef3b3c5aa6969f1aceaca4",
     "google": "ztJ9AHrRp9UPRGc8vCfL3RMx6gUbTV4PohK-lUf4rjQ",
