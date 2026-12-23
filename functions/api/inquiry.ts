@@ -22,6 +22,15 @@ interface PagesContext {
   env: InquiryEnv;
 }
 
+interface AttributionInput {
+  landingPage?: unknown;
+  referrer?: unknown;
+  utm_source?: unknown;
+  utm_medium?: unknown;
+  utm_campaign?: unknown;
+  lastViewedContent?: unknown;
+}
+
 interface InquiryPayload {
   location?: unknown;
   area?: unknown;
@@ -33,6 +42,7 @@ interface InquiryPayload {
   message?: unknown;
   privacyAgreed?: unknown;
   website?: unknown;
+  attribution?: AttributionInput;
 }
 
 const JSON_HEADERS = {
@@ -97,6 +107,24 @@ export async function onRequestPost(context: PagesContext): Promise<Response> {
   const message = cleanStr(body.message, 2000) || '-';
   const privacyAgreed = body.privacyAgreed === true;
 
+  const rawAttr =
+    body.attribution && typeof body.attribution === 'object' ? body.attribution : {};
+  const attribution = {
+    referrer: cleanStr(rawAttr.referrer, 400) || '(직접 유입)',
+    landingPage: cleanStr(rawAttr.landingPage, 400) || '/',
+    lastViewedContent: cleanStr(rawAttr.lastViewedContent, 300) || '(메인 페이지)',
+    utm_source: cleanStr(rawAttr.utm_source, 100),
+    utm_medium: cleanStr(rawAttr.utm_medium, 100),
+    utm_campaign: cleanStr(rawAttr.utm_campaign, 150),
+  };
+  const utmSummary = [
+    attribution.utm_source ? `source=${attribution.utm_source}` : '',
+    attribution.utm_medium ? `medium=${attribution.utm_medium}` : '',
+    attribution.utm_campaign ? `campaign=${attribution.utm_campaign}` : '',
+  ]
+    .filter(Boolean)
+    .join(' / ') || '-';
+
   if (!location || !area || !name || !phone) {
     return jsonResponse(
       { ok: false, delivered: false, error: '필수 입력 항목이 누락되었습니다.' },
@@ -148,6 +176,12 @@ export async function onRequestPost(context: PagesContext): Promise<Response> {
     `• 연락처: ${phone}`,
     `• 문의 내용: ${message}`,
     `• 개인정보 동의: 동의함`,
+    '',
+    '[유입 경로 분석]',
+    `• 유입 출처: ${attribution.referrer}`,
+    `• 첫 랜딩 페이지: ${attribution.landingPage}`,
+    `• 직전 열람 콘텐츠: ${attribution.lastViewedContent}`,
+    `• UTM: ${utmSummary}`,
   ].join('\n');
 
   const deliveredChannels: string[] = [];
@@ -166,6 +200,7 @@ export async function onRequestPost(context: PagesContext): Promise<Response> {
       summary: plainText,
       submittedAtKst,
       privacyAgreed,
+      attribution,
       text: plainText,
       content: plainText,
       inquiry: {
@@ -180,6 +215,7 @@ export async function onRequestPost(context: PagesContext): Promise<Response> {
         message,
         summary: plainText,
         privacyAgreed,
+        attribution,
       },
     };
 
@@ -227,6 +263,15 @@ export async function onRequestPost(context: PagesContext): Promise<Response> {
           <tr><td style="padding: 8px 0; color: #6B6A66;">연락처</td><td style="padding: 8px 0;"><strong>${escapeHtml(phone)}</strong></td></tr>
           <tr><td style="padding: 8px 0; color: #6B6A66; vertical-align: top;">문의 내용</td><td style="padding: 8px 0; white-space: pre-wrap;">${escapeHtml(message)}</td></tr>
         </table>
+        <div style="margin-top: 20px; padding: 14px 16px; border: 1px solid #E5E3DD; background-color: #F8F7F4; font-size: 12px; color: #181818;">
+          <p style="margin: 0 0 8px; font-weight: 600; letter-spacing: 0.02em;">[유입 경로 분석]</p>
+          <table style="width: 100%; border-collapse: collapse; font-size: 12px;">
+            <tr><td style="padding: 3px 0; color: #6B6A66; width: 120px;">유입 출처</td><td style="padding: 3px 0; word-break: break-all;">${escapeHtml(attribution.referrer)}</td></tr>
+            <tr><td style="padding: 3px 0; color: #6B6A66;">첫 랜딩 페이지</td><td style="padding: 3px 0; word-break: break-all;">${escapeHtml(attribution.landingPage)}</td></tr>
+            <tr><td style="padding: 3px 0; color: #6B6A66;">직전 열람 콘텐츠</td><td style="padding: 3px 0;">${escapeHtml(attribution.lastViewedContent)}</td></tr>
+            <tr><td style="padding: 3px 0; color: #6B6A66;">UTM</td><td style="padding: 3px 0;">${escapeHtml(utmSummary)}</td></tr>
+          </table>
+        </div>
       </div>
     `;
 

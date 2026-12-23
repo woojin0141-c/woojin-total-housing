@@ -27,6 +27,8 @@ function collectUrls() {
     `${baseUrl}/`,
     `${baseUrl}/projects/`,
     `${baseUrl}/guides/`,
+    `${baseUrl}/areas/`,
+    `${baseUrl}/estimate/`,
     `${baseUrl}/privacy/`,
     `${baseUrl}/llms.txt`,
     `${baseUrl}/llms-full.txt`,
@@ -59,6 +61,13 @@ function collectUrls() {
       const src = fs.readFileSync(guidesFile, 'utf8');
       for (const match of src.matchAll(/slug:\s*['"]([a-z0-9-]+)['"]/g)) {
         urls.add(`${baseUrl}/guides/${match[1]}/`);
+      }
+    }
+    const areasFile = path.join(rootDir, 'src', 'data', 'areas.ts');
+    if (fs.existsSync(areasFile)) {
+      const src = fs.readFileSync(areasFile, 'utf8');
+      for (const match of src.matchAll(/slug:\s*['"]([a-z0-9-]+)['"]/g)) {
+        urls.add(`${baseUrl}/areas/${match[1]}/`);
       }
     }
   }

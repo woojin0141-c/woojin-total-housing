@@ -754,7 +754,7 @@ const services = [
       </div>
 
       <div class="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-        {GUIDES.map((guide, index) => (
+        {GUIDES.slice(0, 8).map((guide, index) => (
           <a
             href={`/guides/${guide.slug}`}
             data-reveal
@@ -1304,7 +1304,15 @@ const services = [
       } else if (prefillRef) {
         const msgEl = document.getElementById('inquiry-message');
         if (msgEl && 'value' in msgEl && !String(msgEl.value).trim()) {
-          msgEl.value = `[참고 시공 사례] ${prefillRef} 현장과 비슷한 조건으로 상담 희망합니다.`;
+          if (prefillRef.startsWith('지역허브_')) {
+            const areaLabel = prefillLocation || prefillRef.replace(/^지역허브_/, '');
+            msgEl.value = `[참고 지역 허브] ${areaLabel} 무료 방문 실측 및 2층 쇼룸 상담 희망합니다.`;
+          } else if (prefillRef.startsWith('가이드_')) {
+            const guideLabel = prefillRef.replace(/^가이드_/, '');
+            msgEl.value = `[참고 전문 가이드] ${guideLabel} 기준에 맞춘 무료 견적·자재 상담 희망합니다.`;
+          } else {
+            msgEl.value = `[참고 시공 사례] ${prefillRef} 현장과 비슷한 조건으로 상담 희망합니다.`;
+          }
         }
       }
 
@@ -1356,6 +1364,14 @@ const services = [
           `- 문의 내용: ${message}`,
         ].join('\n');
 
+        let attribution = null;
+        try {
+          const saved = window.sessionStorage.getItem('woojin_attr_v1');
+          if (saved) attribution = JSON.parse(saved);
+        } catch {
+          attribution = null;
+        }
+
         if (formEndpoint) {
           try {
             const res = await fetch(formEndpoint, {
@@ -1372,6 +1388,7 @@ const services = [
                 message,
                 privacyAgreed,
                 website,
+                ...(attribution ? { attribution } : {}),
               }),
             });
             const data = await res.json().catch(() => ({}));

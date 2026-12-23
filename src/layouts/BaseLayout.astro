@@ -1,6 +1,7 @@
 ---
 import '../styles/global.css';
 import company from '../data/company.json';
+import { AREA_HUBS } from '../data/areas';
 
 interface Props {
   title?: string;
@@ -89,20 +90,25 @@ const localBusinessSchema = {
   areaServed: [
     { '@type': 'AdministrativeArea', name: '부산광역시' },
     { '@type': 'AdministrativeArea', name: '부산광역시 사상구' },
-    { '@type': 'AdministrativeArea', name: '부산광역시 강서구 명지' },
-    { '@type': 'AdministrativeArea', name: '부산광역시 기장군' },
+    { '@type': 'AdministrativeArea', name: '부산광역시 강서구' },
+    { '@type': 'AdministrativeArea', name: '부산광역시 사하구' },
     { '@type': 'AdministrativeArea', name: '부산광역시 해운대구' },
+    { '@type': 'AdministrativeArea', name: '부산광역시 수영구' },
     { '@type': 'AdministrativeArea', name: '부산광역시 동래구' },
     { '@type': 'AdministrativeArea', name: '부산광역시 부산진구' },
-    { '@type': 'AdministrativeArea', name: '부산광역시 금정구' },
-    { '@type': 'AdministrativeArea', name: '부산광역시 수영구' },
+    { '@type': 'AdministrativeArea', name: '부산광역시 기장군' },
     { '@type': 'AdministrativeArea', name: '부산광역시 남구' },
     { '@type': 'AdministrativeArea', name: '부산광역시 중구' },
-    { '@type': 'AdministrativeArea', name: '부산광역시 사하구' },
+    { '@type': 'AdministrativeArea', name: '부산광역시 영도구' },
+    { '@type': 'AdministrativeArea', name: '부산광역시 금정구' },
     { '@type': 'AdministrativeArea', name: '경상남도' },
     { '@type': 'AdministrativeArea', name: '경상남도 창원시' },
     { '@type': 'AdministrativeArea', name: '경상남도 김해시' },
     { '@type': 'AdministrativeArea', name: '경상남도 양산시' },
+    { '@type': 'AdministrativeArea', name: '경상남도 진주시' },
+    { '@type': 'AdministrativeArea', name: '경상남도 거제시' },
+    { '@type': 'AdministrativeArea', name: '경상남도 통영시' },
+    { '@type': 'AdministrativeArea', name: '경상남도 밀양시' },
     { '@type': 'AdministrativeArea', name: '울산광역시' },
   ],
   brand: (company.brandPartners || []).map((b) => ({
@@ -142,16 +148,72 @@ const localBusinessSchema = {
   ],
   hasOfferCatalog: {
     '@type': 'OfferCatalog',
-    name: `${company.name} 주요 사업 및 취급 자재`,
-    itemListElement: company.materials.map((item) => ({
-      '@type': 'Offer',
-      itemOffered: {
-        '@type': 'Service',
-        serviceType: item.category,
-        name: item.brands,
-        description: item.highlights,
+    name: `${company.name} 7대 핵심 인테리어·건자재 서비스`,
+    itemListElement: [
+      {
+        '@type': 'Offer',
+        itemOffered: {
+          '@type': 'Service',
+          serviceType: '아파트 전체 리모델링',
+          name: '부산·경남·울산 아파트 전체 리모델링 (구축 올수리 · 미니멀 마감)',
+          description: '1등급 창호·단열·설비·목공(무몰딩·무걸레받이·9mm 문선·히든도어)·도배·바닥·가구 일괄 책임 시공',
+        },
       },
-    })),
+      {
+        '@type': 'Offer',
+        itemOffered: {
+          '@type': 'Service',
+          serviceType: '욕실 리모델링',
+          name: '호텔식 포세린 타일 · 현대리바트 바스 욕실 리모델링',
+          description: '전체철거·이중 방수(독일 아덱스), 600각 포세린·45도 졸리컷·조적욕조·매립수전·힘펠 휴젠뜨 시공',
+        },
+      },
+      {
+        '@type': 'Offer',
+        itemOffered: {
+          '@type': 'Service',
+          serviceType: '주방 인테리어',
+          name: '현대리바트 주방 · 대면형 아일랜드 · 깜포르테 싱크볼 시공',
+          description: '동선 맞춤 주방 설계, 현대리바트 키친 정품 시공(시공제품 3년 A/S), 모자이크·포세린 미드웨이 타일 마감',
+        },
+      },
+      {
+        '@type': 'Offer',
+        itemOffered: {
+          '@type': 'Service',
+          serviceType: '거주 중 부분 리모델링',
+          name: '거주 중 아파트 부분 시공 (욕실·주방·도배·필름·맞춤가구)',
+          description: '보양·분진 차단 기반 일자별 압축 공정, 좁은 아이방 현대리바트 더 룸 솔루션 맞춤가구 단독 시공 가능',
+        },
+      },
+      {
+        '@type': 'Offer',
+        itemOffered: {
+          '@type': 'Service',
+          serviceType: '인테리어 필름·도배·바닥재',
+          name: '현대L&C 보닥필름 경남 총판 · LX 디아망 도배 · 강마루/장판',
+          description: '창호·도어·가구 정품 보닥필름 리폼, LX 디아망 회벽 도배, 이건·한솔·노바마루·에디톤 정품 시공',
+        },
+      },
+      {
+        '@type': 'Offer',
+        itemOffered: {
+          '@type': 'Service',
+          serviceType: '관공서·상업 수의계약 시공',
+          name: '여성기업확인서 기반 관공서·공공기관·상가·오피스 방염/준불연 시공',
+          description: '중소벤처기업부 여성기업 수의계약, 준불연 현대보닥월·방염필름·타일카펫 시험성적서·방염필증·준공 서류 완비',
+        },
+      },
+      {
+        '@type': 'Offer',
+        itemOffered: {
+          '@type': 'Service',
+          serviceType: '1층 건자재 도소매·2층 쇼룸 상담',
+          name: '부산건축자재판매단지 1층 건자재 도소매 매장 · 2층 인테리어 상담 쇼룸',
+          description: '보닥필름·준불연 보닥월·벽지·바닥재·밀워키/디월트/아덱스 도소매 직공급 및 2층 실물 자재 1:1 상담',
+        },
+      },
+    ],
   },
   ...(sameAsLinks.length > 0 ? { sameAs: sameAsLinks } : {}),
 };
@@ -489,6 +551,7 @@ const navItems = [
                 <li><a href="/estimate" class="font-medium text-studio-charcoal hover:underline">1분 비주얼 셀프 견적</a></li>
               )}
               <li><a href="/guides" class="hover:text-studio-charcoal">전문 실무 가이드</a></li>
+              <li><a href="/areas" class="hover:text-studio-charcoal">권역별 시공 안내</a></li>
               <li><a href="/#services" class="hover:text-studio-charcoal">주요 사업 영역</a></li>
               <li><a href="/#process" class="hover:text-studio-charcoal">시공 프로세스</a></li>
               <li><a href="/#materials" class="hover:text-studio-charcoal">취급 브랜드 및 자재</a></li>
@@ -496,6 +559,27 @@ const navItems = [
               <li><a href="/#contact" class="hover:text-studio-charcoal">오시는 길 및 상담 문의</a></li>
             </ul>
           </div>
+        </div>
+
+        <!-- 권역별 시공 허브 (크롤러 1클릭 도달 · 메인 상단 헤더 비변경) -->
+        <div class="mt-12 border-t border-studio-line pt-8">
+          <div class="flex flex-wrap items-baseline justify-between gap-2">
+            <h3 class="text-[11px] font-semibold tracking-[0.14em] text-studio-charcoal uppercase">
+              Service Areas · 부산 · 경남 · 울산 권역별 시공 안내
+            </h3>
+            <a href="/areas" class="text-xs text-studio-muted underline underline-offset-4 hover:text-studio-charcoal">
+              전체 권역 보기 &rarr;
+            </a>
+          </div>
+          <ul class="mt-4 grid gap-x-6 gap-y-2 text-xs text-studio-muted sm:grid-cols-2 lg:grid-cols-3">
+            {AREA_HUBS.map((area) => (
+              <li>
+                <a href={`/areas/${area.slug}`} class="transition-colors hover:text-studio-charcoal hover:underline">
+                  {area.shortTitle}
+                </a>
+              </li>
+            ))}
+          </ul>
         </div>
 
         <div class="mt-14 flex flex-col items-start justify-between gap-4 border-t border-studio-line pt-6 text-xs text-studio-muted sm:flex-row sm:items-center">
@@ -685,6 +769,43 @@ const navItems = [
             { threshold: 0.3 }
           );
           countEls.forEach((el) => countObserver.observe(el));
+        }
+
+        // 경량·무쿠키(sessionStorage) 유입 경로 자동 추적 (고객 UI 비노출 · 상담 접수 시만 전달)
+        try {
+          const ATTR_KEY = 'woojin_attr_v1';
+          const raw = window.sessionStorage.getItem(ATTR_KEY);
+          const attr = raw ? JSON.parse(raw) : null;
+          const params = new URLSearchParams(window.location.search);
+          const utmSource = params.get('utm_source') || '';
+          const utmMedium = params.get('utm_medium') || '';
+          const utmCampaign = params.get('utm_campaign') || '';
+
+          const nextAttr = attr && typeof attr === 'object'
+            ? attr
+            : {
+                landingPage: `${window.location.pathname}${window.location.search}`,
+                referrer: document.referrer || '(직접 유입)',
+                utm_source: utmSource,
+                utm_medium: utmMedium,
+                utm_campaign: utmCampaign,
+                lastViewedContent: '',
+              };
+
+          if (utmSource && !nextAttr.utm_source) nextAttr.utm_source = utmSource;
+          if (utmMedium && !nextAttr.utm_medium) nextAttr.utm_medium = utmMedium;
+          if (utmCampaign && !nextAttr.utm_campaign) nextAttr.utm_campaign = utmCampaign;
+
+          const path = window.location.pathname || '/';
+          if (/^\/(projects|guides|areas)\/[^/]+/.test(path)) {
+            const h1 = document.querySelector('main h1');
+            const heading = h1 && h1.textContent ? h1.textContent.trim() : document.title;
+            nextAttr.lastViewedContent = `${heading} (${path})`;
+          }
+
+          window.sessionStorage.setItem(ATTR_KEY, JSON.stringify(nextAttr));
+        } catch {
+          // sessionStorage 차단 환경 무시
         }
       })();
     </script>
