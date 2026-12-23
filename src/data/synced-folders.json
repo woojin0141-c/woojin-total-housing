@@ -1,6 +1,55 @@
 {
   "synced": [
     {
+      "folderId": "14pxQxI_FRuCTu57ERT_5xTbJq65JziCg",
+      "maskedFolderName": "26.01 반여선수촌48평",
+      "slug": "busan-haeundae-banyeo-seonsuchon-48py",
+      "title": "현대리바트 L100 대면형 주방 & 호텔식 바스, 부산 해운대 반여아시아선수촌 48평 리모델링",
+      "markdownPath": "src/content/projects/busan-haeundae-banyeo-seonsuchon-48py.md",
+      "blogMatched": false,
+      "manualOverride": true,
+      "imageCounts": {
+        "cover": 1,
+        "detail": 7,
+        "before": 2,
+        "excluded": 0
+      },
+      "syncedAt": "2026-12-23T07:49:16.318Z"
+    },
+    {
+      "folderId": "1W-GqsNPb2MbDYopjgTrQeltldlmwUC4p",
+      "maskedFolderName": "26.03.09 화명코오롱하늘채",
+      "slug": "busan-bukgu-hwamyeong-kolon-45py",
+      "title": "우드 포인트 & 블랙 마그네틱 라인조명, 부산 화명코오롱하늘채 45평 미니멀 리모델링",
+      "markdownPath": "src/content/projects/busan-bukgu-hwamyeong-kolon-45py.md",
+      "blogMatched": false,
+      "manualOverride": true,
+      "imageCounts": {
+        "cover": 1,
+        "detail": 8,
+        "before": 1,
+        "excluded": 0
+      },
+      "syncedAt": "2026-12-23T07:49:16.318Z"
+    },
+    {
+      "folderId": "1j5jW44AcFGmDwjACO3Wxv5WI3pEL6vNa",
+      "maskedFolderName": "26.04 서면 이편한세상",
+      "slug": "busan-busanjingu-seomyeon-epyeonhansesang-53py",
+      "title": "현대리바트 주방 & 욕실 2개소, 부산 서면 e편한세상 53평 전체 리모델링",
+      "markdownPath": "src/content/projects/busan-busanjingu-seomyeon-epyeonhansesang-53py.md",
+      "blogMatched": true,
+      "blogUrl": "https://blog.naver.com/woojin0141/224287242238",
+      "blogPublishedDate": "2026-05-16",
+      "imageCounts": {
+        "cover": 1,
+        "detail": 9,
+        "before": 2,
+        "excluded": 0
+      },
+      "syncedAt": "2026-12-23T07:49:16.318Z"
+    },
+    {
       "folderId": "1MCdVcDRuQVpC6AzuDl2I9hzdzXjomReF",
       "maskedFolderName": "26.09 명지대방 욕실2개",
       "slug": "busan-gangseo-myeongji-daebang-34py-bathroom",
