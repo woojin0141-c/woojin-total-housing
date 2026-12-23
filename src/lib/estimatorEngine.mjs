@@ -561,3 +561,148 @@ export function buildInquiryHandoff({ activeEstimate, cartEntries = [], catalogD
     summary: lines.join('\n').slice(0, 1900),
   };
 }
+
+export const DEFAULT_CONTRACT_SPECIAL_NOTES = [
+  '현장 최종 실측 결과에 따라 공사 금액 및 물량이 변동될 수 있습니다.',
+  '인테리어 필름은 외부에서 보이는 면 시공을 기준으로 합니다.',
+  '소방(감지기·스프링클러) 및 통신(인터폰·네트워크) 관련 공사는 별도입니다.',
+  '관리사무소 공사 신고, 승강기(엘리베이터) 사용료 및 보양 예치금은 발주자 별도 부담입니다.',
+  '공사 시점 제조사 자재 수급 상황에 따라 동급 이상 자재로 협의 변동될 수 있습니다.',
+  '각 방 온도조절기 교체 및 배선 공사는 별도입니다.',
+];
+
+/**
+ * 고객별 상담 견적서 저장 레코드 생성 (날짜/고객명 지정 다중 저장용)
+ */
+export function createSavedQuoteRecord({
+  id,
+  name,
+  date,
+  phone = '',
+  memo = '',
+  activeProcessId = 'bathroom',
+  stateByProcess = {},
+  cartEntries = [],
+  activeEstimate = null,
+}) {
+  const effectiveEntries =
+    Array.isArray(cartEntries) && cartEntries.length > 0
+      ? cartEntries.filter((e) => e && !e.isEmpty)
+      : activeEstimate && !activeEstimate.isEmpty
+        ? [activeEstimate]
+        : [];
+
+  const totals =
+    effectiveEntries.length > 1
+      ? calculateCartTotal(effectiveEntries)
+      : effectiveEntries.length === 1
+        ? {
+            minAmount: effectiveEntries[0].minAmount,
+            maxAmount: effectiveEntries[0].maxAmount,
+            formattedRange: effectiveEntries[0].formattedRange,
+          }
+        : { minAmount: 0, maxAmount: 0, formattedRange: '품목 미선택' };
+
+  const safeDate = String(date || new Date().toISOString().slice(0, 10)).trim();
+  const safeName = String(name || '').trim() || `${safeDate} 상담 견적`;
+
+  const itemsSnapshot = effectiveEntries.map((entry) => ({
+    processId: entry.processId,
+    processLabel: entry.processLabel,
+    formattedRange: entry.formattedRange,
+    minAmount: entry.minAmount,
+    maxAmount: entry.maxAmount,
+    items: (entry.selectedOptions || []).map((s) => ({
+      stepTitle: s.stepTitle,
+      label: s.option.label,
+      brand: s.option.brand || '',
+      priceBadge: s.option.priceBadge || '',
+      qty: s.qty || null,
+      unitLabel: s.option.unitLabel || '',
+    })),
+  }));
+
+  return {
+    id: id || `quote-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+    name: safeName,
+    date: safeDate,
+    phone: String(phone || '').trim(),
+    memo: String(memo || '').trim(),
+    updatedAt: new Date().toISOString(),
+    activeProcessId,
+    stateByProcess: JSON.parse(JSON.stringify(stateByProcess || {})),
+    cartProcessIds: effectiveEntries.map((e) => e.processId),
+    processLabels: effectiveEntries.map((e) => e.shortLabel || e.processLabel),
+    processCount: effectiveEntries.length,
+    minAmount: totals.minAmount,
+    maxAmount: totals.maxAmount,
+    summaryRange: totals.formattedRange,
+    itemsSnapshot,
+  };
+}
+
+/**
+ * 최종 확정 견적서 → 우진토탈하우징 인테리어 표준 계약서 초안 생성
+ * (계약금 10% / 중도금 60%(공사 당일) / 잔금 30%(공사 후 7일 이내) + 우진 유리 조항 반영)
+ */
+export function buildContractDraft({
+  quote,
+  company = {},
+  finalAmountWon = 0,
+  vatIncluded = false,
+  startDate = '',
+  endDate = '',
+  siteAddress = '',
+  customerName = '',
+  customerPhone = '',
+  specialNotes = DEFAULT_CONTRACT_SPECIAL_NOTES,
+}) {
+  const defaultMid =
+    quote && quote.minAmount > 0
+      ? roundDisplayWon((quote.minAmount + quote.maxAmount) / 2)
+      : 0;
+  const supplyAmount = Math.max(0, Math.round(Number(finalAmountWon) || defaultMid));
+  const vatAmount = vatIncluded ? Math.round(supplyAmount * 0.1) : 0;
+  const totalContractAmount = supplyAmount + vatAmount;
+
+  const deposit10 = Math.round(totalContractAmount * 0.1);
+  const progress60 = Math.round(totalContractAmount * 0.6);
+  const balance30 = Math.max(0, totalContractAmount - deposit10 - progress60);
+
+  const notesList = Array.isArray(specialNotes)
+    ? specialNotes.map((s) => String(s || '').trim()).filter(Boolean)
+    : String(specialNotes || '')
+        .split('\n')
+        .map((s) => s.trim())
+        .filter(Boolean);
+
+  return {
+    quoteId: quote?.id || '',
+    quoteName: quote?.name || '최종 상담 견적',
+    contractDate: new Date().toISOString().slice(0, 10),
+    customerName: String(customerName || quote?.name || '').trim(),
+    customerPhone: String(customerPhone || quote?.phone || '').trim(),
+    siteAddress: String(siteAddress || '').trim(),
+    startDate: String(startDate || '').trim(),
+    endDate: String(endDate || '').trim(),
+    contractor: {
+      name: company.name || '우진토탈하우징',
+      ceoName: company.ceoName || '구순진',
+      businessNumber: company.businessNumber || '606-33-07774',
+      phone: company.phone || '051-311-0141',
+      address: company.address?.full || '부산광역시 사상구 강변대로 570, D동 7호 (부산건축자재판매단지)',
+    },
+    pricing: {
+      supplyAmount,
+      vatIncluded: Boolean(vatIncluded),
+      vatAmount,
+      totalContractAmount,
+      deposit10,
+      progress60,
+      balance30,
+    },
+    itemsSnapshot: quote?.itemsSnapshot || [],
+    specialNotes: notesList.length > 0 ? notesList : DEFAULT_CONTRACT_SPECIAL_NOTES,
+  };
+}
+

@@ -11,6 +11,8 @@ import {
   matchSettingPhotos,
   buildInquiryHandoff,
   formatWonRange,
+  createSavedQuoteRecord,
+  buildContractDraft,
 } from '../src/lib/estimatorEngine.mjs';
 import { validateCatalog, mapSheetRowsToOptions } from '../scripts/sync-estimator-sheet.mjs';
 
@@ -251,3 +253,43 @@ test('구글 시트 행 파싱(mapSheetRowsToOptions) 유효성 검증', () => {
   assert.equal(mapped[0].showroomAvailable, true);
   assert.equal(mapped[0].triggersLargeTileLabor, true);
 });
+
+test('고객별 상담 견적서 다중 저장 레코드 및 최종 확정 계약서(10%/60%/30%) 초안 생성 검증', () => {
+  const bathState = getDefaultProcessState(catalog, 'bathroom');
+  const bathEst = calculateProcessEstimate(catalog, 'bathroom', bathState);
+  const wpState = getDefaultProcessState(catalog, 'wallpaper');
+  const wpEst = calculateProcessEstimate(catalog, 'wallpaper', wpState);
+
+  const saved = createSavedQuoteRecord({
+    name: '김OO 고객님 · 명지 34평',
+    date: '2026-12-23',
+    phone: '010-1234-5678',
+    memo: '2차 수정안',
+    activeProcessId: 'bathroom',
+    stateByProcess: { bathroom: bathState, wallpaper: wpState },
+    cartEntries: [bathEst, wpEst],
+    activeEstimate: bathEst,
+  });
+
+  assert.equal(saved.date, '2026-12-23');
+  assert.equal(saved.name, '김OO 고객님 · 명지 34평');
+  assert.equal(saved.processCount, 2);
+  assert.equal(saved.itemsSnapshot.length, 2);
+  assert.ok(saved.minAmount > 0);
+
+  const contract = buildContractDraft({
+    quote: saved,
+    finalAmountWon: 10000000,
+    vatIncluded: true,
+    siteAddress: '부산 강서구 명지국제신도시',
+  });
+  assert.equal(contract.pricing.supplyAmount, 10000000);
+  assert.equal(contract.pricing.vatAmount, 1000000);
+  assert.equal(contract.pricing.totalContractAmount, 11000000);
+  assert.equal(contract.pricing.deposit10, 1100000);
+  assert.equal(contract.pricing.progress60, 6600000);
+  assert.equal(contract.pricing.balance30, 3300000);
+  assert.equal(contract.specialNotes.length, 6);
+  assert.equal(contract.itemsSnapshot.length, 2);
+});
+
