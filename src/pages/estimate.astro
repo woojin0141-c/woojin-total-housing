@@ -750,24 +750,24 @@ const bootstrapPayload = {
         <div class="flex flex-wrap items-center gap-2">
           <button
             type="button"
-            id="contract-print-btn"
+            id="contract-portal-btn"
             class="cursor-pointer border border-studio-charcoal bg-studio-charcoal px-3.5 py-2 text-xs font-semibold text-studio-white hover:bg-studio-white hover:text-studio-charcoal"
           >
-            계약서 인쇄 / PDF 저장
+            전자계약시스템(/staff)에 바로 반영 &rarr;
+          </button>
+          <button
+            type="button"
+            id="contract-print-btn"
+            class="cursor-pointer border border-studio-charcoal bg-studio-white px-3 py-2 text-xs font-semibold text-studio-charcoal hover:bg-studio-ivory"
+          >
+            계약서 인쇄 / PDF
           </button>
           <button
             type="button"
             id="contract-copy-btn"
             class="cursor-pointer border border-studio-line bg-studio-white px-3 py-2 text-xs font-medium text-studio-charcoal hover:border-studio-charcoal"
           >
-            계약 전문 복사
-          </button>
-          <button
-            type="button"
-            id="contract-portal-btn"
-            class="cursor-pointer border border-studio-charcoal bg-studio-white px-3 py-2 text-xs font-semibold text-studio-charcoal hover:bg-studio-ivory"
-          >
-            전자계약 포털(/staff) 열기 &rarr;
+            전문 복사
           </button>
           <button
             type="button"
@@ -2253,16 +2253,81 @@ const bootstrapPayload = {
       });
 
       document.getElementById('contract-portal-btn')?.addEventListener('click', async () => {
+        const d = getActiveContractDraft();
+        const plain = buildPlainContractText();
         try {
-          await navigator.clipboard.writeText(buildPlainContractText());
+          await navigator.clipboard.writeText(plain);
         } catch {
           // ignore
         }
+
+        // 계약시스템(woojin-contract-portal /staff) 견적·전자계약 테이블 스키마에 1:1 맞춰 전송
+        const portalItems: any[] = [];
+        const procSnaps = d.itemsSnapshot || [];
+        const totalSupply = d.pricing.supplyAmount || 0;
+        const snapMidSum = procSnaps.reduce(
+          (acc: number, p: any) => acc + Math.max(0, Math.round(((p.minAmount || 0) + (p.maxAmount || 0)) / 2)),
+          0
+        );
+
+        for (const procSnap of procSnaps) {
+          const procMid = Math.max(0, Math.round(((procSnap.minAmount || 0) + (procSnap.maxAmount || 0)) / 2));
+          const allocatedAmt =
+            snapMidSum > 0 && totalSupply > 0
+              ? Math.round((totalSupply * (procMid / snapMidSum)) / 10000) * 10000
+              : procMid;
+          const specSummary = (procSnap.items || [])
+            .map((it: any) => `${it.stepTitle}: ${it.label}${it.qty ? `×${it.qty}${it.unitLabel || ''}` : ''}`)
+            .join(' / ');
+          portalItems.push({
+            trade_category: procSnap.processLabel,
+            item_name: `${procSnap.processLabel} 일괄 시공`,
+            spec: specSummary.slice(0, 260),
+            unit: '식',
+            quantity: 1,
+            unit_price: allocatedAmt || totalSupply,
+            note: '비주얼 상담 견적 확정',
+          });
+        }
+        if (portalItems.length === 0 && totalSupply > 0) {
+          portalItems.push({
+            trade_category: '인테리어 리모델링',
+            item_name: d.quoteName || '최종 확정 공사',
+            spec: '상담 확정 사양',
+            unit: '식',
+            quantity: 1,
+            unit_price: totalSupply,
+            note: '',
+          });
+        }
+
+        const payloadObj = {
+          quoteName: d.quoteName,
+          customerName: d.customerName,
+          customerPhone: d.customerPhone,
+          siteAddress: d.siteAddress,
+          areaLabel: '',
+          startDate: d.startDate,
+          endDate: d.endDate,
+          vatIncluded: d.pricing.vatIncluded,
+          finalAmount: d.pricing.supplyAmount,
+          specialNotes: d.specialNotes.join('\n'),
+          items: portalItems,
+        };
+
+        const utf8Bytes = new TextEncoder().encode(JSON.stringify(payloadObj));
+        let binStr = '';
+        for (let i = 0; i < utf8Bytes.length; i += 1) {
+          binStr += String.fromCharCode(utf8Bytes[i]);
+        }
+        const b64 = encodeURIComponent(btoa(binStr));
+        const targetUrl = `https://woojin-contract-portal.a-boss89.workers.dev/staff#visualQuote=${b64}`;
+
         if (ctToast) {
-          ctToast.textContent = '✓ 계약 내역 복사 완료 — 전자계약 포털(/staff)을 새 탭으로 엽니다.';
+          ctToast.textContent = '✓ 확정 견적 데이터를 계약시스템(/staff)으로 자동 전송합니다!';
           ctToast.classList.remove('hidden');
         }
-        window.open('https://woojin-contract-portal.a-boss89.workers.dev/staff', '_blank', 'noopener');
+        window.open(targetUrl, '_blank', 'noopener');
       });
 
       // 저장된 견적서 액션 + 현재 견적 계약서 버튼 위임
