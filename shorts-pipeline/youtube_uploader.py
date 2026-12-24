@@ -69,6 +69,8 @@ def parse_meta_txt(meta_path: Path) -> dict:
     desc = get_by_prefix("설명란")
     tags_raw = get_by_prefix("태그")
     tags = [t.strip().lstrip("#") for t in re.split(r"[,\n]+", tags_raw) if t.strip()]
+    if not tags and desc:
+        tags = [m.group(1) for m in re.finditer(r"#([가-힣a-zA-Z0-9_]+)", desc)]
     comment = get_by_prefix("고정 댓글")
     return {"title": title[:98], "description": desc, "tags": tags, "comment": comment}
 
@@ -102,6 +104,7 @@ def upload_video(
     privacy: str = "public",
     comment_text: str = "",
     secrets_path: Path | None = None,
+    publish_at: str | None = None,
 ) -> str:
     from googleapiclient.discovery import build
     from googleapiclient.http import MediaFileUpload
@@ -112,6 +115,12 @@ def upload_video(
     creds = get_credentials(sec)
 
     youtube = build("youtube", "v3", credentials=creds)
+    status_obj: dict = {
+        "privacyStatus": "private" if publish_at else privacy,
+        "selfDeclaredMadeForKids": False,
+    }
+    if publish_at:
+        status_obj["publishAt"] = publish_at
     body = {
         "snippet": {
             "title": title[:98],
@@ -120,10 +129,7 @@ def upload_video(
             "categoryId": "26",  # Howto & Style
             "defaultLanguage": "ko",
         },
-        "status": {
-            "privacyStatus": privacy,
-            "selfDeclaredMadeForKids": False,
-        },
+        "status": status_obj,
     }
     media = MediaFileUpload(str(video_file), mimetype="video/mp4", resumable=True)
     req = youtube.videos().insert(part="snippet,status", body=body, media_body=media)

@@ -1009,6 +1009,9 @@ def main() -> None:
     )
     parser.add_argument("--voice-profile", default="ceo_main", help="로컬 Qwen3-TTS 음성 프로필 (기본 ceo_main=C-1안 대표님 목소리)")
     parser.add_argument("--gemini-voice", default="Kore", help="Gemini 3.8 TTS 음성명 또는 voice_... ID (기본 Kore=B안)")
+    parser.add_argument("--auto-upload", action="store_true", help="생성 완료 후 하이브리드 자동 업로더(전용 크롬 Studio + 공식 API)로 시간차 예약 발행")
+    parser.add_argument("--upload-engine", choices=["hybrid", "studio", "api"], default="hybrid", help="업로드 엔진 (기본 hybrid=전용 크롬 우선 + 공식 API 폴백)")
+    parser.add_argument("--schedule-times", default="10:00,14:00,19:00", help="하루 3편 시간차 예약 발행 시각 KST (쉼표 구분, 기본 10:00,14:00,19:00)")
     args = parser.parse_args()
 
     today = dt.date.today().isoformat()
@@ -1085,6 +1088,42 @@ def main() -> None:
             )
             res["date"] = today
             res["voice_label"] = slot["voice_label"]
+
+            # Optional hybrid auto-upload (Method 2 dedicated Chrome Studio -> Method 1 YouTube API v3 fallback)
+            if args.auto_upload:
+                try:
+                    from youtube_studio_uploader import upload_hybrid
+                    times_list = [t.strip() for t in args.schedule_times.split(",") if t.strip()]
+                    now_kst = dt.datetime.now()
+                    slot_mode = "public"
+                    slot_dt: dt.datetime | None = None
+                    if idx < len(times_list):
+                        hh, mm = map(int, times_list[idx].split(":"))
+                        cand_dt = now_kst.replace(hour=hh, minute=mm, second=0, microsecond=0)
+                        if cand_dt > now_kst + dt.timedelta(minutes=20):
+                            slot_mode = "schedule"
+                            slot_dt = cand_dt
+                        elif idx > 0:
+                            # If manual run is later in the day, space subsequent slots by +3h each
+                            slot_mode = "schedule"
+                            slot_dt = (now_kst + dt.timedelta(hours=idx * 3)).replace(minute=0, second=0, microsecond=0)
+                    print(
+                        f"  [자동 업로드 ({idx+1}/{len(daily_slots)})] "
+                        f"엔진={args.upload_engine} | 방식={slot_mode}"
+                        + (f" ({slot_dt.strftime('%Y-%m-%d %H:%M')} KST)" if slot_dt else " (즉시 공개+고정댓글)")
+                    )
+                    up_res = upload_hybrid(
+                        video_file=Path(res["video"]),
+                        meta_file=Path(res["meta"]),
+                        mode=slot_mode,
+                        schedule_at=slot_dt,
+                        engine=args.upload_engine,
+                    )
+                    res["upload"] = up_res
+                except Exception as ue:
+                    print(f"  [자동 업로드 보류] {str(ue)[:160]}")
+                    res["upload"] = {"engine": "skipped", "error": str(ue)[:160]}
+
             produced.append(res)
             generated_items.append(res)
         PRODUCED_PATH.write_text(json.dumps(produced, ensure_ascii=False, indent=2), encoding="utf-8")
@@ -1113,13 +1152,18 @@ def main() -> None:
         lines.append(f"| [{s['title'][:32]}]({s['url']}) | `{s['format']}` | {s['views']:,}{delta} | {s['likes']:,} | {s['comments']:,} | {s['upload_date']} |")
 
     if generated_items:
-        lines += ["", f"## 3. 오늘 자동 생성된 신규 쇼츠 ({len(generated_items)}편 · 업로드 대기)", ""]
+        lines += ["", f"## 3. 오늘 자동 생성된 신규 쇼츠 ({len(generated_items)}편)", ""]
         for g in generated_items:
             v_lbl = f" · {g['voice_label']}" if g.get("voice_label") else ""
             lines.append(f"- **{g['title']}** (`{FORMAT_LABELS.get(g['format'], g['format'])}{v_lbl}`, {g['duration_sec']}초)")
             lines.append(f"  - 영상: `{g['video']}`")
             lines.append(f"  - 커버: `{g['cover']}`")
             lines.append(f"  - 복붙 메타: `{g['meta']}`")
+            up = g.get("upload") or {}
+            if up.get("url"):
+                lines.append(f"  - 자동 업로드: **{up.get('visibility', '')}** ({up.get('engine', '')}) · {up['url']}")
+            elif up.get("error"):
+                lines.append(f"  - 자동 업로드 보류: `{up['error']}`")
 
     rep_md = day_dir / "daily_report.md"
     rep_md.write_text("\n".join(lines) + "\n", encoding="utf-8")
