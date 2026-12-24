@@ -1,0 +1,649 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import company from '../data/company.json';
+
+const allProjects = await getCollection('projects');
+const featuredSlugs = [
+  'busan-gangseo-myeongji-thesharp-firstworld2-remodeling',
+  'busan-sasang-eomgung-daelim-32py-remodeling',
+  'busan-sasang-lucky-jurye-28py-remodeling',
+  'daedae-lotte-castle-33py-remodeling',
+];
+
+const featuredProjects = featuredSlugs
+  .map((slug) => allProjects.find((p) => p.id === slug || p.id === `${slug}.md`))
+  .filter((p): p is NonNullable<typeof p> => Boolean(p));
+
+const coupons = [
+  {
+    id: '2071111',
+    badge: '2027 시즌 대표 · 선착순 20세대',
+    title: 'LED 간접조명 & 실링팬 무료 시공',
+    value: '새해 특별 혜택전',
+    scope: '전체 리모델링',
+    detail: '2027.01.01~02.28 계약 선착순 20세대 한정 · 무료 실측 & 3D 설계 포함',
+  },
+  {
+    id: '2067098',
+    badge: '올수리 · 체감 80~120만 원',
+    title: '실링팬 OR 프리미엄 중문 무료 시공',
+    value: '단골 전용',
+    scope: '전체 리모델링',
+    detail: '아파트 전체 올수리 계약 시 실링팬 또는 중문 무상 시공 혜택',
+  },
+  {
+    id: '2067100',
+    badge: '주방 · 체감 40~60만 원',
+    title: '사각싱크볼 · 수전 무료 업그레이드',
+    value: '단골 전용',
+    scope: '주방 리모델링',
+    detail: '현대리바트 주방 및 싱크대 교체 계약 시 사각싱크볼·수전 무상 업글',
+  },
+  {
+    id: '2067101',
+    badge: '필름 · 체감 25~35만 원',
+    title: '현관문 내측 보닥필름 무료 시공',
+    value: '단골 전용',
+    scope: '인테리어 필름·부분 리폼',
+    detail: '현대L&C 보닥필름 경남 총판 직공급 · 필름 계약 시 현관문 내측 무상',
+  },
+  {
+    id: 'himpel',
+    badge: '욕실 · 인기 혜택',
+    title: '욕실 계약 시 힘펠 휴젠트2 서비스 시공',
+    value: '단골 전용',
+    scope: '욕실 리모델링',
+    detail: '거주 중 부분 시공 가능 · 600각 포세린 타일 & 호텔식 마감',
+  },
+  {
+    id: '2067052',
+    badge: '상담 · 반셀프 자재',
+    title: '무료 현장 방문 실측 + 2층 쇼룸 사은품',
+    value: '방문 혜택',
+    scope: '1층 건자재 도소매·쇼룸 상담',
+    detail: '부산건축자재판매단지 2층 쇼룸 방문 상담 시 새해 사은품 증정',
+  },
+];
+
+const priceGuide = [
+  {
+    name: '욕실 리모델링',
+    range: '150만 ~ 400만 원',
+    note: '거주 중 시공 가능 · 600각 포세린 / 현대리바트 바스 / 방수·도기 일괄',
+  },
+  {
+    name: '주방 리모델링',
+    range: '200만 ~ 600만 원',
+    note: '현대리바트 키친 · 동선 맞춤 설계 · 사각싱크볼·수전 업그레이드',
+  },
+  {
+    name: '30평대 전체 올수리',
+    range: '2,500만 ~ 4,000만 원',
+    note: '1층 자재 직공급 합리적 견적 · 무몰딩·9mm 문선·라인조명·실링팬',
+  },
+  {
+    name: '1층 건자재 도소매 · 필름',
+    range: '품목별 도매가 안내',
+    note: '현대L&C 보닥필름 경남 총판 · LX 벽지·마루·데코타일 반셀프 소량 구매 가능',
+  },
+];
+
+const daangnOfferSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'OfferCatalog',
+  name: '우진토탈하우징 2027 새해맞이 인테리어 특별 혜택전 (당근 전용)',
+  description:
+    '부산 강서·사상·사하구 당근 고객 대상 2027 새해맞이 특별 혜택전 (선착순 20세대) — 무료 실측 & 3D 설계, 현대L&C 보닥필름·LX 자재 업그레이드, LED 간접조명 & 실링팬 무상 시공, 2층 쇼룸 방문 사은품 증정.',
+  url: `${company.siteUrl}/daangn`,
+};
+---
+
+<BaseLayout
+  title="당근 단골 특별 혜택전 | 우진토탈하우징 2027 새해 인테리어 이벤트"
+  description="부산 강서·사상·사하구 당근 고객 전용! 2027 새해맞이 선착순 20세대 한정 무료 실측·3D 설계, LED 간접조명·실링팬 무상 시공, 1층 건자재 도소매 직공급 합리적 견적."
+  canonicalPath="/daangn"
+  ogImage="/images/events/woojin-2027-newyear-event.png"
+  hideMobileBottomBar={true}
+  extraJsonLd={daangnOfferSchema}
+>
+  <!-- 1. 3초 컷 히어로 + 2027 새해맞이 선착순 오퍼 -->
+  <section class="border-b border-studio-line bg-[#FBF9F2]">
+    <div class="mx-auto max-w-[1140px] px-5 py-10 sm:px-8 sm:py-14">
+      <div class="grid items-center gap-8 lg:grid-cols-12">
+        <div class="lg:col-span-7">
+          <div class="inline-flex flex-wrap items-center gap-2">
+            <span class="rounded-full bg-[#FF6F0F] px-3 py-1 text-xs font-bold text-white">
+              당근 단골 전용 특별 페이지
+            </span>
+            <span class="rounded-full border border-studio-charcoal/20 bg-white px-3 py-1 text-xs font-semibold text-studio-charcoal">
+              2027.01.01 ~ 02.28 · 선착순 20세대 한정
+            </span>
+          </div>
+
+          <p class="mt-4 text-xs font-semibold tracking-[0.14em] text-studio-muted uppercase">
+            자재를 아는 시공, 25년 현장의 기준 · 우진토탈하우징
+          </p>
+          <h1 class="mt-2 text-3xl leading-[1.2] font-bold tracking-[-0.03em] text-studio-charcoal sm:text-4xl">
+            2027 새해맞이<br />
+            <span class="text-[#D94E28]">인테리어 특별 혜택전</span>
+          </h1>
+          <p class="mt-4 text-sm leading-relaxed text-studio-muted sm:text-base">
+            부산건축자재판매단지 <strong class="text-studio-charcoal">1층 건자재 도소매·2층 쇼룸 직영</strong>으로
+            중간 유통 마진을 뺐습니다. 거주 중 욕실·주방·필름 부분 시공부터 신축 입주·전체 올수리까지
+            당근 단골 혜택으로 합리적으로 시작하세요.
+          </p>
+
+          <div class="mt-6 grid gap-3 sm:grid-cols-2">
+            <div class="rounded-xl border border-studio-charcoal/15 bg-white p-4">
+              <p class="text-[11px] font-bold text-[#D94E28]">혜택 01</p>
+              <p class="mt-1 text-sm font-bold text-studio-charcoal">무료 실측 &amp; 3D 설계</p>
+              <p class="mt-1 text-xs text-studio-muted">현장 무료 실측 · 3D 시뮬레이션 제안</p>
+            </div>
+            <div class="rounded-xl border border-studio-charcoal/15 bg-white p-4">
+              <p class="text-[11px] font-bold text-[#D94E28]">혜택 02</p>
+              <p class="mt-1 text-sm font-bold text-studio-charcoal">자재 업그레이드</p>
+              <p class="mt-1 text-xs text-studio-muted">현대L&amp;C 보닥필름 · LX 프리미엄 자재</p>
+            </div>
+            <div class="rounded-xl border border-[#FF6F0F]/40 bg-[#FFF5EE] p-4">
+              <p class="text-[11px] font-bold text-[#FF6F0F]">혜택 03 · 선착순 20세대</p>
+              <p class="mt-1 text-sm font-bold text-studio-charcoal">조명 &amp; 실링팬 무상 시공</p>
+              <p class="mt-1 text-xs text-studio-muted">LED 간접조명 &amp; 실링팬 무료 시공</p>
+            </div>
+            <div class="rounded-xl border border-studio-charcoal/15 bg-white p-4">
+              <p class="text-[11px] font-bold text-[#D94E28]">혜택 04</p>
+              <p class="mt-1 text-sm font-bold text-studio-charcoal">2층 쇼룸 방문 사은품</p>
+              <p class="mt-1 text-xs text-studio-muted">방문 상담 고객님께 새해 사은품 증정</p>
+            </div>
+          </div>
+
+          <div class="mt-7 flex flex-col gap-3 sm:flex-row">
+            <a
+              href="#daangn-reservation"
+              class="inline-flex items-center justify-center rounded-lg bg-[#FF6F0F] px-6 py-3.5 text-sm font-bold text-white transition-opacity hover:opacity-90"
+            >
+              10초 무료 실측 · 쇼룸 예약하기
+            </a>
+            <a
+              href={`tel:${company.phone}`}
+              class="inline-flex items-center justify-center rounded-lg border border-studio-charcoal bg-white px-6 py-3.5 text-sm font-bold text-studio-charcoal transition-colors hover:bg-studio-charcoal hover:text-white"
+            >
+              전화 바로 상담 · {company.phone}
+            </a>
+          </div>
+        </div>
+
+        <div class="lg:col-span-5">
+          <div class="overflow-hidden rounded-2xl border border-studio-line bg-white p-2 shadow-sm">
+            <img
+              src="/images/events/woojin-2027-newyear-event.png"
+              alt="우진토탈하우징 2027 새해맞이 인테리어 특별 혜택전 전단"
+              width="595"
+              height="793"
+              loading="eager"
+              class="h-auto w-full rounded-xl object-contain"
+            />
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. 당근 단골 쿠폰 6종 체감 혜택 요약 -->
+  <section class="border-b border-studio-line bg-white py-12 sm:py-16">
+    <div class="mx-auto max-w-[1140px] px-5 sm:px-8">
+      <div class="flex flex-col justify-between gap-2 sm:flex-row sm:items-end">
+        <div>
+          <p class="text-xs font-bold tracking-[0.12em] text-[#FF6F0F] uppercase">Daangn Follower Benefits</p>
+          <h2 class="mt-1 text-2xl font-bold tracking-[-0.02em] text-studio-charcoal">
+            당근 단골 전용 쿠폰 6종 혜택
+          </h2>
+        </div>
+        <p class="text-xs text-studio-muted">
+          원하시는 혜택을 누르시면 아래 무료 예약 폼에 자동 입력됩니다.
+        </p>
+      </div>
+
+      <div class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {coupons.map((c) => (
+          <button
+            type="button"
+            data-coupon-select
+            data-scope={c.scope}
+            data-note={`[당근 쿠폰 희망] ${c.title} (쿠폰 #${c.id})`}
+            class="group flex flex-col justify-between rounded-xl border border-studio-line bg-[#FAF9F6] p-5 text-left transition-all hover:border-[#FF6F0F] hover:bg-white"
+          >
+            <div>
+              <div class="flex items-center justify-between gap-2">
+                <span class="rounded bg-[#FFF0E5] px-2 py-0.5 text-[11px] font-bold text-[#C74F00]">
+                  {c.badge}
+                </span>
+                <span class="text-[11px] font-semibold text-studio-muted">{c.value}</span>
+              </div>
+              <h3 class="mt-3 text-base font-bold text-studio-charcoal group-hover:text-[#FF6F0F]">
+                {c.title}
+              </h3>
+              <p class="mt-1.5 text-xs leading-relaxed text-studio-muted">{c.detail}</p>
+            </div>
+            <p class="mt-4 text-xs font-bold text-studio-charcoal underline underline-offset-4 group-hover:text-[#FF6F0F]">
+              이 혜택으로 무료 상담 신청 &rarr;
+            </p>
+          </button>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. 공식 기준 가격표 4종 + 신뢰 장치 -->
+  <section class="border-b border-studio-line bg-studio-ivory py-12 sm:py-16">
+    <div class="mx-auto max-w-[1140px] px-5 sm:px-8">
+      <p class="text-xs font-bold tracking-[0.12em] text-studio-muted uppercase">Transparent Pricing</p>
+      <h2 class="mt-1 text-2xl font-bold tracking-[-0.02em] text-studio-charcoal">
+        자재 직영 기준 가격 안내 &amp; 시공 약속
+      </h2>
+
+      <div class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {priceGuide.map((item) => (
+          <div class="rounded-xl border border-studio-line bg-white p-5">
+            <p class="text-xs font-semibold text-studio-muted">{item.name}</p>
+            <p class="mt-2 text-lg font-bold tracking-[-0.02em] text-studio-charcoal">{item.range}</p>
+            <p class="mt-2 text-xs leading-relaxed text-studio-muted">{item.note}</p>
+          </div>
+        ))}
+      </div>
+
+      <div class="mt-6 grid gap-3 sm:grid-cols-3">
+        <div class="rounded-xl border border-studio-line bg-white px-5 py-4 text-xs leading-relaxed text-studio-muted">
+          <strong class="block text-sm text-studio-charcoal">1. 1층 도소매 직공급 합리적 견적</strong>
+          중간 유통 마진 없이 정품 자재를 직접 공급하고 항목별 확정 견적으로 추가 청구를 막습니다.
+        </div>
+        <div class="rounded-xl border border-studio-line bg-white px-5 py-4 text-xs leading-relaxed text-studio-muted">
+          <strong class="block text-sm text-studio-charcoal">2. 거주 중 보양 · 매일 카톡 현장 보고</strong>
+          살면서 고치는 부분 시공도 철저한 보양·분진 차단과 매일 사진 보고로 안심할 수 있습니다.
+        </div>
+        <div class="rounded-xl border border-studio-line bg-white px-5 py-4 text-xs leading-relaxed text-studio-muted">
+          <strong class="block text-sm text-studio-charcoal">3. 2층 쇼룸 실물 비교 후 결정</strong>
+          현대리바트·보닥필름·LX 디아망·한솔마루 실물 샘플을 직접 보고 비교한 뒤 계약합니다.
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. 강서·사상·사하구 인접 지역 실사례 4선 -->
+  {featuredProjects.length > 0 && (
+    <section class="border-b border-studio-line bg-white py-12 sm:py-16">
+      <div class="mx-auto max-w-[1140px] px-5 sm:px-8">
+        <div class="flex flex-wrap items-end justify-between gap-2">
+          <div>
+            <p class="text-xs font-bold tracking-[0.12em] text-studio-muted uppercase">Local Portfolio</p>
+            <h2 class="mt-1 text-2xl font-bold tracking-[-0.02em] text-studio-charcoal">
+              강서·사상·사하구 실제 시공 사례
+            </h2>
+          </div>
+          <a href="/projects" class="text-xs font-semibold text-studio-charcoal underline underline-offset-4">
+            전체 시공 사례 보기 &rarr;
+          </a>
+        </div>
+
+        <div class="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+          {featuredProjects.map((project) => {
+            const slug = project.id.replace(/\.md$/, '');
+            return (
+              <a
+                href={`/projects/${slug}`}
+                class="group overflow-hidden rounded-xl border border-studio-line bg-white transition-shadow hover:shadow-md"
+              >
+                <div class="aspect-[4/3] overflow-hidden bg-studio-ivory">
+                  <img
+                    src={project.data.coverImage}
+                    alt={project.data.title}
+                    loading="lazy"
+                    class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                  />
+                </div>
+                <div class="p-4">
+                  <p class="text-[11px] font-semibold text-[#FF6F0F]">
+                    {project.data.location} · {project.data.area}
+                  </p>
+                  <h3 class="mt-1 line-clamp-2 text-sm font-bold text-studio-charcoal group-hover:underline">
+                    {project.data.title}
+                  </h3>
+                </div>
+              </a>
+            );
+          })}
+        </div>
+      </div>
+    </section>
+  )}
+
+  <!-- 5. 10초 모바일 무료 실측·쇼룸 예약 폼 -->
+  <section id="daangn-reservation" class="scroll-mt-20 border-b border-studio-line bg-[#FAF9F6] py-12 sm:py-16">
+    <div class="mx-auto max-w-[820px] px-5 sm:px-8">
+      <div class="rounded-2xl border border-studio-line bg-white p-6 shadow-xs sm:p-8">
+        <div class="inline-flex items-center gap-2 rounded-full bg-[#FFF0E5] px-3 py-1 text-xs font-bold text-[#C74F00]">
+          2027 새해 선착순 20세대 · 무료 방문 실측 &amp; 2층 쇼룸 예약
+        </div>
+        <h2 class="mt-3 text-2xl font-bold tracking-[-0.02em] text-studio-charcoal">
+          10초 무료 견적 · 실측 예약
+        </h2>
+        <p class="mt-1.5 text-sm text-studio-muted">
+          평형과 시공 범위만 남겨주시면 당근 단골 쿠폰 혜택을 적용해 빠르게 연락드립니다.
+        </p>
+
+        <form id="daangn-inquiry-form" class="mt-6 space-y-4">
+          <!-- Honeypot -->
+          <div class="hidden" aria-hidden="true">
+            <label for="dg-website">Website</label>
+            <input id="dg-website" name="website" type="text" tabindex="-1" autocomplete="off" />
+          </div>
+
+          <div class="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label for="dg-location" class="block text-xs font-semibold text-studio-charcoal">
+                지역 · 아파트/단지명 <span class="text-[#D94E28]">*</span>
+              </label>
+              <input
+                id="dg-location"
+                name="location"
+                type="text"
+                required
+                placeholder="예: 강서구 명지 더샵 / 사상구 엄궁대림"
+                class="mt-1.5 w-full rounded-lg border border-studio-line bg-white px-3.5 py-2.5 text-sm text-studio-charcoal focus:border-studio-charcoal focus:outline-none"
+              />
+            </div>
+            <div>
+              <label for="dg-area" class="block text-xs font-semibold text-studio-charcoal">
+                평형 <span class="text-[#D94E28]">*</span>
+              </label>
+              <input
+                id="dg-area"
+                name="area"
+                type="text"
+                required
+                placeholder="예: 34평 / 25평 / 욕실 1칸"
+                class="mt-1.5 w-full rounded-lg border border-studio-line bg-white px-3.5 py-2.5 text-sm text-studio-charcoal focus:border-studio-charcoal focus:outline-none"
+              />
+            </div>
+          </div>
+
+          <div class="grid gap-4 sm:grid-cols-3">
+            <div>
+              <label for="dg-scope" class="block text-xs font-semibold text-studio-charcoal">공사 범위</label>
+              <select
+                id="dg-scope"
+                name="scope"
+                class="mt-1.5 w-full rounded-lg border border-studio-line bg-white px-3 py-2.5 text-sm text-studio-charcoal focus:border-studio-charcoal focus:outline-none"
+              >
+                <option value="전체 리모델링">전체 리모델링 (올수리)</option>
+                <option value="욕실 리모델링">욕실 리모델링 (거주 중 가능)</option>
+                <option value="주방 리모델링">주방 리모델링 / 싱크대</option>
+                <option value="인테리어 필름·부분 리폼">인테리어 필름 · 부분 리폼</option>
+                <option value="신축 입주·미니멀 마감">신축 입주 · 조명/실링팬/목공</option>
+                <option value="1층 건자재 도소매·쇼룸 상담">1층 건자재 도소매 · 반셀프 자재</option>
+              </select>
+            </div>
+            <div>
+              <label for="dg-budget" class="block text-xs font-semibold text-studio-charcoal">예상 예산</label>
+              <select
+                id="dg-budget"
+                name="budget"
+                class="mt-1.5 w-full rounded-lg border border-studio-line bg-white px-3 py-2.5 text-sm text-studio-charcoal focus:border-studio-charcoal focus:outline-none"
+              >
+                <option value="협의">상담 후 결정</option>
+                <option value="500만 원 미만">500만 원 미만 (부분 시공)</option>
+                <option value="500만 ~ 1,500만 원">500만 ~ 1,500만 원</option>
+                <option value="1,500만 ~ 3,000만 원">1,500만 ~ 3,000만 원</option>
+                <option value="3,000만 ~ 5,000만 원">3,000만 ~ 5,000만 원</option>
+                <option value="5,000만 원 이상">5,000만 원 이상</option>
+              </select>
+            </div>
+            <div>
+              <label for="dg-schedule" class="block text-xs font-semibold text-studio-charcoal">희망 시기</label>
+              <select
+                id="dg-schedule"
+                name="schedule"
+                class="mt-1.5 w-full rounded-lg border border-studio-line bg-white px-3 py-2.5 text-sm text-studio-charcoal focus:border-studio-charcoal focus:outline-none"
+              >
+                <option value="1~2월 새해 혜택전 기간">2027년 1~2월 (새해 혜택전)</option>
+                <option value="즉시 / 1개월 이내">즉시 / 1개월 이내</option>
+                <option value="2~3개월 이내">2~3개월 이내</option>
+                <option value="쇼룸 먼저 방문 상담">2층 쇼룸 먼저 방문 상담</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label for="dg-name" class="block text-xs font-semibold text-studio-charcoal">
+                성함 <span class="text-[#D94E28]">*</span>
+              </label>
+              <input
+                id="dg-name"
+                name="name"
+                type="text"
+                required
+                placeholder="홍길동"
+                class="mt-1.5 w-full rounded-lg border border-studio-line bg-white px-3.5 py-2.5 text-sm text-studio-charcoal focus:border-studio-charcoal focus:outline-none"
+              />
+            </div>
+            <div>
+              <label for="dg-phone" class="block text-xs font-semibold text-studio-charcoal">
+                연락처 <span class="text-[#D94E28]">*</span>
+              </label>
+              <input
+                id="dg-phone"
+                name="phone"
+                type="tel"
+                required
+                placeholder="010-0000-0000"
+                class="mt-1.5 w-full rounded-lg border border-studio-line bg-white px-3.5 py-2.5 text-sm text-studio-charcoal focus:border-studio-charcoal focus:outline-none"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label for="dg-message" class="block text-xs font-semibold text-studio-charcoal">
+              희망 혜택 · 문의 내용 (선택)
+            </label>
+            <textarea
+              id="dg-message"
+              name="message"
+              rows="3"
+              placeholder="예: 2027 새해맞이 조명·실링팬 혜택 적용 여부와 토요일 2층 쇼룸 방문 상담 문의드립니다."
+              class="mt-1.5 w-full rounded-lg border border-studio-line bg-white px-3.5 py-2.5 text-sm text-studio-charcoal focus:border-studio-charcoal focus:outline-none"
+            ></textarea>
+          </div>
+
+          <label class="flex cursor-pointer items-start gap-2.5 rounded-lg border border-studio-line bg-[#FAF9F6] p-3 text-xs text-studio-muted">
+            <input
+              id="dg-privacy"
+              name="privacyAgreed"
+              type="checkbox"
+              required
+              class="mt-0.5 h-4 w-4 accent-[#FF6F0F]"
+            />
+            <span>
+              <strong class="text-studio-charcoal">[필수]</strong> 무료 실측 및 상담 안내를 위한 개인정보(성함·연락처·현장 정보) 수집·이용에 동의합니다.
+              <a href="/privacy" target="_blank" class="ml-1 font-semibold text-studio-charcoal underline">
+                개인정보 처리방침 보기
+              </a>
+            </span>
+          </label>
+
+          <button
+            id="dg-submit-btn"
+            type="submit"
+            class="w-full rounded-lg bg-[#FF6F0F] px-6 py-3.5 text-sm font-bold text-white transition-opacity hover:opacity-90 disabled:opacity-50"
+          >
+            당근 혜택 적용 · 무료 실측/쇼룸 예약 접수하기
+          </button>
+
+          <div id="dg-form-status" class="hidden rounded-lg p-4 text-sm" role="status" aria-live="polite"></div>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6. 1층 매장 · 2층 쇼룸 위치 및 NAP 통일 안내 -->
+  <section class="bg-white py-12 pb-24 sm:py-16 md:pb-16">
+    <div class="mx-auto max-w-[1140px] px-5 sm:px-8">
+      <div class="rounded-2xl border border-studio-line bg-studio-ivory p-6 sm:p-8">
+        <div class="grid gap-6 md:grid-cols-12 md:items-center">
+          <div class="md:col-span-7">
+            <p class="text-xs font-bold tracking-[0.12em] text-[#FF6F0F] uppercase">1F Materials · 2F Showroom</p>
+            <h2 class="mt-1 text-xl font-bold text-studio-charcoal sm:text-2xl">
+              {company.fullName} 오시는 길
+            </h2>
+            <dl class="mt-4 space-y-2 text-sm text-studio-muted">
+              <div>
+                <dt class="inline font-semibold text-studio-charcoal">주소: </dt>
+                <dd class="inline">{company.address.full}</dd>
+              </div>
+              <div>
+                <dt class="inline font-semibold text-studio-charcoal">매장 구성: </dt>
+                <dd class="inline">{company.address.detail}</dd>
+              </div>
+              <div>
+                <dt class="inline font-semibold text-studio-charcoal">영업시간: </dt>
+                <dd class="inline">{company.hours.summary}</dd>
+              </div>
+              <div>
+                <dt class="inline font-semibold text-studio-charcoal">대표전화: </dt>
+                <dd class="inline">
+                  <a href={`tel:${company.phone}`} class="font-bold text-studio-charcoal underline">
+                    {company.phone}
+                  </a>
+                </dd>
+              </div>
+            </dl>
+          </div>
+          <div class="flex flex-col gap-3 md:col-span-5">
+            <a
+              href={company.address.naverMapUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="inline-flex items-center justify-center rounded-lg border border-studio-charcoal bg-studio-charcoal px-5 py-3 text-sm font-bold text-white transition-opacity hover:opacity-90"
+            >
+              네이버 지도로 길찾기
+            </a>
+            <a
+              href={company.address.kakaoMapUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="inline-flex items-center justify-center rounded-lg border border-studio-charcoal bg-white px-5 py-3 text-sm font-bold text-studio-charcoal transition-colors hover:bg-studio-charcoal hover:text-white"
+            >
+              카카오맵으로 길찾기
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 당근 전용 모바일 하단 고정 듀얼 원터치 CTA -->
+  <div
+    aria-label="당근 빠른 상담 바"
+    class="fixed inset-x-0 bottom-0 z-50 grid w-full max-w-[100vw] grid-cols-2 border-t border-studio-line bg-white/95 pb-[env(safe-area-inset-bottom)] shadow-lg backdrop-blur-xs md:hidden"
+  >
+    <a
+      href={`tel:${company.phone}`}
+      class="flex items-center justify-center border-r border-studio-line px-2 py-3.5 text-xs font-bold text-studio-charcoal active:bg-studio-ivory"
+    >
+      전화 바로 걸기 · {company.phone}
+    </a>
+    <a
+      href="#daangn-reservation"
+      class="flex items-center justify-center bg-[#FF6F0F] px-2 py-3.5 text-xs font-bold text-white active:opacity-90"
+    >
+      무료 실측 · 쇼룸 예약
+    </a>
+  </div>
+
+  <script is:inline>
+    (() => {
+      const form = document.getElementById('daangn-inquiry-form');
+      const statusBox = document.getElementById('dg-form-status');
+      const submitBtn = document.getElementById('dg-submit-btn');
+      const scopeEl = document.getElementById('dg-scope');
+      const msgEl = document.getElementById('dg-message');
+
+      // 쿠폰 카드 클릭 시 자동 채움 + 폼 스크롤
+      document.querySelectorAll('[data-coupon-select]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const scope = btn.getAttribute('data-scope');
+          const note = btn.getAttribute('data-note');
+          if (scopeEl && scope) scopeEl.value = scope;
+          if (msgEl && note) {
+            msgEl.value = msgEl.value && !msgEl.value.includes(note)
+              ? `${note}\n${msgEl.value}`
+              : note;
+          }
+          const target = document.getElementById('daangn-reservation');
+          if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
+      });
+
+      if (!form || !statusBox || !submitBtn) return;
+
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const fd = new FormData(form);
+        const privacyAgreed = Boolean(document.getElementById('dg-privacy')?.checked);
+        if (!privacyAgreed) {
+          statusBox.className = 'rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700';
+          statusBox.textContent = '개인정보 수집·이용에 동의해 주세요.';
+          return;
+        }
+
+        const params = new URLSearchParams(window.location.search);
+        const payload = {
+          location: String(fd.get('location') || '').trim(),
+          area: String(fd.get('area') || '').trim(),
+          scope: String(fd.get('scope') || '').trim(),
+          budget: String(fd.get('budget') || '').trim(),
+          schedule: String(fd.get('schedule') || '').trim(),
+          name: String(fd.get('name') || '').trim(),
+          phone: String(fd.get('phone') || '').trim(),
+          message: String(fd.get('message') || '').trim() || '[당근 전용 /daangn 페이지 유입 상담]',
+          privacyAgreed: true,
+          website: String(fd.get('website') || '').trim(),
+          attribution: {
+            landingPage: `${window.location.pathname}${window.location.search}`,
+            referrer: document.referrer || '당근 비즈프로필(/daangn)',
+            lastViewedContent: '당근 2027 새해맞이 특별 혜택전 (/daangn)',
+            utm_source: params.get('utm_source') || 'daangn',
+            utm_medium: params.get('utm_medium') || 'bizprofile',
+            utm_campaign: params.get('utm_campaign') || 'newyear_2027_event',
+          },
+        };
+
+        submitBtn.disabled = true;
+        submitBtn.textContent = '접수 중입니다...';
+        statusBox.className = 'hidden';
+
+        try {
+          const res = await fetch('/api/inquiry', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload),
+          });
+          const data = await res.json().catch(() => ({}));
+          if (res.ok && data.ok) {
+            statusBox.className = 'rounded-lg border border-green-200 bg-green-50 p-4 text-sm font-medium text-green-800';
+            statusBox.textContent = '무료 실측·쇼룸 상담 예약이 정상 접수되었습니다! 담당자가 영업시간 내 빠르게 연락드리겠습니다. (긴급 문의: 051-311-0141)';
+            form.reset();
+          } else {
+            throw new Error(data.error || '접수 중 일시적 오류가 발생했습니다.');
+          }
+        } catch (err) {
+          statusBox.className = 'rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900';
+          statusBox.innerHTML = '온라인 전송이 잠시 지연되었습니다. <strong>051-311-0141</strong>로 바로 전화 주시거나 당근 채팅으로 평형을 남겨주시면 즉시 안내해 드립니다.';
+        } finally {
+          submitBtn.disabled = false;
+          submitBtn.textContent = '당근 혜택 적용 · 무료 실측/쇼룸 예약 접수하기';
+        }
+      });
+    })();
+  </script>
+</BaseLayout>
