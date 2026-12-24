@@ -595,6 +595,7 @@ def upload_hybrid(
     mode: str = "public",
     schedule_at: dt.datetime | None = None,
     engine: str = "hybrid",
+    close_after: bool = True,
 ) -> dict[str, Any]:
     """
     Hybrid uploader combining Method 2 (dedicated Chrome Studio -> instant Public/Schedule/Pin)
@@ -615,6 +616,7 @@ def upload_hybrid(
                 mode=mode,
                 schedule_at=schedule_at,
                 comment_text=final_comment,
+                close_after=close_after,
             )
         except Exception as e:
             if engine == "studio":

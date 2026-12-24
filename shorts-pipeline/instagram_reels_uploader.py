@@ -77,6 +77,7 @@ def upload_reel(
             browser = p.chromium.connect_over_cdp(f"http://127.0.0.1:{port}")
             ctx = browser.contexts[0]
             page = ctx.pages[0] if ctx.pages else ctx.new_page()
+            page.bring_to_front()
             page.goto(IG_URL, wait_until="domcontentloaded", timeout=30000)
             time.sleep(4.0)
             _dismiss_popups(page)

@@ -1323,74 +1323,103 @@ def main() -> None:
         )
         used_today_slugs: set[str] = set()
         shared_cloner: QwenVoiceCloner | None = None
-        for idx, slot in enumerate(daily_slots):
-            use_fmt = args.format if (args.format and idx == 0) else slot["format"]
-            if args.slug and idx == 0:
-                md_p = PROJECTS_MD_DIR / f"{args.slug}.md"
-                proj = parse_project_md(md_p) if md_p.exists() else None
-                if not proj:
-                    raise FileNotFoundError(f"지정된 현장 프로젝트가 없습니다: {md_p}")
-            else:
-                proj = pick_next_project(use_fmt, produced, exclude_slugs=used_today_slugs)
-            used_today_slugs.add(proj["slug"])
-            print(
-                f"[3/3] 자동 생성 ({idx+1}/{len(daily_slots)}): "
-                f"[{proj['slug']}] × [{use_fmt}] × [{slot['voice_label']}] 렌더링 중..."
-            )
-            if slot["voice_engine"] == "qwen" and shared_cloner is None:
-                shared_cloner = QwenVoiceCloner()
-            out_sub = day_dir / f"{proj['slug']}_{use_fmt}"
-            res = render_daily_short(
-                proj,
-                use_fmt,
-                out_sub,
-                voice_engine=slot["voice_engine"] if slot["voice_engine"] != "none" else "gemini",
-                gemini_voice=slot["gemini_voice"],
-                voice_profile=slot["voice_profile"],
-                file_suffix=slot["file_suffix"],
-                cloner=shared_cloner if slot["voice_engine"] == "qwen" else None,
-                single_pass=True,
-            )
-            res["date"] = today
-            res["voice_label"] = slot["voice_label"]
+        batch_chrome_proc = None
+        if args.auto_upload and args.upload_engine in ("hybrid", "studio"):
+            try:
+                from youtube_studio_uploader import launch_dedicated_chrome
+                batch_chrome_proc = launch_dedicated_chrome(minimized=False)
+            except Exception as ce:
+                print(f"  [전용 크롬 사전 기동 참고] {str(ce)[:120]}")
+        try:
+            for idx, slot in enumerate(daily_slots):
+                use_fmt = args.format if (args.format and idx == 0) else slot["format"]
+                if args.slug and idx == 0:
+                    md_p = PROJECTS_MD_DIR / f"{args.slug}.md"
+                    proj = parse_project_md(md_p) if md_p.exists() else None
+                    if not proj:
+                        raise FileNotFoundError(f"지정된 현장 프로젝트가 없습니다: {md_p}")
+                else:
+                    proj = pick_next_project(use_fmt, produced, exclude_slugs=used_today_slugs)
+                used_today_slugs.add(proj["slug"])
+                print(
+                    f"[3/3] 자동 생성 ({idx+1}/{len(daily_slots)}): "
+                    f"[{proj['slug']}] × [{use_fmt}] × [{slot['voice_label']}] 렌더링 중..."
+                )
+                if slot["voice_engine"] == "qwen" and shared_cloner is None:
+                    shared_cloner = QwenVoiceCloner()
+                out_sub = day_dir / f"{proj['slug']}_{use_fmt}"
+                res = render_daily_short(
+                    proj,
+                    use_fmt,
+                    out_sub,
+                    voice_engine=slot["voice_engine"] if slot["voice_engine"] != "none" else "gemini",
+                    gemini_voice=slot["gemini_voice"],
+                    voice_profile=slot["voice_profile"],
+                    file_suffix=slot["file_suffix"],
+                    cloner=shared_cloner if slot["voice_engine"] == "qwen" else None,
+                    single_pass=True,
+                )
+                res["date"] = today
+                res["voice_label"] = slot["voice_label"]
 
-            # Optional hybrid auto-upload (Method 2 dedicated Chrome Studio -> Method 1 YouTube API v3 fallback)
-            if args.auto_upload:
+                # Optional hybrid auto-upload (YouTube: ALL formats; Instagram: styles 1/5/6 ONLY!)
+                if args.auto_upload:
+                    try:
+                        from youtube_studio_uploader import upload_hybrid
+                        times_list = [t.strip() for t in args.schedule_times.split(",") if t.strip()]
+                        now_kst = dt.datetime.now()
+                        slot_mode = "public"
+                        slot_dt: dt.datetime | None = None
+                        if idx < len(times_list):
+                            hh, mm = map(int, times_list[idx].split(":"))
+                            cand_dt = now_kst.replace(hour=hh, minute=mm, second=0, microsecond=0)
+                            if cand_dt > now_kst + dt.timedelta(minutes=20):
+                                slot_mode = "schedule"
+                                slot_dt = cand_dt
+                            elif idx > 0:
+                                slot_mode = "schedule"
+                                slot_dt = (now_kst + dt.timedelta(hours=idx * 3)).replace(minute=0, second=0, microsecond=0)
+                        print(
+                            f"  [유튜브 자동 업로드 ({idx+1}/{len(daily_slots)})] "
+                            f"엔진={args.upload_engine} | 방식={slot_mode}"
+                            + (f" ({slot_dt.strftime('%Y-%m-%d %H:%M')} KST)" if slot_dt else " (즉시 공개+고정댓글)")
+                        )
+                        up_res = upload_hybrid(
+                            video_file=Path(res["video"]),
+                            meta_file=Path(res["meta"]),
+                            mode=slot_mode,
+                            schedule_at=slot_dt,
+                            engine=args.upload_engine,
+                            close_after=False,
+                        )
+                        res["upload"] = up_res
+                    except Exception as ue:
+                        print(f"  [유튜브 자동 업로드 보류] {str(ue)[:160]}")
+                        res["upload"] = {"engine": "skipped", "error": str(ue)[:160]}
+
+                    # Instagram Reels auto-upload strictly gated to allowed styles (1, 5, 6)
+                    if use_fmt in INSTAGRAM_ALLOWED_FORMATS:
+                        try:
+                            from instagram_reels_uploader import upload_reel
+                            from youtube_uploader import parse_meta_txt
+                            meta_d = parse_meta_txt(Path(res["meta"]))
+                            ig_caption = meta_d.get("description") or meta_d.get("title") or res["title"]
+                            print(f"  [인스타 릴스 자동 업로드] 허용 스타일({use_fmt}) -> @insil_van 발행 중...")
+                            ig_res = upload_reel(Path(res["video"]), ig_caption, close_after=False)
+                            res["instagram_upload"] = ig_res
+                        except Exception as ige:
+                            print(f"  [인스타 릴스 업로드 보류] {str(ige)[:160]}")
+                            res["instagram_upload"] = {"error": str(ige)[:160]}
+
+                produced.append(res)
+                generated_items.append(res)
+        finally:
+            if batch_chrome_proc is not None:
                 try:
-                    from youtube_studio_uploader import upload_hybrid
-                    times_list = [t.strip() for t in args.schedule_times.split(",") if t.strip()]
-                    now_kst = dt.datetime.now()
-                    slot_mode = "public"
-                    slot_dt: dt.datetime | None = None
-                    if idx < len(times_list):
-                        hh, mm = map(int, times_list[idx].split(":"))
-                        cand_dt = now_kst.replace(hour=hh, minute=mm, second=0, microsecond=0)
-                        if cand_dt > now_kst + dt.timedelta(minutes=20):
-                            slot_mode = "schedule"
-                            slot_dt = cand_dt
-                        elif idx > 0:
-                            # If manual run is later in the day, space subsequent slots by +3h each
-                            slot_mode = "schedule"
-                            slot_dt = (now_kst + dt.timedelta(hours=idx * 3)).replace(minute=0, second=0, microsecond=0)
-                    print(
-                        f"  [자동 업로드 ({idx+1}/{len(daily_slots)})] "
-                        f"엔진={args.upload_engine} | 방식={slot_mode}"
-                        + (f" ({slot_dt.strftime('%Y-%m-%d %H:%M')} KST)" if slot_dt else " (즉시 공개+고정댓글)")
-                    )
-                    up_res = upload_hybrid(
-                        video_file=Path(res["video"]),
-                        meta_file=Path(res["meta"]),
-                        mode=slot_mode,
-                        schedule_at=slot_dt,
-                        engine=args.upload_engine,
-                    )
-                    res["upload"] = up_res
-                except Exception as ue:
-                    print(f"  [자동 업로드 보류] {str(ue)[:160]}")
-                    res["upload"] = {"engine": "skipped", "error": str(ue)[:160]}
-
-            produced.append(res)
-            generated_items.append(res)
+                    batch_chrome_proc.terminate()
+                    batch_chrome_proc.wait(timeout=5)
+                except Exception:
+                    pass
         PRODUCED_PATH.write_text(json.dumps(produced, ensure_ascii=False, indent=2), encoding="utf-8")
 
     # Write clean daily markdown report
@@ -1427,20 +1456,29 @@ def main() -> None:
             lines.append(f"  - 복붙 메타: `{g['meta']}`")
             up = g.get("upload") or {}
             if up.get("url"):
-                lines.append(f"  - 자동 업로드: **{up.get('visibility', '')}** ({up.get('engine', '')}) · {up['url']}")
+                lines.append(f"  - 유튜브 자동 업로드: **{up.get('visibility', '')}** ({up.get('engine', '')}) · {up['url']}")
             elif up.get("error"):
-                lines.append(f"  - 자동 업로드 보류: `{up['error']}`")
+                lines.append(f"  - 유튜브 자동 업로드 보류: `{up['error']}`")
+            ig_up = g.get("instagram_upload") or {}
+            if ig_up.get("url"):
+                lines.append(f"  - 인스타 릴스 자동 업로드: {ig_up['url']}")
+            elif ig_up.get("error"):
+                lines.append(f"  - 인스타 릴스 업로드 보류: `{ig_up['error']}`")
 
     rep_md = day_dir / "daily_report.md"
     rep_md.write_text("\n".join(lines) + "\n", encoding="utf-8")
     print(f"\n[완료] 일일 리포트 저장 완료: {rep_md}")
 
-    # Mirror today's report & generated Short to Google Drive so Office PC / Laptop / Mobile stay in sync!
-    drive_day = DRIVE_HANDOFF_ROOT / "_daily_reports" / today
+    # Mirror today's report, generated Shorts, AND root history JSONs to Google Drive so Office PC / Laptop / Mobile stay in sync!
+    drive_reports_root = DRIVE_HANDOFF_ROOT / "_daily_reports"
+    drive_day = drive_reports_root / today
     if DRIVE_HANDOFF_ROOT.exists() and drive_day.resolve() != day_dir.resolve():
         try:
             shutil.copytree(day_dir, drive_day, dirs_exist_ok=True)
-            print(f"[동기화] Google Drive 미러링 완료: {drive_day}")
+            for state_p in (HISTORY_PATH, PRODUCED_PATH):
+                if state_p.exists():
+                    shutil.copy2(state_p, drive_reports_root / state_p.name)
+            print(f"[동기화] Google Drive 미러링 완료 (리포트 + 이력 JSON): {drive_day}")
         except Exception as e:
             print(f"[동기화 경고] Drive 복사 생략: {e}")
 

@@ -96,9 +96,9 @@ def main() -> None:
     print("\n[2/2] 다음 단계 (노트북에서 딱 1번 클릭):")
     print("  1) 노트북 Antigravity -> Automations 대시보드에서 'Daily YouTube Shorts Autopilot' 을 켜주세요(Enable).")
     print("  2) (선택) Antigravity가 꺼져 있어도 매일 오전 9시 자동 실행하려면 아래 명령을 노트북 PowerShell에 1회 붙여넣으세요:")
-    tr_cmd = f'\\"{py_exe}\\" -u \\"{script_path}\\" --mode full --count 3 --voice-engine auto --auto-upload --upload-engine hybrid --schedule-times 10:00,14:00,19:00'
-    print(f'     schtasks /Create /TN "WoojinDailyShortsAutopilot" /TR "{tr_cmd}" /SC DAILY /ST 09:00 /F')
-    print("\n  ※ 사무실 PC의 'Daily YouTube Shorts Autopilot'은 비활성화(DISABLED) 상태로 두시면 중복 실행되지 않습니다.")
+    bat_path = (HERE / "run_daily_autopilot.bat").resolve()
+    print(f'     schtasks /Create /TN "WoojinDailyShortsAutopilot" /TR "\\"{bat_path}\\"" /SC DAILY /ST 09:00 /F')
+    print("\n  ※ 중복 실행 방지를 위해 Antigravity Automations 또는 Windows 작업 스케줄러 중 한 곳만 켜두세요.")
 
 
 if __name__ == "__main__":
