@@ -61,6 +61,16 @@ def ensure_local_voices_from_drive() -> None:
             DRIVE_HANDOFF_ROOT / "직원음성" / "staff_main_ref.wav",
             None,
         ),
+        (
+            "ceo_main",
+            DRIVE_HANDOFF_ROOT / "직원음성" / "ceo_main_ref.wav",
+            None,
+        ),
+        (
+            "sister_songseokri",
+            DRIVE_HANDOFF_ROOT / "직원음성" / "sister_songseokri_ref.wav",
+            None,
+        ),
     ]
     for pname, drive_wav, default_txt in sync_specs:
         pdir = voices_dir / pname
@@ -76,7 +86,7 @@ def ensure_local_voices_from_drive() -> None:
         drive_prof = DRIVE_HANDOFF_ROOT / "직원음성" / f"{pname}_profile.json"
         if not ref_txt and drive_prof.exists():
             try:
-                ref_txt = json.loads(drive_prof.read_text(encoding="utf-8")).get("ref_text", "")
+                ref_txt = json.loads(drive_prof.read_text(encoding="utf-8-sig")).get("ref_text", "")
             except Exception:
                 pass
         prof_json.write_text(
@@ -99,10 +109,12 @@ from build_ulsan_extra_styles import (
     render_style3_cover,
     render_style4_cover,
     synth_punchy_story_bgm,
+    synth_qwen_single_pass_voices,
     synth_soft_click,
     synth_soft_lofi_tips_bgm,
     synth_uncut_voices,
 )
+from gemini_tts import synth_gemini_tts_voices
 from hometour_renderer import (
     make_hometour_overlay,
     render_hometour_cover,
@@ -117,6 +129,7 @@ from media_utils import (
     concat_video_clips,
     get_ffmpeg_exe,
     render_ken_burns_clip,
+    render_subpixel_motion_clip,
     run_ffmpeg,
     stage_file_ascii,
 )
@@ -224,8 +237,117 @@ def fetch_channel_shorts_stats(max_items: int = 12) -> list[dict[str, Any]]:
     return results
 
 
+ROOM_TAXONOMY: dict[str, dict[str, Any]] = {
+    "bathroom": {
+        "label": "욕실",
+        "strong": [
+            "욕실", "화장실", "안전손잡이", "그랩바", "논슬립", "세면대", "양변기", "변기",
+            "샤워", "젠다이", "욕조", "조적욕조", "파티션", "수건장", "욕실장", "휴젠트",
+            "위생도기", "아메리칸스탠다드", "졸리컷", "매립수전", "하프파티션",
+        ],
+        "weak": ["베이지 타일", "포세린", "거울", "방수"],
+    },
+    "kitchen": {
+        "label": "주방",
+        "strong": [
+            "주방", "싱크대", "싱크볼", "냉장고장", "후드", "인덕션", "아일랜드",
+            "상부장", "하부장", "홈바", "카페장", "팬트리", "ㄱ자", "ㄷ자", "주방 수전",
+            "식탁", "다이닝", "사각싱크볼", "거위목",
+        ],
+        "weak": ["pet", "수납장", "화이트 주방"],
+    },
+    "entrance": {
+        "label": "현관·중문",
+        "strong": ["현관", "중문", "3연동", "삼연동", "신발장", "원슬라이딩", "초슬림", "현관문", "전실"],
+        "weak": ["슬라이딩", "외풍 차단"],
+    },
+    "balcony": {
+        "label": "발코니·터닝도어",
+        "strong": ["터닝도어", "발코니", "베란다", "보일러실", "세탁실", "다용도실", "테라스", "탄성코트"],
+        "weak": ["출입부", "결로"],
+    },
+    "living_window": {
+        "label": "거실·창호",
+        "strong": [
+            "거실", "창호", "샤시", "이중창", "우물천장", "실링팬", "아트월", "강마루",
+            "장판", "거실창", "시스템에어컨", "무몰딩", "무걸레받이", "간접등", "라인조명",
+        ],
+        "weak": ["도배", "바닥재", "채광", "전경", "단열"],
+    },
+    "bedroom_kids": {
+        "label": "방·맞춤가구",
+        "strong": [
+            "안방", "침실", "아이방", "자녀방", "학생방", "공부방", "서재", "드레스룸",
+            "붙박이장", "리바트 더룸", "책상", "책장", "옷장", "수납침대", "작은방", "복층", "계단실",
+        ],
+        "weak": ["맞춤가구", "방문", "히든도어"],
+    },
+    "commercial_public": {
+        "label": "상업·관공서",
+        "strong": [
+            "카운터", "라운지", "회의실", "강당", "강의실", "로비", "사무실", "오피스",
+            "안내데스크", "관공서", "미술관", "공공기관", "방염", "준불연",
+        ],
+        "weak": ["보닥필름", "인테리어 필름"],
+    },
+}
+
+ALL_FEATURE_KEYWORDS: list[str] = sorted(
+    {kw for spec in ROOM_TAXONOMY.values() for kw in spec["strong"]},
+    key=len,
+    reverse=True,
+)
+
+
+def classify_space_room(text: str) -> tuple[str, int, set[str]]:
+    """Classify Korean interior caption/script into fine-grained space room + matched feature keywords."""
+    low = (text or "").lower()
+    best_room = "other"
+    best_score = 0
+    matched_kws: set[str] = set()
+    for room_key, spec in ROOM_TAXONOMY.items():
+        score = 0
+        for kw in spec["strong"]:
+            if kw.lower() in low:
+                score += 10
+                matched_kws.add(kw)
+        for kw in spec["weak"]:
+            if kw.lower() in low:
+                score += 2
+        if score > best_score:
+            best_score = score
+            best_room = room_key
+    return best_room, best_score, matched_kws
+
+
+def _parse_yaml_image_block(fm: str, block_key: str) -> list[dict[str, str]]:
+    """Parse gallery / beforeImages YAML item lists ({src, alt, section}) from frontmatter."""
+    m = re.search(rf"^{block_key}:\s*\r?\n((?:[ \t]+.*\r?\n?)*)", fm, flags=re.MULTILINE)
+    if not m:
+        return []
+    items: list[dict[str, str]] = []
+    cur: dict[str, str] | None = None
+    for ln in m.group(1).splitlines():
+        if not ln.strip():
+            continue
+        if re.match(r"^[ \t]*-\s+", ln):
+            if cur:
+                items.append(cur)
+            cur = {}
+            rest = re.sub(r"^[ \t]*-\s+", "", ln).strip()
+            if ":" in rest:
+                k, v = rest.split(":", 1)
+                cur[k.strip()] = v.strip().strip('"').strip("'")
+        elif cur is not None and ":" in ln:
+            k, v = ln.strip().split(":", 1)
+            cur[k.strip()] = v.strip().strip('"').strip("'")
+    if cur:
+        items.append(cur)
+    return items
+
+
 def parse_project_md(md_path: Path) -> dict[str, Any] | None:
-    raw = md_path.read_text(encoding="utf-8")
+    raw = md_path.read_text(encoding="utf-8-sig")
     m = re.match(r"^---\s*\r?\n(.*?)\r?\n---\s*\r?\n(.*)$", raw, flags=re.DOTALL)
     if not m:
         return None
@@ -245,7 +367,61 @@ def parse_project_md(md_path: Path) -> dict[str, Any] | None:
     img_dir = PUBLIC_IMG_DIR / slug
     if not img_dir.exists():
         return None
-    after_imgs = sorted([p for p in img_dir.iterdir() if p.suffix.lower() in (".webp", ".jpg", ".png") and not p.name.startswith("before")])
+
+    public_root = REPO_ROOT / "public"
+    catalog: list[dict[str, Any]] = []
+    seen_paths: set[str] = set()
+
+    def _add_photo(p: Path, kind: str, alt: str, section: str) -> None:
+        if not p.exists():
+            return
+        rp = str(p.resolve())
+        if rp in seen_paths:
+            return
+        seen_paths.add(rp)
+        # Classify primarily from the photo's own `alt` so multi-room section titles
+        # (e.g., "창호 · 터닝도어 · 3연동 중문") never override what is actually in this photo!
+        room, conf, kws = classify_space_room(alt or p.stem)
+        if conf < 10 and section:
+            room, conf, sec_kws = classify_space_room(f"{alt} {section} {p.stem}")
+            kws = kws | sec_kws
+        catalog.append({
+            "id": f"P{len(catalog):02d}",
+            "path": str(p),
+            "filename": p.name,
+            "kind": kind,
+            "section": section,
+            "alt": alt or p.stem,
+            "room": room,
+            "room_label": ROOM_TAXONOMY.get(room, {}).get("label", "기타 공간"),
+            "room_conf": conf,
+            "keywords": sorted(kws),
+        })
+
+    # 1) Cover image
+    cov_src = get_scalar("coverImage")
+    cov_alt = get_scalar("coverAlt")
+    if cov_src:
+        _add_photo(public_root / cov_src.lstrip("/"), "cover", cov_alt, "대표 전경")
+
+    # 2) Rich gallery entries (preserving exact room/alt/section!)
+    for item in _parse_yaml_image_block(fm, "gallery"):
+        src = item.get("src", "")
+        if src:
+            _add_photo(public_root / src.lstrip("/"), "after", item.get("alt", ""), item.get("section", ""))
+
+    # 3) Any uncataloged after images in directory
+    for p in sorted(img_dir.iterdir()):
+        if p.suffix.lower() in (".webp", ".jpg", ".png") and not p.name.startswith("before"):
+            _add_photo(p, "after", p.stem, "")
+
+    # 4) Before images (tagged explicitly so they are only used when narration mentions 시공 전/비포!)
+    for item in _parse_yaml_image_block(fm, "beforeImages"):
+        src = item.get("src", "")
+        if src:
+            _add_photo(public_root / src.lstrip("/"), "before", item.get("alt", ""), "시공 전(BEFORE)")
+
+    after_imgs = [c["path"] for c in catalog if c["kind"] != "before"]
     if len(after_imgs) < 5:
         return None
 
@@ -258,14 +434,135 @@ def parse_project_md(md_path: Path) -> dict[str, Any] | None:
         "summary": get_scalar("summary"),
         "highlights": get_list("highlights"),
         "materials": get_list("materials"),
-        "images": [str(p) for p in after_imgs],
+        "images": after_imgs,
+        "photo_catalog": catalog,
         "body": body[:1200],
     }
 
 
-def pick_next_project(winning_format: str, produced: list[dict[str, Any]]) -> dict[str, Any]:
+VOICE_FORMATS = ["viral_story_letterbox", "fast_list_tips", "insilvan_vlog"]
+VISUAL_FORMATS = ["material_lookbook", "luxury_hometour"]
+ALL_AUTOPILOT_FORMATS = VOICE_FORMATS + VISUAL_FORMATS
+
+
+def pick_daily_slots(
+    fmt_ranking: list[dict[str, Any]],
+    count: int,
+    produced: list[dict[str, Any]],
+    voice_engine: str = "auto",
+    gemini_voice: str | None = None,
+    voice_profile: str | None = None,
+) -> list[dict[str, Any]]:
+    """
+    Build `count` (default 3/day) diverse format + dual-voice (B안 Gemini 3.8 + C-1안 대표님 목소리) slots:
+    - Guarantees distinct formats within the same day across all 5 autopilot formats
+    - Rotates underrepresented formats alongside live YouTube reaction leaders
+    - In `auto` mode, pairs B안 (gemini/Kore single-pass) & C-1안 (qwen/ceo_main single-pass) cleanly
+    """
+    score_map = {r["format"]: float(r.get("avg_score", 0.0)) for r in fmt_ranking}
+    hist_counts: dict[str, int] = {f: 0 for f in ALL_AUTOPILOT_FORMATS}
+    last_idx: dict[str, int] = {f: -1 for f in ALL_AUTOPILOT_FORMATS}
+    for i, item in enumerate(produced):
+        f = item.get("format")
+        if f in hist_counts:
+            hist_counts[f] += 1
+            last_idx[f] = i
+
+    def _voice_key(f: str) -> tuple[int, int, float]:
+        # Prefer least-produced, least-recently-used, then highest live YouTube score
+        return (hist_counts[f], last_idx[f], -score_map.get(f, 0.0))
+
+    # Rank voice formats: slot 1 favors YouTube leader unless heavily overused; slot 2 favors rotation
+    voice_by_yt = sorted(VOICE_FORMATS, key=lambda f: (-score_map.get(f, 0.0), hist_counts[f], last_idx[f]))
+    voice_by_rot = sorted(VOICE_FORMATS, key=_voice_key)
+    visual_by_rot = sorted(VISUAL_FORMATS, key=_voice_key)
+
+    chosen_formats: list[str] = []
+    if count >= 3:
+        # Slot 1: Top voice format (or rotated leader), Slot 2: Second distinct voice format,
+        # Slot 3: Diverse visual format (alternating lookbook / hometour) so every day spans 3 distinct styles!
+        f1 = voice_by_yt[0]
+        f2 = next(f for f in voice_by_rot if f != f1)
+        # Rotate slot 3 across visual formats & 3rd voice format based on least historical count
+        third_pool = [f for f in (visual_by_rot + [x for x in voice_by_rot if x not in (f1, f2)])]
+        f3 = sorted(third_pool, key=_voice_key)[0]
+        chosen_formats = [f1, f2, f3]
+        rem_pool = [f for f in ALL_AUTOPILOT_FORMATS if f not in chosen_formats] + ALL_AUTOPILOT_FORMATS
+        for f in rem_pool:
+            if len(chosen_formats) >= count:
+                break
+            chosen_formats.append(f)
+    else:
+        ordered = voice_by_yt + visual_by_rot
+        for i in range(max(1, count)):
+            chosen_formats.append(ordered[i % len(ordered)])
+
+    slots: list[dict[str, Any]] = []
+    voice_turn = 0
+    for fmt in chosen_formats[: max(1, count)]:
+        if fmt in VISUAL_FORMATS:
+            slots.append({
+                "format": fmt,
+                "voice_engine": "none",
+                "gemini_voice": None,
+                "voice_profile": None,
+                "voice_label": "무음성·전용 BGM",
+                "file_suffix": "",
+            })
+            continue
+
+        if voice_engine == "gemini":
+            slots.append({
+                "format": fmt,
+                "voice_engine": "gemini",
+                "gemini_voice": gemini_voice or "Kore",
+                "voice_profile": None,
+                "voice_label": f"B안 Gemini 3.8 ({gemini_voice or 'Kore'})",
+                "file_suffix": "_B안_gemini38",
+            })
+        elif voice_engine == "qwen":
+            prof = voice_profile or "ceo_main"
+            slots.append({
+                "format": fmt,
+                "voice_engine": "qwen",
+                "gemini_voice": None,
+                "voice_profile": prof,
+                "voice_label": f"C-1안 대표님 목소리 ({prof})" if prof == "ceo_main" else f"로컬 음성 ({prof})",
+                "file_suffix": "_C-1안_대표님음성" if prof == "ceo_main" else f"_{prof}",
+            })
+        else:
+            # Dual-voice default ("auto"): alternate B안 (Gemini 3.8 Kore) & C-1안 (대표님 ceo_main)
+            if voice_turn % 2 == 0:
+                slots.append({
+                    "format": fmt,
+                    "voice_engine": "gemini",
+                    "gemini_voice": gemini_voice or "Kore",
+                    "voice_profile": None,
+                    "voice_label": f"B안 Gemini 3.8 ({gemini_voice or 'Kore'})",
+                    "file_suffix": "_B안_gemini38",
+                })
+            else:
+                prof = voice_profile or "ceo_main"
+                slots.append({
+                    "format": fmt,
+                    "voice_engine": "qwen",
+                    "gemini_voice": None,
+                    "voice_profile": prof,
+                    "voice_label": f"C-1안 대표님 목소리 ({prof})",
+                    "file_suffix": "_C-1안_대표님음성",
+                })
+            voice_turn += 1
+    return slots
+
+
+def pick_next_project(
+    winning_format: str,
+    produced: list[dict[str, Any]],
+    exclude_slugs: set[str] | None = None,
+) -> dict[str, Any]:
+    excl = exclude_slugs or set()
     done_pairs = {(p.get("slug"), p.get("format")) for p in produced}
-    done_slugs = {p.get("slug") for p in produced}
+    done_slugs = {p.get("slug") for p in produced} | excl
     # Pre-seed already manually uploaded sites so daily autopilot explores fresh projects first!
     already_featured_recently = {
         "gijang-jeonggwan-pastella-bathroom-remodeling",
@@ -284,19 +581,107 @@ def pick_next_project(winning_format: str, produced: list[dict[str, Any]]) -> di
     if fresh:
         fresh.sort(key=lambda c: (c["completedDate"], len(c["images"])), reverse=True)
         return fresh[0]
-    # Priority 2: any site not yet paired with winning_format
-    unpaired = [c for c in candidates if (c["slug"], winning_format) not in done_pairs]
+    # Priority 2: any site not used today and not yet paired with winning_format
+    unpaired = [c for c in candidates if c["slug"] not in excl and (c["slug"], winning_format) not in done_pairs]
     if unpaired:
         unpaired.sort(key=lambda c: len(c["images"]), reverse=True)
         return unpaired[0]
-    return candidates[0]
+    avail = [c for c in candidates if c["slug"] not in excl]
+    return avail[0] if avail else candidates[0]
+
+
+def verify_and_bind_cut_photos(
+    cuts_data: list[dict[str, Any]],
+    catalog: list[dict[str, Any]],
+) -> list[tuple[dict[str, Any], dict[str, Any]]]:
+    """
+    Deterministic Photo-to-Script Semantic Verification & Auto-Rebinder:
+    - Guarantees bathroom narration (안전손잡이/논슬립/욕실) ALWAYS binds to a bathroom photo,
+      kitchen narration (싱크대/ㄱ자 주방) ALWAYS binds to a kitchen photo, etc.
+    - Prevents Before photos from leaking into After narration cuts and maximizes visual variety.
+    """
+    by_id = {p["id"]: p for p in catalog}
+    after_pool = [p for p in catalog if p["kind"] != "before"]
+    used_ids: dict[str, int] = {}
+    bound: list[tuple[dict[str, Any], dict[str, Any]]] = []
+
+    for idx, c in enumerate(cuts_data):
+        cut_text = " ".join(str(c.get(k, "")) for k in ("category", "room_tag", "badge", "spec_line", "sub", "voice"))
+        cut_room, cut_conf, cut_kws = classify_space_room(cut_text)
+        is_before_cut = any(tok in cut_text for tok in ("시공 전", "철거 전", "체리 몰딩", "기존 주방", "비포", "BEFORE", "낡은"))
+        gemini_pid = str(c.get("photo_id", "")).strip().upper()
+        gemini_p = by_id.get(gemini_pid)
+
+        best_p = None
+        best_score = -10**9
+        for p in catalog:
+            score = 0.0
+            # 1) Before vs After strict separation
+            if p["kind"] == "before":
+                score += 65.0 if is_before_cut else -220.0
+            elif is_before_cut and idx == 0:
+                score -= 10.0
+
+            # 2) Space/room hard semantic alignment
+            if cut_room != "other" and cut_conf >= 10:
+                if p["room"] == cut_room:
+                    score += 140.0
+                elif p["room"] != "other":
+                    # Hard penalty for cross-room mismatch (e.g., bathroom narration on kitchen photo!)
+                    score -= 240.0
+                else:
+                    score -= 30.0
+            elif idx == 0 and p["kind"] == "cover":
+                score += 35.0
+
+            # 3) Fine-grained feature keyword overlap (weight photo's own `alt` 5x higher than section!)
+            alt_low = p["alt"].lower()
+            sec_low = p["section"].lower()
+            alt_overlap = sum(1 for kw in cut_kws if kw.lower() in alt_low)
+            sec_only_overlap = sum(1 for kw in cut_kws if kw.lower() not in alt_low and kw.lower() in sec_low)
+            score += alt_overlap * 32.0 + sec_only_overlap * 6.0
+
+            # 4) Tie-break bonus for Gemini's explicit selection (only if no room conflict)
+            if gemini_p is not None and p["id"] == gemini_p["id"]:
+                score += 18.0
+
+            # 5) Diversity penalty so we show all key rooms rather than repeating 1 photo
+            reuse_cnt = used_ids.get(p["id"], 0)
+            score -= reuse_cnt * 42.0
+
+            if score > best_score:
+                best_score = score
+                best_p = p
+
+        if best_p is None:
+            best_p = after_pool[idx % len(after_pool)]
+
+        if gemini_p is not None and gemini_p["id"] != best_p["id"]:
+            print(
+                f"  [Photo Match 자동 교정] 컷 #{idx+1} ({ROOM_TAXONOMY.get(cut_room, {}).get('label', '일반')}: '{c.get('sub', '')[:18]}') "
+                f"{gemini_p['id']}({gemini_p['room_label']}:{gemini_p['filename']}) -> {best_p['id']}({best_p['room_label']}:{best_p['filename']})"
+            )
+        else:
+            print(
+                f"  [Photo Match 확인] 컷 #{idx+1} ({ROOM_TAXONOMY.get(cut_room, {}).get('label', '일반')}: '{c.get('sub', '')[:18]}') "
+                f"-> {best_p['id']}({best_p['room_label']}:{best_p['filename']})"
+            )
+
+        used_ids[best_p["id"]] = used_ids.get(best_p["id"], 0) + 1
+        bound.append((c, best_p))
+    return bound
 
 
 def generate_plan_with_gemini(project: dict[str, Any], fmt: str, n_cuts: int) -> dict[str, Any]:
     load_env()
     client = genai.Client(api_key=os.getenv("GEMINI_API_KEY"), http_options=types.HttpOptions(timeout=45_000))
+    catalog = project.get("photo_catalog") or []
+    photo_lines = "\n".join(
+        f"- {p['id']} | [{p['kind'].upper()} / {p['room_label']}] ({p['filename']}) {p['section']} — {p['alt']}"
+        for p in catalog
+    )
     prompt = f"""당신은 우진토탈하우징(@인실반) 숏폼 총괄 PD입니다.
-아래 실제 시공 현장 정보를 바탕으로 '{FORMAT_LABELS[fmt]}' 스타일의 숏폼 기획안(총 {n_cuts}컷)과 유튜브/인스타 복붙용 메타데이터를 순수 JSON으로 작성하세요.
+아래 실제 시공 현장 정보와 **실제 보유 사진 목록**을 바탕으로 '{FORMAT_LABELS[fmt]}' 스타일의 숏폼 기획안(총 {n_cuts}컷)과 유튜브/인스타 복붙용 메타데이터를 순수 JSON으로 작성하세요.
 
 [현장 정보]
 - 제목: {project['title']}
@@ -305,22 +690,45 @@ def generate_plan_with_gemini(project: dict[str, Any], fmt: str, n_cuts: int) ->
 - 주요 시공 포인트: {json.dumps(project['highlights'], ensure_ascii=False)}
 - 적용 자재: {json.dumps(project['materials'], ensure_ascii=False)}
 
+[실제 보유 사진 목록 (각 컷마다 반드시 가장 정확히 일치하는 photo_id를 1개 선택)]
+{photo_lines}
+
+[초엄격 화면-대사 정합성 규칙 (필수 준수)]
+1. 모든 컷은 반드시 위 목록의 실제 `photo_id`(예: "P01", "P07")를 지정해야 합니다.
+2. **화면과 대사가 절대 어긋나면 안 됩니다!**
+   - 예: 욕실·안전손잡이·그랩바·논슬립 타일·젠다이·세면대 대사는 반드시 `[욕실]` 사진(`photo_id`)에만 작성하세요. 절대 주방이나 거실 사진에 욕실 대사를 쓰지 마세요!
+   - 예: 주방·싱크대·싱크볼·냉장고장 대사는 반드시 `[주방]` 사진에만, 현관·3연동 중문은 `[현관·중문]` 사진에만, 터닝도어·발코니는 `[발코니·터닝도어]` 사진에만, 단열 창호·거실은 `[거실·창호]` 사진에만 작성하세요.
+3. `[BEFORE]` 사진은 "시공 전/체리 몰딩/기존 노후 상태"를 설명하는 오프닝 컷에만 제한적으로 쓰고, 시공 완료 소개 컷에는 `[AFTER]`/`[COVER]` 사진만 사용하세요.
+4. 가급적 중복 `photo_id` 없이 거실·창호 → 터닝도어/중문 → 주방 → 욕실 등 핵심 공간을 자연스러운 동선 순서대로 골고루 보여주세요.
+5. `yt_description`과 모든 대사·자막에 오탈자(예: "중문으로풍과" 같은 띄어쓰기/글자 누락)가 없도록 자연스러운 한국어로 검수하세요.
+
+[브랜드·AS 신뢰 중심 카피라이팅 규칙 (필수 준수)]
+1. **불필요한 공업용 소재 약어 금지**: 일반 고객이 공감하지 못하는 기술 약어(`PET 마감`, `PP`, `PB`, `E0 등급` 등)는 음성 대사와 자막에서 절대 빼세요!
+2. **정품 브랜드명과 AS 신뢰 강조**: 주방·붙박이장·맞춤가구는 소재명 대신 **'현대리바트 가구 / 리바트 주방'** 등 공식 브랜드 시공 사실을 우선 부각하세요. 창호·도배·필름도 **브랜드 정품 창호(현대L&C / LX 등)** 강점을 살리세요.
+3. **부모님 집·구축 리모델링 설득 포인트**: 부모님 댁이나 구축 전체 수리 현장에서는 **"부모님들은 추후 AS 문제 때문에 믿을 수 있는 리바트 가구·브랜드 창호를 꼭 선호하신다"**는 현실적인 고객 심리를 대사 중 1~2컷에 자연스럽게 녹여 신뢰감을 높이세요.
+4. **초압축 속도감 & 시청 유지율(이탈 방지) 규칙**:
+   - 영상이 늘어지면 이탈자가 급증하므로, **전체 영상이 22~30초 안에 속도감 있게 끝나도록** 각 컷 대사를 **14~20자 내외(짧고 임팩트 있는 1문장)**로 압축하세요!
+   - 불필요한 군더더기 서술어(`~설치해 드렸어요`, `~완벽하게 막아줍니다`, `마지막으로 ~까지 완벽하네요`)를 빼고, 핵심 팩트와 훅만 경쾌하게 전달하세요. 영어 약어(`PET`, `PVC` 등) 금지!
+
 [출력 JSON 스키마]
 {{
   "yt_title": "구독·조회수 유도형 유튜브 쇼츠 제목 (65자 이내, #shorts 포함)",
   "yt_description": "상세 시공 포인트 + 자재 리스트 + 구독 유도 + 우진토탈하우징(부산 사상구 강변대로 570 / 051-311-0141) + 해시태그 (#shorts 포함)",
   "pinned_comment": "댓글 토론 및 구독 유도용 고정 댓글 1문장",
+  "cover_photo_id": "커버에 가장 적합한 대표 AFTER/COVER photo_id (예: P00)",
   "cover_line1": "커버 첫째 줄 (8~12자)",
   "cover_line2": "커버 둘째 줄 (8~12자)",
   "headline_line1": "레터박스 1줄 헤드라인 (10자 이내)",
   "headline_line2": "레터박스 2줄 헤드라인 (11자 이내, 호기심 유발)",
   "cuts": [
     {{
-      "category": "공간/품목 (예: 주방, 바닥재, 욕실, 거실, 중문)",
+      "photo_id": "위 사진 목록의 정확한 ID (예: P01)",
+      "room_tag": "해당 사진의 공간명 (예: 거실·창호, 발코니·터닝도어, 현관·중문, 주방, 욕실)",
+      "category": "공간/품목 (예: 주방, 창호, 욕실, 거실, 중문)",
       "spec_line": "브랜드 | 핵심 자재·시공 스펙 (18자 이내)",
-      "badge": "번호 배지 (예: 1. 이태리 포세린 타일)",
-      "sub": "1줄 화면 자막 (16자 이내)",
-      "voice": "실제 말투·자연스러운 띄어쓰기 구어체 대사 (16~26자, 문장 완결)"
+      "badge": "번호 배지 (예: 1. 고기밀 단열 창호)",
+      "sub": "1줄 화면 자막 (16자 이내, 해당 photo_id 사진 속 내용만)",
+      "voice": "해당 photo_id 사진에 보이는 시공 핵심만 짧고 임팩트 있게 전달하는 14~20자 구어체 대사 (완결 문장, 속도감 중시)"
     }}
   ]
 }}"""
@@ -328,7 +736,7 @@ def generate_plan_with_gemini(project: dict[str, Any], fmt: str, n_cuts: int) ->
         try:
             resp = client.models.generate_content(
                 model=mdl, contents=prompt,
-                config=types.GenerateContentConfig(temperature=0.55, response_mime_type="application/json"),
+                config=types.GenerateContentConfig(temperature=0.45, response_mime_type="application/json"),
             )
             s = resp.text.strip()
             i, j = s.find("{"), s.rfind("}")
@@ -338,31 +746,55 @@ def generate_plan_with_gemini(project: dict[str, Any], fmt: str, n_cuts: int) ->
     raise RuntimeError("Gemini 기획 생성 실패")
 
 
-def render_daily_short(project: dict[str, Any], fmt: str, out_dir: Path) -> dict[str, Any]:
-    """Render 1 complete ready-to-upload Short in the winning format."""
+def render_daily_short(
+    project: dict[str, Any],
+    fmt: str,
+    out_dir: Path,
+    voice_engine: str = "qwen",
+    gemini_voice: str | None = None,
+    file_suffix: str = "",
+    voice_profile: str | None = None,
+    preset_plan: dict[str, Any] | None = None,
+    cloner: QwenVoiceCloner | None = None,
+    single_pass: bool = True,
+) -> dict[str, Any]:
+    """Render 1 complete ready-to-upload Short in the winning format with strict photo-to-script semantic binding."""
     out_dir.mkdir(parents=True, exist_ok=True)
     imgs = [Path(p) for p in project["images"]]
+    catalog = project.get("photo_catalog") or []
+    by_id = {p["id"]: p for p in catalog}
     slug = project["slug"]
-    area_short = project["area"].split("(")[-1].replace(")", "").strip() or project["area"]
+    m_py = re.search(r"(\d+평형?)", project["area"])
+    area_short = m_py.group(1) if m_py else (project["area"].split("(")[-1].replace(")", "").strip() or project["area"])
+    cut_audit_lines: list[str] = []
+
+    def _pick_cover(plan_obj: dict[str, Any]) -> Path:
+        cid = str(plan_obj.get("cover_photo_id", "")).strip().upper()
+        if cid in by_id and by_id[cid]["kind"] != "before":
+            return Path(by_id[cid]["path"])
+        return imgs[0]
 
     if fmt == "material_lookbook":
         n_cuts = min(10, len(imgs))
         plan = generate_plan_with_gemini(project, fmt, n_cuts)
         cuts_data = plan["cuts"][:n_cuts]
+        bound = verify_and_bind_cut_photos(cuts_data, catalog) if catalog else [(c, {"id": f"P{i:02d}", "path": str(imgs[i % len(imgs)]), "filename": imgs[i % len(imgs)].name, "room_label": "일반"}) for i, c in enumerate(cuts_data)]
+        cover_src = _pick_cover(plan)
         scenes = [
-            {"kind": "opening", "img": imgs[0], "dur": 1.30, "line1": plan.get("cover_line1", f"{area_short} 리모델링"), "line2": "인테리어 자재 모음", "sub": "캡처준비!"}
+            {"kind": "opening", "img": cover_src, "dur": 1.30, "line1": plan.get("cover_line1", f"{area_short} 리모델링"), "line2": "인테리어 자재 모음", "sub": "캡처준비!"}
         ]
-        for idx, c in enumerate(cuts_data):
+        for idx, (c, p_meta) in enumerate(bound):
+            cut_audit_lines.append(f"  - 컷 {idx+1}: [{p_meta['id']} / {p_meta['room_label']} / {p_meta['filename']}] <- {c.get('category', '')} | {c.get('spec_line', c.get('sub', ''))}")
             scenes.append({
                 "kind": "item",
-                "img": imgs[idx % len(imgs)],
+                "img": Path(p_meta["path"]),
                 "dur": 1.00,
                 "category": c.get("category", "시공 포인트"),
                 "spec_lines": [c.get("spec_line", c.get("sub", ""))],
             })
         scenes.append({
             "kind": "ending",
-            "img": imgs[-1],
+            "img": Path(bound[-1][1]["path"]) if bound else imgs[-1],
             "dur": 1.40,
             "line1": "자세한 내용은 캡션을 참고해주세요",
             "sub": f"{project['location']} {area_short} · 우진토탈하우징",
@@ -401,16 +833,20 @@ def render_daily_short(project: dict[str, Any], fmt: str, out_dir: Path) -> dict
     elif fmt == "luxury_hometour":
         n_cuts = min(7, len(imgs))
         plan = generate_plan_with_gemini(project, fmt, n_cuts)
+        cuts_data = plan["cuts"][:n_cuts]
+        bound = verify_and_bind_cut_photos(cuts_data, catalog) if catalog else [(c, {"id": f"P{i:02d}", "path": str(imgs[i % len(imgs)]), "filename": imgs[i % len(imgs)].name, "room_label": "일반"}) for i, c in enumerate(cuts_data)]
+        cover_src = _pick_cover(plan)
         tmp = Path(tempfile.mkdtemp(prefix="daily_ht_"))
         try:
             cover_out = out_dir / "cover.png"
-            render_hometour_cover(imgs[0], cover_out, place_label=f"WOOJIN · {area_short}")
+            render_hometour_cover(cover_src, cover_out, place_label=f"WOOJIN · {area_short}")
             rendered = []
-            for i in range(n_cuts):
-                ch = "" if i == 0 else (plan["cuts"][i % len(plan["cuts"])].get("category", "")).upper()
+            for i, (c, p_meta) in enumerate(bound):
+                ch = "" if i == 0 else (c.get("category", "") or p_meta["room_label"]).upper()
+                cut_audit_lines.append(f"  - 컷 {i+1}: [{p_meta['id']} / {p_meta['room_label']} / {p_meta['filename']}] <- {ch or 'OPENING'}")
                 ovl = make_hometour_overlay(tmp / f"o_{i:02d}.png", is_opening=(i == 0), chapter_label=ch, subtitle_place=f"WOOJIN · {area_short}")
                 c_mp4 = tmp / f"c_{i:02d}.mp4"
-                staged = stage_file_ascii(imgs[i], tmp, f"img_{i}")
+                staged = stage_file_ascii(Path(p_meta["path"]), tmp, f"img_{i}")
                 render_ken_burns_clip(staged, c_mp4, 3.3, motion="zoom_in" if i % 2 == 0 else "zoom_out", work_dir=tmp, header_png=ovl)
                 rendered.append((c_mp4, 3.3))
             merged = tmp / "merged.mp4"
@@ -430,48 +866,88 @@ def render_daily_short(project: dict[str, Any], fmt: str, out_dir: Path) -> dict
     else:
         # Voice-driven formats: viral_story_letterbox / insilvan_vlog / fast_list_tips
         n_cuts = min(7, len(imgs))
-        plan = generate_plan_with_gemini(project, fmt, n_cuts)
+        plan = preset_plan if preset_plan is not None else generate_plan_with_gemini(project, fmt, n_cuts)
         cuts_data = plan["cuts"][:n_cuts]
-        cloner = QwenVoiceCloner()
+        bound = verify_and_bind_cut_photos(cuts_data, catalog) if catalog else [(c, {"id": f"P{i:02d}", "path": str(imgs[i % len(imgs)]), "filename": imgs[i % len(imgs)].name, "room_label": "일반"}) for i, c in enumerate(cuts_data)]
+        cover_src = _pick_cover(plan)
         tmp = Path(tempfile.mkdtemp(prefix="daily_vo_"))
+        voice_audit: dict[str, Any] = {}
         try:
-            voice_prof = "staff_main" if fmt == "viral_story_letterbox" else "insil_van_sig"
-            scenes = [
-                {"id": f"s{i:02d}", "img": imgs[i % len(imgs)], "voice": c.get("voice", c.get("sub", "")), **c}
-                for i, c in enumerate(cuts_data)
-            ]
-            vmap = synth_uncut_voices(cloner, scenes, voice_prof, tmp, voice_speed=1.03, tail_pad_sec=0.22)
+            voice_prof = voice_profile or ("staff_main" if fmt == "viral_story_letterbox" else "insil_van_sig")
+            scenes = []
+            for i, (c, p_meta) in enumerate(bound):
+                cut_audit_lines.append(
+                    f"  - 컷 {i+1}: [{p_meta['id']} / {p_meta['room_label']} / {p_meta['filename']}] <- 자막: \"{c.get('sub', '')}\" | 대사: \"{c.get('voice', '')}\""
+                )
+                scenes.append({"id": f"s{i:02d}", "img": Path(p_meta["path"]), "photo_meta": p_meta, "voice": c.get("voice", c.get("sub", "")), **c})
+            if voice_engine == "gemini":
+                print(f"  [Voice Engine] Gemini 3.8 Flash TTS ({gemini_voice or 'Kore'}) 고속 합성 중...")
+                vmap = synth_gemini_tts_voices(scenes, tmp, fmt=fmt, voice_name=gemini_voice, lead_pad_sec=0.06, tail_pad_sec=0.16)
+            else:
+                active_cloner = cloner or QwenVoiceCloner()
+                if single_pass:
+                    print(f"  [Voice Engine] Qwen3-TTS 원패스 화자 고정 ({voice_prof}) 합성 중...")
+                    vmap, voice_audit = synth_qwen_single_pass_voices(
+                        active_cloner, scenes, voice_prof, tmp, lead_pad_sec=0.06, tail_pad_sec=0.16, verify_asr=True
+                    )
+                else:
+                    vmap = synth_uncut_voices(active_cloner, scenes, voice_prof, tmp, voice_speed=1.00, lead_pad_sec=0.08, tail_pad_sec=0.20, verify_asr=True)
             sfx_pack = generate_sfx_pack(tmp / "sfx")
             click_wav = synth_soft_click(tmp / "click.wav")
             snap_wav = synth_snap_sfx(tmp / "snap.wav", kind="snap")
 
-            cover_out = out_dir / "cover.png"
-            render_reels_cover(imgs[0], cover_out, plan.get("cover_line1", project["area"]), plan.get("cover_line2", "리모델링 완성!"))
+            cover_out = out_dir / (f"cover{file_suffix}.png" if file_suffix else "cover.png")
+            render_reels_cover(cover_src, cover_out, plan.get("cover_line1", project["area"]), plan.get("cover_line2", "리모델링 완성!"))
+
+            # Clean dynamic top-left site tag for letterbox header (never hardcoded to another site!)
+            loc_parts = [p for p in project["location"].replace("부산광역시", "부산").replace("경상남도", "경남").replace("울산광역시", "울산").split() if p]
+            short_loc = " ".join(loc_parts[:2]) if loc_parts else project["location"]
+            bldg_tag = "구축" if ("구축" in project["title"] or "구축" in project["summary"]) else ("신축" if ("신축" in project["title"] or "신축" in project["summary"]) else "")
+            site_tag = f"{short_loc} · {area_short} {bldg_tag}".strip(" ·")
+            hl1 = (plan.get("headline_line1") or f"{area_short} {bldg_tag} 리모델링,".replace("  ", " ")).strip()
+            hl2 = (plan.get("headline_line2") or "이렇게 바꿨더니?!").strip()
 
             cursor, audio_segs, sfx_events, rendered = 0.0, [], [], []
             for i, sc in enumerate(scenes):
                 mp3, vdur = vmap[sc["id"]]
-                cdur = round(max(2.0, vdur + 0.06), 3)
+                cdur = round(max(1.7, vdur + 0.04), 3)
                 st, en = round(cursor, 3), round(cursor + cdur, 3)
                 audio_segs.append((mp3, st, cdur))
                 if fmt == "fast_list_tips" and i >= 1:
                     sfx_events.append((click_wav, st, 0.22))
                 elif fmt == "insilvan_vlog" and i in (0, 2, 4):
                     sfx_events.append((snap_wav, st, 0.22))
-                elif fmt == "viral_story_letterbox" and i in (0, 3):
-                    sfx_events.append((sfx_pack["impact"], st, 0.22))
+                elif fmt == "viral_story_letterbox" and i in (0, 2, 4, 6):
+                    sfx_events.append((sfx_pack["impact"] if i == 0 else click_wav, st, 0.22))
 
                 ovl_p = tmp / f"ovl_{i:02d}.png"
                 if fmt == "fast_list_tips":
                     make_style4_overlay(ovl_p, sc.get("badge", f"{i+1}. {sc.get('category', '')}"), sc.get("sub", ""))
                 elif fmt == "viral_story_letterbox":
-                    make_style3_overlay(ovl_p, sc.get("sub", ""))
+                    make_style3_overlay(ovl_p, sc.get("sub", ""), site_tag=site_tag, headline_line1=hl1, headline_line2=hl2)
                 else:
                     make_insilvan_v2_overlay(ovl_p, [sc.get("sub", "")], stamp=sc.get("category", "").upper() if i in (0, 2, 4) else "")
 
                 staged = stage_file_ascii(sc["img"], tmp, f"img_{i}")
                 c_mp4 = tmp / f"c_{i:02d}.mp4"
-                render_ken_burns_clip(staged, c_mp4, cdur, motion="zoom_in" if i % 2 == 0 else "zoom_out", work_dir=tmp, header_png=ovl_p)
+                mot = "zoom_in" if i % 2 == 0 else "zoom_out"
+                if fmt == "viral_story_letterbox":
+                    render_subpixel_motion_clip(
+                        src_img=staged,
+                        out_mp4=c_mp4,
+                        duration_sec=cdur,
+                        motion=mot,
+                        out_w=WIDTH,
+                        out_h=880,
+                        zoom_amount=0.075,
+                        fit_crop=True,
+                        pad_to=(WIDTH, HEIGHT),
+                        pad_y=520,
+                        header_png=ovl_p,
+                        crf=18,
+                    )
+                else:
+                    render_ken_burns_clip(staged, c_mp4, cdur, motion=mot, work_dir=tmp, header_png=ovl_p, zoom_amount=0.075)
                 rendered.append(c_mp4)
                 cursor = en
 
@@ -487,14 +963,15 @@ def render_daily_short(project: dict[str, Any], fmt: str, out_dir: Path) -> dict
             else:
                 bgm_wav = synth_cute_vlog_bgm(tmp / "bgm.wav", total_dur + 1.5)
 
-            video_out = out_dir / f"{slug}_{fmt}.mp4"
-            mux_final(concat_mp4, vo_wav, bgm_wav, tmp / "final.mp4", total_dur, bgm_vol=0.21)
+            video_out = out_dir / f"{slug}_{fmt}{file_suffix}.mp4"
+            mux_final(concat_mp4, vo_wav, bgm_wav, tmp / "final.mp4", total_dur, bgm_vol=0.23)
             shutil.copy2(tmp / "final.mp4", video_out)
         finally:
             shutil.rmtree(tmp, ignore_errors=True)
 
-    # Save copy-paste metadata
-    meta_out = out_dir / "upload_info.txt"
+    # Save copy-paste metadata + cut-by-cut photo-script audit log
+    audit_block = "\n[컷별 화면-대사 정합성 검수]\n" + "\n".join(cut_audit_lines) + "\n" if cut_audit_lines else ""
+    meta_out = out_dir / (f"upload_info{file_suffix}.txt" if file_suffix else "upload_info.txt")
     meta_out.write_text(
         "========================================================\n"
         f"우진토탈하우징 일일 자동 생성 쇼츠 ({FORMAT_LABELS[fmt]})\n"
@@ -504,7 +981,8 @@ def render_daily_short(project: dict[str, Any], fmt: str, out_dir: Path) -> dict
         f"[영상 길이] {total_dur:.1f}초\n\n"
         f"[유튜브 추천 제목]\n{plan.get('yt_title', project['title'])}\n\n"
         f"[유튜브 설명란 / 인스타 캡션]\n{plan.get('yt_description', project['summary'])}\n\n"
-        f"[구독 유도 고정 댓글]\n{plan.get('pinned_comment', '')}\n",
+        f"[구독 유도 고정 댓글]\n{plan.get('pinned_comment', '')}\n"
+        f"{audit_block}",
         encoding="utf-8",
     )
     return {
@@ -515,13 +993,22 @@ def render_daily_short(project: dict[str, Any], fmt: str, out_dir: Path) -> dict
         "cover": str(cover_out),
         "meta": str(meta_out),
         "duration_sec": round(total_dur, 1),
+        "voice_audit": locals().get("voice_audit", {}),
     }
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="우진토탈하우징 일일 유튜브 반응 분석 & 쇼츠 자동 생성기")
     parser.add_argument("--mode", choices=["analyze", "full"], default="full")
-    parser.add_argument("--count", type=int, default=1, help="생성할 쇼츠 편수 (기본 1)")
+    parser.add_argument("--count", type=int, default=3, help="생성할 쇼츠 편수 (기본 3 — 매일 다양한 3포맷)")
+    parser.add_argument(
+        "--voice-engine",
+        choices=["auto", "qwen", "gemini"],
+        default="auto",
+        help="음성 엔진 (auto=B안 Gemini 3.8 + C-1안 대표님 목소리 듀얼, qwen=로컬, gemini=Gemini 3.8)",
+    )
+    parser.add_argument("--voice-profile", default="ceo_main", help="로컬 Qwen3-TTS 음성 프로필 (기본 ceo_main=C-1안 대표님 목소리)")
+    parser.add_argument("--gemini-voice", default="Kore", help="Gemini 3.8 TTS 음성명 또는 voice_... ID (기본 Kore=B안)")
     args = parser.parse_args()
 
     today = dt.date.today().isoformat()
@@ -564,13 +1051,40 @@ def main() -> None:
     produced = json.loads(PRODUCED_PATH.read_text(encoding="utf-8")) if PRODUCED_PATH.exists() else []
     generated_items = []
     if args.mode == "full":
-        for idx in range(max(1, args.count)):
-            use_fmt = fmt_ranking[idx % len(fmt_ranking)]["format"] if fmt_ranking else winner_fmt
-            proj = pick_next_project(use_fmt, produced)
-            print(f"[3/3] 자동 생성 ({idx+1}/{args.count}): [{proj['slug']}] × [{use_fmt}] 렌더링 중...")
+        daily_slots = pick_daily_slots(
+            fmt_ranking,
+            count=max(1, args.count),
+            produced=produced,
+            voice_engine=args.voice_engine,
+            gemini_voice=args.gemini_voice,
+            voice_profile=args.voice_profile,
+        )
+        used_today_slugs: set[str] = set()
+        shared_cloner: QwenVoiceCloner | None = None
+        for idx, slot in enumerate(daily_slots):
+            use_fmt = slot["format"]
+            proj = pick_next_project(use_fmt, produced, exclude_slugs=used_today_slugs)
+            used_today_slugs.add(proj["slug"])
+            print(
+                f"[3/3] 자동 생성 ({idx+1}/{len(daily_slots)}): "
+                f"[{proj['slug']}] × [{use_fmt}] × [{slot['voice_label']}] 렌더링 중..."
+            )
+            if slot["voice_engine"] == "qwen" and shared_cloner is None:
+                shared_cloner = QwenVoiceCloner()
             out_sub = day_dir / f"{proj['slug']}_{use_fmt}"
-            res = render_daily_short(proj, use_fmt, out_sub)
+            res = render_daily_short(
+                proj,
+                use_fmt,
+                out_sub,
+                voice_engine=slot["voice_engine"] if slot["voice_engine"] != "none" else "gemini",
+                gemini_voice=slot["gemini_voice"],
+                voice_profile=slot["voice_profile"],
+                file_suffix=slot["file_suffix"],
+                cloner=shared_cloner if slot["voice_engine"] == "qwen" else None,
+                single_pass=True,
+            )
             res["date"] = today
+            res["voice_label"] = slot["voice_label"]
             produced.append(res)
             generated_items.append(res)
         PRODUCED_PATH.write_text(json.dumps(produced, ensure_ascii=False, indent=2), encoding="utf-8")
@@ -599,9 +1113,10 @@ def main() -> None:
         lines.append(f"| [{s['title'][:32]}]({s['url']}) | `{s['format']}` | {s['views']:,}{delta} | {s['likes']:,} | {s['comments']:,} | {s['upload_date']} |")
 
     if generated_items:
-        lines += ["", "## 3. 오늘 자동 생성된 신규 쇼츠 (업로드 대기)", ""]
+        lines += ["", f"## 3. 오늘 자동 생성된 신규 쇼츠 ({len(generated_items)}편 · 업로드 대기)", ""]
         for g in generated_items:
-            lines.append(f"- **{g['title']}** (`{FORMAT_LABELS.get(g['format'], g['format'])}`, {g['duration_sec']}초)")
+            v_lbl = f" · {g['voice_label']}" if g.get("voice_label") else ""
+            lines.append(f"- **{g['title']}** (`{FORMAT_LABELS.get(g['format'], g['format'])}{v_lbl}`, {g['duration_sec']}초)")
             lines.append(f"  - 영상: `{g['video']}`")
             lines.append(f"  - 커버: `{g['cover']}`")
             lines.append(f"  - 복붙 메타: `{g['meta']}`")

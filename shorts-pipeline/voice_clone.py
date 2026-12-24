@@ -42,43 +42,142 @@ def _load_env() -> None:
             load_dotenv(p, override=False)
 
 
+def _num_to_sino_korean(n: int) -> str:
+    """Convert integer 0..999 to clean Sino-Korean Hangul (e.g., 24 -> '이십사', 600 -> '육백')."""
+    if n <= 0:
+        return "영"
+    digits = ["", "일", "이", "삼", "사", "오", "육", "칠", "팔", "구"]
+    parts = []
+    h, rem = divmod(n, 100)
+    t, u = divmod(rem, 10)
+    if h:
+        parts.append(("" if h == 1 else digits[h]) + "백")
+    if t:
+        parts.append(("" if t == 1 else digits[t]) + "십")
+    if u:
+        parts.append(digits[u])
+    return "".join(parts)
+
+
+def _num_to_native_korean(n: int, determiner: bool = True) -> str:
+    """Convert integer 1..99 to natural Native Korean (e.g., 24 -> '스물네', 34 -> '서른네')."""
+    if n <= 0 or n >= 100:
+        return _num_to_sino_korean(n)
+    tens = ["", "열", "스물", "서른", "마흔", "쉰", "예순", "일흔", "여든", "아흔"]
+    units_det = ["", "한", "두", "세", "네", "다섯", "여섯", "일곱", "여덟", "아홉"]
+    units_full = ["", "하나", "둘", "셋", "넷", "다섯", "여섯", "일곱", "여덟", "아홉"]
+    t, u = divmod(n, 10)
+    if n == 20 and determiner:
+        return "스무"
+    return tens[t] + (units_det[u] if determiner else units_full[u])
+
+
 def normalize_korean_for_tts(text: str) -> str:
     """
     Convert interior specs/numbers/English abbreviations AND long compound Korean words
     into natural spoken Korean phrasing with clean spacing for TTS synthesis ONLY.
+    Eliminates robotic digit reading ('24년 차' -> '이십사 년 차') and slurred brand names
+    ('현대리바트' -> '현대 리바트').
     """
+    out = text
+    # 1) Brand names, compound words, and acronyms (clear syllable spacing for Qwen3-TTS!)
     replacements = [
+        (r"현대\s*리바트", "현대 리바트"),
+        (r"현대\s*L&C|L&C", "현대 엘앤씨"),
+        (r"LX\s*하우시스", "엘엑스 하우시스"),
+        (r"LX\s*디아망", "엘엑스 디아망"),
+        (r"LX\s*지인|LX\s*Z:IN", "엘엑스 지인"),
+        (r"\bLX\b", "엘엑스"),
+        (r"장림신세대지큐빌", "장림 신세대 지큐빌"),
         (r"아메리칸스탠다드", "아메리칸 스탠다드"),
         (r"정관파스텔라", "정관 파스텔라"),
         (r"우진토탈하우징", "우진 토탈 하우징"),
         (r"우진인테리어디자인", "우진 인테리어 디자인"),
+        (r"보닥필름", "보닥 필름"),
+        (r"터닝도어", "터닝 도어"),
+        (r"안전손잡이", "안전 손잡이"),
+        (r"사각싱크볼", "사각 싱크볼"),
         (r"자동개폐", "자동 개폐"),
         (r"조적욕조", "조적 욕조"),
         (r"코인수전", "코인 수전"),
         (r"매립수전", "매립 수전"),
         (r"타일세면대", "타일 세면대"),
         (r"맞춤수납장", "맞춤 수납장"),
-        (r"욕실장", "욕실장"),
+        (r"실링팬", "실링팬"),
+        (r"A/S|\bAS\b", "에이에스"),
+        (r"\bPET\b", "페트"),
+        (r"\bPVC\b", "피브이씨"),
+        (r"\bSK\b", "에스케이"),
+        (r"\bLED\b", "엘이디"),
+        (r"ㄱ자", "기역자"),
+        (r"ㄷ자", "디귿자"),
+        (r"VS|vs", "대"),
+        (r"\bAI\b", "에이아이"),
+        (r"엘베", "엘리베이터"),
         (r"600각", "육백각"),
-        (r"46\.4평형?", "마흔여섯 평"),
-        (r"46평", "마흔여섯 평"),
-        (r"33평형?", "서른세 평"),
-        (r"45도|45°", "사십오도"),
-        (r"180도|180°", "백팔십도"),
+        (r"3연동", "삼연동"),
+        (r"1등급", "일등급"),
         (r"5성급", "오성급"),
-        (r"4개\s*층", "네 개 층"),
-        (r"3색\s*LED", "삼색 엘이디"),
-        (r"LED", "엘이디"),
+        (r"3색", "삼색"),
         (r"3F|3층", "삼층"),
         (r"2F|2층", "이층"),
         (r"1F|1층", "일층"),
-        (r"VS|vs", "대"),
-        (r"AI", "에이아이"),
-        (r"엘베", "엘리베이터"),
     ]
-    out = text
     for pat, rep in replacements:
         out = re.sub(pat, rep, out)
+
+    # 2) General dynamic Korean number + counter normalization (prevents raw ASCII digit glitches!)
+    out = re.sub(
+        r"(\d{1,2})\s*년\s*차",
+        lambda m: f"{_num_to_sino_korean(int(m.group(1)))} 년 차",
+        out,
+    )
+    out = re.sub(
+        r"(\d{1,2})\s*년\b",
+        lambda m: f"{_num_to_sino_korean(int(m.group(1)))} 년",
+        out,
+    )
+    out = re.sub(
+        r"(\d{1,2})\s*평형?",
+        lambda m: f"{_num_to_native_korean(int(m.group(1)), determiner=True)} 평",
+        out,
+    )
+    out = re.sub(
+        r"(\d{1,2})\s*평대",
+        lambda m: f"{_num_to_sino_korean(int(m.group(1)))} 평대",
+        out,
+    )
+    out = re.sub(
+        r"(\d{1,2})\s*개소",
+        lambda m: f"{_num_to_native_korean(int(m.group(1)), determiner=True)} 곳",
+        out,
+    )
+    out = re.sub(
+        r"(\d{1,2})\s*가지",
+        lambda m: f"{_num_to_native_korean(int(m.group(1)), determiner=True)} 가지",
+        out,
+    )
+    out = re.sub(
+        r"(\d{1,2})\s*개\s*층",
+        lambda m: f"{_num_to_native_korean(int(m.group(1)), determiner=True)} 개 층",
+        out,
+    )
+    out = re.sub(
+        r"(\d{1,3})\s*(?:도|°)",
+        lambda m: f"{_num_to_sino_korean(int(m.group(1)))} 도",
+        out,
+    )
+    out = re.sub(
+        r"(\d{1,2})\s*주\b",
+        lambda m: f"{_num_to_sino_korean(int(m.group(1)))} 주",
+        out,
+    )
+    out = re.sub(
+        r"(\d{1,2})\s*개월",
+        lambda m: f"{_num_to_sino_korean(int(m.group(1)))} 개월",
+        out,
+    )
+    out = re.sub(r"\s{2,}", " ", out).strip()
     return out
 
 
@@ -198,7 +297,7 @@ def load_staff_profile(profile_name: str = "staff_main") -> dict[str, Any] | Non
     p = VOICES_DIR / profile_name / "profile.json"
     if not p.exists():
         return None
-    data = json.loads(p.read_text(encoding="utf-8"))
+    data = json.loads(p.read_text(encoding="utf-8-sig"))
     local_wav = VOICES_DIR / profile_name / "ref.wav"
     if local_wav.exists():
         data["ref_wav"] = str(local_wav)
@@ -300,15 +399,29 @@ class QwenVoiceCloner:
             return self._cached_prompt
         return None
 
-    def _generate_raw_wav(self, spoken_text: str, out_wav: Path, ref_wav: str, ref_text: str) -> float:
+    def _generate_raw_wav(
+        self,
+        spoken_text: str,
+        out_wav: Path,
+        ref_wav: str,
+        ref_text: str,
+        temperature: float = 0.58,
+    ) -> float:
         import soundfile as sf
 
         prompt_items = self._get_prompt(ref_wav, ref_text)
+        gen_kwargs = {
+            "non_streaming_mode": True,
+            "temperature": temperature,
+            "top_p": 0.85,
+            "repetition_penalty": 1.08,
+        }
         if prompt_items is not None:
             wavs, sr = self.model.generate_voice_clone(
                 text=spoken_text,
                 language="Korean",
                 voice_clone_prompt=prompt_items,
+                **gen_kwargs,
             )
         else:
             wavs, sr = self.model.generate_voice_clone(
@@ -316,6 +429,7 @@ class QwenVoiceCloner:
                 language="Korean",
                 ref_audio=ref_wav,
                 ref_text=ref_text,
+                **gen_kwargs,
             )
         out_wav.parent.mkdir(parents=True, exist_ok=True)
         sf.write(str(out_wav), wavs[0], sr)

@@ -274,19 +274,25 @@ def prepare_warm_editorial_photo(src_img: Path, dst_png: Path) -> Path:
 
 
 def render_lookbook_cut(src_img: Path, ovl_png: Path, dur: float, out_mp4: Path, work_dir: Path, idx: int) -> None:
+    from media_utils import render_subpixel_motion_clip
+
     prep = work_dir / f"prep_{idx:02d}.png"
     prepare_warm_editorial_photo(src_img, prep)
-    frames = max(1, int(round(dur * FPS)))
-    # Ultra-subtle steady slow zoom-in (1.00 -> 1.032) matching steady camera lookbook shots!
-    z_expr = f"1+0.032*(on/{frames})"
-    zp = f"zoompan=z='{z_expr}':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d={frames}:s={WIDTH}x{HEIGHT}:fps={FPS},setsar=1,format=yuv420p"
-    fc = f"[0:v]{zp}[vb];[vb][1:v]overlay=0:0:eof_action=repeat[vout]"
-    run_ffmpeg([
-        "-i", str(prep), "-i", str(ovl_png),
-        "-filter_complex", fc, "-map", "[vout]", "-an",
-        "-c:v", "libx264", "-preset", "medium", "-crf", "17", "-pix_fmt", "yuv420p", "-r", str(FPS),
-        "-t", f"{dur:.3f}", str(out_mp4),
-    ], desc=f"cut_{idx:02d}")
+    im = Image.open(prep).convert("RGB")
+    # Ultra-subtle steady subpixel zoom-in (1.00 -> 1.032) with ZERO integer-pixel jitter!
+    render_subpixel_motion_clip(
+        src_img=prep,
+        out_mp4=out_mp4,
+        duration_sec=dur,
+        motion="zoom_in",
+        out_w=WIDTH,
+        out_h=HEIGHT,
+        zoom_amount=0.032,
+        fit_crop=True,
+        header_png=ovl_png,
+        crf=17,
+        preloaded_im=im,
+    )
 
 
 def main() -> None:

@@ -49,13 +49,14 @@ def main() -> None:
     sidecar_json = sidecar_dir / "sidecar.json"
 
     py_cmd = str(py_exe)
-    run_cmd = f'"{py_cmd}" -u "{script_path}" --mode full --count 1'
+    run_cmd = f'"{py_cmd}" -u "{script_path}" --mode full --count 3 --voice-engine auto'
     prompt = (
         f"Run `{run_cmd}` to collect live views, likes, and comments from @인실반 YouTube Shorts, "
-        f"rank today's best-performing format compared with previous days, and automatically generate 1 fresh ready-to-upload Short "
-        f"from an unused project into {reports_dir}\\YYYY-MM-DD\\. "
+        f"rank today's best-performing formats compared with previous days, and automatically generate 3 fresh ready-to-upload Shorts "
+        f"in 3 diverse formats using the dual-voice lineup (B안 Gemini 3.8 Kore single-pass + C-1안 CEO voice ceo_main single-pass + visual format) "
+        f"from 3 distinct unused projects into {reports_dir}\\YYYY-MM-DD\\. "
         f"Then read today's {reports_dir}\\YYYY-MM-DD\\daily_report.md and report a concise Korean summary with clickable file:// links "
-        f"to the generated video, cover, and upload_info.txt."
+        f"to all 3 generated videos, covers, and upload_info.txt files."
     )
 
     cfg = {
@@ -72,7 +73,7 @@ def main() -> None:
         "display_name": "Daily YouTube Shorts Autopilot",
         "description": (
             f"Every day at 9:00 AM (Asia/Seoul) on this laptop, checks @인실반 YouTube Shorts views and engagement, "
-            f"identifies the top-performing format, and generates 1 new Short in that style into {reports_dir}\\YYYY-MM-DD\\."
+            f"and generates 3 new Shorts across diverse formats (B안 Gemini 3.8 + C-1안 CEO voice + visual style) into {reports_dir}\\YYYY-MM-DD\\."
         ),
         "agent_permissions": {
             "workspace_uris": [repo_uri],
@@ -96,7 +97,7 @@ def main() -> None:
     print("\n[2/2] 다음 단계 (노트북에서 딱 1번 클릭):")
     print("  1) 노트북 Antigravity -> Automations 대시보드에서 'Daily YouTube Shorts Autopilot' 을 켜주세요(Enable).")
     print("  2) (선택) Antigravity가 꺼져 있어도 매일 오전 9시 자동 실행하려면 아래 명령을 노트북 PowerShell에 1회 붙여넣으세요:")
-    tr_cmd = f'\\"{py_exe}\\" -u \\"{script_path}\\" --mode full --count 1'
+    tr_cmd = f'\\"{py_exe}\\" -u \\"{script_path}\\" --mode full --count 3 --voice-engine auto'
     print(f'     schtasks /Create /TN "WoojinDailyShortsAutopilot" /TR "{tr_cmd}" /SC DAILY /ST 09:00 /F')
     print("\n  ※ 사무실 PC의 'Daily YouTube Shorts Autopilot'은 비활성화(DISABLED) 상태로 두시면 중복 실행되지 않습니다.")
 

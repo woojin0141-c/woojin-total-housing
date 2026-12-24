@@ -459,37 +459,79 @@ def render_video_clip(
     return out_mp4
 
 
-def render_ken_burns_clip(
+def _prepare_subpixel_canvas(
+    src_img: Path,
+    out_w: int,
+    out_h: int,
+    fit_crop: bool = False,
+    oversample: float = 1.22,
+) -> Image.Image:
+    """Prepare a clean RGB PIL image at ~1.22x output resolution for jitter-free subpixel resampling."""
+    tw = max(out_w, int(round(out_w * oversample)))
+    th = max(out_h, int(round(out_h * oversample)))
+    im = ImageOps.exif_transpose(Image.open(src_img)).convert("RGB")
+    w, h = im.size
+    ratio = w / max(1, h)
+    target_ratio = tw / max(1, th)
+
+    if fit_crop or ratio <= target_ratio * 1.65:
+        return ImageOps.fit(im, (tw, th), method=Image.Resampling.LANCZOS, centering=(0.5, 0.5))
+
+    bg = ImageOps.fit(im, (tw, th), method=Image.Resampling.LANCZOS)
+    bg = bg.filter(ImageFilter.GaussianBlur(radius=38))
+    dark = Image.new("RGB", (tw, th), (18, 18, 18))
+    bg = Image.blend(bg, dark, alpha=0.45)
+    fg_w = tw
+    fg_h = int(round(tw / ratio))
+    fg = im.resize((fg_w, fg_h), Image.Resampling.LANCZOS)
+    bg.paste(fg, (0, (th - fg_h) // 2))
+    return bg
+
+
+def render_subpixel_motion_clip(
     src_img: Path,
     out_mp4: Path,
     duration_sec: float,
     motion: str = "zoom_in",
-    work_dir: Path | None = None,
+    out_w: int = WIDTH,
+    out_h: int = HEIGHT,
+    zoom_amount: float = 0.065,
+    fit_crop: bool = False,
+    pad_to: tuple[int, int] | None = None,
+    pad_y: int = 0,
+    extra_vf: str = "",
     header_png: Path | None = None,
     ai_overlay_png: Path | None = None,
+    crf: int = 18,
+    preloaded_im: Image.Image | None = None,
 ) -> Path:
-    """Render a smooth 9:16 Ken Burns clip from a still photo (no -loop 1 with zoompan)."""
-    prep_dir = work_dir or out_mp4.parent
-    prep_png = prepare_portrait_photo(src_img, prep_dir / f"{out_mp4.stem}_hi.png", target_w=1620, target_h=2880)
-    frames = max(15, int(round(duration_sec * FPS)))
-    p = f"(on/{max(1, frames - 1)})"
+    """
+    Cinema-smooth subpixel Ken Burns / pan clip generator (ZERO integer-pixel zoompan jitter!).
+    Uses continuous float32 bilinear grid_sample on CUDA GPU (with exact float PIL AFFINE fallback)
+    and pipes raw RGB24 frames straight into FFmpeg x264.
+    """
+    src_im = preloaded_im if preloaded_im is not None else _prepare_subpixel_canvas(
+        src_img, out_w=out_w, out_h=out_h, fit_crop=fit_crop, oversample=1.22
+    )
+    src_w, src_h = src_im.size
+    frames = max(1, int(round(duration_sec * FPS)))
 
-    if motion == "zoom_in":
-        z_expr, x_expr, y_expr = f"1.0+0.13*{p}", "iw/2-(iw/zoom/2)", "ih/2-(ih/zoom/2)"
-    elif motion == "zoom_out":
-        z_expr, x_expr, y_expr = f"1.13-0.13*{p}", "iw/2-(iw/zoom/2)", "ih/2-(ih/zoom/2)"
-    elif motion == "pan_right":
-        z_expr, x_expr, y_expr = "1.13", f"(iw-iw/zoom)*{p}", "ih/2-(ih/zoom/2)"
-    elif motion == "pan_left":
-        z_expr, x_expr, y_expr = "1.13", f"(iw-iw/zoom)*(1-{p})", "ih/2-(ih/zoom/2)"
-    elif motion == "pan_up":
-        z_expr, x_expr, y_expr = "1.13", "iw/2-(iw/zoom/2)", f"(ih-ih/zoom)*(1-{p})"
-    else:
-        z_expr, x_expr, y_expr = "1.13", "iw/2-(iw/zoom/2)", f"(ih-ih/zoom)*{p}"
+    v_chain = ["setsar=1"]
+    if extra_vf:
+        v_chain.append(extra_vf)
+    if pad_to is not None:
+        pw, ph = pad_to
+        v_chain.append(f"pad={pw}:{ph}:0:{pad_y}:black")
+    v_chain.append("format=yuv420p")
 
-    zp = f"zoompan=z='{z_expr}':x='{x_expr}':y='{y_expr}':d={frames}:s={WIDTH}x{HEIGHT}:fps={FPS},setsar=1,format=yuv420p"
-    inputs = ["-i", str(prep_png)]
-    fc_parts = [f"[0:v]{zp}[v0]"]
+    inputs = [
+        "-f", "rawvideo",
+        "-pix_fmt", "rgb24",
+        "-s", f"{out_w}x{out_h}",
+        "-r", str(FPS),
+        "-i", "pipe:0",
+    ]
+    fc_parts = [f"[0:v]{','.join(v_chain)}[v0]"]
     cur = "v0"
     in_idx = 1
 
@@ -505,21 +547,130 @@ def render_ken_burns_clip(
         cur = f"v{in_idx}"
         in_idx += 1
 
-    args = [
+    out_mp4.parent.mkdir(parents=True, exist_ok=True)
+    cmd = [
+        get_ffmpeg_exe(), "-y", "-hide_banner", "-loglevel", "error",
         *inputs,
         "-filter_complex", ";".join(fc_parts),
         "-map", f"[{cur}]",
         "-an",
         "-c:v", "libx264",
         "-preset", "medium",
-        "-crf", "18",
+        "-crf", str(crf),
         "-pix_fmt", "yuv420p",
         "-r", str(FPS),
         "-t", f"{duration_sec:.3f}",
         str(out_mp4),
     ]
-    run_ffmpeg(args, desc=f"render_ken_burns({out_mp4.name})")
+
+    use_cuda = False
+    torch_mod = None
+    f_mod = None
+    np_mod = None
+    try:
+        import numpy as np_mod  # type: ignore
+        import torch as torch_mod  # type: ignore
+        import torch.nn.functional as f_mod  # type: ignore
+
+        use_cuda = bool(torch_mod.cuda.is_available())
+    except Exception:
+        use_cuda = False
+
+    proc = subprocess.Popen(cmd, stdin=subprocess.PIPE, stderr=subprocess.PIPE)
+    assert proc.stdin is not None and proc.stderr is not None
+
+    try:
+        if use_cuda and torch_mod is not None and f_mod is not None and np_mod is not None:
+            arr = np_mod.array(src_im, copy=True)
+            ten = torch_mod.from_numpy(arr).permute(2, 0, 1).unsqueeze(0).float().cuda() / 255.0
+            ys = torch_mod.linspace(-1.0, 1.0, out_h, device="cuda")
+            xs = torch_mod.linspace(-1.0, 1.0, out_w, device="cuda")
+            gy, gx = torch_mod.meshgrid(ys, xs, indexing="ij")
+            with torch_mod.no_grad():
+                for k in range(frames):
+                    t = k / max(1, frames - 1) if frames > 1 else 0.0
+                    z, px, py = _motion_params(motion, t, zoom_amount)
+                    slack = max(0.0, 1.0 - 1.0 / z)
+                    dx = px * slack
+                    dy = py * slack
+                    grid = torch_mod.stack([gx / z + dx, gy / z + dy], dim=-1).unsqueeze(0)
+                    sampled = f_mod.grid_sample(ten, grid, mode="bilinear", padding_mode="border", align_corners=False)
+                    frame_bytes = (
+                        sampled[0].clamp(0.0, 1.0).mul(255.0).round().byte()
+                        .permute(1, 2, 0).contiguous().cpu().numpy().tobytes()
+                    )
+                    proc.stdin.write(frame_bytes)
+            del ten, ys, xs, gy, gx
+        else:
+            for k in range(frames):
+                t = k / max(1, frames - 1) if frames > 1 else 0.0
+                z, px, py = _motion_params(motion, t, zoom_amount)
+                sx = (src_w / float(out_w)) / z
+                sy = (src_h / float(out_h)) / z
+                slack_x = max(0.0, src_w * (1.0 - 1.0 / z) * 0.5)
+                slack_y = max(0.0, src_h * (1.0 - 1.0 / z) * 0.5)
+                cx = src_w * 0.5 + px * slack_x
+                cy = src_h * 0.5 + py * slack_y
+                tx = cx - (out_w * 0.5) * sx
+                ty = cy - (out_h * 0.5) * sy
+                frame = src_im.transform(
+                    (out_w, out_h),
+                    Image.Transform.AFFINE,
+                    (sx, 0.0, tx, 0.0, sy, ty),
+                    resample=Image.Resampling.BILINEAR,
+                )
+                proc.stdin.write(frame.tobytes())
+    finally:
+        proc.stdin.close()
+
+    stderr_bytes = proc.stderr.read()
+    ret = proc.wait()
+    if ret != 0:
+        err_txt = stderr_bytes.decode("utf-8", errors="replace")
+        raise RuntimeError(f"[render_subpixel_motion({out_mp4.name})] FFmpeg failed (code {ret}):\n{err_txt}")
     return out_mp4
+
+
+def _motion_params(motion: str, t: float, zoom_amount: float) -> tuple[float, float, float]:
+    """Return continuous (zoom, pan_x_norm[-1..1], pan_y_norm[-1..1]) for progress t in [0, 1]."""
+    za = max(0.01, float(zoom_amount))
+    if motion == "zoom_in":
+        return 1.0 + za * t, 0.0, 0.0
+    if motion == "zoom_out":
+        return (1.0 + za) - za * t, 0.0, 0.0
+    if motion == "pan_right":
+        return 1.0 + za, -1.0 + 2.0 * t, 0.0
+    if motion == "pan_left":
+        return 1.0 + za, 1.0 - 2.0 * t, 0.0
+    if motion == "pan_up":
+        return 1.0 + za, 0.0, 1.0 - 2.0 * t
+    return 1.0 + za, 0.0, -1.0 + 2.0 * t
+
+
+def render_ken_burns_clip(
+    src_img: Path,
+    out_mp4: Path,
+    duration_sec: float,
+    motion: str = "zoom_in",
+    work_dir: Path | None = None,
+    header_png: Path | None = None,
+    ai_overlay_png: Path | None = None,
+    zoom_amount: float = 0.065,
+) -> Path:
+    """Render a butter-smooth 9:16 Ken Burns clip from a still photo using subpixel resampling."""
+    return render_subpixel_motion_clip(
+        src_img=src_img,
+        out_mp4=out_mp4,
+        duration_sec=duration_sec,
+        motion=motion,
+        out_w=WIDTH,
+        out_h=HEIGHT,
+        zoom_amount=zoom_amount,
+        fit_crop=False,
+        header_png=header_png,
+        ai_overlay_png=ai_overlay_png,
+        crf=18,
+    )
 
 
 def render_brand_outro(

@@ -343,32 +343,23 @@ def render_clean_clip(
             str(out_mp4),
         ], desc=f"ht_video({sid})")
     else:
+        from media_utils import render_subpixel_motion_clip
+
         staged = stage_file_ascii(photo_dir / sc["file"], stage_dir, f"hti_{sid}")
-        prep = stage_dir / f"hti_{sid}_prep.png"
-        prepare_portrait_photo(staged, prep)
-        frames = max(1, int(round(dur * FPS)))
         motion = sc.get("motion", "zoom_in")
-        if motion == "zoom_in":
-            z_expr = f"1+0.075*(on/{frames})"
-            x_expr, y_expr = "iw/2-(iw/zoom/2)", "ih/2-(ih/zoom/2)"
-        elif motion == "zoom_out":
-            z_expr = f"1.075-0.075*(on/{frames})"
-            x_expr, y_expr = "iw/2-(iw/zoom/2)", "ih/2-(ih/zoom/2)"
-        else:
-            z_expr = "1.08"
-            x_expr = f"(iw-iw/zoom)*(0.25+0.50*(on/{frames}))"
-            y_expr = "ih/2-(ih/zoom/2)"
-        zp = f"zoompan=z='{z_expr}':x='{x_expr}':y='{y_expr}':d={frames}:s={WIDTH}x{HEIGHT}:fps={FPS},setsar=1,eq=brightness=-0.025:contrast=1.08:saturation=1.02,format=yuv420p"
-        fc = f"[0:v]{zp}[vb];[vb][1:v]overlay=0:0:eof_action=repeat[vout]"
-        run_ffmpeg([
-            "-i", str(prep),
-            "-i", str(ovl_png),
-            "-filter_complex", fc,
-            "-map", "[vout]", "-an",
-            "-c:v", "libx264", "-preset", "medium", "-crf", "17", "-pix_fmt", "yuv420p", "-r", str(FPS),
-            "-t", f"{dur:.3f}",
-            str(out_mp4),
-        ], desc=f"ht_photo({sid})")
+        render_subpixel_motion_clip(
+            src_img=staged,
+            out_mp4=out_mp4,
+            duration_sec=dur,
+            motion=motion if motion in ("zoom_in", "zoom_out", "pan_right", "pan_left", "pan_up", "pan_down") else "pan_right",
+            out_w=WIDTH,
+            out_h=HEIGHT,
+            zoom_amount=0.065,
+            fit_crop=False,
+            extra_vf="eq=brightness=-0.025:contrast=1.08:saturation=1.02",
+            header_png=ovl_png,
+            crf=17,
+        )
     return dur
 
 

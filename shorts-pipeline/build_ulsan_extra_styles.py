@@ -34,6 +34,7 @@ from media_utils import (
     prepare_portrait_photo,
     probe_media_info,
     render_ken_burns_clip,
+    render_subpixel_motion_clip,
     render_video_clip,
     run_ffmpeg,
     stage_file_ascii,
@@ -225,40 +226,314 @@ def _write_wav(out_wav: Path, buf_l: list[float], buf_r: list[float], sr: int, f
 # ---------------------------------------------------------------------------
 # Uncut per-scene Qwen3-TTS synthesis (ZERO syllable clipping!)
 # ---------------------------------------------------------------------------
+def _verify_korean_tts_clarity(wav_path: Path, expected_text: str) -> tuple[bool, str]:
+    """Quick Gemini ASR clarity gate: checks for severe slurring or dropped brand/number terms."""
+    import os
+    from google import genai
+    from google.genai import types
+
+    key = os.getenv("GEMINI_API_KEY")
+    if not key or not wav_path.exists():
+        return True, ""
+    try:
+        client = genai.Client(api_key=key, http_options=types.HttpOptions(timeout=20_000))
+        resp = client.models.generate_content(
+            model="gemini-3.5-flash-lite",
+            contents=[
+                types.Part.from_bytes(data=wav_path.read_bytes(), mime_type="audio/wav"),
+                "이 한국어 음성을 들리는 그대로만 한 줄로 정확히 받아적어 주세요.",
+            ],
+        )
+        heard = (resp.text or "").strip()
+        if not heard:
+            return False, ""
+        # Check critical brand / key interior words if present in expected_text
+        critical = ["리바트", "창호", "터닝", "중문", "욕실", "안전", "주방", "싱크"]
+        for kw in critical:
+            if kw in expected_text and kw not in heard:
+                return False, heard
+        return True, heard
+    except Exception:
+        return True, ""
+
+
 def synth_uncut_voices(
     cloner: QwenVoiceCloner,
     scenes: list[dict[str, Any]],
     profile_name: str,
     audio_dir: Path,
-    voice_speed: float = 1.05,
-    tail_pad_sec: float = 0.20,
+    voice_speed: float = 1.00,
+    lead_pad_sec: float = 0.16,
+    tail_pad_sec: float = 0.36,
+    verify_asr: bool = True,
 ) -> dict[str, tuple[Path, float]]:
+    """
+    Broadcast-grade per-scene voice synthesis with natural inter-cut breathing cadence:
+    - Native 1.00x Qwen3-TTS output (skips FFmpeg atempo completely when voice_speed ~= 1.0!)
+    - Full-sentence non_streaming_mode=True + calmer sampling (temp 0.58) + ASR clarity auto-retry (temp 0.44)
+    - Gentle silence trimming (-58dB start / -62dB end) preserves every Korean ending syllable & breath tail
+    - Micro fade-in (15ms) & reversed tail fade-out (35ms) eliminates abrupt cut-off clicks
+    - Natural visual-settle lead-in pause (lead_pad_sec) + sentence-end breath room (tail_pad_sec)
+    - Lossless 48kHz stereo WAV output avoids MP3 frame-padding timing drift
+    """
     prof = load_staff_profile(profile_name)
     if prof is None:
         raise FileNotFoundError(f"Voice profile not found: {profile_name}")
     out: dict[str, tuple[Path, float]] = {}
+    lead_ms = max(0, int(round(lead_pad_sec * 1000)))
     for sc in scenes:
         sid = sc["id"]
         spoken = normalize_korean_for_tts(sc["voice"]).strip()
         if not spoken.endswith((".", "!", "?")):
             spoken += "."
         raw_wav = audio_dir / f"{sid}_raw.wav"
-        out_mp3 = audio_dir / f"{sid}.mp3"
-        cloner._generate_raw_wav(spoken, raw_wav, prof["ref_wav"], prof["ref_text"])
-        af = (
-            "silenceremove=start_periods=1:start_silence=0.02:start_threshold=-45dB,"
-            "areverse,silenceremove=start_periods=1:start_silence=0.10:start_threshold=-52dB,areverse,"
-            f"atempo={voice_speed:.3f},"
-            "highpass=f=85,loudnorm=I=-15:TP=-1.5:LRA=9,"
-            f"apad=pad_dur={tail_pad_sec:.3f}"
-        )
+        out_wav = audio_dir / f"{sid}.wav"
+        cloner._generate_raw_wav(spoken, raw_wav, prof["ref_wav"], prof["ref_text"], temperature=0.58)
+        if verify_asr:
+            ok, heard = _verify_korean_tts_clarity(raw_wav, spoken)
+            if not ok:
+                print(f"  [TTS 발음 재합성] {sid}: ASR='{heard[:36]}' -> 저온도(0.44) 재합성 중...")
+                cloner._generate_raw_wav(spoken, raw_wav, prof["ref_wav"], prof["ref_text"], temperature=0.44)
+        af_parts = [
+            # Preserve initial consonants & full natural Korean sentence-ending breath tail
+            "silenceremove=start_periods=1:start_silence=0.04:start_threshold=-58dB",
+            "areverse,silenceremove=start_periods=1:start_silence=0.20:start_threshold=-62dB,afade=t=in:st=0:d=0.035,areverse",
+        ]
+        # Skip atempo completely near 1.0x so we NEVER introduce WSOLA robotic/metallic artifacts!
+        if abs(voice_speed - 1.0) >= 0.02:
+            af_parts.append(f"atempo={voice_speed:.3f}")
+        af_parts += [
+            "highpass=f=80,afade=t=in:st=0:d=0.015",
+            "loudnorm=I=-15:TP=-1.5:LRA=9",
+        ]
+        if lead_ms > 0:
+            af_parts.append(f"adelay={lead_ms}|{lead_ms}")
+        if tail_pad_sec > 0:
+            af_parts.append(f"apad=pad_dur={tail_pad_sec:.3f}")
+        af = ",".join(af_parts)
         run_ffmpeg(
-            ["-i", str(raw_wav), "-af", af, "-ar", "48000", "-ac", "2", "-c:a", "libmp3lame", "-q:a", "2", str(out_mp3)],
+            ["-i", str(raw_wav), "-af", af, "-ar", "48000", "-ac", "2", "-c:a", "pcm_s16le", str(out_wav)],
             desc=f"voice_{sid}",
         )
         raw_wav.unlink(missing_ok=True)
-        out[sid] = (out_mp3, probe_media_info(out_mp3)["duration"])
+        out[sid] = (out_wav, probe_media_info(out_wav)["duration"])
     return out
+
+
+def _split_qwen_single_pass_wav(wav_path: Path, sentences: list[str], total_dur: float) -> list[tuple[float, float]] | None:
+    """Detect clean inter-sentence pauses in a single-pass Qwen3-TTS WAV and align N sentences."""
+    import re
+    import subprocess
+    from media_utils import get_ffmpeg_exe
+
+    n = len(sentences)
+    if n <= 1:
+        return [(0.0, total_dur)]
+
+    ff = get_ffmpeg_exe()
+    lens = [max(4, len(re.sub(r"\s+", "", s))) for s in sentences]
+    tot_len = sum(lens)
+
+    # Try progressively finer pause thresholds so we snap cleanly onto real inter-sentence silences
+    for noise_db, min_d in [(-36, 0.18), (-34, 0.13), (-31, 0.09)]:
+        r = subprocess.run(
+            [ff, "-hide_banner", "-i", str(wav_path), "-af", f"silencedetect=noise={noise_db}dB:d={min_d:.2f}", "-f", "null", "-"],
+            capture_output=True, text=True, encoding="utf-8", errors="replace",
+        )
+        starts = [float(x) for x in re.findall(r"silence_start:\s*([\d.]+)", r.stderr)]
+        ends = [float(x) for x in re.findall(r"silence_end:\s*([\d.]+)", r.stderr)]
+        mids: list[tuple[float, float]] = []
+        for i, s in enumerate(starts):
+            e = ends[i] if i < len(ends) else s + min_d
+            mid = 0.5 * (s + e)
+            if 0.45 < mid < total_dur - 0.45:
+                mids.append((mid, e - s))
+
+        if len(mids) == n - 1:
+            pts = [0.0] + [round(m, 3) for m, _ in mids] + [round(total_dur, 3)]
+            cand = [(pts[i], pts[i + 1]) for i in range(n)]
+            if all((en - st) >= 0.9 for st, en in cand):
+                return cand
+
+        if len(mids) >= n - 1:
+            cum = 0
+            cuts = [0.0]
+            used: set[float] = set()
+            ok = True
+            for i in range(n - 1):
+                cum += lens[i]
+                expected = total_dur * (cum / tot_len)
+                window = [
+                    (m, d) for (m, d) in mids
+                    if abs(m - expected) <= 1.85 and m > cuts[-1] + 0.85 and m not in used
+                ]
+                if not window:
+                    ok = False
+                    break
+                best_m = min(window, key=lambda x: abs(x[0] - expected) - min(0.35, x[1] * 0.45))[0]
+                cuts.append(round(best_m, 3))
+                used.add(best_m)
+            if ok and (total_dur - cuts[-1]) >= 0.85:
+                cuts.append(round(total_dur, 3))
+                return [(cuts[i], cuts[i + 1]) for i in range(n)]
+    return None
+
+
+def synth_qwen_single_pass_voices(
+    cloner: QwenVoiceCloner,
+    scenes: list[dict[str, Any]],
+    profile_name: str,
+    audio_dir: Path,
+    lead_pad_sec: float = 0.06,
+    tail_pad_sec: float = 0.16,
+    verify_asr: bool = True,
+) -> tuple[dict[str, tuple[Path, float]], dict[str, Any]]:
+    """
+    Single-pass continuous local GPU Qwen3-TTS voice cloning (identical architecture to B-plan Gemini 3.8):
+    - Synthesizes ALL scenes in ONE continuous single-pass call so speaker timbre & pitch NEVER drift
+    - Splits precisely on inter-sentence natural silence midpoints
+    - Native 1.00x (zero atempo), lossless 48kHz stereo WAV, snappy Shorts cadence (lead 0.06s, tail 0.16s)
+    - Audits F0 pitch consistency against reference speaker on every single cut + full ASR clarity check
+    - Falls back to F0-locked per-scene synthesis if single-pass splitting or pitch check fails
+    """
+    from gemini_tts import _estimate_median_f0, _polish_scene_wav
+
+    prof = load_staff_profile(profile_name)
+    if prof is None:
+        raise FileNotFoundError(f"Voice profile not found: {profile_name}")
+    audio_dir.mkdir(parents=True, exist_ok=True)
+
+    ref_wav = prof["ref_wav"]
+    ref_text = prof["ref_text"]
+    ref_f0 = float(prof.get("median_f0_hz") or _estimate_median_f0(Path(ref_wav)))
+    is_female_ref = ref_f0 >= 170.0
+
+    spoken_lines: list[str] = []
+    for sc in scenes:
+        sp = normalize_korean_for_tts(sc.get("voice", sc.get("sub", ""))).strip()
+        if not sp.endswith((".", "!", "?")):
+            sp += "."
+        spoken_lines.append(sp)
+
+    def _f0_ok(f0_val: float) -> bool:
+        if f0_val <= 0.0:
+            return True
+        if is_female_ref and f0_val < 162.0:
+            return False
+        if (not is_female_ref) and f0_val > 188.0:
+            return False
+        if ref_f0 > 0.0 and abs(f0_val - ref_f0) / ref_f0 > 0.38:
+            return False
+        return True
+
+    # 1) Primary path: Single-pass continuous synthesis (locks ONE identical voice across all cuts!)
+    joined = "\n\n".join(spoken_lines)
+    for attempt, temp in enumerate([0.52, 0.44], start=1):
+        full_raw = audio_dir / f"_qwen_full_raw_{attempt}.wav"
+        full_trim = audio_dir / f"_qwen_full_trim_{attempt}.wav"
+        try:
+            cloner._generate_raw_wav(joined, full_raw, ref_wav, ref_text, temperature=temp)
+            run_ffmpeg(
+                [
+                    "-i", str(full_raw),
+                    "-af",
+                    "silenceremove=start_periods=1:start_silence=0.04:start_threshold=-54dB,"
+                    "areverse,silenceremove=start_periods=1:start_silence=0.10:start_threshold=-58dB,areverse",
+                    "-ar", "48000", "-ac", "2", "-c:a", "pcm_s16le", str(full_trim),
+                ],
+                desc=f"qwen_full_trim_{attempt}",
+            )
+            full_raw.unlink(missing_ok=True)
+            tot_dur = probe_media_info(full_trim)["duration"]
+            # Guard against Qwen3-TTS truncation or runaway loop
+            expected_min = max(8.0, len(scenes) * 1.45)
+            expected_max = max(30.0, len(scenes) * 6.5)
+            if not (expected_min <= tot_dur <= expected_max):
+                print(f"  [Qwen 원패스 시도 {attempt}] 전체 길이 이상 ({tot_dur:.1f}s) -> 재시도")
+                full_trim.unlink(missing_ok=True)
+                continue
+
+            bounds = _split_qwen_single_pass_wav(full_trim, spoken_lines, tot_dur)
+            if not bounds:
+                print(f"  [Qwen 원패스 시도 {attempt}] 무음 분할 경계 미충족 ({tot_dur:.1f}s) -> 재시도")
+                full_trim.unlink(missing_ok=True)
+                continue
+
+            out: dict[str, tuple[Path, float]] = {}
+            f0_map: dict[str, float] = {}
+            f0_log: list[str] = []
+            all_f0_ok = True
+            for sc, (st, en) in zip(scenes, bounds):
+                sid = sc["id"]
+                seg_raw = audio_dir / f"{sid}_seg.wav"
+                out_wav = audio_dir / f"{sid}.wav"
+                run_ffmpeg(
+                    ["-ss", f"{st:.3f}", "-to", f"{en:.3f}", "-i", str(full_trim), "-c:a", "pcm_s16le", str(seg_raw)],
+                    desc=f"qwen_slice_{sid}",
+                )
+                dur = _polish_scene_wav(seg_raw, out_wav, lead_pad_sec, tail_pad_sec, desc=f"qwen_polish_{sid}")
+                seg_raw.unlink(missing_ok=True)
+                f0 = _estimate_median_f0(out_wav)
+                f0_map[sid] = f0
+                f0_log.append(f"{sid}={f0:.0f}Hz({dur:.1f}s)")
+                if not _f0_ok(f0):
+                    all_f0_ok = False
+                out[sid] = (out_wav, dur)
+
+            asr_ok = True
+            asr_text = ""
+            if verify_asr:
+                asr_ok, asr_text = _verify_korean_tts_clarity(full_trim, " ".join(spoken_lines))
+            full_trim.unlink(missing_ok=True)
+
+            if all_f0_ok and asr_ok:
+                print(f"  [Qwen3-TTS 원패스 화자 고정 완료 ({profile_name}, ref={ref_f0:.0f}Hz)] {' | '.join(f0_log)}")
+                return out, {
+                    "mode": "single_pass",
+                    "profile": profile_name,
+                    "ref_f0_hz": ref_f0,
+                    "cut_f0_hz": f0_map,
+                    "asr_full": asr_text,
+                    "temp": temp,
+                }
+            print(f"  [Qwen 원패스 시도 {attempt}] 검증 재시도 (f0_ok={all_f0_ok}, asr_ok={asr_ok}, asr='{asr_text[:45]}')")
+        except Exception as e:
+            print(f"  [Qwen 원패스 시도 {attempt}] 예외: {str(e)[:120]}")
+            full_raw.unlink(missing_ok=True)
+            full_trim.unlink(missing_ok=True)
+
+    # 2) Fallback: Per-scene synthesis with F0 lock + ASR clarity retry
+    print(f"  [Qwen3-TTS 안전 전환] F0 화자 고정 개별 컷 합성 ({profile_name}, ref={ref_f0:.0f}Hz)")
+    out = {}
+    f0_map = {}
+    f0_log = []
+    for sc, spoken in zip(scenes, spoken_lines):
+        sid = sc["id"]
+        raw_wav = audio_dir / f"{sid}_raw.wav"
+        out_wav = audio_dir / f"{sid}.wav"
+        best_f0 = 0.0
+        for temp in (0.52, 0.44, 0.38):
+            cloner._generate_raw_wav(spoken, raw_wav, ref_wav, ref_text, temperature=temp)
+            f0 = _estimate_median_f0(raw_wav)
+            ok_asr = True
+            if verify_asr:
+                ok_asr, _ = _verify_korean_tts_clarity(raw_wav, spoken)
+            best_f0 = f0
+            if _f0_ok(f0) and ok_asr:
+                break
+        dur = _polish_scene_wav(raw_wav, out_wav, lead_pad_sec, tail_pad_sec, desc=f"qwen_fb_{sid}")
+        raw_wav.unlink(missing_ok=True)
+        f0_map[sid] = best_f0
+        f0_log.append(f"{sid}={best_f0:.0f}Hz({dur:.1f}s)")
+        out[sid] = (out_wav, dur)
+    print(f"  [Qwen3-TTS 개별 화자 고정 완료] {' | '.join(f0_log)}")
+    return out, {
+        "mode": "per_scene_f0_locked",
+        "profile": profile_name,
+        "ref_f0_hz": ref_f0,
+        "cut_f0_hz": f0_map,
+        "asr_full": "",
+    }
 
 
 def mux_final(concat_video: Path, voice_wav: Path, bgm_wav: Path | None, out_mp4: Path, total_dur: float, bgm_vol: float) -> None:
@@ -434,8 +709,23 @@ def build_style4_fast_tips(cloner: QwenVoiceCloner) -> None:
 # ---------------------------------------------------------------------------
 # BUILD 2: Style #3 — 썰·스토리 레터박스 쇼츠 (105만 벤치마크)
 # ---------------------------------------------------------------------------
-def make_style3_overlay(out_png: Path, sub_text: str) -> Path:
-    """Pure black top (0..520) & bottom (1400..1920) letterbox + huge BlackHanSans 2-line title + official badge + bold lower sub."""
+def _fit_font(draw: ImageDraw.ImageDraw, text: str, font_path: str, max_size: int, max_width: int = 990, min_size: int = 44, stroke_w: int = 2) -> ImageFont.FreeTypeFont:
+    for sz in range(max_size, min_size - 1, -4):
+        f = ImageFont.truetype(font_path, sz)
+        bb = draw.textbbox((0, 0), text, font=f, stroke_width=stroke_w)
+        if (bb[2] - bb[0]) <= max_width:
+            return f
+    return ImageFont.truetype(font_path, min_size)
+
+
+def make_style3_overlay(
+    out_png: Path,
+    sub_text: str,
+    site_tag: str = "울산 우미린더시그니처 34평",
+    headline_line1: str = "신축 무옵션 34평,",
+    headline_line2: str = "옵션 안 넣고 꾸몄더니?!",
+) -> Path:
+    """Pure black top (0..520) & bottom (1400..1920) letterbox + dynamic BlackHanSans 2-line title + official badge + bold lower sub."""
     canvas = Image.new("RGBA", (WIDTH, HEIGHT), (0, 0, 0, 0))
     draw = ImageDraw.Draw(canvas)
     # Top & bottom solid black letterbox frames
@@ -445,19 +735,22 @@ def make_style3_overlay(out_png: Path, sub_text: str) -> Path:
     # Official 3-character Woojin logo badge top-right inside top black letterbox
     paste_official_logo_badge(canvas, lw=220, x_right=36, y_top=48)
 
-    # Subtle top-left site tag
-    f_eye = ImageFont.truetype(FONT_REGULAR, 26)
-    draw.text((48, 86), "울산 우미린더시그니처 34평", font=f_eye, fill=(195, 195, 195, 235))
+    # Subtle top-left site tag (auto-fits left of logo badge)
+    if site_tag:
+        f_eye = _fit_font(draw, site_tag, FONT_REGULAR, max_size=26, max_width=700, min_size=20, stroke_w=0)
+        draw.text((48, 86), site_tag, font=f_eye, fill=(195, 195, 195, 235))
 
-    # Huge 2-line BlackHanSans viral headline (Line 1 White + Line 2 Neon Yellow)
-    f_hl = ImageFont.truetype(FONT_BLACKHAN, 92)
-    draw_centered_stroke(draw, 240, "신축 무옵션 34평,", f_hl, (255, 255, 255, 255), stroke_w=2, stroke_fill=(0, 0, 0, 255), shadow_offset=0)
-    draw_centered_stroke(draw, 355, "옵션 안 넣고 꾸몄더니?!", f_hl, (248, 255, 46, 255), stroke_w=2, stroke_fill=(0, 0, 0, 255), shadow_offset=0)
+    # Huge 2-line BlackHanSans viral headline (Line 1 White + Line 2 Neon Yellow, auto-sized to never clip)
+    if headline_line1:
+        f_hl1 = _fit_font(draw, headline_line1, FONT_BLACKHAN, max_size=90, max_width=990, min_size=52, stroke_w=2)
+        draw_centered_stroke(draw, 240, headline_line1, f_hl1, (255, 255, 255, 255), stroke_w=2, stroke_fill=(0, 0, 0, 255), shadow_offset=0)
+    if headline_line2:
+        f_hl2 = _fit_font(draw, headline_line2, FONT_BLACKHAN, max_size=90, max_width=990, min_size=52, stroke_w=2)
+        draw_centered_stroke(draw, 355, headline_line2, f_hl2, (248, 255, 46, 255), stroke_w=2, stroke_fill=(0, 0, 0, 255), shadow_offset=0)
 
     # Crisp yellow 1-line punchy subtitle cleanly on the lower black letterbox (max contrast, never blocks video!)
     if sub_text:
-        sz = 64 if len(sub_text) <= 17 else 54
-        f_sub = ImageFont.truetype(FONT_BLACKHAN, sz)
+        f_sub = _fit_font(draw, sub_text, FONT_BLACKHAN, max_size=64, max_width=980, min_size=40, stroke_w=4)
         draw_centered_stroke(draw, 1455, sub_text, f_sub, (255, 238, 56, 255), stroke_w=4, stroke_fill=(0, 0, 0, 255), shadow_offset=0)
 
     # Clean bottom brand contact line
@@ -508,24 +801,20 @@ def render_style3_letterbox_clip(
         ], desc=f"s3_video_{sid}")
     else:
         staged = stage_file_ascii(PHOTO_DIR / sc["file"], stage, f"s3i_{sid}")
-        im = ImageOps.fit(ImageOps.exif_transpose(Image.open(staged)).convert("RGB"), (1620, 1320), Image.Resampling.LANCZOS)
-        prep = stage / f"s3i_{sid}_prep.png"
-        im.save(prep)
-        frames = max(1, int(round(cdur * FPS)))
-        z_expr = f"1+0.08*(on/{frames})" if sc.get("motion", "zoom_in") == "zoom_in" else f"1.08-0.08*(on/{frames})"
-        zp = (
-            f"zoompan=z='{z_expr}':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d={frames}:s={WIDTH}x{box_h}:fps={FPS},"
-            f"setsar=1,pad={WIDTH}:{HEIGHT}:0:520:black,format=yuv420p"
+        render_subpixel_motion_clip(
+            src_img=staged,
+            out_mp4=out_mp4,
+            duration_sec=cdur,
+            motion=sc.get("motion", "zoom_in"),
+            out_w=WIDTH,
+            out_h=box_h,
+            zoom_amount=0.06,
+            fit_crop=True,
+            pad_to=(WIDTH, HEIGHT),
+            pad_y=520,
+            header_png=ovl_png,
+            crf=18,
         )
-        fc = f"[0:v]{zp}[vb];[vb][1:v]overlay=0:0:eof_action=repeat[vout]"
-        run_ffmpeg([
-            "-i", str(prep), "-i", str(ovl_png),
-            "-filter_complex", fc,
-            "-map", "[vout]", "-an",
-            "-c:v", "libx264", "-preset", "medium", "-crf", "18", "-pix_fmt", "yuv420p", "-r", str(FPS),
-            "-t", f"{cdur:.3f}",
-            str(out_mp4),
-        ], desc=f"s3_photo_{sid}")
 
 
 def render_style3_cover(bg_photo: Path, out_png: Path) -> None:
