@@ -1,10 +1,15 @@
 # 우진토탈하우징 (우진인테리어디자인) 크롤러 정책
-# 국내·글로벌 검색 엔진 및 주요 AI 검색·비서 크롤러(GEO/AIO) 전체 허용 (/upload 관리자 경로 제외)
+# 국내·글로벌 검색 엔진 및 최신 AI 검색·실시간 답변·비서 크롤러(GEO/AIO) 전체 허용 (/upload 관리자 경로 제외)
 # AI 요약 문서: https://woojin-total-housing.pages.dev/llms.txt
 # AI 전체 문서: https://woojin-total-housing.pages.dev/llms-full.txt
+# 최종 정책 갱신: 2026-12-24
 
-# ── 전통 검색 엔진 ──
+# ── 전통 검색 엔진 (국내 · 글로벌) ──
 User-agent: Googlebot
+Allow: /
+Disallow: /upload
+
+User-agent: GoogleOther
 Allow: /
 Disallow: /upload
 
@@ -13,6 +18,10 @@ Allow: /
 Disallow: /upload
 
 User-agent: Yeti
+Allow: /
+Disallow: /upload
+
+User-agent: NaverBot
 Allow: /
 Disallow: /upload
 
@@ -32,7 +41,7 @@ User-agent: DuckDuckBot
 Allow: /
 Disallow: /upload
 
-# ── AI 검색 · 실시간 답변 · AI 비서 크롤러 ──
+# ── AI 검색 · 실시간 답변 · AI 에이전트 크롤러 (2026+ GEO 최상위 노출) ──
 User-agent: OAI-SearchBot
 Allow: /
 Disallow: /upload
@@ -65,6 +74,10 @@ User-agent: ClaudeBot
 Allow: /
 Disallow: /upload
 
+User-agent: claude-web
+Allow: /
+Disallow: /upload
+
 User-agent: Google-Extended
 Allow: /
 Disallow: /upload
@@ -73,7 +86,23 @@ User-agent: Applebot-Extended
 Allow: /
 Disallow: /upload
 
+User-agent: DuckAssistBot
+Allow: /
+Disallow: /upload
+
+User-agent: MistralAI-User
+Allow: /
+Disallow: /upload
+
+User-agent: YouBot
+Allow: /
+Disallow: /upload
+
 User-agent: Meta-ExternalAgent
+Allow: /
+Disallow: /upload
+
+User-agent: Meta-ExternalFetcher
 Allow: /
 Disallow: /upload
 

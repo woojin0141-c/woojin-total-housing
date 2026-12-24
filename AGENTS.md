@@ -107,3 +107,26 @@
 - **작업 후 필수 검증**:
   1. `npm run build` 실행 시 오류 없이 정적 파일이 `dist/`에 생성되는지 확인합니다.
   2. `dist/robots.txt`, `dist/sitemap-index.xml`, `dist/llms.txt`, `dist/index.html` 내 JSON-LD 포함 여부를 확인합니다.
+
+---
+
+## 5. 최신 AI 검색(GEO)·웹 환경 상시 최신화 및 최상위 노출 원칙 (영구 규칙)
+
+이 홈페이지는 **네이버(Yeti · AI 브리핑), 구글(Googlebot · AI Overviews), ChatGPT Search(OAI-SearchBot), Perplexity(PerplexityBot/User), Claude(Claude-SearchBot/User)** 등 국내·글로벌 검색엔진 및 최신 AI 답변 엔진에서 **최상위 노출·인용**을 유지하는 것을 최우선 목표로 합니다.
+
+향후 홈페이지 유지보수·점검·기능 개선 작업을 수행하는 모든 AI 에이전트와 개발자는 다음 최신화 기준을 상시 점검하고 반영합니다.
+
+1. **최신 AI 크롤러 및 웹 표준 헤더 상시 최신화**
+   - `public/robots.txt`: 신규 주요 AI 검색·에이전트 크롤러(`OAI-SearchBot`, `ChatGPT-User`, `GPTBot`, `PerplexityBot`, `Perplexity-User`, `Claude-SearchBot`, `Claude-User`, `claude-web`, `Google-Extended`, `Applebot-Extended`, `DuckAssistBot`, `MistralAI-User`, `Yeti`, `NaverBot` 등)의 `Allow: /` 정책을 최신 상태로 유지합니다. (`/upload` 관리자 경로는 항상 `Disallow: /upload` 유지)
+   - `public/_headers`: `Content-Signal: search=yes, ai-input=yes, ai-train=yes`, `Link` 디스커버리 헤더(`/llms.txt`, `/sitemap-index.xml`, `/rss.xml`), `/upload`의 HTTP `X-Robots-Tag: noindex, nofollow`를 유지합니다.
+2. **구조화 데이터(Schema.org) 및 최신성(Freshness) 신호 유지**
+   - `BaseLayout.astro`의 `LocalBusiness`(`HomeAndConstructionBusiness`), `WebSite`, `WebPage`(`dateModified` 자동 갱신 + `SpeakableSpecification`), `FAQPage`, `HowTo` 및 상세 페이지의 `Article`·`BreadcrumbList`·`VideoObject` JSON-LD를 최신 Schema.org 표준에 맞춰 유지합니다.
+   - `sameAs`(네이버 블로그, 유튜브, 인스타그램), 정확한 NAP(상호·주소·전화번호) 일치성을 절대 훼손하지 않습니다.
+3. **AI 인용 친화적 콘텐츠 구조 (Answer-First & Passage Citability)**
+   - 가이드(`/guides`), 지역 허브(`/areas`), 시공 사례(`/projects`)는 AI가 그대로 인용할 수 있도록 **핵심 요약(Answer-First) → 비교/스펙 HTML 표 → 구체적 수치·자재·실적 근거 → FAQ** 순서를 유지합니다.
+   - `/llms.txt`, `/llms-full.txt`, `/rss.xml`에 최신 갱신일과 신규 실사례가 빌드 시 자동 반영되도록 유지합니다.
+4. **즉시 색인(IndexNow) 및 정기 자동 점검**
+   - 배포 시 `scripts/ping-indexnow.mjs`가 글로벌 IndexNow(`api.indexnow.org`)와 네이버 서치어드바이저(`searchadvisor.naver.com/indexnow`)에 최신 URL을 자동 제출합니다.
+   - 매주 자동 실행되는 `.github/workflows/geo-freshness-audit.yml`과 `scripts/audit-geo.mjs`로 최상위 노출 기술 요소(크롤러·헤더·JSON-LD·비노출 보안·색인 핑)를 상시 검증합니다.
+   - 사용자가 "최신화", "점검", "노출 강화"를 요청하면 최신 AI 검색 알고리즘·크롤러·웹 성능(Core Web Vitals) 동향을 웹 검색으로 먼저 확인한 뒤, 검증된 최신 표준을 이 저장소에 반영합니다.
+

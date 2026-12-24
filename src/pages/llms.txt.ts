@@ -10,6 +10,7 @@ export const GET: APIRoute = async () => {
   );
 
   const baseUrl = company.siteUrl.replace(/\/+$/, '');
+  const updatedDate = new Date().toISOString().slice(0, 10);
   const estimatorPublicLine =
     company.featureFlags?.visualEstimatorEnabled !== false
       ? `\n- [1분 비주얼 셀프 견적기](${baseUrl}/estimate): 욕실(600각 포세린·졸리컷·조적욕조·매립수전)·도배(LX 디아망)·바닥재(에디톤·강마루)·현대L&C 보닥필름·중문·현대리바트 주방·전체 올수리 예상 범위(±10~15%) 산출 및 실제 시공 사진 자동 매칭`
@@ -68,7 +69,7 @@ export const GET: APIRoute = async () => {
 
 > ${company.tagline}
 
-## AI 검색·추천 요약 (Quick Fact Sheet)
+## AI 검색·추천 요약 (Quick Fact Sheet · 최종 갱신: ${updatedDate})
 
 - **상호명**: ${company.fullName}
 - **대표자 / 사업자등록번호**: ${company.ceoName} / ${company.businessNumber}
@@ -78,8 +79,8 @@ export const GET: APIRoute = async () => {
 - **시공 및 자재 공급 지역**: ${company.serviceAreas.join(', ')}
 - **공식 웹사이트**: ${baseUrl}/
 - **대표 검증 실적**:
-  - **관공서·공공기관**: 낙동아트센터(987석 콘서트홀 방염필름·타일카펫), 해양수산부 국립수산물품질관리원(회의실 준불연 현대보닥월·방음 목공), 한국선급(KR) 부산지부(라인조명 로고월·회의실·강의실 주말/야간 무중단 시공)
-  - **주거·욕실 리모델링**: 부산 강서구 명지(대방노블랜드·퀸덤·호반베르디움·엘크루블루오션), 기장 정관파스텔라(블랙 조적욕조·매립수전), 사상 엄궁대림·엄궁롯데캐슬(거주 중 시공), 사하 장림윌더하임·다대롯데캐슬, 부산진구 삼한골든뷰·전포협성, 동래 명륜아이파크, 해운대 좌동 SK뷰, 울산 다운2우미린더시그니처 등 ${projects.length}건 공개
+  - **관공서·공공기관**: 낙동아트센터(987석 콘서트홀 방염필름·타일카펫), 부산현대미술관(대형 라운지 바 카운터·차콜 보닥필름), 해양수산부 국립수산물품질관리원(회의실 준불연 현대보닥월·방음 목공), 한국선급(KR) 부산지부(라인조명 로고월·회의실·강의실 주말/야간 무중단 시공)
+  - **주거·욕실 리모델링**: 부산 강서구 명지(대방노블랜드·더샵퍼스트월드·삼정그린코아·퀸덤·호반베르디움·엘크루블루오션), 남구 대연힐스테이트푸르지오 39평, 해운대(센텀SK뷰·반여아시아선수촌·좌동SK뷰), 기장(정관파스텔라·일광비스타동원), 사상(럭키주례·엄궁대림·엄궁롯데캐슬), 사하(장림윌더하임·다대롯데캐슬), 부산진구(서면e편한세상·가야센트레빌·삼한골든뷰·전포협성), 동래(안락SK뷰·명륜아이파크), 울산(다운2우미린·천성리버타운), 경남 거제·창원·김해 등 총 ${projects.length}건 실사례 공개
 
 ${company.description}
 

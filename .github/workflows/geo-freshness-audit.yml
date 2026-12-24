@@ -1,0 +1,25 @@
+name: Weekly GEO & AI Search Top-Ranking Audit
+
+on:
+  schedule:
+    # 매주 월요일 오전 7시 (KST = UTC 일요일 22시)
+    - cron: '0 22 * * 0'
+  workflow_dispatch:
+
+jobs:
+  geo-audit-and-indexnow:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+
+      - name: Run live GEO & AI-search technical health audit
+        run: node scripts/audit-geo.mjs
+
+      - name: Refresh IndexNow (Bing · ChatGPT Search · Naver Yeti)
+        run: node scripts/ping-indexnow.mjs

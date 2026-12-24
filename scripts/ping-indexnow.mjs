@@ -111,17 +111,33 @@ async function main() {
   }
   console.log(`[IndexNow] 키 파일 실배포 검증 통과 (HTTP ${keyCheck.status})`);
 
-  const res = await fetch('https://api.indexnow.org/indexnow', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json; charset=utf-8' },
-    body: JSON.stringify(payload),
-  });
+  const endpoints = [
+    { name: 'IndexNow Global (Bing · ChatGPT Search · Yandex)', url: 'https://api.indexnow.org/indexnow' },
+    { name: 'Naver SearchAdvisor IndexNow (Yeti)', url: 'https://searchadvisor.naver.com/indexnow' },
+  ];
 
-  const body = await res.text();
-  if (res.status === 200 || res.status === 202) {
-    console.log(`[IndexNow] 제출 성공! HTTP ${res.status} (${urlList.length}개 URL → Bing / ChatGPT Search / Naver / Yandex)`);
-  } else {
-    console.error(`[IndexNow] 제출 실패: HTTP ${res.status} — ${body}`);
+  let anySuccess = false;
+  for (const ep of endpoints) {
+    try {
+      const res = await fetch(ep.url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json; charset=utf-8' },
+        body: JSON.stringify(payload),
+      });
+      const body = await res.text();
+      if (res.status === 200 || res.status === 202) {
+        anySuccess = true;
+        console.log(`[IndexNow] ${ep.name} 제출 성공! HTTP ${res.status} (${urlList.length}개 URL)`);
+      } else {
+        console.warn(`[IndexNow] ${ep.name} 응답 HTTP ${res.status} — ${body.slice(0, 200)}`);
+      }
+    } catch (err) {
+      console.warn(`[IndexNow] ${ep.name} 전송 경고: ${err.message}`);
+    }
+  }
+
+  if (!anySuccess) {
+    console.error('[IndexNow] 모든 엔드포인트 제출 실패');
     process.exitCode = 1;
   }
 }

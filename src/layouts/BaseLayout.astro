@@ -218,6 +218,8 @@ const localBusinessSchema = {
   ...(sameAsLinks.length > 0 ? { sameAs: sameAsLinks } : {}),
 };
 
+const buildDateIso = new Date().toISOString().slice(0, 10);
+
 const webSiteSchema = {
   '@context': 'https://schema.org',
   '@type': 'WebSite',
@@ -225,8 +227,34 @@ const webSiteSchema = {
   url: baseUrl,
   name: company.fullName,
   inLanguage: 'ko-KR',
+  dateModified: buildDateIso,
   publisher: {
     '@id': `${baseUrl}/#organization`,
+  },
+};
+
+const webPageSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'WebPage',
+  '@id': `${canonicalUrl}#webpage`,
+  url: canonicalUrl,
+  name: title,
+  description,
+  inLanguage: 'ko-KR',
+  dateModified: buildDateIso,
+  isPartOf: {
+    '@id': `${baseUrl}/#website`,
+  },
+  about: {
+    '@id': `${baseUrl}/#organization`,
+  },
+  primaryImageOfPage: {
+    '@type': 'ImageObject',
+    url: normalizedOgImage,
+  },
+  speakable: {
+    '@type': 'SpeakableSpecification',
+    cssSelector: ['h1', 'main h2', 'main table', 'details.studio-faq summary'],
   },
 };
 
@@ -344,12 +372,19 @@ const navItems = [
       set:html={JSON.stringify(localBusinessSchema)}
     />
 
-    <!-- GEO: WebSite JSON-LD -->
+    <!-- GEO: WebSite & WebPage (Speakable + dateModified Freshness) JSON-LD -->
     <script
       is:inline
       type="application/ld+json"
       set:html={JSON.stringify(webSiteSchema)}
     />
+    {!noindex && (
+      <script
+        is:inline
+        type="application/ld+json"
+        set:html={JSON.stringify(webPageSchema)}
+      />
+    )}
 
     <!-- GEO: FAQPage JSON-LD -->
     {includeFaqSchema && (
