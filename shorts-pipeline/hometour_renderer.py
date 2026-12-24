@@ -381,7 +381,9 @@ def xfade_concat(clips: list[tuple[Path, float]], out_mp4: Path, fade_sec: float
         *inputs,
         "-filter_complex", ";".join(fc),
         "-map", "[vout]", "-an",
-        "-c:v", "libx264", "-preset", "medium", "-crf", "17", "-pix_fmt", "yuv420p", "-r", str(FPS),
+        "-c:v", "libx264", "-preset", "medium", "-crf", "15", "-bf", "0",
+        "-x264-params", "aq-mode=2:ipratio=1.1:pbratio=1.0:deblock=-1,-1",
+        "-pix_fmt", "yuv420p", "-r", str(FPS),
         str(out_mp4),
     ], desc="xfade_concat")
     return round(cur_dur, 3)

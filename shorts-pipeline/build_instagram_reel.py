@@ -449,74 +449,39 @@ def render_scene_clip(scene: dict, duration: float, work_dir: Path) -> Path:
     overlay_png = build_overlay_png(scene, work_dir / f"{scene['id']}_ov.png")
     out_mp4 = work_dir / f"{scene['id']}_clip.mp4"
 
+    from media_utils import render_subpixel_motion_clip
+
     if scene["kind"] in ("split", "outro"):
         top_src = warm_magazine_grade(Image.open(PHOTO_DIR / scene["top_photo"]))
         bot_src = warm_magazine_grade(Image.open(PHOTO_DIR / scene["bottom_photo"]))
-        base = Image.new("RGB", (WIDTH, HEIGHT), (18, 18, 18))
-        base.paste(fit_cover(top_src, WIDTH, HEIGHT // 2), (0, 0))
-        base.paste(fit_cover(bot_src, WIDTH, HEIGHT // 2), (0, HEIGHT // 2))
+        tw, th = int(WIDTH * 1.60), int(HEIGHT * 1.60)
+        pre = Image.new("RGB", (tw, th), (18, 18, 18))
+        pre.paste(fit_cover(top_src, tw, th // 2), (0, 0))
+        pre.paste(fit_cover(bot_src, tw, th // 2), (0, th // 2))
         if scene["kind"] == "outro":
-            base = ImageEnhance.Brightness(base).enhance(0.72)
-        base_jpg = work_dir / f"{scene['id']}_base.jpg"
-        base.save(base_jpg, "JPEG", quality=95)
+            pre = ImageEnhance.Brightness(pre).enhance(0.72)
         motion = "zoom_in" if scene["kind"] == "split" else "zoom_out"
     else:
         src = warm_magazine_grade(Image.open(PHOTO_DIR / scene["photo"]))
-        # Pre-fit to 1296x2304 (1.2x oversample) for buttery-smooth Ken Burns pan/zoom without jitter
-        pre = fit_cover(src, int(WIDTH * 1.22), int(HEIGHT * 1.22))
-        base_jpg = work_dir / f"{scene['id']}_base.jpg"
-        pre.save(base_jpg, "JPEG", quality=95)
+        pre = fit_cover(src, int(WIDTH * 1.60), int(HEIGHT * 1.60))
         motion = scene.get("motion", "zoom_in")
 
-    # Smooth zoompan expressions at exact 30fps
-    if motion == "zoom_in":
-        zp = f"zoompan=z='1.0+0.10*on/{frames}':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d={frames}:s={WIDTH}x{HEIGHT}:fps={FPS}"
-    elif motion == "zoom_out":
-        zp = f"zoompan=z='1.10-0.10*on/{frames}':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d={frames}:s={WIDTH}x{HEIGHT}:fps={FPS}"
-    elif motion == "pan_right":
-        zp = f"zoompan=z='1.12':x='(iw-iw/zoom)*on/{frames}':y='ih/2-(ih/zoom/2)':d={frames}:s={WIDTH}x{HEIGHT}:fps={FPS}"
-    elif motion == "pan_left":
-        zp = f"zoompan=z='1.12':x='(iw-iw/zoom)*(1-on/{frames})':y='ih/2-(ih/zoom/2)':d={frames}:s={WIDTH}x{HEIGHT}:fps={FPS}"
-    elif motion == "pan_up":
-        zp = f"zoompan=z='1.12':x='iw/2-(iw/zoom/2)':y='(ih-ih/zoom)*(1-on/{frames})':d={frames}:s={WIDTH}x{HEIGHT}:fps={FPS}"
-    else:
-        zp = f"zoompan=z='1.0+0.08*on/{frames}':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d={frames}:s={WIDTH}x{HEIGHT}:fps={FPS}"
+    pre = pre.filter(ImageFilter.GaussianBlur(radius=0.35))
+    if motion not in ("zoom_in", "zoom_out", "pan_right", "pan_left", "pan_up", "pan_down"):
+        motion = "zoom_in"
 
-    filter_complex = (
-        f"[0:v]{zp},format=rgba[bg];"
-        f"[bg][1:v]overlay=0:0:shortest=1,format=yuv420p[v]"
-    )
-
-    run_cmd(
-        [
-            "ffmpeg",
-            "-y",
-            "-loop",
-            "1",
-            "-i",
-            str(base_jpg),
-            "-loop",
-            "1",
-            "-i",
-            str(overlay_png),
-            "-filter_complex",
-            filter_complex,
-            "-map",
-            "[v]",
-            "-t",
-            f"{duration:.3f}",
-            "-r",
-            str(FPS),
-            "-c:v",
-            "libx264",
-            "-preset",
-            "medium",
-            "-crf",
-            "19",
-            "-pix_fmt",
-            "yuv420p",
-            str(out_mp4),
-        ]
+    render_subpixel_motion_clip(
+        src_img=work_dir / f"{scene['id']}_base.jpg",
+        out_mp4=out_mp4,
+        duration_sec=duration,
+        motion=motion,
+        out_w=WIDTH,
+        out_h=HEIGHT,
+        zoom_amount=0.075,
+        header_png=overlay_png,
+        crf=17,
+        fps=FPS,
+        preloaded_im=pre,
     )
     return out_mp4
 

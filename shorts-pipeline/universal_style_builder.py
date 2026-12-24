@@ -442,28 +442,47 @@ def main() -> None:
         ov_png = work_dir / f"s{idx:02d}_ov.png"
         clip_mp4 = work_dir / f"s{idx:02d}_clip.mp4"
 
+        from media_utils import render_subpixel_motion_clip
+        from PIL import ImageFilter
+
+        build_overlay_for_style(st, sb, sc, idx, ov_png)
+        mot = "zoom_in" if idx % 2 == 0 else "zoom_out"
         if st["layout"]["mode"] == "letterbox_square":
             y0, y1 = st["layout"]["media_box_y"]
             box_h = y1 - y0
-            canvas = Image.new("RGB", (W, H), (0, 0, 0))
-            canvas.paste(crop_fill(resolve_img(sc["img"]), W, box_h), (0, y0))
-            canvas.save(base_png)
+            im_box = crop_fill(resolve_img(sc["img"]), int(W * 1.60), int(box_h * 1.60), warm_luxury=warm_lux)
+            im_box = im_box.filter(ImageFilter.GaussianBlur(radius=0.35))
+            render_subpixel_motion_clip(
+                src_img=base_png,
+                out_mp4=clip_mp4,
+                duration_sec=dur,
+                motion=mot,
+                out_w=W,
+                out_h=box_h,
+                zoom_amount=zoom_delta,
+                pad_to=(W, H),
+                pad_y=y0,
+                header_png=ov_png,
+                crf=17,
+                fps=FPS,
+                preloaded_im=im_box,
+            )
         else:
-            crop_fill(resolve_img(sc["img"]), 1220, 2168, warm_luxury=warm_lux).save(base_png)
-
-        build_overlay_for_style(st, sb, sc, idx, ov_png)
-        frames = max(12, int(round(dur * FPS)))
-        z_expr = f"1.0+{zoom_delta:.4f}*(on/{frames})" if idx % 2 == 0 else f"{1.0+zoom_delta:.4f}-{zoom_delta:.4f}*(on/{frames})"
-        fc = (
-            f"[0:v]zoompan=z='{z_expr}':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d={frames}:s={W}x{H}:fps={FPS},format=rgba[bg];"
-            f"[1:v]format=rgba[ov];[bg][ov]overlay=0:0:shortest=1,format=yuv420p[v]"
-        )
-        run_cmd(
-            ["ffmpeg", "-y", "-loop", "1", "-i", str(base_png), "-loop", "1", "-i", str(ov_png),
-             "-filter_complex", fc, "-map", "[v]", "-t", f"{dur:.3f}", "-r", str(FPS),
-             "-c:v", "libx264", "-preset", "medium", "-crf", "18", "-pix_fmt", "yuv420p", str(clip_mp4)],
-            f"clip_{idx}",
-        )
+            im_full = crop_fill(resolve_img(sc["img"]), int(W * 1.60), int(H * 1.60), warm_luxury=warm_lux)
+            im_full = im_full.filter(ImageFilter.GaussianBlur(radius=0.35))
+            render_subpixel_motion_clip(
+                src_img=base_png,
+                out_mp4=clip_mp4,
+                duration_sec=dur,
+                motion=mot,
+                out_w=W,
+                out_h=H,
+                zoom_amount=zoom_delta,
+                header_png=ov_png,
+                crf=17,
+                fps=FPS,
+                preloaded_im=im_full,
+            )
         clips.append(clip_mp4)
 
     concat_txt = work_dir / "concat.txt"

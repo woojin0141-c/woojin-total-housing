@@ -29,7 +29,7 @@ HERE = Path(__file__).resolve().parent
 STYLES_DIR = HERE / "styles"
 ACTIVE_FILE = STYLES_DIR / "active_style.json"
 
-# 쉬운 번호(1~6) 및 한글 별명 매핑
+# 쉬운 번호(1~7) 및 한글 별명 매핑
 STYLE_ORDER = [
     ("1", "insilvan_vlog", "인실반 브이로그"),
     ("2", "magazine_editorial", "매거진 쇼룸"),
@@ -37,6 +37,7 @@ STYLE_ORDER = [
     ("4", "fast_list_tips", "초고속 꿀템 리스트"),
     ("5", "luxury_hometour_silent", "무자막 홈투어"),
     ("6", "before_after_detail_loop", "15초 비포애프터 루프"),
+    ("7", "before_after_split_reveal", "비포·애프터 스플릿 리빌"),
 ]
 
 STYLE_ALIASES: dict[str, str] = {}

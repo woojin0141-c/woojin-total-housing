@@ -573,8 +573,10 @@ def build_insil_van_overlay(sc: dict[str, Any], out_png: Path) -> None:
 
 
 def render_scene_clip(sc: dict[str, Any], dur: float, out_mp4: Path) -> None:
-    # Overscan canvas (1240x2204) for smooth lively Ken Burns motion
-    cw, ch = 1240, 2204
+    from media_utils import render_subpixel_motion_clip
+
+    # High-res 1.60x overscan canvas for zero-jitter 2x SSAA Bicubic Ken Burns motion
+    cw, ch = int(W * 1.60), int(H * 1.60)
     base_png = WORK_DIR / f"{sc['id']}_base.png"
     ov_png = WORK_DIR / f"{sc['id']}_ov.png"
 
@@ -582,48 +584,24 @@ def render_scene_clip(sc: dict[str, Any], dur: float, out_mp4: Path) -> None:
         im = make_split_canvas(resolve_img(sc["img_top"]), resolve_img(sc["img_bot"]), cw, ch)
     else:
         im = load_and_grade(resolve_img(sc["img"]), cw, ch)
-    im.save(base_png)
+    im = im.filter(ImageFilter.GaussianBlur(radius=0.35))
     build_insil_van_overlay(sc, ov_png)
 
-    frames = max(12, int(round(dur * FPS)))
-    motion = sc["motion"]
-    if motion == "zoom_in":
-        z_expr = f"1.0+0.075*(on/{frames})"
-        x_expr = "iw/2-(iw/zoom/2)"
-        y_expr = "ih/2-(ih/zoom/2)"
-    elif motion == "zoom_out":
-        z_expr = f"1.075-0.075*(on/{frames})"
-        x_expr = "iw/2-(iw/zoom/2)"
-        y_expr = "ih/2-(ih/zoom/2)"
-    elif motion == "pan_right":
-        z_expr = "1.06"
-        x_expr = f"(iw-iw/zoom)*0.25 + (iw-iw/zoom)*0.50*(on/{frames})"
-        y_expr = "ih/2-(ih/zoom/2)"
-    else:
-        z_expr = "1.06"
-        x_expr = f"(iw-iw/zoom)*0.75 - (iw-iw/zoom)*0.50*(on/{frames})"
-        y_expr = "ih/2-(ih/zoom/2)"
-
-    fc = (
-        f"[0:v]zoompan=z='{z_expr}':x='{x_expr}':y='{y_expr}':d={frames}:s={W}x{H}:fps={FPS},"
-        f"format=rgba[bg];"
-        f"[1:v]format=rgba[ov];"
-        f"[bg][ov]overlay=0:0:shortest=1,format=yuv420p[v]"
-    )
-    run_cmd(
-        [
-            "ffmpeg", "-y",
-            "-loop", "1", "-i", str(base_png),
-            "-loop", "1", "-i", str(ov_png),
-            "-filter_complex", fc,
-            "-map", "[v]",
-            "-t", f"{dur:.3f}",
-            "-r", str(FPS),
-            "-c:v", "libx264", "-preset", "medium", "-crf", "18",
-            "-pix_fmt", "yuv420p",
-            str(out_mp4),
-        ],
-        desc=f"render_{sc['id']}",
+    motion = sc.get("motion", "zoom_in")
+    if motion not in ("zoom_in", "zoom_out", "pan_right", "pan_left", "pan_up", "pan_down"):
+        motion = "zoom_in"
+    render_subpixel_motion_clip(
+        src_img=base_png,
+        out_mp4=out_mp4,
+        duration_sec=dur,
+        motion=motion,
+        out_w=W,
+        out_h=H,
+        zoom_amount=0.072,
+        header_png=ov_png,
+        crf=17,
+        fps=FPS,
+        preloaded_im=im,
     )
 
 

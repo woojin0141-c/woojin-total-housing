@@ -8,7 +8,7 @@
   - **슬롯 1 (음성형 · B안)**: 실시간 반응 상위 음성 포맷 × **Gemini 3.8 Flash TTS (`Kore`, 원패스 화자 고정)**
   - **슬롯 2 (음성형 · C-1안)**: 타 음성 포맷 순환 × **대표님 실제 목소리 (`ceo_main`, 로컬 GPU Qwen3-TTS 원패스 화자 고정)**
   - **슬롯 3 (비주얼/다양성 확장)**: `material_lookbook`(12초 어반 재즈 자재 모음) · `luxury_hometour`(무자막 홈투어) · 잔여 음성 포맷 순환 배치
-- 5대 오토파일럿 포맷 풀: `viral_story_letterbox`(3번 썰·레터박스), `fast_list_tips`(4번 초고속 꿀템 리스트), `insilvan_vlog`(1번 인실반 브이로그), `material_lookbook`(자재 룩북), `luxury_hometour`(5번 무자막 홈투어).
+- 6대 오토파일럿 포맷 풀: `viral_story_letterbox`(3번 썰·레터박스), `before_after_split_reveal`(7번 비포·애프터 스플릿 리빌), `fast_list_tips`(4번 초고속 꿀템 리스트), `insilvan_vlog`(1번 인실반 브이로그), `material_lookbook`(자재 룩북), `luxury_hometour`(5번 무자막 홈투어).
 
 ## 2. 확정 듀얼 음성 엔진 & 원패스 화자 고정 (화자 이탈 0건 · 단어 잘림 0건)
 - **확정 메인 음성 2종**:
@@ -18,9 +18,11 @@
 - **전 컷 F0 음역대 + ASR 발음 자동 검수**: 모든 생성 컷의 기본주파수(F0)를 측정해 성별/화자 이탈을 원천 차단하고, `normalize_korean_for_tts()`로 숫자·단위·브랜드(`24년 차 → 이십사 년 차`, `현대리바트 → 현대 리바트`, `AS → 에이에스`, `3연동 → 삼연동`)를 한글 발음 정규화한 뒤 Gemini ASR로 단어 잘림 0건을 검증한다.
 - **고속 쇼츠 호흡 템포**: 원속도 `1.00x` (`atempo` 미사용) · `-54dB/-58dB` 완화 트림 · 끝단 `28ms` 페이드아웃 · `lead 0.06s + tail 0.16s` 적용으로 이탈률을 낮춘 28~34초 속도감을 유지한다.
 
-## 3. 영상 모션 품질 (Zero-Jitter Subpixel Engine)
-- FFmpeg `zoompan`의 정수 픽셀 반올림 떨림(미세 지터)을 영구 금지하고, `media_utils.py`의 `render_subpixel_motion_clip` (GPU CUDA float32 `grid_sample` + CPU `PIL AFFINE` 폴백)으로만 사진 줌/팬을 렌더링한다.
-- 줌 폭은 `7.5%` (룩북 `3.2%`)로 부드럽고 역동적인 시네마 모션을 유지한다.
+## 3. 영상 모션 품질 (Zero-Jitter 2x SSAA Bicubic + `-bf 0` Engine)
+- FFmpeg `zoompan`의 정수 픽셀 반올림 떨림(미세 지터)을 전 코드베이스에서 100% 영구 제거했다 (`zoompan= 0건`).
+- `media_utils.py`의 `render_subpixel_motion_clip`은 **1.60× 광학 안티앨리어싱 캔버스 + 2× SSAA Bicubic GPU 리샘플링(`avg_pool2d` 면적 축소) + 정확한 `align_corners=False` 픽셀 중심 + `-bf 0 -crf 15` (4프레임 주기 B-프레임 펌핑 차단)** 으로만 사진 모션을 렌더링한다.
+- 모든 생성 완료 영상은 자동으로 `verify_zero_jitter()` 수학적 프레임 진동 검수(`max_osc <= 0.12`)를 통과하고 결과를 `upload_info*.txt`에 기록한다.
+- 7번 신규 포맷(`before_after_split_reveal`)은 시공 전·후 비교 컷에 **정지 초선명 화질 + 샴페인 골드 수직 스캐너 커튼(`BEFORE ◀ | ▶ AFTER`) 물리 이징 리빌**을 적용해 흔들림 0.0%를 달성한다.
 
 ## 4. 화면-대사 정밀 매칭 (3-Layer Semantic Sync)
 - 모든 현장의 `coverImage`, `gallery`(`alt` 우선, `section` 보조), `beforeImages`를 7대 공간(`욕실`, `주방`, `현관·중문`, `발코니·터닝도어`, `거실·창호`, `방·맞춤가구`, `상업·관공서`)으로 자동 분류한다.

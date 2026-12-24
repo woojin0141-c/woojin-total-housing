@@ -1,0 +1,41 @@
+{
+  "style_id": "before_after_split_reveal",
+  "style_number": 7,
+  "name": "7번. 비포·애프터 스플릿 리빌 (건축 스펙 HUD)",
+  "short_label": "스플릿 리빌",
+  "description": "샴페인 골드 수직 스캐너 커튼(BEFORE ◀ | ▶ AFTER) 실시간 이징 리빌 + 하단 다크 글래스 건축 스펙 HUD 카드 + 상단 세그먼트 타임라인 + 106BPM 딥라운지 BGM. 전 컷 2x SSAA Bicubic -bf 0 무흔들림 엔진 적용.",
+  "builder_script": "daily_shorts_autopilot.py",
+  "fonts": {
+    "subtitle": "Pretendard-Bold.ttf",
+    "cover_title": "Pretendard-Bold.ttf",
+    "spec_note": "Pretendard-Regular.ttf"
+  },
+  "layout": {
+    "mode": "split_reveal_hud",
+    "wipe_accent_rgb": [214, 178, 108],
+    "hud_glass_rgba": [14, 15, 18, 214],
+    "official_logo_pill": true,
+    "top_progress_segments": true
+  },
+  "voice": {
+    "engine": "gemini",
+    "profile": "ceo_main",
+    "gemini_voice": "Kore",
+    "speed": 1.0,
+    "single_pass": true
+  },
+  "audio": {
+    "bgm_style": "architectural_reveal_106bpm",
+    "bgm_volume": 0.22,
+    "sfx_style": "whoosh_and_click",
+    "export_nobgm_copy": false
+  },
+  "pacing": {
+    "avg_cut_sec": 4.2,
+    "min_cut_sec": 2.4,
+    "pad_after_voice_sec": 0.04,
+    "ken_burns_zoom_delta": 0.055,
+    "zero_jitter_ssaa": 2,
+    "x264_bframes": 0
+  }
+}

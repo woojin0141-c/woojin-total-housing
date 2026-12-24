@@ -73,6 +73,11 @@ def main() -> None:
         cmd += ["--style", style_id]
         if args.dry_run:
             cmd.append("--dry-run")
+    elif builder.name == "daily_shorts_autopilot.py":
+        eng = "gemini" if voice_engine in ("gemini", "tuned", "edge") else "qwen"
+        cmd += ["--mode", "full", "--count", "1", "--format", style_id, "--voice-engine", eng]
+        if eng == "qwen":
+            cmd += ["--voice-profile", voice_profile]
 
     print(f"• 실행 명령     : {' '.join(cmd)}")
     if args.dry_run:

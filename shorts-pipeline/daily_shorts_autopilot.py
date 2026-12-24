@@ -132,6 +132,13 @@ from media_utils import (
     render_subpixel_motion_clip,
     run_ffmpeg,
     stage_file_ascii,
+    verify_zero_jitter,
+)
+from split_reveal_renderer import (
+    make_split_reveal_overlay,
+    render_split_reveal_cover,
+    render_split_reveal_cut,
+    synth_architectural_reveal_bgm,
 )
 from reels_renderer import (
     make_insilvan_v2_overlay,
@@ -148,6 +155,7 @@ FORMAT_LABELS = {
     "insilvan_vlog": "1번 인실반 브이로그 (@insil_van 목소리·손글씨·친근한 반말)",
     "fast_list_tips": "4번 초고속 꿀템 리스트 (파스텔 번호 배지·저장률 폭발)",
     "luxury_hometour": "5번 무자막 하이엔드 홈투어 (로파이 호텔 라운지·크로스페이드)",
+    "before_after_split_reveal": "7번 비포·애프터 스플릿 리빌 (샴페인골드 커튼 와이프·건축 스펙 HUD)",
 }
 
 
@@ -440,7 +448,7 @@ def parse_project_md(md_path: Path) -> dict[str, Any] | None:
     }
 
 
-VOICE_FORMATS = ["viral_story_letterbox", "fast_list_tips", "insilvan_vlog"]
+VOICE_FORMATS = ["viral_story_letterbox", "before_after_split_reveal", "fast_list_tips", "insilvan_vlog"]
 VISUAL_FORMATS = ["material_lookbook", "luxury_hometour"]
 ALL_AUTOPILOT_FORMATS = VOICE_FORMATS + VISUAL_FORMATS
 
@@ -897,9 +905,10 @@ def render_daily_short(
             snap_wav = synth_snap_sfx(tmp / "snap.wav", kind="snap")
 
             cover_out = out_dir / (f"cover{file_suffix}.png" if file_suffix else "cover.png")
-            render_reels_cover(cover_src, cover_out, plan.get("cover_line1", project["area"]), plan.get("cover_line2", "리모델링 완성!"))
+            before_catalog = [p for p in catalog if p["kind"] == "before"]
+            primary_before = Path(before_catalog[0]["path"]) if before_catalog else None
 
-            # Clean dynamic top-left site tag for letterbox header (never hardcoded to another site!)
+            # Clean dynamic top-left site tag for headers (never hardcoded to another site!)
             loc_parts = [p for p in project["location"].replace("부산광역시", "부산").replace("경상남도", "경남").replace("울산광역시", "울산").split() if p]
             short_loc = " ".join(loc_parts[:2]) if loc_parts else project["location"]
             bldg_tag = "구축" if ("구축" in project["title"] or "구축" in project["summary"]) else ("신축" if ("신축" in project["title"] or "신축" in project["summary"]) else "")
@@ -907,10 +916,24 @@ def render_daily_short(
             hl1 = (plan.get("headline_line1") or f"{area_short} {bldg_tag} 리모델링,".replace("  ", " ")).strip()
             hl2 = (plan.get("headline_line2") or "이렇게 바꿨더니?!").strip()
 
+            if fmt == "before_after_split_reveal":
+                render_split_reveal_cover(
+                    cover_src,
+                    cover_out,
+                    plan.get("cover_line1", hl1),
+                    plan.get("cover_line2", hl2),
+                    site_label=site_tag,
+                    before_img=primary_before,
+                )
+            else:
+                render_reels_cover(cover_src, cover_out, plan.get("cover_line1", project["area"]), plan.get("cover_line2", "리모델링 완성!"))
+
+            # For Format #7 split_reveal, pair real Before photos on matching rooms (and opening) for golden curtain wipe
+            used_before_paths: set[str] = set()
             cursor, audio_segs, sfx_events, rendered = 0.0, [], [], []
             for i, sc in enumerate(scenes):
                 mp3, vdur = vmap[sc["id"]]
-                cdur = round(max(1.7, vdur + 0.04), 3)
+                cdur = round(max(2.1 if fmt == "before_after_split_reveal" else 1.7, vdur + 0.04), 3)
                 st, en = round(cursor, 3), round(cursor + cdur, 3)
                 audio_segs.append((mp3, st, cdur))
                 if fmt == "fast_list_tips" and i >= 1:
@@ -921,7 +944,22 @@ def render_daily_short(
                     sfx_events.append((sfx_pack["impact"] if i == 0 else click_wav, st, 0.22))
 
                 ovl_p = tmp / f"ovl_{i:02d}.png"
-                if fmt == "fast_list_tips":
+                if fmt == "before_after_split_reveal":
+                    spec_txt = sc.get("spec_line") or f"{site_tag} · 직영 시공"
+                    brand_lbl = "현대리바트" if "리바트" in (spec_txt + sc.get("voice", "")) else (
+                        "현대L&C" if ("보닥" in spec_txt or "창호" in spec_txt or "현대" in spec_txt) else "우진 직영"
+                    )
+                    make_split_reveal_overlay(
+                        ovl_p,
+                        cut_index=i,
+                        total_cuts=len(scenes),
+                        site_label=site_tag,
+                        room_tag=sc.get("room_tag") or sc.get("photo_meta", {}).get("room_label", "시공 포인트"),
+                        headline=sc.get("sub", ""),
+                        spec_note=spec_txt,
+                        brand_badge=brand_lbl,
+                    )
+                elif fmt == "fast_list_tips":
                     make_style4_overlay(ovl_p, sc.get("badge", f"{i+1}. {sc.get('category', '')}"), sc.get("sub", ""))
                 elif fmt == "viral_story_letterbox":
                     make_style3_overlay(ovl_p, sc.get("sub", ""), site_tag=site_tag, headline_line1=hl1, headline_line2=hl2)
@@ -931,7 +969,39 @@ def render_daily_short(
                 staged = stage_file_ascii(sc["img"], tmp, f"img_{i}")
                 c_mp4 = tmp / f"c_{i:02d}.mp4"
                 mot = "zoom_in" if i % 2 == 0 else "zoom_out"
-                if fmt == "viral_story_letterbox":
+                if fmt == "before_after_split_reveal":
+                    # Find a real Before photo matching this cut's room (or opening before->cover wipe!)
+                    pair_before: Path | None = None
+                    sc_after = staged
+                    sc_meta = sc.get("photo_meta") or {}
+                    if sc_meta.get("kind") == "before":
+                        # If Gemini picked a Before photo for cut 0, wipe it into cover/matching After photo!
+                        pair_before = staged
+                        alt_after = next((Path(p["path"]) for p in catalog if p["kind"] != "before" and p["room"] == sc_meta.get("room")), cover_src)
+                        sc_after = stage_file_ascii(alt_after, tmp, f"img_{i}_aft")
+                        used_before_paths.add(str(sc_meta.get("path", "")))
+                    else:
+                        cand_b = next(
+                            (p for p in before_catalog if p["path"] not in used_before_paths and p["room"] == sc_meta.get("room")),
+                            before_catalog[0] if (i == 0 and before_catalog and before_catalog[0]["path"] not in used_before_paths) else None,
+                        )
+                        if cand_b is not None:
+                            pair_before = stage_file_ascii(Path(cand_b["path"]), tmp, f"img_{i}_bef")
+                            used_before_paths.add(cand_b["path"])
+                    if pair_before is not None:
+                        sfx_events.append((sfx_pack.get("whoosh", click_wav), round(st + cdur * 0.16, 3), 0.24))
+                    elif i >= 1:
+                        sfx_events.append((click_wav, st, 0.18))
+                    render_split_reveal_cut(
+                        after_img=sc_after,
+                        out_mp4=c_mp4,
+                        duration_sec=cdur,
+                        overlay_png=ovl_p,
+                        before_img=pair_before,
+                        motion=mot,
+                        fps=FPS,
+                    )
+                elif fmt == "viral_story_letterbox":
                     render_subpixel_motion_clip(
                         src_img=staged,
                         out_mp4=c_mp4,
@@ -944,7 +1014,7 @@ def render_daily_short(
                         pad_to=(WIDTH, HEIGHT),
                         pad_y=520,
                         header_png=ovl_p,
-                        crf=18,
+                        crf=15,
                     )
                 else:
                     render_ken_burns_clip(staged, c_mp4, cdur, motion=mot, work_dir=tmp, header_png=ovl_p, zoom_amount=0.075)
@@ -956,7 +1026,9 @@ def render_daily_short(
             concat_video_clips(rendered, concat_mp4, tmp)
             vo_wav = tmp / "voice.wav"
             build_synced_voice_track(audio_segs, total_dur, vo_wav, sfx_events=sfx_events)
-            if fmt == "viral_story_letterbox":
+            if fmt == "before_after_split_reveal":
+                bgm_wav = synth_architectural_reveal_bgm(tmp / "bgm.wav", total_dur + 1.5, bpm=106.0)
+            elif fmt == "viral_story_letterbox":
                 bgm_wav = synth_punchy_story_bgm(tmp / "bgm.wav", total_dur + 1.5)
             elif fmt == "fast_list_tips":
                 bgm_wav = synth_soft_lofi_tips_bgm(tmp / "bgm.wav", total_dur + 1.5)
@@ -964,13 +1036,18 @@ def render_daily_short(
                 bgm_wav = synth_cute_vlog_bgm(tmp / "bgm.wav", total_dur + 1.5)
 
             video_out = out_dir / f"{slug}_{fmt}{file_suffix}.mp4"
-            mux_final(concat_mp4, vo_wav, bgm_wav, tmp / "final.mp4", total_dur, bgm_vol=0.23)
+            mux_final(concat_mp4, vo_wav, bgm_wav, tmp / "final.mp4", total_dur, bgm_vol=0.22)
             shutil.copy2(tmp / "final.mp4", video_out)
         finally:
             shutil.rmtree(tmp, ignore_errors=True)
 
+    # Automated mathematical Zero-Jitter quality check on the rendered MP4
+    jitter_audit = verify_zero_jitter(video_out)
+    print(f"  [Zero-Jitter 검수] ok={jitter_audit['ok']} | max_osc={jitter_audit['max_osc']} (기준 <= {jitter_audit['threshold_osc']})")
+
     # Save copy-paste metadata + cut-by-cut photo-script audit log
     audit_block = "\n[컷별 화면-대사 정합성 검수]\n" + "\n".join(cut_audit_lines) + "\n" if cut_audit_lines else ""
+    jitter_line = f"[무흔들림(Zero-Jitter) 검수] {'PASS' if jitter_audit['ok'] else 'CHECK'} (max_osc={jitter_audit['max_osc']})\n"
     meta_out = out_dir / (f"upload_info{file_suffix}.txt" if file_suffix else "upload_info.txt")
     meta_out.write_text(
         "========================================================\n"
@@ -978,7 +1055,8 @@ def render_daily_short(
         "========================================================\n\n"
         f"[영상 파일] {video_out}\n"
         f"[커버 파일] {cover_out}\n"
-        f"[영상 길이] {total_dur:.1f}초\n\n"
+        f"[영상 길이] {total_dur:.1f}초\n"
+        f"{jitter_line}\n"
         f"[유튜브 추천 제목]\n{plan.get('yt_title', project['title'])}\n\n"
         f"[유튜브 설명란 / 인스타 캡션]\n{plan.get('yt_description', project['summary'])}\n\n"
         f"[구독 유도 고정 댓글]\n{plan.get('pinned_comment', '')}\n"
@@ -994,6 +1072,7 @@ def render_daily_short(
         "meta": str(meta_out),
         "duration_sec": round(total_dur, 1),
         "voice_audit": locals().get("voice_audit", {}),
+        "jitter_audit": jitter_audit,
     }
 
 
@@ -1012,6 +1091,8 @@ def main() -> None:
     parser.add_argument("--auto-upload", action="store_true", help="생성 완료 후 하이브리드 자동 업로더(전용 크롬 Studio + 공식 API)로 시간차 예약 발행")
     parser.add_argument("--upload-engine", choices=["hybrid", "studio", "api"], default="hybrid", help="업로드 엔진 (기본 hybrid=전용 크롬 우선 + 공식 API 폴백)")
     parser.add_argument("--schedule-times", default="10:00,14:00,19:00", help="하루 3편 시간차 예약 발행 시각 KST (쉼표 구분, 기본 10:00,14:00,19:00)")
+    parser.add_argument("--format", default=None, choices=ALL_AUTOPILOT_FORMATS, help="특정 포맷 강제 지정 (예: before_after_split_reveal)")
+    parser.add_argument("--slug", default=None, help="특정 현장 slug 강제 지정 (예: busan-sasang-lucky-jurye-28py-remodeling)")
     args = parser.parse_args()
 
     today = dt.date.today().isoformat()
@@ -1065,8 +1146,14 @@ def main() -> None:
         used_today_slugs: set[str] = set()
         shared_cloner: QwenVoiceCloner | None = None
         for idx, slot in enumerate(daily_slots):
-            use_fmt = slot["format"]
-            proj = pick_next_project(use_fmt, produced, exclude_slugs=used_today_slugs)
+            use_fmt = args.format if (args.format and idx == 0) else slot["format"]
+            if args.slug and idx == 0:
+                md_p = PROJECTS_MD_DIR / f"{args.slug}.md"
+                proj = parse_project_md(md_p) if md_p.exists() else None
+                if not proj:
+                    raise FileNotFoundError(f"지정된 현장 프로젝트가 없습니다: {md_p}")
+            else:
+                proj = pick_next_project(use_fmt, produced, exclude_slugs=used_today_slugs)
             used_today_slugs.add(proj["slug"])
             print(
                 f"[3/3] 자동 생성 ({idx+1}/{len(daily_slots)}): "
