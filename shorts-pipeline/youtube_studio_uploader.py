@@ -234,12 +234,16 @@ def _post_and_pin_comment(page: Any, video_url: str, comment_text: str) -> bool:
     watch_url = f"https://www.youtube.com/watch?v={m.group(1)}" if m else video_url
     try:
         page.goto(watch_url, wait_until="domcontentloaded", timeout=30000)
-        time.sleep(3.5)
-        # Scroll down so comments section loads
-        page.evaluate("window.scrollBy(0, 650)")
-        time.sleep(2.5)
+        time.sleep(4.0)
+        # Scroll comments section into view reliably so YouTube lazy-loads #simplebox-placeholder
+        for sy in (500, 900, 1200):
+            page.evaluate(f"window.scrollTo(0, {sy})")
+            time.sleep(1.0)
+            if page.locator("#simplebox-placeholder, ytd-comment-simplebox-renderer #placeholder-area").count() > 0:
+                break
         placeholder = page.locator("#simplebox-placeholder, ytd-comment-simplebox-renderer #placeholder-area").first
-        placeholder.wait_for(state="visible", timeout=12000)
+        placeholder.scroll_into_view_if_needed(timeout=8000)
+        placeholder.wait_for(state="visible", timeout=15000)
         placeholder.click()
         time.sleep(0.8)
         box = page.locator("#contenteditable-root[contenteditable='true']").first
@@ -445,16 +449,19 @@ def upload_via_studio(
                 _fill_contenteditable(desc_box, description)
             time.sleep(0.5)
 
-            # 4) Select "Not made for kids" inside upload dialog
-            _click_first(
-                page,
-                [
-                    "ytcp-uploads-dialog tp-yt-paper-radio-button[name='VIDEO_MADE_FOR_KIDS_NOT_MFK']",
-                    "ytcp-uploads-dialog #audience tp-yt-paper-radio-button[name='VIDEO_MADE_FOR_KIDS_NOT_MFK']",
-                ],
-                timeout_ms=8000,
-            )
-            time.sleep(0.4)
+            # 4) Select "Not made for kids" inside upload dialog (scroll into view & verify!)
+            not_mfk = page.locator(
+                "ytcp-uploads-dialog tp-yt-paper-radio-button[name='VIDEO_MADE_FOR_KIDS_NOT_MFK']"
+            ).first
+            try:
+                not_mfk.scroll_into_view_if_needed(timeout=8000)
+                not_mfk.click(timeout=8000, force=True)
+                time.sleep(0.5)
+                if not_mfk.get_attribute("aria-checked") != "true":
+                    not_mfk.locator("#radioContainer").first.click(timeout=4000, force=True)
+            except Exception as e_mfk:
+                print(f"  [Studio 경고] 아동용 아님 클릭 재시도: {str(e_mfk)[:80]}", flush=True)
+            time.sleep(0.5)
 
             # Capture video link displayed in upload dialog right sidebar
             video_url = ""
@@ -467,24 +474,49 @@ def upload_via_studio(
             except Exception:
                 pass
 
-            # 5) Click Next x3 (Details -> Video Elements -> Checks -> Visibility)
-            for step_i in range(3):
-                _click_first(page, ["ytcp-uploads-dialog #next-button", "ytcp-uploads-dialog ytcp-button#next-button"], timeout_ms=8000)
-                time.sleep(1.0)
+            # 5) Advance cleanly through Details -> Video Elements -> Checks -> Visibility
+            vis_radio = page.locator("ytcp-uploads-dialog tp-yt-paper-radio-button[name='PUBLIC']").first
+            for step_i in range(6):
+                try:
+                    if vis_radio.is_visible():
+                        break
+                except Exception:
+                    pass
+                nxt_btn = page.locator("ytcp-uploads-dialog #next-button, ytcp-uploads-dialog ytcp-button#next-button").first
+                if nxt_btn.count() > 0:
+                    try:
+                        nxt_btn.click(timeout=6000)
+                    except Exception:
+                        pass
+                time.sleep(1.3)
+
+            # Fallback: click the Visibility stepper badge directly if Next was blocked by a transient UI animation
+            try:
+                if not vis_radio.is_visible():
+                    _click_first(page, ["ytcp-uploads-dialog #step-badge-3", "ytcp-uploads-dialog button[test-id='REVIEW']"], timeout_ms=5000)
+                    time.sleep(1.2)
+            except Exception:
+                pass
 
             # 6) Set Visibility (Public / Unlisted / Private / Schedule)
             if mode == "schedule" and schedule_at is not None:
                 _set_schedule_datetime(page, schedule_at)
                 vis_label = f"예약 ({schedule_at.strftime('%Y-%m-%d %H:%M')} KST)"
             elif mode == "unlisted":
-                _click_first(page, ["ytcp-uploads-dialog tp-yt-paper-radio-button[name='UNLISTED']"], timeout_ms=6000)
+                loc_v = page.locator("ytcp-uploads-dialog tp-yt-paper-radio-button[name='UNLISTED']").first
+                loc_v.scroll_into_view_if_needed(timeout=6000)
+                loc_v.click(timeout=6000, force=True)
                 vis_label = "일부 공개"
             elif mode == "private":
-                _click_first(page, ["ytcp-uploads-dialog tp-yt-paper-radio-button[name='PRIVATE']"], timeout_ms=6000)
+                loc_v = page.locator("ytcp-uploads-dialog tp-yt-paper-radio-button[name='PRIVATE']").first
+                loc_v.scroll_into_view_if_needed(timeout=6000)
+                loc_v.click(timeout=6000, force=True)
                 vis_label = "비공개"
             else:
-                _click_first(page, ["ytcp-uploads-dialog tp-yt-paper-radio-button[name='PUBLIC']"], timeout_ms=6000)
+                vis_radio.scroll_into_view_if_needed(timeout=8000)
+                vis_radio.click(timeout=8000, force=True)
                 vis_label = "공개"
+            time.sleep(0.8)
 
             # Wait briefly for upload % to finish before clicking Done/Publish
             for _ in range(45):
@@ -508,9 +540,14 @@ def upload_via_studio(
                     pass
 
             # 7) Click Publish / Schedule / Save (#done-button)
-            if not _click_first(page, ["ytcp-uploads-dialog #done-button", "ytcp-uploads-dialog ytcp-button#done-button"], timeout_ms=10000):
-                raise RuntimeError("최종 게시/저장(#done-button) 버튼을 찾지 못했습니다.")
-            time.sleep(4.0)
+            done_btn = page.locator("ytcp-uploads-dialog #done-button, ytcp-uploads-dialog ytcp-button#done-button").first
+            done_btn.wait_for(state="visible", timeout=15000)
+            for _ in range(15):
+                if done_btn.get_attribute("aria-disabled") != "true":
+                    break
+                time.sleep(1.0)
+            done_btn.click(timeout=10000)
+            time.sleep(4.5)
 
             # Grab final link from confirmation modal if shown
             try:
