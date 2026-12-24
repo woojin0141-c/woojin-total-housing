@@ -1,6 +1,86 @@
 {
   "synced": [
     {
+      "folderId": "1LUd_LEFWRh7FwhLTbleooJy8IB4kDJ-e",
+      "maskedFolderName": "25.05 명지 더샵퍼스트월드2단지",
+      "slug": "busan-gangseo-myeongji-thesharp-firstworld2-remodeling",
+      "title": "다크 그레이에서 화이트 아이보리로 — 명지 더샵퍼스트월드 2단지 필름·조명·주방 리폼",
+      "markdownPath": "src/content/projects/busan-gangseo-myeongji-thesharp-firstworld2-remodeling.md",
+      "blogMatched": false,
+      "manualOverride": true,
+      "imageCounts": {
+        "cover": 1,
+        "detail": 7,
+        "before": 2,
+        "excluded": 0
+      },
+      "syncedAt": "2026-12-24T05:01:00.000Z"
+    },
+    {
+      "folderId": "1APV9UrD6Em_0Fnx78USt0PwbSjubLiOC",
+      "maskedFolderName": "25.09 명지삼정그린코아",
+      "slug": "busan-gangseo-myeongji-samjeong-greencore-remodeling",
+      "title": "라운드 간접천장·실링팬 & 현대리바트 블룸 주방, 명지 삼정그린코아 전체 리모델링",
+      "markdownPath": "src/content/projects/busan-gangseo-myeongji-samjeong-greencore-remodeling.md",
+      "blogMatched": false,
+      "manualOverride": true,
+      "imageCounts": {
+        "cover": 1,
+        "detail": 8,
+        "before": 2,
+        "excluded": 0
+      },
+      "syncedAt": "2026-12-24T05:01:00.000Z"
+    },
+    {
+      "folderId": "1cqDgA4S9CaT0YmSnyPd9m2zkZIy-TeWg",
+      "maskedFolderName": "25.02 대연힐스테이트푸르지오",
+      "slug": "busan-namgu-daeyeon-hillstate-prugio-remodeling",
+      "title": "대면형 아일랜드 주방 & 원형 아치 니치, 남구 대연힐스테이트푸르지오 39평 미니멀 리모델링",
+      "markdownPath": "src/content/projects/busan-namgu-daeyeon-hillstate-prugio-remodeling.md",
+      "blogMatched": false,
+      "manualOverride": true,
+      "imageCounts": {
+        "cover": 1,
+        "detail": 9,
+        "before": 0,
+        "excluded": 0
+      },
+      "syncedAt": "2026-12-24T05:01:00.000Z"
+    },
+    {
+      "folderId": "11xS0vU4tj5kA-8AdkdaMx8hP_j5xWwGr",
+      "maskedFolderName": "25.12 가야센트레빌",
+      "slug": "busan-busanjingu-gaya-centreville-remodeling",
+      "title": "스톤 아트월·맞춤 냉장고장 & ㄷ자 드레스룸, 부산진구 가야센트레빌 주거 리모델링",
+      "markdownPath": "src/content/projects/busan-busanjingu-gaya-centreville-remodeling.md",
+      "blogMatched": false,
+      "manualOverride": true,
+      "imageCounts": {
+        "cover": 1,
+        "detail": 8,
+        "before": 1,
+        "excluded": 0
+      },
+      "syncedAt": "2026-12-24T05:01:00.000Z"
+    },
+    {
+      "folderId": "1qWr35zJPPtfWR1bGhvPdbFlpT4rKQtud",
+      "maskedFolderName": "25.05럭키주례28py",
+      "slug": "busan-sasang-lucky-jurye-28py-remodeling",
+      "title": "체리 몰딩 전면 철거 & 600각 호텔 욕실·모루유리 중문, 사상구 럭키주례 28평 구축 올수리",
+      "markdownPath": "src/content/projects/busan-sasang-lucky-jurye-28py-remodeling.md",
+      "blogMatched": false,
+      "manualOverride": true,
+      "imageCounts": {
+        "cover": 1,
+        "detail": 7,
+        "before": 1,
+        "excluded": 0
+      },
+      "syncedAt": "2026-12-24T05:01:00.000Z"
+    },
+    {
       "folderId": "1JhurxYUw6Vt2KfKxn2h0BhE-4iSj9qpy",
       "maskedFolderName": "시립미술관 (부산현대미술관)",
       "slug": "busan-moca-public-counter-film",
