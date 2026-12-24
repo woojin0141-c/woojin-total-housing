@@ -1,40 +1,24 @@
-# 노트북 이어받기(Handoff) 가이드 — 우진토탈하우징 숏폼 파이프라인
+# 노트북 · 사무실 PC 역할 분담 & 원클릭 동기화 가이드 (2026-12-24 확정)
 
-> 최종 업데이트: 2026-12-22
+> 최종 업데이트: 2026-12-24 (KST)
 
-## 1. 오늘 완료된 작업 요약
-1. **유튜브 쇼츠 자동 제작 로컬 파이프라인 구축** (`shorts-pipeline/`)
-   - HDR HLG→SDR 톤매핑, Ken Burns 줌/팬, 나노바나나 AI 연출 브릿지(`*AI 연출 예시`), 0초 상하 분할 오프닝, Gmarket Sans + Pretendard 팝인 키워드 자막, SFX, 연말 라운지 BGM, 공식 로고 아웃트로 카드, 감정 캐릭터 스티커(`brand_assets/`).
-2. **직원 음성 학습 1·2·3단계 구축 완료**
-   - 1단계(로컬 GPU Qwen3-TTS 문단 통합 · 원속도 1.0x · 발음 정규화) · 2단계(GPT-SoVITS v4 / Qwen3 LoRA 33클립 4분 데이터셋) · 3단계(ElevenLabs API 연동).
-3. **정관파스텔라 33평 1·3·4순위 라이브 업로드 완료**
-   - 1순위 유튜브 쇼츠(`@인실반`): https://www.youtube.com/shorts/YntcOl6JxHI (공개 게시 완료)
-   - 3순위 공식 홈페이지: https://woojin-total-housing.pages.dev/projects/gijang-jeonggwan-pastella-bathroom-remodeling/ (`33평` 교정 + 쇼츠 임베드 + `VideoObject` JSON-LD 라이브 배포 완료)
-   - 4순위 구글 비즈니스 프로필(`우진토탈하우징`): 33평 업데이트 게시 완료
-4. **인스타그램 `@insil_van` 기존 영상 6편 감성 학습 완료**
-   - 결과 저장: `shorts-pipeline/instagram_playbook.json` (리포트: `G:\내 드라이브\woojinhome\_shorts_handoff\인스타그램_감성분석리포트.md`)
-   - 핵심 감성 DNA: 반말 스토리텔링(`"안녕 인실반 친구들!"`), 대형 상단 헤더/캐릭터 제거한 미니멀 하단 자막, `Binggrae2-Bold`(빙그레체) 옐로우/스카이블루 교차 커버 + `WOOJIN DESIGN` 워터마크, 25~38초 브이로그 리듬, 댓글 유도 캡션(`"궁금해요"`).
+## 1. PC별 역할 분담 (중복 실행 0건 원칙)
 
-## 2. 노트북에서 바로 이어서 작업하는 법
-```powershell
-# 1) 최신 코드 받기
-git pull origin main
+| PC | 자동 쇼츠 스케줄 | 역할 |
+| :--- | :---: | :--- |
+| **노트북 PC (메인 오토파일럿)** | **Windows 작업 스케줄러 `WoojinDailyShortsAutopilot` 매일 09:00 활성** *(Antigravity Automations는 DISABLED 유지)* | 매일 09:00 3편 자동 생성(B안 Gemini 3.8 + C-1안 대표님 목소리 + 비주얼) → 유튜브 `10:00 / 14:00 / 19:00` 시간차 예약 발행 + 인스타 1·5·6번 자동 발행 + Google Drive 미러링 |
+| **사무실 PC (작업·검수용)** | **모두 비활성화 (DISABLED)** | 홈페이지·계약 포털 작업, 수동 숏폼 제작·검수 (Drive 미러링된 일일 리포트 및 영상 바로 확인 가능) |
 
-# 2) 파이썬 패키지 설치
-python -m pip install -r shorts-pipeline\requirements.txt
-# (음성 클로닝 로컬 GPU 사용 시)
-# python -m pip install torch torchaudio --index-url https://download.pytorch.org/whl/cu126
-# python -m pip install qwen-tts soundfile yt-dlp
+## 2. 사무실 PC 접속 시 1클릭 최신화 & 중복 방지 실행
+사무실 PC에서 아래 파일 중 하나를 **더블클릭**하면 최신 코드(`woojin-total-housing` + `woojin-contract-portal`) 동기화, 중복 Windows 스케줄 제거, Google Drive 음성 프로필 동기화가 한 번에 끝납니다.
+- Google Drive 공용 바로가기: `G:\내 드라이브\woojinhome\_shorts_handoff\사무실PC_최신화_및_중복방지.bat`
+- 저장소 내 파일: `shorts-pipeline\setup_office_pc.bat`
 
-# 3) .env 생성 (보안상 Git 제외됨 — shorts-pipeline\.env.example 참고)
-# d:\woojin home\.env 에 GEMINI_API_KEY=... 입력
-```
+> 실행 후 사무실 PC의 **Antigravity → Automations**에서 `Daily YouTube Shorts Autopilot`이 **DISABLED** 상태인지만 한 번 확인해 주세요.
 
-### 직원 음성 & 출력물 백업 위치 (구글 드라이브 동기화)
+## 3. 공용 자산 Google Drive 동기화 경로
 - `G:\내 드라이브\woojinhome\_shorts_handoff\`
-  - 직원 녹음 원본 6개 + `직원_클린통합본_ElevenLabs용.wav` (156.4초)
-  - `staff_main_ref.wav` (1단계 즉시 참조 클립)
-  - `인스타그램_감성분석리포트.md`, `트렌드_분석리포트.md`, `upload_info.txt`, `thumbnail.png`
-
-## 3. 노트북에서 바로 이어갈 다음 작업
-- **`instagram_playbook.json`을 기반으로 정관파스텔라 33평 `@insil_van` 감성 전용 인스타 릴스(30초 반말 스토리텔링 + 빙그레체 커버 + `WOOJIN DESIGN` 워터마크 + 댓글 유도 캡션) 제작 및 업로드**
+  - `직원음성\`: `ceo_main`(C-1안 대표님), `sister_songseokri`(C-2안 동생), `staff_main`
+  - `인실반_시그니처음성\`: `insil_van_sig`
+  - `_daily_reports\`: 매일 리포트·영상·커버·메타 + `produced_history.json` / `youtube_stats_history.json`
+  - `WOOJIN_SHORTS_AUTOPILOT_MASTER_2026-12-24.md` · `QUALITY_RULES.md`
