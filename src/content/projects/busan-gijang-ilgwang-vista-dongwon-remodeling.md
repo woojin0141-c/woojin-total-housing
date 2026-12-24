@@ -33,6 +33,9 @@ gallery:
   - src: "/images/projects/busan-gijang-ilgwang-vista-dongwon-remodeling/after-04.webp"
     alt: "벽걸이 TV와 스톤 질감 대형 아트월, 상부 다운라이트 포인트"
     section: "거실 · 조명"
+  - src: "/images/projects/busan-gijang-ilgwang-vista-dongwon-remodeling/after-11.webp"
+    alt: "우물천장 간접조명·실링팬·대형 스톤 아트월과 창호 채광이 돋보이는 거실 광각 전경"
+    section: "거실 · 조명"
   - src: "/images/projects/busan-gijang-ilgwang-vista-dongwon-remodeling/after-05.webp"
     alt: "월넛 우드 포인트와 화이트 벽체가 정돈된 복도·중문 시선"
     section: "복도 · 현관"
@@ -51,6 +54,12 @@ gallery:
   - src: "/images/projects/busan-gijang-ilgwang-vista-dongwon-remodeling/after-10.webp"
     alt: "상·하부 화이트 주방가구와 대리석 상판, 빌트인 식기세척기 정면 전경"
     section: "주방"
+  - src: "/images/projects/busan-gijang-ilgwang-vista-dongwon-remodeling/after-12.webp"
+    alt: "화이트 실크 도배와 내추럴 우드 강마루, 드레스룸 수납이 정돈된 안방 전경"
+    section: "방 · 수납"
+  - src: "/images/projects/busan-gijang-ilgwang-vista-dongwon-remodeling/after-13.webp"
+    alt: "다크 브라운 창호 프레임과 깔끔한 화이트 벽지·강마루로 마감된 작은방 전경"
+    section: "방 · 수납"
 driveFolderId: "1PC76FWsa0TKqcdoxObcceVwCqW58fpxo"
 ---
 

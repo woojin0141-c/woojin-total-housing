@@ -46,12 +46,28 @@ gallery:
   - src: "/images/projects/busan-saha-jangrim-gqvill-23py-remodeling/after-08.webp"
     alt: "샤워 공간 벽면에 견고하게 시공된 스테인리스 안전손잡이와 젠다이 디테일"
     section: "03. 실버 친화 욕실 (안전손잡이 & 모던 마감)"
+  - src: "/images/projects/busan-saha-jangrim-gqvill-23py-remodeling/after-09.webp"
+    alt: "신규 고기밀 단열 이중창과 따뜻한 강마루·화이트 실크 도배로 완성된 24평 구축 거실 전경"
+    section: "01. 단열 창호 · 터닝도어 · 3연동 중문 (보온·외풍 차단)"
+  - src: "/images/projects/busan-saha-jangrim-gqvill-23py-remodeling/after-10.webp"
+    alt: "발코니 단열 터닝도어와 외부 단열 이중창이 연계된 발코니 출입부 디테일"
+    section: "01. 단열 창호 · 터닝도어 · 3연동 중문 (보온·외풍 차단)"
+  - src: "/images/projects/busan-saha-jangrim-gqvill-23py-remodeling/after-11.webp"
+    alt: "수납 동선까지 정돈된 현대리바트 화이트 주방 상부장과 사각 싱크볼·수전 디테일"
+    section: "02. 주방 리모델링 (현대리바트 ㄱ자 주방 가구)"
+  - src: "/images/projects/busan-saha-jangrim-gqvill-23py-remodeling/after-12.webp"
+    alt: "식탁 공간에 포인트를 더한 웜우드·화이트 플리츠 펜던트 조명 디테일"
+    section: "02. 주방 리모델링 (현대리바트 ㄱ자 주방 가구)"
 beforeImages:
   - src: "/images/projects/busan-saha-jangrim-gqvill-23py-remodeling/before-01.webp"
     alt: "시공 전 24년 차 구축 특유의 어두운 체리 몰딩과 노후 거실 상태"
   - src: "/images/projects/busan-saha-jangrim-gqvill-23py-remodeling/before-02.webp"
     alt: "시공 전 낡은 싱크대와 어두운 조명이 있던 기존 주방 상태"
+  - src: "/images/projects/busan-saha-jangrim-gqvill-23py-remodeling/before-03.webp"
+    alt: "기존 노후 창호와 체리 몰딩·바닥재를 바탕부터 전면 철거 중인 24년 차 구축 거실 현장"
 blogUrl: "https://blog.naver.com/woojin0141/224525088426"
+youtubeUrl: "https://www.youtube.com/shorts/Hf_A6awXjy8"
+youtubeTitle: "24년된 부모님 댁, 브랜드 가구랑 단열 창호로 전면 수리하면? | 장림신세대지큐빌 24평 구축"
 ---
 
 ## 프로젝트 개요

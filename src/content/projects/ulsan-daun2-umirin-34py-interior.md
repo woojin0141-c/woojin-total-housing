@@ -73,6 +73,8 @@ youtubeVideos:
     url: "https://www.youtube.com/shorts/Q99Rgfky1TE"
   - title: "34평 신축 아파트, 조명·홈바만 바꿨는데 호텔 느낌 | 울산 다운2지구 우미린더시그니처"
     url: "https://www.youtube.com/shorts/KxeDS8wfYkw"
+  - title: "27년 새학기에는 아이방 이렇게 해보세요! | 울산 다운2지구 우미린더시그니처 아이방 맞춤가구"
+    url: "https://www.youtube.com/shorts/ZR_tbHUOL9Q"
 ---
 
 ## 프로젝트 개요
