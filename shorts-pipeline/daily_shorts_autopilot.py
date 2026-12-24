@@ -134,6 +134,12 @@ from media_utils import (
     stage_file_ascii,
     verify_zero_jitter,
 )
+from kinetic_whip_renderer import (
+    make_kinetic_overlay,
+    render_kinetic_cover,
+    render_kinetic_whip_sequence,
+    synth_trendy_house_bgm,
+)
 from split_reveal_renderer import (
     make_split_reveal_overlay,
     render_split_reveal_cover,
@@ -155,7 +161,7 @@ FORMAT_LABELS = {
     "insilvan_vlog": "1번 인실반 브이로그 (@insil_van 목소리·손글씨·친근한 반말)",
     "fast_list_tips": "4번 초고속 꿀템 리스트 (파스텔 번호 배지·저장률 폭발)",
     "luxury_hometour": "5번 무자막 하이엔드 홈투어 (로파이 호텔 라운지·크로스페이드)",
-    "before_after_split_reveal": "7번 비포·애프터 스플릿 리빌 (샴페인골드 커튼 와이프·건축 스펙 HUD)",
+    "kinetic_whip_cinema": "7번 키네틱 휩팬 시네마 (스피드램프 모션블러·124BPM 비트·박스 0%)",
 }
 
 
@@ -448,7 +454,7 @@ def parse_project_md(md_path: Path) -> dict[str, Any] | None:
     }
 
 
-VOICE_FORMATS = ["viral_story_letterbox", "before_after_split_reveal", "fast_list_tips", "insilvan_vlog"]
+VOICE_FORMATS = ["viral_story_letterbox", "kinetic_whip_cinema", "fast_list_tips", "insilvan_vlog"]
 VISUAL_FORMATS = ["material_lookbook", "luxury_hometour"]
 ALL_AUTOPILOT_FORMATS = VOICE_FORMATS + VISUAL_FORMATS
 
@@ -867,6 +873,171 @@ def render_daily_short(
                 "-map", "0:v", "-map", "[aout]", "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-ac", "2",
                 "-movflags", "+faststart", "-t", f"{total_dur:.3f}", str(tmp / "final.mp4"),
             ], desc="daily_ht_mux")
+            shutil.copy2(tmp / "final.mp4", video_out)
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+
+    elif fmt == "kinetic_whip_cinema":
+        # Format #7: Zero-Box Fullscreen Speed-Ramp Whip-Pan Motion-Blur Cinema (0~1.35s 3-cut flash teaser + snappy cuts!)
+        n_cuts = min(6, len(imgs))
+        plan = preset_plan if preset_plan is not None else generate_plan_with_gemini(project, fmt, n_cuts)
+        cuts_data = plan["cuts"][:n_cuts]
+        bound = verify_and_bind_cut_photos(cuts_data, catalog) if catalog else [(c, {"id": f"P{i:02d}", "path": str(imgs[i % len(imgs)]), "filename": imgs[i % len(imgs)].name, "room_label": "일반"}) for i, c in enumerate(cuts_data)]
+        seen_paths: set[str] = set()
+        unused_pool = [p for p in catalog if p["kind"] != "before"]
+        dedup_bound: list[tuple[dict[str, Any], dict[str, Any]]] = []
+        for c, pm in bound:
+            if pm["path"] in seen_paths:
+                alt = next((p for p in unused_pool if p["path"] not in seen_paths), pm)
+                pm = alt
+            seen_paths.add(pm["path"])
+            dedup_bound.append((c, pm))
+        bound = dedup_bound
+        cover_src = _pick_cover(plan)
+        tmp = Path(tempfile.mkdtemp(prefix="daily_kw_"))
+        voice_audit = {}
+        try:
+            voice_prof = voice_profile or "ceo_main"
+            scenes = []
+            for i, (c, p_meta) in enumerate(bound):
+                cut_audit_lines.append(
+                    f"  - 컷 {i+1}: [{p_meta['id']} / {p_meta['room_label']} / {p_meta['filename']}] <- 자막: \"{c.get('sub', '')}\" | 대사: \"{c.get('voice', '')}\""
+                )
+                scenes.append({"id": f"s{i:02d}", "img": Path(p_meta["path"]), "photo_meta": p_meta, "voice": c.get("voice", c.get("sub", "")), **c})
+
+            if voice_engine == "gemini":
+                print(f"  [Voice Engine] Gemini 3.8 Flash TTS ({gemini_voice or 'Kore'}) 고속 합성 중...")
+                vmap = synth_gemini_tts_voices(scenes, tmp, fmt=fmt, voice_name=gemini_voice, lead_pad_sec=0.04, tail_pad_sec=0.10)
+            else:
+                active_cloner = cloner or QwenVoiceCloner()
+                print(f"  [Voice Engine] Qwen3-TTS 원패스 화자 고정 ({voice_prof}) 합성 중...")
+                vmap, voice_audit = synth_qwen_single_pass_voices(
+                    active_cloner, scenes, voice_prof, tmp, lead_pad_sec=0.04, tail_pad_sec=0.10, verify_asr=True
+                )
+
+            sfx_pack = generate_sfx_pack(tmp / "sfx")
+            click_wav = synth_soft_click(tmp / "click.wav")
+            whoosh_wav = sfx_pack.get("whoosh", click_wav)
+            impact_wav = sfx_pack.get("impact", click_wav)
+
+            loc_parts = [p for p in project["location"].replace("부산광역시", "부산").replace("경상남도", "경남").replace("울산광역시", "울산").split() if p]
+            short_loc = " ".join(loc_parts[:2]) if loc_parts else project["location"]
+            bldg_tag = "구축" if ("구축" in project["title"] or "구축" in project["summary"]) else ("신축" if ("신축" in project["title"] or "신축" in project["summary"]) else "")
+            site_tag = f"{short_loc} {area_short} {bldg_tag}".strip()
+            hl1 = (plan.get("cover_line1") or f"{area_short} {bldg_tag} 대변신").strip()
+            hl2 = (plan.get("cover_line2") or "이렇게 바뀝니다!").strip()
+
+            cover_out = out_dir / (f"cover{file_suffix}.png" if file_suffix else "cover.png")
+            render_kinetic_cover(cover_src, cover_out, hl1, hl2, site_tag=site_tag)
+
+            before_cat = [p for p in catalog if p["kind"] == "before"]
+            teaser_imgs = []
+            if before_cat:
+                teaser_imgs.append((Path(before_cat[0]["path"]), True, "BEFORE"))
+            for p in [x for x in catalog if x["kind"] != "before"][:3]:
+                if len(teaser_imgs) >= 3:
+                    break
+                teaser_imgs.append((Path(p["path"]), False, p["room_label"]))
+            while len(teaser_imgs) < 3:
+                teaser_imgs.append((cover_src, False, "AFTER"))
+
+            seq_cuts: list[dict[str, Any]] = []
+            audio_segs, sfx_events = [], []
+            cursor = 0.0
+            for ti, (t_img, t_bef, t_tag) in enumerate(teaser_imgs):
+                tdur = 0.45
+                ov_p = tmp / f"t_ov_{ti}.png"
+                make_kinetic_overlay(
+                    ov_p,
+                    subtitle="",
+                    tag_text=t_tag,
+                    is_before=t_bef,
+                    is_teaser=True,
+                    hook_title=f"{hl1}\n{hl2}",
+                )
+                seq_cuts.append({
+                    "img": stage_file_ascii(t_img, tmp, f"timg_{ti}"),
+                    "overlay_png": ov_p,
+                    "duration": tdur,
+                    "transition": "flash" if ti < 2 else "whip_zoom",
+                    "is_before": t_bef,
+                    "motion": "push" if ti % 2 == 0 else "pull",
+                })
+                sfx_events.append((click_wav if ti < 2 else impact_wav, round(cursor, 3), 0.28))
+                cursor = round(cursor + tdur, 3)
+
+            whip_cycle = ["whip_left", "whip_zoom", "whip_right", "whip_up", "whip_left", "whip_zoom"]
+            mot_cycle = ["push", "drift_right", "pull", "drift_left", "push", "pull"]
+            extra_afters = [Path(p["path"]) for p in catalog if p["kind"] != "before" and p["path"] not in seen_paths]
+            extra_idx = 0
+            for i, sc in enumerate(scenes):
+                mp3, vdur = vmap[sc["id"]]
+                cdur = round(max(1.8, vdur + 0.03), 3)
+                st = round(cursor, 3)
+                audio_segs.append((mp3, st, cdur))
+                ov_p = tmp / f"m_ov_{i:02d}.png"
+                is_b = (sc.get("photo_meta") or {}).get("kind") == "before"
+                r_tag = "BEFORE" if is_b else (sc.get("room_tag") or sc.get("photo_meta", {}).get("room_label", "AFTER"))
+                make_kinetic_overlay(ov_p, subtitle=sc.get("sub", ""), tag_text=r_tag, is_before=is_b)
+                staged_main = stage_file_ascii(sc["img"], tmp, f"mimg_{i}")
+
+                # Never let a single still image linger > 3.2s! Split long voice cuts with a dynamic mid-sentence whip-zoom!
+                if cdur > 3.2:
+                    d1 = round(cdur * 0.50, 3)
+                    d2 = round(cdur - d1, 3)
+                    # Pick a fresh second angle of the EXACT SAME room only (never pull an unrelated room photo!)
+                    b_img = staged_main
+                    sc_room = (sc.get("photo_meta") or {}).get("room")
+                    same_room_alt = next(
+                        (Path(p["path"]) for p in catalog if p["kind"] != "before" and p["room"] == sc_room and p["path"] != str(sc["img"])),
+                        None,
+                    )
+                    if same_room_alt is not None:
+                        b_img = stage_file_ascii(same_room_alt, tmp, f"mimg_{i}_b")
+                    elif is_b:
+                        b_img = stage_file_ascii(cover_src, tmp, f"mimg_{i}_b")
+                    ov_p2 = tmp / f"m_ov_{i:02d}_b.png"
+                    spec_short = (sc.get("spec_line") or sc.get("sub") or "").split("|")[-1].strip()
+                    make_kinetic_overlay(ov_p2, subtitle=spec_short or sc.get("sub", ""), tag_text=("AFTER" if is_b else r_tag), is_before=False)
+                    sfx_events.append((whoosh_wav, round(st + d1 - 0.16, 3), 0.22))
+                    if i < len(scenes) - 1:
+                        sfx_events.append((whoosh_wav, round(st + cdur - 0.18, 3), 0.25))
+                    seq_cuts.append({
+                        "img": staged_main,
+                        "overlay_png": ov_p,
+                        "duration": d1,
+                        "transition": "whip_zoom",
+                        "is_before": is_b,
+                        "motion": mot_cycle[i % len(mot_cycle)],
+                    })
+                    seq_cuts.append({
+                        "img": b_img,
+                        "overlay_png": ov_p2,
+                        "duration": d2,
+                        "transition": whip_cycle[i % len(whip_cycle)] if i < len(scenes) - 1 else "cut",
+                        "is_before": False,
+                        "motion": "pull" if mot_cycle[i % len(mot_cycle)] == "push" else "push",
+                    })
+                else:
+                    if i < len(scenes) - 1:
+                        sfx_events.append((whoosh_wav, round(st + cdur - 0.18, 3), 0.25))
+                    seq_cuts.append({
+                        "img": staged_main,
+                        "overlay_png": ov_p,
+                        "duration": cdur,
+                        "transition": whip_cycle[i % len(whip_cycle)] if i < len(scenes) - 1 else "cut",
+                        "is_before": is_b,
+                        "motion": mot_cycle[i % len(mot_cycle)],
+                    })
+                cursor = round(cursor + cdur, 3)
+
+            concat_mp4 = tmp / "kinetic_seq.mp4"
+            total_dur = render_kinetic_whip_sequence(seq_cuts, concat_mp4, fps=FPS, crf=15)
+            vo_wav = tmp / "voice.wav"
+            build_synced_voice_track(audio_segs, total_dur, vo_wav, sfx_events=sfx_events)
+            bgm_wav = synth_trendy_house_bgm(tmp / "bgm.wav", total_dur + 1.5, bpm=124.0)
+            video_out = out_dir / f"{slug}_{fmt}{file_suffix}.mp4"
+            mux_final(concat_mp4, vo_wav, bgm_wav, tmp / "final.mp4", total_dur, bgm_vol=0.26)
             shutil.copy2(tmp / "final.mp4", video_out)
         finally:
             shutil.rmtree(tmp, ignore_errors=True)

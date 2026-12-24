@@ -1,0 +1,40 @@
+{
+  "style_id": "kinetic_whip_cinema",
+  "style_number": 7,
+  "name": "7번. 키네틱 휩팬 시네마 (스피드램프 모션블러 · 124BPM)",
+  "short_label": "키네틱 휩팬",
+  "description": "PPT 느낌 0%! 0~1.35초 3컷 플래시 몽타주 훅 + GPU 방향성 모션블러 휩팬/휩줌 스피드램프 전환 + 박스 0% 풀스크린 키네틱 자막 + 124BPM 트렌디 하우스 비트. 전 컷 2x SSAA -bf 0 무흔들림 보장.",
+  "builder_script": "daily_shorts_autopilot.py",
+  "fonts": {
+    "subtitle": "GmarketSansTTFBold.ttf",
+    "cover_title": "GmarketSansTTFBold.ttf"
+  },
+  "layout": {
+    "mode": "kinetic_whip_fullscreen",
+    "box_free_captions": true,
+    "teaser_montage_cuts": 3,
+    "whip_motion_blur_sec": 0.20,
+    "official_logo_pill": true
+  },
+  "voice": {
+    "engine": "gemini",
+    "profile": "ceo_main",
+    "gemini_voice": "Kore",
+    "speed": 1.0,
+    "single_pass": true
+  },
+  "audio": {
+    "bgm_style": "trendy_house_124bpm",
+    "bgm_volume": 0.26,
+    "sfx_style": "whip_whoosh_and_shutter",
+    "export_nobgm_copy": false
+  },
+  "pacing": {
+    "avg_cut_sec": 2.4,
+    "min_cut_sec": 1.6,
+    "pad_after_voice_sec": 0.02,
+    "ken_burns_zoom_delta": 0.095,
+    "zero_jitter_ssaa": 2,
+    "x264_bframes": 0
+  }
+}

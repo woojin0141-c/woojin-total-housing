@@ -37,7 +37,7 @@ STYLE_ORDER = [
     ("4", "fast_list_tips", "초고속 꿀템 리스트"),
     ("5", "luxury_hometour_silent", "무자막 홈투어"),
     ("6", "before_after_detail_loop", "15초 비포애프터 루프"),
-    ("7", "before_after_split_reveal", "비포·애프터 스플릿 리빌"),
+    ("7", "kinetic_whip_cinema", "키네틱 휩팬 시네마"),
 ]
 
 STYLE_ALIASES: dict[str, str] = {}

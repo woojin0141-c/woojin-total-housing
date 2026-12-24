@@ -8,7 +8,7 @@
   - **슬롯 1 (음성형 · B안)**: 실시간 반응 상위 음성 포맷 × **Gemini 3.8 Flash TTS (`Kore`, 원패스 화자 고정)**
   - **슬롯 2 (음성형 · C-1안)**: 타 음성 포맷 순환 × **대표님 실제 목소리 (`ceo_main`, 로컬 GPU Qwen3-TTS 원패스 화자 고정)**
   - **슬롯 3 (비주얼/다양성 확장)**: `material_lookbook`(12초 어반 재즈 자재 모음) · `luxury_hometour`(무자막 홈투어) · 잔여 음성 포맷 순환 배치
-- 6대 오토파일럿 포맷 풀: `viral_story_letterbox`(3번 썰·레터박스), `before_after_split_reveal`(7번 비포·애프터 스플릿 리빌), `fast_list_tips`(4번 초고속 꿀템 리스트), `insilvan_vlog`(1번 인실반 브이로그), `material_lookbook`(자재 룩북), `luxury_hometour`(5번 무자막 홈투어).
+- 6대 오토파일럿 포맷 풀: `viral_story_letterbox`(3번 썰·레터박스), `kinetic_whip_cinema`(7번 키네틱 휩팬 시네마), `fast_list_tips`(4번 초고속 꿀템 리스트), `insilvan_vlog`(1번 인실반 브이로그), `material_lookbook`(자재 룩북), `luxury_hometour`(5번 무자막 홈투어).
 
 ## 2. 확정 듀얼 음성 엔진 & 원패스 화자 고정 (화자 이탈 0건 · 단어 잘림 0건)
 - **확정 메인 음성 2종**:
