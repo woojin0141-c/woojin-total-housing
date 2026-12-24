@@ -457,6 +457,12 @@ def parse_project_md(md_path: Path) -> dict[str, Any] | None:
 VOICE_FORMATS = ["viral_story_letterbox", "kinetic_whip_cinema", "fast_list_tips", "insilvan_vlog"]
 VISUAL_FORMATS = ["material_lookbook", "luxury_hometour"]
 ALL_AUTOPILOT_FORMATS = VOICE_FORMATS + VISUAL_FORMATS
+# 대표님 확정 채널 분배 규칙: 유튜브는 전체 포맷 업로드, 인스타그램은 1번·5번·6번 스타일만 선별 업로드
+INSTAGRAM_ALLOWED_FORMATS = {"insilvan_vlog", "luxury_hometour", "before_after_detail_loop"}
+
+
+def channel_targets_label(fmt: str) -> str:
+    return "유튜브 쇼츠 + 인스타그램 릴스 (1·5·6번 허용)" if fmt in INSTAGRAM_ALLOWED_FORMATS else "유튜브 쇼츠 전용 (인스타 제외)"
 
 
 def pick_daily_slots(
@@ -1227,6 +1233,7 @@ def render_daily_short(
         f"[영상 파일] {video_out}\n"
         f"[커버 파일] {cover_out}\n"
         f"[영상 길이] {total_dur:.1f}초\n"
+        f"[배포 채널] {channel_targets_label(fmt)}\n"
         f"{jitter_line}\n"
         f"[유튜브 추천 제목]\n{plan.get('yt_title', project['title'])}\n\n"
         f"[유튜브 설명란 / 인스타 캡션]\n{plan.get('yt_description', project['summary'])}\n\n"
@@ -1413,7 +1420,8 @@ def main() -> None:
         lines += ["", f"## 3. 오늘 자동 생성된 신규 쇼츠 ({len(generated_items)}편)", ""]
         for g in generated_items:
             v_lbl = f" · {g['voice_label']}" if g.get("voice_label") else ""
-            lines.append(f"- **{g['title']}** (`{FORMAT_LABELS.get(g['format'], g['format'])}{v_lbl}`, {g['duration_sec']}초)")
+            ch_lbl = channel_targets_label(g["format"])
+            lines.append(f"- **{g['title']}** (`{FORMAT_LABELS.get(g['format'], g['format'])}{v_lbl}`, {g['duration_sec']}초) — **{ch_lbl}**")
             lines.append(f"  - 영상: `{g['video']}`")
             lines.append(f"  - 커버: `{g['cover']}`")
             lines.append(f"  - 복붙 메타: `{g['meta']}`")

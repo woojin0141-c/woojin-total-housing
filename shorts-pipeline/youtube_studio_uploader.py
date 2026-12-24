@@ -311,9 +311,14 @@ def upload_via_studio(
             browser = p.chromium.connect_over_cdp(f"http://127.0.0.1:{port}")
             ctx = browser.contexts[0]
             page = ctx.pages[0] if ctx.pages else ctx.new_page()
-            if "studio.youtube.com" not in (page.url or ""):
+            # Always bring the Studio tab to front (avoids background-tab throttling!) and open dashboard root
+            page.bring_to_front()
+            cur_url = page.url or ""
+            if ("studio.youtube.com" not in cur_url) or ("/video/" in cur_url):
                 page.goto(STUDIO_URL, wait_until="domcontentloaded", timeout=30000)
-            time.sleep(3.5)
+                time.sleep(3.5)
+            else:
+                time.sleep(1.5)
 
             if not _is_logged_in_studio(page):
                 raise PermissionError(
@@ -321,64 +326,142 @@ def upload_via_studio(
                     "먼저 `--login`으로 1회 로그인해 주세요."
                 )
 
-            # 1) Open Upload Dialog
-            if not _click_first(
-                page,
-                [
-                    "#create-icon",
-                    "ytcp-button#create-icon",
-                    "button[aria-label='만들기']",
-                    "button[aria-label='Create']",
-                ],
-                timeout_ms=10000,
-            ):
-                raise RuntimeError("YouTube Studio '만들기(Create)' 버튼을 찾지 못했습니다.")
-            time.sleep(0.8)
-            _click_first(
-                page,
-                [
-                    "tp-yt-paper-item#text-item-0",
-                    "tp-yt-paper-item:has-text('동영상 업로드')",
-                    "tp-yt-paper-item:has-text('Upload videos')",
-                ],
-                timeout_ms=8000,
-            )
-            time.sleep(1.0)
+            # Duplicate-upload guard: check recent Shorts titles before uploading
+            try:
+                m_ch = re.search(r"/channel/([^/?#]+)", page.url or "")
+                if m_ch:
+                    shorts_list_url = f"https://studio.youtube.com/channel/{m_ch.group(1)}/videos/short"
+                    page.goto(shorts_list_url, wait_until="domcontentloaded", timeout=25000)
+                    time.sleep(2.8)
+                    norm_target = re.sub(r"\s+", " ", title[:98]).strip()
+                    dup = page.evaluate(
+                        """(target) => {
+                          for (const r of [...document.querySelectorAll('ytcp-video-row')].slice(0, 12)) {
+                            const a = r.querySelector('a#video-title');
+                            const t = (a?.innerText || '').replace(/\\s+/g, ' ').trim();
+                            if (t && t === target) {
+                              return {href: a.getAttribute('href') || '', vis: r.querySelector('.label-span')?.innerText?.trim() || ''};
+                            }
+                          }
+                          return null;
+                        }""",
+                        norm_target,
+                    )
+                    if dup:
+                        m_vid = re.search(r"/video/([A-Za-z0-9_-]{11})", dup.get("href") or "")
+                        dup_url = f"https://www.youtube.com/shorts/{m_vid.group(1)}" if m_vid else ""
+                        print(f"  [중복 업로드 자동 방지] 동일 제목 영상이 이미 존재합니다 ({dup.get('vis')}): {dup_url}", flush=True)
+                        return {
+                            "engine": "studio_chrome_dedup",
+                            "url": dup_url,
+                            "visibility": f"기존 업로드 유지 ({dup.get('vis', '')})",
+                            "pinned_comment": False,
+                            "duplicate_skipped": True,
+                        }
+            except Exception as e:
+                print(f"  [중복 확인 참고] {str(e)[:80]}")
 
-            # 2) Attach MP4 file directly to hidden file input
-            file_input = page.locator("input[type='file']").first
-            file_input.wait_for(state="attached", timeout=12000)
+            # Close any leftover upload dialog before starting fresh
+            dlg = page.locator("ytcp-uploads-dialog").first
+            if dlg.count() > 0:
+                try:
+                    if dlg.is_visible():
+                        _click_first(page, ["ytcp-uploads-dialog #close-button", "ytcp-uploads-dialog ytcp-icon-button#close-button"], timeout_ms=2000)
+                        time.sleep(0.8)
+                except Exception:
+                    pass
+
+            # 1) Open Upload Dialog cleanly (retry once if Studio SPA redirect interrupts menu)
+            file_input = page.locator(
+                "ytcp-uploads-dialog ytcp-uploads-file-picker input[type='file'], "
+                "ytcp-uploads-dialog input[type='file'], "
+                "input[type='file'][name='Filedata']"
+            ).first
+            opened = False
+            for _attempt in range(3):
+                try:
+                    if file_input.count() > 0:
+                        opened = True
+                        break
+                except Exception:
+                    pass
+                if _attempt == 0:
+                    # Direct Studio deep-link ?d=ud opens the upload dialog immediately
+                    base_ch = cur_url.split("/videos")[0].split("?")[0]
+                    if "/channel/" in base_ch:
+                        page.goto(f"{base_ch}/videos/short?d=ud", wait_until="domcontentloaded", timeout=30000)
+                        time.sleep(3.5)
+                if file_input.count() > 0:
+                    opened = True
+                    break
+                if _click_first(
+                    page,
+                    [
+                        "#create-icon",
+                        "ytcp-button#create-icon",
+                        "button[aria-label='만들기']",
+                        "button[aria-label='Create']",
+                    ],
+                    timeout_ms=8000,
+                ):
+                    time.sleep(0.9)
+                    _click_first(
+                        page,
+                        [
+                            "tp-yt-paper-item#text-item-0",
+                            "tp-yt-paper-item:has-text('동영상 업로드')",
+                            "tp-yt-paper-item:has-text('Upload videos')",
+                        ],
+                        timeout_ms=6000,
+                    )
+                    time.sleep(1.5)
+                try:
+                    file_input.wait_for(state="attached", timeout=6000)
+                    opened = True
+                    break
+                except Exception:
+                    time.sleep(1.0)
+            if not opened:
+                raise RuntimeError("YouTube Studio 업로드 파일 입력창을 열지 못했습니다.")
+
+            # 2) Attach MP4 file strictly to the upload dialog's file picker input!
             file_input.set_input_files(str(video_file.resolve()))
-            print(f"  [Studio 업로드] 파일 첨부 완료: {video_file.name}")
+            print(f"  [Studio 업로드] 파일 첨부 완료: {video_file.name}", flush=True)
 
-            # Wait for Details editor to appear
-            title_box = page.locator("ytcp-social-suggestions-textbox#title-textarea #textbox, #textbox[aria-label*='제목'], #textbox[aria-label*='title']").first
-            title_box.wait_for(state="visible", timeout=25000)
+            # Wait strictly for the NEW upload dialog's Details editor (without brittle intermediate tag names!)
+            title_box = page.locator(
+                "ytcp-uploads-dialog ytcp-social-suggestions-textbox#title-textarea #textbox"
+            ).first
+            title_box.wait_for(state="visible", timeout=45000)
             time.sleep(1.5)
 
-            # 3) Fill Title & Description verbatim
+            # 3) Fill Title & Description verbatim inside ytcp-uploads-dialog
             _fill_contenteditable(title_box, title[:98])
             time.sleep(0.4)
-            desc_box = page.locator("ytcp-social-suggestions-textbox#description-textarea #textbox, #textbox[aria-label*='시청자에게'], #textbox[aria-label*='Tell viewers']").first
+            desc_box = page.locator(
+                "ytcp-uploads-dialog ytcp-social-suggestions-textbox#description-textarea #textbox"
+            ).first
             if desc_box.count() > 0:
                 _fill_contenteditable(desc_box, description)
             time.sleep(0.5)
 
-            # 4) Select "Not made for kids"
+            # 4) Select "Not made for kids" inside upload dialog
             _click_first(
                 page,
                 [
-                    "tp-yt-paper-radio-button[name='VIDEO_MADE_FOR_KIDS_NOT_MFK']",
-                    "#audience tp-yt-paper-radio-button[name='VIDEO_MADE_FOR_KIDS_NOT_MFK']",
+                    "ytcp-uploads-dialog tp-yt-paper-radio-button[name='VIDEO_MADE_FOR_KIDS_NOT_MFK']",
+                    "ytcp-uploads-dialog #audience tp-yt-paper-radio-button[name='VIDEO_MADE_FOR_KIDS_NOT_MFK']",
                 ],
                 timeout_ms=8000,
             )
             time.sleep(0.4)
 
-            # Capture video link displayed in right sidebar
+            # Capture video link displayed in upload dialog right sidebar
             video_url = ""
             try:
-                link_loc = page.locator("a.ytcp-video-info[href*='youtu'], a[href*='youtube.com/shorts/'], a[href*='youtu.be/']").first
+                link_loc = page.locator(
+                    "ytcp-uploads-dialog a.ytcp-video-info[href*='youtu'], ytcp-uploads-dialog a[href*='youtube.com/shorts/'], ytcp-uploads-dialog a[href*='youtu.be/']"
+                ).first
                 if link_loc.count() > 0:
                     video_url = (link_loc.get_attribute("href") or "").strip()
             except Exception:
@@ -386,7 +469,7 @@ def upload_via_studio(
 
             # 5) Click Next x3 (Details -> Video Elements -> Checks -> Visibility)
             for step_i in range(3):
-                _click_first(page, ["#next-button", "ytcp-button#next-button"], timeout_ms=8000)
+                _click_first(page, ["ytcp-uploads-dialog #next-button", "ytcp-uploads-dialog ytcp-button#next-button"], timeout_ms=8000)
                 time.sleep(1.0)
 
             # 6) Set Visibility (Public / Unlisted / Private / Schedule)
@@ -394,19 +477,19 @@ def upload_via_studio(
                 _set_schedule_datetime(page, schedule_at)
                 vis_label = f"예약 ({schedule_at.strftime('%Y-%m-%d %H:%M')} KST)"
             elif mode == "unlisted":
-                _click_first(page, ["tp-yt-paper-radio-button[name='UNLISTED']"], timeout_ms=6000)
+                _click_first(page, ["ytcp-uploads-dialog tp-yt-paper-radio-button[name='UNLISTED']"], timeout_ms=6000)
                 vis_label = "일부 공개"
             elif mode == "private":
-                _click_first(page, ["tp-yt-paper-radio-button[name='PRIVATE']"], timeout_ms=6000)
+                _click_first(page, ["ytcp-uploads-dialog tp-yt-paper-radio-button[name='PRIVATE']"], timeout_ms=6000)
                 vis_label = "비공개"
             else:
-                _click_first(page, ["tp-yt-paper-radio-button[name='PUBLIC']"], timeout_ms=6000)
+                _click_first(page, ["ytcp-uploads-dialog tp-yt-paper-radio-button[name='PUBLIC']"], timeout_ms=6000)
                 vis_label = "공개"
 
-            # Wait briefly for upload % to reach 100% before clicking Done/Publish
+            # Wait briefly for upload % to finish before clicking Done/Publish
             for _ in range(45):
                 try:
-                    prog_txt = page.locator("span.progress-label").first.inner_text(timeout=1500)
+                    prog_txt = page.locator("ytcp-uploads-dialog span.progress-label").first.inner_text(timeout=1500)
                     if any(k in prog_txt for k in ("완료", "처리", "검사", "complete", "Checks", "Processing")):
                         break
                 except Exception:
@@ -416,20 +499,22 @@ def upload_via_studio(
             # Refresh video URL if not captured yet
             if not video_url:
                 try:
-                    link_loc = page.locator("a.ytcp-video-info[href*='youtu'], a[href*='youtube.com/shorts/'], a[href*='youtu.be/']").first
+                    link_loc = page.locator(
+                        "ytcp-uploads-dialog a.ytcp-video-info[href*='youtu'], ytcp-uploads-dialog a[href*='youtube.com/shorts/'], ytcp-uploads-dialog a[href*='youtu.be/']"
+                    ).first
                     if link_loc.count() > 0:
                         video_url = (link_loc.get_attribute("href") or "").strip()
                 except Exception:
                     pass
 
             # 7) Click Publish / Schedule / Save (#done-button)
-            if not _click_first(page, ["#done-button", "ytcp-button#done-button"], timeout_ms=10000):
+            if not _click_first(page, ["ytcp-uploads-dialog #done-button", "ytcp-uploads-dialog ytcp-button#done-button"], timeout_ms=10000):
                 raise RuntimeError("최종 게시/저장(#done-button) 버튼을 찾지 못했습니다.")
             time.sleep(4.0)
 
             # Grab final link from confirmation modal if shown
             try:
-                share_url = page.locator("#share-url, a#share-url, a[href*='youtube.com/shorts/'], a[href*='youtu.be/']").first
+                share_url = page.locator("ytcp-video-share-dialog a[href*='youtu'], #share-url, a#share-url").first
                 if share_url.count() > 0:
                     href = (share_url.get_attribute("href") or share_url.inner_text() or "").strip()
                     if "youtu" in href:
@@ -438,8 +523,8 @@ def upload_via_studio(
                 pass
 
             # Close confirmation modal
-            _click_first(page, ["#close-button", "ytcp-button#close-button"], timeout_ms=4000)
-            print(f"  [Studio 발행 완료] {vis_label} | {video_url}")
+            _click_first(page, ["ytcp-video-share-dialog #close-button", "#close-button", "ytcp-button#close-button"], timeout_ms=4000)
+            print(f"  [Studio 발행 완료] {vis_label} | {video_url}", flush=True)
 
             pinned_ok = False
             if mode == "public" and comment_text.strip() and video_url:
