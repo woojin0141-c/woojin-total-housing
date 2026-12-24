@@ -2,6 +2,7 @@ import json
 import os
 import shutil
 import socket
+import subprocess
 from datetime import datetime, timezone, timedelta
 from typing import List, Optional
 
@@ -36,15 +37,21 @@ from core.naver_checker import (
     MIN_DELAY_SEC,
     start_visibility_job,
 )
+from core.sync_service import sync_homepage_corpus, sync_naver_blog_rss
 
 KST = timezone(timedelta(hours=9))
 STATIC_DIR = os.path.join(STUDIO_DIR, "static")
 
-# Initialize SQLite + auto-import 287 posts + 12 stats Excels + 49 LOCKED whitelist
+# Initialize SQLite + auto-import posts + stats Excels + LOCKED whitelist + v2 tables
 bootstrap_database()
 analyzer = BlogStudioAnalyzer()
+# Automatically pick up any newer homepage projects from local homepage repo if present
+try:
+    sync_homepage_corpus(analyzer)
+except Exception:
+    pass
 
-app = FastAPI(title="우진토탈하우징 블로그 스튜디오 v1", version="1.0.0")
+app = FastAPI(title="우진토탈하우징 블로그 스튜디오 v2", version="2.0.0")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -63,7 +70,51 @@ class LockToggleRequest(BaseModel):
 class EditLogRequest(BaseModel):
     log_no: str
     edit_summary: str
+    before_rank: Optional[str] = ""
     force: bool = False
+
+
+class EditCheckRequest(BaseModel):
+    stage: str  # "7d" or "14d"
+    rank: Optional[str] = ""
+    note: Optional[str] = ""
+
+
+class SavedDraftRequest(BaseModel):
+    draft_key: Optional[str] = "shared-current"
+    title: Optional[str] = ""
+    target_keyword: Optional[str] = ""
+    image_count: int = 28
+    editing_log_no: Optional[str] = ""
+    body: Optional[str] = ""
+    last_score: Optional[float] = 0.0
+    updated_by: Optional[str] = "사무실"
+
+
+class ContentPlanCreate(BaseModel):
+    keyword: str
+    planned_title: Optional[str] = ""
+    category: Optional[str] = "주거 리모델링"
+    target_date: Optional[str] = ""
+    assignee: Optional[str] = "블로그담당자"
+    status: Optional[str] = "기획"
+    search_volume: Optional[int] = 0
+    saturation: Optional[float] = 0.0
+    memo: Optional[str] = ""
+
+
+class ContentPlanUpdate(BaseModel):
+    keyword: Optional[str] = None
+    planned_title: Optional[str] = None
+    category: Optional[str] = None
+    target_date: Optional[str] = None
+    assignee: Optional[str] = None
+    status: Optional[str] = None
+    memo: Optional[str] = None
+
+
+class NaverSyncRequest(BaseModel):
+    max_new: int = 10
 
 
 class DraftAnalyzeRequest(BaseModel):
@@ -123,26 +174,60 @@ def get_lan_ip():
         return "127.0.0.1"
 
 
+def get_tailscale_ip():
+    for candidate in (r"C:\Program Files\Tailscale\tailscale.exe", "tailscale"):
+        try:
+            out = subprocess.check_output(
+                [candidate, "ip", "-4"],
+                stderr=subprocess.DEVNULL,
+                timeout=2,
+                text=True,
+                creationflags=0x08000000 if os.name == "nt" else 0,
+            ).strip()
+            for line in out.splitlines():
+                line = line.strip()
+                if line.startswith("100."):
+                    return line
+        except Exception:
+            continue
+    return ""
+
+
 @app.get("/api/health")
 def health():
     conn = get_conn()
     total = conn.execute("SELECT COUNT(*) FROM posts").fetchone()[0]
     locked = conn.execute("SELECT COUNT(*) FROM posts WHERE is_locked = 1").fetchone()[0]
     uploads = conn.execute("SELECT COUNT(*) FROM stats_uploads").fetchone()[0]
+    plans_cnt = conn.execute("SELECT COUNT(*) FROM content_plans WHERE status != '발행완료'").fetchone()[0]
+    drafts_cnt = conn.execute("SELECT COUNT(*) FROM saved_drafts").fetchone()[0]
+    settings_map = {r["key"]: r["value"] for r in conn.execute("SELECT key, value FROM settings").fetchall()}
     conn.close()
     cfg = get_api_config()
     port = int(os.getenv("STUDIO_PORT", "8765"))
     lan_ip = get_lan_ip()
+    ts_ip = get_tailscale_ip()
+    lan_url = f"http://{lan_ip}:{port}"
+    ts_url = f"http://{ts_ip}:{port}" if ts_ip else ""
     return {
         "ok": True,
         "app": "woojin-blog-studio",
-        "version": "1.0.0",
+        "version": "2.0.0",
         "lanIp": lan_ip,
-        "lanUrl": f"http://{lan_ip}:{port}",
+        "lanUrl": lan_url,
+        "tailscaleIp": ts_ip,
+        "tailscaleUrl": ts_url,
+        "officeShareUrl": ts_url or lan_url,
         "morphEngine": analyzer.morph_engine,
         "postsCount": total,
         "lockedCount": locked,
+        "homepageDocsCount": len(analyzer.hp_docs),
         "statsUploadsCount": uploads,
+        "openPlansCount": plans_cnt,
+        "savedDraftsCount": drafts_cnt,
+        "lastBlogSyncAt": settings_map.get("last_blog_sync_at", ""),
+        "lastHomepageSyncAt": settings_map.get("last_homepage_sync_at", ""),
+        "lastHomepageSource": settings_map.get("last_homepage_source", ""),
         "searchAdConfigured": cfg["searchAdConfigured"],
         "openApiConfigured": cfg["openApiConfigured"],
         "safetyPolicy": {
@@ -152,6 +237,17 @@ def health():
             "instantAbortOnCaptcha": True,
         },
     }
+
+
+# --- Sync Endpoints (v2): Naver RSS + Official Homepage Corpus ---
+@app.post("/api/sync/naver-blog")
+def sync_naver_blog_endpoint(req: NaverSyncRequest = NaverSyncRequest()):
+    return sync_naver_blog_rss(analyzer, max_new=req.max_new)
+
+
+@app.post("/api/sync/homepage")
+def sync_homepage_endpoint():
+    return sync_homepage_corpus(analyzer)
 
 
 # --- Tab 1: Dashboard & W-Index & Stats Excel Upload ---
@@ -349,12 +445,158 @@ def add_edit_log(req: EditLogRequest):
     d7 = (now + timedelta(days=7)).strftime("%Y-%m-%d")
     d14 = (now + timedelta(days=14)).strftime("%Y-%m-%d")
     conn.execute("""
-    INSERT INTO edit_logs (log_no, edited_at, edit_summary, next_check_7d, next_check_14d, lock_until_14d)
-    VALUES (?,?,?,?,?,?)
-    """, (req.log_no, now.isoformat(), req.edit_summary.strip(), d7, d14, d14))
+    INSERT INTO edit_logs (log_no, edited_at, edit_summary, next_check_7d, next_check_14d, lock_until_14d, before_rank)
+    VALUES (?,?,?,?,?,?,?)
+    """, (req.log_no, now.isoformat(), req.edit_summary.strip(), d7, d14, d14, (req.before_rank or "").strip()))
     conn.commit()
     conn.close()
     return {"ok": True, "logNo": req.log_no, "nextCheck7d": d7, "nextCheck14d": d14, "lockUntil14d": d14}
+
+
+@app.post("/api/cooldown/log/{log_id}/check")
+def mark_edit_check_done(log_id: int, req: EditCheckRequest):
+    if req.stage not in ("7d", "14d"):
+        raise HTTPException(status_code=400, detail="stage는 '7d' 또는 '14d'만 허용됩니다.")
+    conn = get_conn()
+    row = conn.execute("SELECT id FROM edit_logs WHERE id = ?", (log_id,)).fetchone()
+    if not row:
+        conn.close()
+        raise HTTPException(status_code=404, detail="수정 이력을 찾을 수 없습니다.")
+    if req.stage == "7d":
+        conn.execute(
+            "UPDATE edit_logs SET check_7d_done = 1, check_7d_rank = ?, check_7d_note = ? WHERE id = ?",
+            ((req.rank or "").strip(), (req.note or "").strip(), log_id),
+        )
+    else:
+        conn.execute(
+            "UPDATE edit_logs SET check_14d_done = 1, check_14d_rank = ?, check_14d_note = ? WHERE id = ?",
+            ((req.rank or "").strip(), (req.note or "").strip(), log_id),
+        )
+    conn.commit()
+    conn.close()
+    return {"ok": True, "id": log_id, "stage": req.stage}
+
+
+# --- Shared Draft Auto-Save (v2) ---
+@app.get("/api/drafts")
+def list_saved_drafts():
+    conn = get_conn()
+    rows = [dict(r) for r in conn.execute("SELECT * FROM saved_drafts ORDER BY updated_at DESC LIMIT 20").fetchall()]
+    conn.close()
+    return {"ok": True, "items": rows}
+
+
+@app.post("/api/drafts")
+def save_draft_endpoint(req: SavedDraftRequest):
+    key = (req.draft_key or "shared-current").strip()[:80] or "shared-current"
+    now_iso = datetime.now(KST).isoformat()
+    conn = get_conn()
+    conn.execute("""
+    INSERT INTO saved_drafts (draft_key, title, target_keyword, image_count, editing_log_no, body, last_score, updated_by, updated_at)
+    VALUES (?,?,?,?,?,?,?,?,?)
+    ON CONFLICT(draft_key) DO UPDATE SET
+        title=excluded.title,
+        target_keyword=excluded.target_keyword,
+        image_count=excluded.image_count,
+        editing_log_no=excluded.editing_log_no,
+        body=excluded.body,
+        last_score=excluded.last_score,
+        updated_by=excluded.updated_by,
+        updated_at=excluded.updated_at
+    """, (
+        key,
+        req.title or "",
+        req.target_keyword or "",
+        int(req.image_count or 28),
+        req.editing_log_no or "",
+        req.body or "",
+        float(req.last_score or 0.0),
+        (req.updated_by or "사무실").strip()[:40],
+        now_iso,
+    ))
+    conn.commit()
+    row = dict(conn.execute("SELECT * FROM saved_drafts WHERE draft_key = ?", (key,)).fetchone())
+    conn.close()
+    return {"ok": True, "draft": row}
+
+
+@app.delete("/api/drafts/{draft_id}")
+def delete_draft_endpoint(draft_id: int):
+    conn = get_conn()
+    conn.execute("DELETE FROM saved_drafts WHERE id = ?", (draft_id,))
+    conn.commit()
+    conn.close()
+    return {"ok": True, "deletedId": draft_id}
+
+
+# --- Content Plans / Weekly Keyword Board (v2) ---
+@app.get("/api/plans")
+def list_content_plans():
+    conn = get_conn()
+    rows = [dict(r) for r in conn.execute("SELECT * FROM content_plans ORDER BY CASE status WHEN '작성중' THEN 1 WHEN '기획' THEN 2 WHEN '검수완료' THEN 3 ELSE 4 END, id DESC").fetchall()]
+    conn.close()
+    return {"ok": True, "items": rows}
+
+
+@app.post("/api/plans")
+def create_content_plan(req: ContentPlanCreate):
+    kw = (req.keyword or "").strip()
+    if not kw:
+        raise HTTPException(status_code=400, detail="키워드를 입력하세요.")
+    now_iso = datetime.now(KST).isoformat()
+    conn = get_conn()
+    cur = conn.execute("""
+    INSERT INTO content_plans (keyword, planned_title, category, target_date, assignee, status, search_volume, saturation, memo, created_at, updated_at)
+    VALUES (?,?,?,?,?,?,?,?,?,?,?)
+    """, (
+        kw,
+        (req.planned_title or "").strip(),
+        (req.category or "주거 리모델링").strip(),
+        (req.target_date or "").strip(),
+        (req.assignee or "블로그담당자").strip(),
+        (req.status or "기획").strip(),
+        int(req.search_volume or 0),
+        float(req.saturation or 0.0),
+        (req.memo or "").strip(),
+        now_iso,
+        now_iso,
+    ))
+    plan_id = cur.lastrowid
+    conn.commit()
+    row = dict(conn.execute("SELECT * FROM content_plans WHERE id = ?", (plan_id,)).fetchone())
+    conn.close()
+    return {"ok": True, "item": row}
+
+
+@app.patch("/api/plans/{plan_id}")
+def update_content_plan(plan_id: int, req: ContentPlanUpdate):
+    conn = get_conn()
+    row = conn.execute("SELECT * FROM content_plans WHERE id = ?", (plan_id,)).fetchone()
+    if not row:
+        conn.close()
+        raise HTTPException(status_code=404, detail="기획 항목을 찾을 수 없습니다.")
+    updates = {}
+    for field in ("keyword", "planned_title", "category", "target_date", "assignee", "status", "memo"):
+        val = getattr(req, field)
+        if val is not None:
+            updates[field] = val.strip()
+    if updates:
+        updates["updated_at"] = datetime.now(KST).isoformat()
+        set_sql = ", ".join(f"{k} = ?" for k in updates)
+        conn.execute(f"UPDATE content_plans SET {set_sql} WHERE id = ?", (*updates.values(), plan_id))
+        conn.commit()
+    updated = dict(conn.execute("SELECT * FROM content_plans WHERE id = ?", (plan_id,)).fetchone())
+    conn.close()
+    return {"ok": True, "item": updated}
+
+
+@app.delete("/api/plans/{plan_id}")
+def delete_content_plan(plan_id: int):
+    conn = get_conn()
+    conn.execute("DELETE FROM content_plans WHERE id = ?", (plan_id,))
+    conn.commit()
+    conn.close()
+    return {"ok": True, "deletedId": plan_id}
 
 
 @app.post("/api/visibility/check")
@@ -449,6 +691,9 @@ if __name__ == "__main__":
     host = os.getenv("STUDIO_HOST", "0.0.0.0")
     port = int(os.getenv("STUDIO_PORT", "8765"))
     lan_ip = get_lan_ip()
-    print(f"[woojin-blog-studio] Local:  http://localhost:{port}")
-    print(f"[woojin-blog-studio] Office: http://{lan_ip}:{port}  (morphEngine={analyzer.morph_engine})")
+    ts_ip = get_tailscale_ip()
+    print(f"[woojin-blog-studio v2.0] Local:     http://localhost:{port}")
+    print(f"[woojin-blog-studio v2.0] LAN:       http://{lan_ip}:{port}")
+    if ts_ip:
+        print(f"[woojin-blog-studio v2.0] Tailscale: http://{ts_ip}:{port}  (morphEngine={analyzer.morph_engine})")
     uvicorn.run(app, host=host, port=port, log_level="info")

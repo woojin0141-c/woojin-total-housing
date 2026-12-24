@@ -162,7 +162,7 @@ class BlogStudioAnalyzer:
             d["norm"] = math.sqrt(norm_sq) if norm_sq > 0 else 1.0
             self.blog_docs.append(d)
 
-        # Load homepage project docs + llms-full.txt
+        # Load homepage project docs + llms-full.txt / llms.txt
         self.hp_docs = []
         for path in sorted(glob(os.path.join(REPO_DIR, "src", "content", "projects", "*.md"))):
             slug = os.path.splitext(os.path.basename(path))[0]
@@ -179,16 +179,18 @@ class BlogStudioAnalyzer:
                 "sh3": _word_shingles(body, 3),
                 "cg4": _char_ngrams(body, 4),
             })
-        llms_path = os.path.join(REPO_DIR, "dist", "llms-full.txt")
-        if os.path.exists(llms_path):
-            with open(llms_path, "r", encoding="utf-8") as f:
-                raw = f.read()
-            self.hp_docs.append({
-                "source": "llms-full.txt",
-                "cg6": _char_ngrams(raw, 6),
-                "sh3": _word_shingles(raw, 3),
-                "cg4": _char_ngrams(raw, 4),
-            })
+        for llms_name in ("llms-full.txt", "llms.txt"):
+            llms_path = os.path.join(REPO_DIR, "dist", llms_name)
+            if os.path.exists(llms_path):
+                with open(llms_path, "r", encoding="utf-8") as f:
+                    raw = f.read()
+                self.hp_docs.append({
+                    "source": llms_name,
+                    "cg6": _char_ngrams(raw, 6),
+                    "sh3": _word_shingles(raw, 3),
+                    "cg4": _char_ngrams(raw, 4),
+                })
+                break
 
     def extract_nouns(self, text):
         nouns = []
@@ -540,11 +542,36 @@ class BlogStudioAnalyzer:
         if not suggestions:
             suggestions.append("모든 핵심 지표가 우진 상위 노출 기준에 부합합니다. 제안된 로테이션 하단 CTA와 3+3+2 태그를 적용해 발행하세요.")
 
+        # Build Naver Blog publish-ready copy text (auto-cleans old typo tags / Dongnae line / trailing hashtag block)
+        cleaned_lines = []
+        auto_cleaned_notes = []
+        for ln in (body or "").splitlines():
+            s_ln = ln.strip()
+            if "동래점" in s_ln:
+                auto_cleaned_notes.append("구 동래점 안내 문구 제거")
+                continue
+            if s_ln.startswith("#") and len(re.findall(r"#[0-9A-Za-z가-힣_]+", s_ln)) >= 2:
+                auto_cleaned_notes.append("기존 하단 해시태그 블록을 3+3+2 가변 태그로 교체")
+                continue
+            fixed_ln = ln
+            for bad_word, good_word in [("실링펜", "실링팬"), ("인테리 ", "인테리어 "), ("아메리칸스텐다드", "아메리칸스탠다드")]:
+                if bad_word in fixed_ln:
+                    fixed_ln = fixed_ln.replace(bad_word, good_word)
+                    auto_cleaned_notes.append(f"오타 자동교정: {bad_word} → {good_word.strip()}")
+            cleaned_lines.append(fixed_ln)
+        cleaned_body = re.sub(r"\n{3,}", "\n\n", "\n".join(cleaned_lines)).strip()
+        publish_ready_text = f"{cleaned_body}\n\n---\n\n{full_cta_draft}".strip() if cleaned_body else full_cta_draft
+        auto_cleaned_notes = list(dict.fromkeys(auto_cleaned_notes))
+
         return {
             "overallScore": overall_score,
             "verdict": verdict,
             "verdictCode": verdict_code,
             "morphEngine": self.morph_engine,
+            "corpusCounts": {
+                "blogDocs": len(self.blog_docs),
+                "homepageDocs": len(self.hp_docs),
+            },
             "scores": {
                 "specReadability": spec_score,
                 "morpheme": morph_score,
@@ -604,6 +631,8 @@ class BlogStudioAnalyzer:
                 "deepLink": deeplink,
                 "tags332": tags_332,
                 "fullCopyText": full_cta_draft,
+                "publishReadyText": publish_ready_text,
+                "autoCleanedNotes": auto_cleaned_notes,
             },
             "suggestions": suggestions,
         }

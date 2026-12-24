@@ -136,7 +136,40 @@ def init_schema(conn):
         next_check_14d TEXT NOT NULL,
         lock_until_14d TEXT NOT NULL,
         check_7d_done INTEGER DEFAULT 0,
-        check_14d_done INTEGER DEFAULT 0
+        check_14d_done INTEGER DEFAULT 0,
+        before_rank TEXT DEFAULT '',
+        check_7d_rank TEXT DEFAULT '',
+        check_7d_note TEXT DEFAULT '',
+        check_14d_rank TEXT DEFAULT '',
+        check_14d_note TEXT DEFAULT ''
+    );
+
+    CREATE TABLE IF NOT EXISTS saved_drafts (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        draft_key TEXT UNIQUE,
+        title TEXT DEFAULT '',
+        target_keyword TEXT DEFAULT '',
+        image_count INTEGER DEFAULT 28,
+        editing_log_no TEXT DEFAULT '',
+        body TEXT DEFAULT '',
+        last_score REAL DEFAULT 0,
+        updated_by TEXT DEFAULT '',
+        updated_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS content_plans (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        keyword TEXT NOT NULL,
+        planned_title TEXT DEFAULT '',
+        category TEXT DEFAULT '주거 리모델링',
+        target_date TEXT DEFAULT '',
+        assignee TEXT DEFAULT '블로그담당자',
+        status TEXT DEFAULT '기획',
+        search_volume INTEGER DEFAULT 0,
+        saturation REAL DEFAULT 0,
+        memo TEXT DEFAULT '',
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
     );
 
     CREATE TABLE IF NOT EXISTS settings (
@@ -144,6 +177,17 @@ def init_schema(conn):
         value TEXT
     );
     """)
+    # Safe column migration for existing v1 studio.db edit_logs
+    existing_cols = {r[1] for r in cur.execute("PRAGMA table_info(edit_logs)").fetchall()}
+    for col, col_def in [
+        ("before_rank", "TEXT DEFAULT ''"),
+        ("check_7d_rank", "TEXT DEFAULT ''"),
+        ("check_7d_note", "TEXT DEFAULT ''"),
+        ("check_14d_rank", "TEXT DEFAULT ''"),
+        ("check_14d_note", "TEXT DEFAULT ''"),
+    ]:
+        if col not in existing_cols:
+            cur.execute(f"ALTER TABLE edit_logs ADD COLUMN {col} {col_def}")
     conn.commit()
 
 

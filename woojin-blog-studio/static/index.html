@@ -3,356 +3,480 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>WOOJIN BLOG STUDIO v1 — 우진토탈하우징 네이버 블로그 진단·관리</title>
+  <title>우진 블로그 스튜디오 v2 — 쉬운 블로그 관리·글검사</title>
   <link rel="stylesheet" href="/static/style.css" />
 </head>
 <body>
   <header class="topbar">
     <div class="brand">
-      <span class="brand-title">WOOJIN BLOG STUDIO</span>
-      <span class="brand-sub">woojin0141 · v1.0 READ-ONLY</span>
+      <span class="brand-title">우진 블로그 스튜디오</span>
+      <span class="brand-sub">v2.0</span>
     </div>
     <nav class="nav-tabs">
-      <button class="nav-tab active" data-tab="tab1">01 종합진단 · W-Index</button>
-      <button class="nav-tab" data-tab="tab2">02 287편 감사 · 잠금 · 쿨다운</button>
-      <button class="nav-tab" data-tab="tab3">03 발행 전 원고 · DNA 진단기</button>
-      <button class="nav-tab" data-tab="tab4">04 키워드 · 상위글 형태소 비교</button>
-      <button class="nav-tab" data-tab="tab5">05 실행 · API · 주간 루틴</button>
+      <button class="nav-tab active" data-tab="tab1">01 건강점수</button>
+      <button class="nav-tab" data-tab="tab2">02 전체 글 관리</button>
+      <button class="nav-tab" data-tab="tab3">03 글쓰기 검사</button>
+      <button class="nav-tab" data-tab="tab4">04 키워드·일정표</button>
+      <button class="nav-tab" data-tab="tab5">05 공유·업데이트</button>
     </nav>
-    <div id="healthPill" class="status-pill">로딩 중...</div>
+    <div style="display:flex; align-items:center; gap:6px; flex-shrink:0;">
+      <div id="healthPill" class="status-pill">불러오는 중...</div>
+      <button id="btnToggleHelpTop" class="btn btn-sm" onclick="toggleHelpSidebar()" title="우측 쉬운 설명서 열기/닫기">설명서 접기</button>
+    </div>
   </header>
 
   <main class="container">
-    <!-- ==================== TAB 1: W-INDEX & STATS ==================== -->
-    <section id="tab1" class="tab-panel active">
-      <div class="section-header">
-        <div>
-          <h1 class="section-title">블로그 종합 진단 &amp; W-Index 대시보드</h1>
-          <p class="section-desc">287편 백업·감사 데이터와 네이버 블로그 공식 통계 엑셀(조회수·순위·유입·체류시간)을 통합 분석합니다.</p>
-        </div>
-        <button class="btn btn-sm" onclick="loadDashboard()">새로고침</button>
-      </div>
+    <div class="print-only-header">
+      <strong>우진토탈하우징 블로그 스튜디오 — 진단 리포트</strong>
+      <span id="printTimestamp"></span>
+    </div>
 
-      <div class="windex-hero">
-        <div class="windex-score-box">
-          <div class="windex-label">WOOJIN BLOG HEALTH INDEX</div>
-          <div id="wIndexNum" class="windex-num">--</div>
-          <div id="wIndexNote" class="windex-sub">C-Rank 35% + D.I.A.+ 35% + 위생도 30%</div>
-        </div>
-        <div class="meter-list">
-          <div class="meter-row">
-            <div class="meter-name">C-Rank Proxy (주제·키워드)</div>
-            <div class="meter-track"><div id="barCRank" class="meter-fill" style="width:0%"></div></div>
-            <div id="valCRank" class="meter-val">--</div>
+    <div id="workspaceShell" class="workspace-shell">
+      <div class="workspace-main">
+        <!-- ==================== TAB 1: BLOG HEALTH ==================== -->
+        <section id="tab1" class="tab-panel active">
+          <div class="section-header">
+            <div>
+              <h1 class="section-title">우리 블로그 종합 건강점수</h1>
+              <p id="dashSubtitle" class="section-desc">지금까지 올린 블로그 글과 네이버 통계 엑셀을 합쳐 블로그 상태를 한눈에 보여줍니다.</p>
+            </div>
+            <div class="no-print" style="display:flex; gap:6px; flex-wrap:wrap;">
+              <button id="btnSyncNaverTop" class="btn btn-sm" onclick="syncNaverBlog()">새로 올린 글 가져오기</button>
+              <button id="btnSyncHpTop" class="btn btn-sm" onclick="syncHomepage()">홈페이지 사례 맞추기</button>
+              <button class="btn btn-sm" onclick="printCurrentView(false)">인쇄하기</button>
+              <button class="btn btn-primary btn-sm" onclick="loadDashboard()">새로고침</button>
+            </div>
           </div>
-          <div class="meter-row">
-            <div class="meter-name">D.I.A.+ Proxy (체류·검색·밀도)</div>
-            <div class="meter-track"><div id="barDia" class="meter-fill" style="width:0%"></div></div>
-            <div id="valDia" class="meter-val">--</div>
+
+          <div id="globalSyncBanner" class="alert" style="display:none;"></div>
+
+          <div class="windex-hero">
+            <div class="windex-score-box">
+              <div class="windex-label">우리 블로그 종합 점수 <button class="help-q" onclick="focusHelp('h1-score')" title="설명 보기">?</button></div>
+              <div id="wIndexNum" class="windex-num">--</div>
+              <div id="wIndexNote" class="windex-sub">100점 만점 (80점 이상 매우 좋음)</div>
+            </div>
+            <div class="meter-list">
+              <div class="meter-row">
+                <div class="meter-name">전문성·꾸준함 <button class="help-q" onclick="focusHelp('h1-score')">?</button></div>
+                <div class="meter-track"><div id="barCRank" class="meter-fill" style="width:0%"></div></div>
+                <div id="valCRank" class="meter-val">--</div>
+              </div>
+              <div class="meter-row">
+                <div class="meter-name">글 품질·읽는 시간 <button class="help-q" onclick="focusHelp('h1-score')">?</button></div>
+                <div class="meter-track"><div id="barDia" class="meter-fill" style="width:0%"></div></div>
+                <div id="valDia" class="meter-val">--</div>
+              </div>
+              <div class="meter-row">
+                <div class="meter-name">중복·오타 없는 깨끗함 <button class="help-q" onclick="focusHelp('h1-score')">?</button></div>
+                <div class="meter-track"><div id="barHygiene" class="meter-fill" style="width:0%"></div></div>
+                <div id="valHygiene" class="meter-val">--</div>
+              </div>
+            </div>
           </div>
-          <div class="meter-row">
-            <div class="meter-name">위생도 (중복·복붙·오타)</div>
-            <div class="meter-track"><div id="barHygiene" class="meter-fill" style="width:0%"></div></div>
-            <div id="valHygiene" class="meter-val">--</div>
+
+          <div class="grid grid-4 mb-12">
+            <div class="card">
+              <div class="card-title">관리 중인 전체 글</div>
+              <div id="kpiTotalPosts" class="kpi-num">--</div>
+              <div id="kpiGradeSplit" class="kpi-meta">-</div>
+            </div>
+            <div class="card">
+              <div class="card-title">수정 금지 인기글 <button class="help-q" onclick="focusHelp('h1-lock')">?</button></div>
+              <div id="kpiLocked" class="kpi-num">--</div>
+              <div class="kpi-meta">검색 상위 + 조회수 TOP30 자동 보호</div>
+            </div>
+            <div class="card">
+              <div class="card-title">손님이 머문 평균 시간</div>
+              <div id="kpiDwell" class="kpi-num">--</div>
+              <div id="kpiSearchShare" class="kpi-meta">-</div>
+            </div>
+            <div class="card">
+              <div class="card-title">가장 먼저 고칠 점</div>
+              <div id="kpiDupPct" class="kpi-num">--</div>
+              <div id="kpiTplPct" class="kpi-meta">홈페이지 비교 문서 확인 중...</div>
+            </div>
           </div>
-        </div>
-      </div>
 
-      <div class="grid grid-4 mb-12">
-        <div class="card">
-          <div class="card-title">전체 관리 게시글</div>
-          <div id="kpiTotalPosts" class="kpi-num">--</div>
-          <div id="kpiGradeSplit" class="kpi-meta">-</div>
-        </div>
-        <div class="card">
-          <div class="card-title">영구 보호 잠금 (LOCKED)</div>
-          <div id="kpiLocked" class="kpi-num">--</div>
-          <div class="kpi-meta">🟢 35편 + 10~11월 TOP30 + 예외 1편</div>
-        </div>
-        <div class="card">
-          <div class="card-title">최근 월 평균 체류시간</div>
-          <div id="kpiDwell" class="kpi-num">--</div>
-          <div id="kpiSearchShare" class="kpi-meta">-</div>
-        </div>
-        <div class="card">
-          <div class="card-title">핵심 위생 경고</div>
-          <div id="kpiDupPct" class="kpi-num">--</div>
-          <div id="kpiTplPct" class="kpi-meta">최근 30편 하단 5문단 복붙 93.3%</div>
-        </div>
-      </div>
+          <div class="grid grid-2 mt-16">
+            <div class="card">
+              <div class="card-title"><span>월별 방문 조회수 (2026년)</span><span class="text-muted">통계 엑셀 기준</span></div>
+              <div id="monthlyChartBox" class="chart-box"></div>
+            </div>
+            <div class="card">
+              <div class="card-title"><span>최근 30일 하루 조회수</span><span class="text-muted">매일 변화 확인</span></div>
+              <div id="dailyChartBox" class="chart-box"></div>
+            </div>
+          </div>
 
-      <div class="grid grid-2 mt-16">
-        <div class="card">
-          <div class="card-title"><span>월간 조회수 추이 (2026)</span><span class="text-muted">네이버 통계 엑셀 누적</span></div>
-          <div id="monthlyChartBox" class="chart-box"></div>
-        </div>
-        <div class="card">
-          <div class="card-title"><span>최근 일간 조회수 추이 (최근 30일)</span><span class="text-muted">일간 회복 모니터링</span></div>
-          <div id="dailyChartBox" class="chart-box"></div>
-        </div>
-      </div>
+          <div class="grid grid-2 mt-16">
+            <div class="card">
+              <div class="card-title"><span>손님들이 검색해서 들어온 단어 TOP 15</span><span id="inflowMonthLbl" class="text-muted"></span></div>
+              <div class="table-wrap">
+                <table>
+                  <thead><tr><th>순위</th><th>검색어</th><th>들어온 곳</th><th>비중</th></tr></thead>
+                  <tbody id="topKeywordsTbody"></tbody>
+                </table>
+              </div>
+            </div>
 
-      <div class="grid grid-2 mt-16">
-        <div class="card">
-          <div class="card-title"><span>최근 월 검색 유입 상위 키워드 TOP 15</span><span id="inflowMonthLbl" class="text-muted"></span></div>
+            <div class="card card-surface">
+              <div class="card-title"><span>네이버 통계 엑셀 올리기 <button class="help-q" onclick="focusHelp('h1-excel')">?</button></span><span class="badge">자동 저장</span></div>
+              <div id="excelDropzone" class="dropzone no-print">
+                <div style="font-weight:700; margin-bottom:6px;">네이버 블로그 통계 엑셀(.xlsx)을 여기로 끌어다 놓거나 클릭하세요</div>
+                <div class="text-muted">조회수 · 조회수 순위(인기글 TOP30 자동 잠금) · 유입분석 · 평균사용시간 지원</div>
+                <input id="excelFileInput" type="file" accept=".xlsx,.xls" multiple style="display:none" />
+              </div>
+              <div id="uploadFeedback" class="mt-12"></div>
+              <div class="card-title mt-16"><span>지금까지 올린 통계 파일</span><span id="uploadCountLbl" class="text-muted"></span></div>
+              <div class="table-wrap" style="max-height:220px; overflow-y:auto;">
+                <table>
+                  <thead><tr><th>파일 이름</th><th>종류</th><th>기간</th><th>줄 수</th></tr></thead>
+                  <tbody id="uploadsTbody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== TAB 2: ALL POSTS & PROTECTION ==================== -->
+        <section id="tab2" class="tab-panel">
+          <div class="section-header">
+            <div>
+              <h1 class="section-title">전체 블로그 글 관리 · 인기글 잠금 · 수정 기록</h1>
+              <p class="section-desc">🔒 잠긴 인기글은 건드리지 마세요. 안 잠긴 글만 일주일에 최대 3개까지 천천히 수정하고 결과를 기록합니다.</p>
+            </div>
+            <div class="no-print" style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button class="btn btn-sm" onclick="syncNaverBlog()">+ 새로 올린 글 가져오기</button>
+              <button class="btn btn-sm" onclick="openEditLogModal()">+ 글 수정 완료 기록</button>
+              <button id="btnSafeCheck" class="btn btn-primary btn-sm" onclick="runSelectedVisibilityCheck()">체크한 글 네이버 노출 확인 (0/10)</button>
+            </div>
+          </div>
+
+          <!-- Weekly Limit & Rest Banner -->
+          <div class="grid grid-3 mb-12">
+            <div class="card card-surface">
+              <div class="card-title">이번 주 수정한 글 수 <button class="help-q" onclick="focusHelp('h2-limit')">?</button></div>
+              <div id="cooldownWeekly" class="kpi-num">0 / 3</div>
+              <div id="cooldownWeekStart" class="kpi-meta">-</div>
+            </div>
+            <div class="card card-surface">
+              <div class="card-title">수정 후 14일 쉬는 중인 글 <button class="help-q" onclick="focusHelp('h2-limit')">?</button></div>
+              <div id="cooldownActiveCount" class="kpi-num">0건</div>
+              <div class="kpi-meta">고친 뒤 14일 동안 다시 고치면 안 돼요</div>
+            </div>
+            <div class="card card-surface">
+              <div class="card-title">7일·14일 뒤 다시 확인할 글</div>
+              <div id="cooldownDueList" class="text-muted">확인할 글 없음</div>
+            </div>
+          </div>
+
+          <!-- Edit History & Rank Tracking -->
+          <div class="card mb-12">
+            <div class="card-title">
+              <span>글 수정 기록 &amp; 7일·14일 뒤 순위 변화 표 <button class="help-q" onclick="focusHelp('h2-track')">?</button></span>
+              <span id="editLogCountLbl" class="text-muted">0건</span>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>글번호 / 고친 날</th>
+                    <th>제목 및 고친 내용</th>
+                    <th>고치기 전 순위</th>
+                    <th>7일 뒤 확인</th>
+                    <th>14일 뒤 확인</th>
+                    <th>기록하기</th>
+                  </tr>
+                </thead>
+                <tbody id="editLogsTbody">
+                  <tr><td colspan="6" class="text-muted">아직 수정 기록이 없습니다.</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div id="visJobBanner" class="alert" style="display:none;"></div>
+
+          <div class="toolbar no-print">
+            <button id="fltAll" class="pill-btn active" data-grade="ALL" onclick="setGradeFilter('ALL', this)">전체</button>
+            <button id="fltGreen" class="pill-btn" data-grade="GREEN" onclick="setGradeFilter('GREEN', this)">🟢 상위 인기글</button>
+            <button id="fltYellow" class="pill-btn" data-grade="YELLOW" onclick="setGradeFilter('YELLOW', this)">🟡 다듬을 글</button>
+            <button id="fltRed" class="pill-btn" data-grade="RED" onclick="setGradeFilter('RED', this)">🔴 누락·겹침 주의</button>
+            <button id="fltWhite" class="pill-btn" data-grade="WHITE" onclick="setGradeFilter('WHITE', this)">⚪ 확인 전·새글</button>
+            <button class="pill-btn" data-lock="LOCKED" onclick="toggleLockOnly(this)">🔒 수정금지만 보기</button>
+            <div style="flex:1; min-width:200px;">
+              <input id="postSearchInput" type="text" placeholder="글번호, 제목, 키워드로 검색..." oninput="debouncedLoadPosts()" />
+            </div>
+          </div>
+
           <div class="table-wrap">
             <table>
-              <thead><tr><th>#</th><th>상세 검색 유입 키워드</th><th>유입 채널</th><th>비율(%)</th></tr></thead>
-              <tbody id="topKeywordsTbody"></tbody>
+              <thead>
+                <tr>
+                  <th style="width:32px;">선택</th>
+                  <th style="width:82px;">수정금지</th>
+                  <th style="width:76px;">상태</th>
+                  <th>글번호 / 올린 날</th>
+                  <th>글 제목 &amp; 확인할 점</th>
+                  <th>네이버 검색 상태</th>
+                  <th>글 겹침</th>
+                  <th>월조회수</th>
+                  <th>보기</th>
+                </tr>
+              </thead>
+              <tbody id="postsTbody"></tbody>
             </table>
           </div>
-        </div>
+        </section>
 
-        <div class="card card-surface">
-          <div class="card-title"><span>네이버 블로그 통계 엑셀 드래그&amp;드롭 업로드</span><span class="badge">SQLite 자동 누적</span></div>
-          <div id="excelDropzone" class="dropzone">
-            <div style="font-weight:700; margin-bottom:6px;">네이버 통계 엑셀(.xlsx)을 여기에 끌어다 놓거나 클릭하세요</div>
-            <div class="text-muted">지원 형식: 조회수(월간/주간/일간) · 조회수 순위(TOP 30 자동 잠금 병합) · 유입분석 · 평균사용시간</div>
-            <input id="excelFileInput" type="file" accept=".xlsx,.xls" multiple style="display:none" />
-          </div>
-          <div id="uploadFeedback" class="mt-12"></div>
-          <div class="card-title mt-16"><span>누적 업로드된 통계 파일</span><span id="uploadCountLbl" class="text-muted"></span></div>
-          <div class="table-wrap" style="max-height:220px; overflow-y:auto;">
-            <table>
-              <thead><tr><th>파일명</th><th>유형</th><th>기간</th><th>행수</th></tr></thead>
-              <tbody id="uploadsTbody"></tbody>
-            </table>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ==================== TAB 2: 287 POSTS, LOCK & COOLDOWN ==================== -->
-    <section id="tab2" class="tab-panel">
-      <div class="section-header">
-        <div>
-          <h1 class="section-title">287편 게시글 감사 · 영구 보호 잠금 · 저속 수정 쿨다운</h1>
-          <p class="section-desc">🔒 LOCKED 게시글은 절대 수정 금지. 비잠금 글 수정 시 주 3편 한도와 14일 재수정 금지 쿨다운이 자동 관리됩니다.</p>
-        </div>
-        <div style="display:flex; gap:8px;">
-          <button class="btn btn-sm" onclick="openEditLogModal()">+ 수정 완료 등록 (주 3편 한도)</button>
-          <button id="btnSafeCheck" class="btn btn-primary btn-sm" onclick="runSelectedVisibilityCheck()">선택 글 안전 실노출 체크 (0/10)</button>
-        </div>
-      </div>
-
-      <!-- Cooldown Banner -->
-      <div class="grid grid-3 mb-12">
-        <div class="card card-surface">
-          <div class="card-title">금주 저속 수정 한도 (주 3편)</div>
-          <div id="cooldownWeekly" class="kpi-num">0 / 3</div>
-          <div id="cooldownWeekStart" class="kpi-meta">-</div>
-        </div>
-        <div class="card card-surface">
-          <div class="card-title">14일 재수정 금지 쿨다운 중</div>
-          <div id="cooldownActiveCount" class="kpi-num">0건</div>
-          <div class="kpi-meta">수정 후 14일간 추가 편집 차단</div>
-        </div>
-        <div class="card card-surface">
-          <div class="card-title">+7일 / +14일 재점검 알림</div>
-          <div id="cooldownDueList" class="text-muted">예정된 재점검 없음</div>
-        </div>
-      </div>
-
-      <div id="visJobBanner" class="alert" style="display:none;"></div>
-
-      <div class="toolbar">
-        <button class="pill-btn active" data-grade="ALL" onclick="setGradeFilter('ALL', this)">전체 (287)</button>
-        <button class="pill-btn" data-grade="GREEN" onclick="setGradeFilter('GREEN', this)">🟢 보호 (35)</button>
-        <button class="pill-btn" data-grade="YELLOW" onclick="setGradeFilter('YELLOW', this)">🟡 보정 (129)</button>
-        <button class="pill-btn" data-grade="RED" onclick="setGradeFilter('RED', this)">🔴 누락·중복 (25)</button>
-        <button class="pill-btn" data-grade="WHITE" onclick="setGradeFilter('WHITE', this)">⚪ 보류 (98)</button>
-        <button class="pill-btn" data-lock="LOCKED" onclick="toggleLockOnly(this)">🔒 LOCKED만 보기</button>
-        <div style="flex:1; min-width:220px;">
-          <input id="postSearchInput" type="text" placeholder="글번호, 제목, 키워드, 감점요인 검색..." oninput="debouncedLoadPosts()" />
-        </div>
-      </div>
-
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th style="width:32px;">선택</th>
-              <th style="width:74px;">보호잠금</th>
-              <th style="width:72px;">등급</th>
-              <th>글번호 / 발행일</th>
-              <th>제목 &amp; 주요 감점</th>
-              <th>제목검색 / 블로그순위</th>
-              <th>내부중복</th>
-              <th>월조회수</th>
-              <th>작업</th>
-            </tr>
-          </thead>
-          <tbody id="postsTbody"></tbody>
-        </table>
-      </div>
-    </section>
-
-    <!-- ==================== TAB 3: PRE-PUBLISH DRAFT & DNA ANALYZER ==================== -->
-    <section id="tab3" class="tab-panel">
-      <div class="section-header">
-        <div>
-          <h1 class="section-title">발행 전 원고 · 형태소 · Style DNA · 유사문서 실시간 진단기</h1>
-          <p class="section-desc">초안을 붙여넣고 [진단 실행]을 누르면 1초 내 6대 지표(가독성·Kiwi 형태소·담당자 문체 DNA·287편/홈페이지 유사문서·5대 감점·A/B/C 안전 CTA &amp; 3+3+2 태그)를 산출합니다.</p>
-        </div>
-        <div style="display:flex; gap:8px;">
-          <button class="btn btn-sm" onclick="loadSampleDraft()">테스트 샘플 불러오기</button>
-          <button class="btn btn-primary btn-sm" onclick="runDraftAnalyze()">진단 실행 (1초)</button>
-        </div>
-      </div>
-
-      <div class="grid grid-editor">
-        <!-- Input Pane -->
-        <div class="card">
-          <div class="card-title"><span>원고 입력</span><span id="liveTitleCounter" class="text-muted">제목 0자 / 구분자 0개</span></div>
-          <div class="mb-12">
-            <label class="field-label">게시글 제목 (권장 45자 이내 · 구분자 2개 이하 · 상업어 금지)</label>
-            <input id="draftTitle" type="text" placeholder="예: [해운대 센텀SK뷰 34평] 600각 포세린 욕실 2개소 조적 파티션 시공 후기" oninput="updateLiveTitleCounter()" />
-          </div>
-          <div class="grid grid-3 mb-12">
+        <!-- ==================== TAB 3: DRAFT CHECKER ==================== -->
+        <section id="tab3" class="tab-panel">
+          <div class="section-header">
             <div>
-              <label class="field-label">핵심 타겟 키워드</label>
-              <input id="draftKeyword" type="text" placeholder="예: 센텀SK뷰 욕실 리모델링" />
+              <h1 class="section-title">글 올리기 전 사전 검사기</h1>
+              <p class="section-desc">네이버에 올리기 전에 글만 붙여넣고 <strong>[검사하기]</strong>를 누르면 오타·겹침·말투·연락처·해시태그를 1초 만에 검사해 줍니다.</p>
             </div>
-            <div>
-              <label class="field-label">예정 사진 수 (권장 20~40장)</label>
-              <input id="draftImages" type="number" value="28" min="0" max="120" />
-            </div>
-            <div>
-              <label class="field-label">수정 시 기존 글번호 (선택)</label>
-              <input id="draftEditLogNo" type="text" placeholder="신규 글이면 비움" />
+            <div class="no-print" style="display:flex; gap:6px; flex-wrap:wrap;">
+              <button class="btn btn-sm" onclick="clearDraftEditor()">새 글 쓰기</button>
+              <button class="btn btn-sm" onclick="loadSampleDraft()">예시 글 넣어보기</button>
+              <button class="btn btn-sm" onclick="saveServerDraft(true)">임시저장(직원공유)</button>
+              <button class="btn btn-sm" onclick="printCurrentView(true)">검사표 인쇄</button>
+              <button class="btn btn-primary btn-sm" onclick="runDraftAnalyze()">검사하기 (1초)</button>
             </div>
           </div>
-          <div class="mb-12">
-            <label class="field-label">본문 초안 (권장 공백제외 2,200~3,700자 · 사진당 75~115자)</label>
-            <textarea id="draftBody" rows="20" placeholder="여기에 네이버 블로그 원고 초안을 붙여넣으세요..."></textarea>
-          </div>
-          <div class="flex-between">
-            <span class="text-muted">엔진: 로컬 kiwipiepy + 287편 TF-IDF/4-gram + 공식 홈페이지 35문서 실시간 대조</span>
-            <button class="btn btn-primary" onclick="runDraftAnalyze()">진단 실행</button>
-          </div>
-        </div>
 
-        <!-- Result Pane -->
-        <div id="draftResultPane">
-          <div class="card card-surface">
-            <div class="card-title">진단 대기 중</div>
-            <p class="text-muted">왼쪽에 제목과 본문 초안을 입력하고 <strong>[진단 실행]</strong>을 누르면 6대 항목 점수와 수정 포인트, 다음 로테이션(A/B/C) 안전 하단 CTA·3+3+2 태그가 즉시 표시됩니다.</p>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ==================== TAB 4: KEYWORD & TARGET MORPHEMES ==================== -->
-    <section id="tab4" class="tab-panel">
-      <div class="section-header">
-        <div>
-          <h1 class="section-title">키워드 검색분석 &amp; 타겟 상위글 형태소 비교</h1>
-          <p class="section-desc">네이버 공식 API 기반 월간 검색량·포화도 분석(미설정 시 수동 입력 모드 지원) 및 상위 1~5위 경쟁글 형태소 누락 키워드 추출.</p>
-        </div>
-        <div id="apiStatusBadges" style="display:flex; gap:6px;"></div>
-      </div>
-
-      <div class="grid grid-2">
-        <!-- Keyword Volume & Saturation -->
-        <div class="card">
-          <div class="card-title">
-            <span>① 키워드 검색량 · 블로그 문서수 · 포화도 분석</span>
-            <button class="btn btn-sm" onclick="exportKeywordsXlsx()">엑셀(.xlsx) 내보내기</button>
-          </div>
-          <div id="apiGuideBox" class="alert alert-yellow" style="display:none;"></div>
-          <div class="mb-12">
-            <label class="field-label">조회할 키워드 (줄바꿈 또는 쉼표 구분)</label>
-            <textarea id="kwSeedInput" rows="3" placeholder="부산 욕실 리모델링&#10;명지 아파트 인테리어&#10;울산 우미린 입주인테리어"></textarea>
-          </div>
-          <div class="flex-between mb-12">
-            <label style="font-size:12px;"><input id="kwIncludeRelated" type="checkbox" checked /> 연관키워드 함께 조회 (API 연결 시)</label>
-            <button class="btn btn-primary btn-sm" onclick="runKeywordApi()">API / 보유현황 분석</button>
+          <!-- Auto-save & Shared Draft Bar -->
+          <div class="draft-bar no-print">
+            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+              <strong>자동 저장:</strong>
+              <span id="draftSaveStatus" class="text-muted">글을 쓰면 자동으로 저장돼서 날아가지 않습니다</span>
+            </div>
+            <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+              <select id="savedDraftSelect" class="status-select" style="min-width:210px;">
+                <option value="">저장해 둔 글 불러오기...</option>
+              </select>
+              <button class="btn btn-sm" onclick="loadSelectedServerDraft()">불러오기</button>
+              <button class="btn btn-sm btn-ghost" onclick="deleteSelectedServerDraft()">삭제</button>
+            </div>
           </div>
 
-          <details class="mt-12" open>
-            <summary style="cursor:pointer; font-weight:700; font-size:12.5px; margin-bottom:8px;">수동 입력 분석 모드 (API 키 없이 포화도·공략판정 즉시 계산)</summary>
-            <p class="text-muted" style="margin:0 0 6px;">형식: <code>키워드, PC검색량, MO검색량, 블로그문서수</code> (한 줄에 1개)</p>
-            <textarea id="kwManualInput" rows="4">장림신세대지큐빌 리모델링, 80, 340, 180
+          <div class="grid grid-editor">
+            <!-- Input Pane -->
+            <div id="draftInputCard" class="card">
+              <div class="card-title"><span>여기에 글을 붙여넣으세요</span><span id="liveTitleCounter" class="text-muted">제목 0자</span></div>
+              <div class="mb-12">
+                <label class="field-label">① 블로그 제목 (45자 이하 추천 · 쉼표/기호는 2개 이하) <button class="help-q" onclick="focusHelp('h3-step')">?</button></label>
+                <input id="draftTitle" type="text" placeholder="예: [해운대 센텀SK뷰 34평] 600각 포세린 욕실 2개소 조적 파티션 시공 후기" oninput="onDraftInputChanged()" />
+              </div>
+              <div class="grid mb-12" style="grid-template-columns: 1.5fr 0.75fr 0.95fr; gap: 10px;">
+                <div>
+                  <label class="field-label">② 노리는 검색어</label>
+                  <input id="draftKeyword" type="text" placeholder="예: 센텀SK뷰 욕실 리모델링" oninput="onDraftInputChanged()" />
+                </div>
+                <div>
+                  <label class="field-label">③ 사진 장수</label>
+                  <input id="draftImages" type="number" value="28" min="0" max="120" oninput="onDraftInputChanged()" />
+                </div>
+                <div>
+                  <label class="field-label">④ 옛날 글 번호</label>
+                  <input id="draftEditLogNo" type="text" placeholder="새 글은 비움" oninput="onDraftInputChanged()" />
+                </div>
+              </div>
+              <div class="mb-12">
+                <div class="flex-between" style="margin-bottom:5px;">
+                  <label class="field-label" style="margin:0;">⑤ 본문 내용 (공백 빼고 2,200~3,700자 추천)</label>
+                  <span id="liveBodyCounter" class="text-muted">본문 0자</span>
+                </div>
+                <textarea id="draftBody" rows="20" placeholder="여기에 네이버 블로그에 올릴 글을 복사해서 붙여넣으세요..."></textarea>
+              </div>
+              <div class="flex-between">
+                <span id="analyzerCorpusNote" class="text-muted">기존 블로그 글 + 공식 홈페이지와 겹침 여부 자동 비교</span>
+                <button class="btn btn-primary" onclick="runDraftAnalyze()">검사하기</button>
+              </div>
+            </div>
+
+            <!-- Result Pane -->
+            <div id="draftResultPane">
+              <div class="card card-surface">
+                <div class="card-title">검사 결과 나오는 곳</div>
+                <p class="text-muted">왼쪽에 제목과 본문을 넣고 <strong>[검사하기]</strong>를 누르면 아래 항목을 바로 알려드립니다:</p>
+                <ul class="help-step-list" style="margin-top:8px;">
+                  <li>오타·예전 동래점 문구 등 <strong>꼭 고쳐야 할 실수</strong></li>
+                  <li>우리 옛날 글·공식 홈페이지와 <strong>비슷해서 겹치는 부분</strong></li>
+                  <li>AI가 쓴 것처럼 어색한 말투 여부</li>
+                  <li><strong>바로 복사해서 네이버에 붙일 완성본</strong> (연락처 + 해시태그 자동 완성)</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== TAB 4: KEYWORDS & SCHEDULE BOARD ==================== -->
+        <section id="tab4" class="tab-panel">
+          <div class="section-header">
+            <div>
+              <h1 class="section-title">키워드 찾기 · 1~5등 글 비교 · 이번 주 글쓰기 일정표</h1>
+              <p class="section-desc">사람들이 많이 검색하고 경쟁이 적은 단어를 찾아, 이번 주 글쓰기 일정표에 바로 담아 대표님과 담당자가 함께 봅니다.</p>
+            </div>
+            <div id="apiStatusBadges" style="display:flex; gap:6px;"></div>
+          </div>
+
+          <!-- Weekly Content Planning Board -->
+          <div class="card card-surface mb-12">
+            <div class="card-title">
+              <span>★ 이번 주 글쓰기 일정표 (대표님 · 담당자 PC 실시간 공유) <button class="help-q" onclick="focusHelp('h4-board')">?</button></span>
+              <span id="plansCountLbl" class="text-muted">0건</span>
+            </div>
+            <div class="grid grid-4 mb-12 no-print" style="gap:8px;">
+              <input id="planKeyword" type="text" placeholder="쓸 주제/검색어 (예: 명지 욕실 리모델링)" />
+              <input id="planTitle" type="text" placeholder="생각해 둔 제목 (안 써도 됨)" />
+              <input id="planDate" type="text" placeholder="올릴 날짜 (예: 12월 28일)" />
+              <div style="display:flex; gap:6px;">
+                <select id="planAssignee">
+                  <option value="블로그담당자">블로그담당자</option>
+                  <option value="대표님">대표님</option>
+                  <option value="함께확인">함께확인</option>
+                </select>
+                <button class="btn btn-primary btn-sm" style="white-space:nowrap;" onclick="addContentPlan()">+ 일정 추가</button>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>진행 상태</th>
+                    <th>노리는 검색어</th>
+                    <th>예정 제목</th>
+                    <th>월 검색량 · 경쟁</th>
+                    <th>날짜 / 담당</th>
+                    <th class="no-print">작업</th>
+                  </tr>
+                </thead>
+                <tbody id="plansTbody">
+                  <tr><td colspan="6" class="text-muted">일정이 비어 있습니다. 위에서 추가하거나 아래 검색 결과에서 [+ 일정담기]를 누르세요.</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="grid grid-2 mt-16">
+            <!-- Keyword Search -->
+            <div class="card">
+              <div class="card-title">
+                <span>① 검색량 · 경쟁 치열도 조회 <button class="help-q" onclick="focusHelp('h4-kw')">?</button></span>
+                <button class="btn btn-sm" onclick="exportKeywordsXlsx()">엑셀로 저장</button>
+              </div>
+              <div id="apiGuideBox" class="alert alert-yellow" style="display:none;"></div>
+              <div class="mb-12">
+                <label class="field-label">궁금한 검색어를 한 줄에 하나씩 적어주세요</label>
+                <textarea id="kwSeedInput" rows="3" placeholder="부산 욕실 리모델링&#10;명지 아파트 인테리어&#10;울산 우미린 입주인테리어"></textarea>
+              </div>
+              <div class="flex-between mb-12">
+                <label style="font-size:12px;"><input id="kwIncludeRelated" type="checkbox" checked /> 비슷한 연관 검색어도 함께 찾기</label>
+                <button class="btn btn-primary btn-sm" onclick="runKeywordApi()">검색량 조회하기</button>
+              </div>
+
+              <details class="mt-12">
+                <summary style="cursor:pointer; font-weight:700; font-size:12px; margin-bottom:8px; color:#615f5a;">직접 숫자 넣어서 계산하기 (선택)</summary>
+                <p class="text-muted" style="margin:0 0 6px;">형식: <code>검색어, PC검색량, 모바일검색량, 블로그글수</code></p>
+                <textarea id="kwManualInput" rows="3">장림신세대지큐빌 리모델링, 80, 340, 180
 부산 무몰딩 인테리어, 420, 1650, 4800
 명지 욕실 리모델링, 210, 980, 1250</textarea>
-            <button class="btn btn-sm mt-12" onclick="runKeywordManual()">수동 수치로 포화도 계산</button>
-          </details>
+                <button class="btn btn-sm mt-12" onclick="runKeywordManual()">직접 계산하기</button>
+              </details>
 
-          <div class="table-wrap mt-16">
-            <table>
-              <thead><tr><th>키워드</th><th>PC</th><th>MO</th><th>합계</th><th>블로그문서</th><th>포화도</th><th>판정</th><th>우진글</th></tr></thead>
-              <tbody id="kwResultTbody"><tr><td colspan="8" class="text-muted">키워드를 입력해 분석을 실행하세요.</td></tr></tbody>
-            </table>
-          </div>
-        </div>
-
-        <!-- Target Top 1~5 Morpheme Comparison -->
-        <div class="card">
-          <div class="card-title"><span>② 타겟 키워드 상위 1~5위 형태소 비교 (Kiwi)</span><span class="badge">저부하 비로그인 샘플링</span></div>
-          <p class="text-muted" style="margin-top:0;">타겟 키워드의 네이버 블로그 상위 1~5위 공개글을 저부하로 샘플링해 공통 핵심 형태소를 추출하고, 내 원고에 빠진 핵심 키워드 3~5개를 제안합니다.</p>
-          <div class="grid grid-2 mb-12">
-            <div>
-              <label class="field-label">비교할 타겟 키워드</label>
-              <input id="tmKeyword" type="text" placeholder="예: 부산 욕실 리모델링" />
+              <div class="table-wrap mt-16">
+                <table>
+                  <thead><tr><th>검색어</th><th>PC</th><th>모바일</th><th>월 합계</th><th>경쟁글수</th><th>경쟁도</th><th>추천</th><th>우리글</th><th>담기</th></tr></thead>
+                  <tbody id="kwResultTbody"><tr><td colspan="9" class="text-muted">위에 검색어를 넣고 [검색량 조회하기]를 누르세요.</td></tr></tbody>
+                </table>
+              </div>
             </div>
-            <div>
-              <label class="field-label">샘플링 상위글 수 (최대 5편)</label>
-              <input id="tmSampleCount" type="number" value="3" min="1" max="5" />
+
+            <!-- Top 1~5 Competitor Word Comparison -->
+            <div class="card">
+              <div class="card-title"><span>② 네이버 1~5등 글에 꼭 들어간 단어 찾기 <button class="help-q" onclick="focusHelp('h4-top5')">?</button></span><span class="badge">안전 조회</span></div>
+              <p class="text-muted" style="margin-top:0;">네이버에서 1~5등으로 뜨는 다른 블로그 글을 읽어보고, <strong>내 글에 빠진 핵심 단어 5개</strong>를 찾아 알려줍니다.</p>
+              <div class="grid grid-2 mb-12">
+                <div>
+                  <label class="field-label">비교할 검색어</label>
+                  <input id="tmKeyword" type="text" placeholder="예: 부산 욕실 리모델링" />
+                </div>
+                <div>
+                  <label class="field-label">참고할 상위 글 수 (1~5개)</label>
+                  <input id="tmSampleCount" type="number" value="3" min="1" max="5" />
+                </div>
+              </div>
+              <div class="mb-12">
+                <label class="field-label">내 글 내용 (비워두면 '03 글쓰기 검사'에 적은 글로 자동 비교)</label>
+                <textarea id="tmDraftText" rows="6" placeholder="비워두면 03번 화면에 입력한 글을 자동으로 가져와 비교합니다."></textarea>
+              </div>
+              <button id="btnTmRun" class="btn btn-primary btn-sm" onclick="runTargetMorphemes()">1~5등 글과 단어 비교하기</button>
+              <div id="tmResultBox" class="mt-16"></div>
             </div>
           </div>
-          <div class="mb-12">
-            <label class="field-label">내 원고 초안 (비워두면 탭 3 입력 본문 자동 사용)</label>
-            <textarea id="tmDraftText" rows="6" placeholder="비워두면 [03 원고 진단기]에 입력된 본문과 자동 비교합니다."></textarea>
+        </section>
+
+        <!-- ==================== TAB 5: SHARE & UPDATE ==================== -->
+        <section id="tab5" class="tab-panel">
+          <div class="section-header">
+            <div>
+              <h1 class="section-title">직원 PC 공유 주소 · 새 글 업데이트 · 안전 운영 수칙</h1>
+              <p class="section-desc">담당자 PC에서 접속하는 주소 확인, 새로 올린 블로그 글 가져오기, 꼭 지켜야 할 블로그 안전 규칙을 모아두었습니다.</p>
+            </div>
           </div>
-          <button id="btnTmRun" class="btn btn-primary btn-sm" onclick="runTargetMorphemes()">상위글 형태소 비교 실행</button>
-          <div id="tmResultBox" class="mt-16"></div>
-        </div>
-      </div>
-    </section>
 
-    <!-- ==================== TAB 5: SETUP, API & WEEKLY ROUTINE ==================== -->
-    <section id="tab5" class="tab-panel">
-      <div class="section-header">
-        <div>
-          <h1 class="section-title">원클릭 실행 · 무료 API 키 설정 · 주간 안전 운영 루틴</h1>
-          <p class="section-desc">우진토탈하우징 네이버 블로그 지수 보호와 꾸준한 상위 노출을 위한 표준 운영 매뉴얼입니다.</p>
-        </div>
+          <div class="grid grid-2">
+            <div class="card">
+              <div class="card-title">1. 직원(담당자) PC에서 접속하는 주소</div>
+              <div id="shareAddressBox" class="alert">주소 확인 중...</div>
+
+              <div class="card-title mt-16">2. 최신 자료 한 번에 업데이트하기</div>
+              <p class="text-muted" style="margin-top:0;">기존 인기글 잠금은 절대 건드리지 않고, 새로 올린 네이버 글과 최신 홈페이지 시공 사례만 안전하게 추가합니다.</p>
+              <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px;">
+                <button class="btn btn-primary btn-sm" onclick="syncNaverBlog()">새로 올린 네이버 글 가져오기</button>
+                <button class="btn btn-sm" onclick="syncHomepage()">공식 홈페이지 최신 사례 가져오기</button>
+              </div>
+              <div id="tab5SyncStatus" class="text-muted">확인 중...</div>
+
+              <div class="card-title mt-16">3. 컴퓨터 껐다 켰을 때 실행 방법</div>
+              <p style="font-size:12.5px; line-height:1.7;">
+                • <strong>자동 실행 켜짐:</strong> 대표님 PC를 켜면 검은 창 없이 자동으로 켜집니다.<br/>
+                • <strong>혹시 안 열리면:</strong> 폴더의 <code>1_사무실PC_바로실행.bat</code> 만 더블클릭하세요.
+              </p>
+            </div>
+
+            <div class="card card-surface">
+              <div class="card-title">4. 네이버 블로그 안전하게 키우는 5가지 약속</div>
+              <ul style="padding-left:18px; margin:0; line-height:1.9; font-size:13px;">
+                <li><strong>약속 1 (인기글 보호):</strong> <code>🔒 수정금지</code>가 붙은 글은 지금 손님을 데려오는 효자 글이니 절대 고치지 마세요.</li>
+                <li><strong>약속 2 (일주일 최대 3개 수정):</strong> 옛날 글을 한꺼번에 많이 고치면 네이버가 싫어합니다. 일주일에 3개만 고치고 14일은 그대로 두세요.</li>
+                <li><strong>약속 3 (올리기 전 1초 검사):</strong> 새 글을 올리기 전 <strong>[03 글쓰기 검사]</strong>에서 빨간 경고(오타·예전 동래점·겹침)가 0개인지 꼭 확인하세요.</li>
+                <li><strong>약속 4 (맨 아래 연락처 돌려쓰기):</strong> 매번 똑같은 인사말과 연락처를 복사해 붙이지 말고, 검사기가 추천하는 <strong>A → B → C 안내문과 해시태그 8개</strong>를 쓰세요.</li>
+                <li><strong>약속 5 (매달 초 1번 엑셀 올리기):</strong> 매달 1~3일에 네이버 통계 엑셀 4개를 <strong>[01 건강점수]</strong>에 올리면 인기글이 자동으로 잠깁니다.</li>
+              </ul>
+            </div>
+          </div>
+        </section>
       </div>
 
-      <div class="grid grid-2">
-        <div class="card">
-          <div class="card-title">1. 원클릭 실행 방법 (Windows / Mac)</div>
-          <p><strong>Windows:</strong> <code>woojin-blog-studio\start_studio.bat</code> 더블클릭 → 자동으로 가상환경 실행 후 <code>http://localhost:8765</code> 열림</p>
-          <p><strong>터미널 직접 실행:</strong></p>
-          <pre class="code-block">cd woojin-blog-studio
-.venv\Scripts\python.exe app.py</pre>
-          <div class="card-title mt-16">2. 네이버 무료 공식 API 키 발급 &amp; .env 입력</div>
-          <ol style="padding-left:18px; margin:0;">
-            <li><strong>네이버 검색광고 API (월간 검색량·연관키워드):</strong><br/><code>https://manage.searchad.naver.com</code> 로그인 → 도구 → API 사용 관리 → 고객ID(`CUSTOMER_ID`), 액세스 라이선스(`ACCESS_LICENSE`), 비밀키(`SECRET_KEY`) 발급</li>
-            <li class="mt-12"><strong>네이버 개발자센터 오픈API (블로그 문서수·포화도):</strong><br/><code>https://developers.naver.com</code> → Application 등록 → 사용 API에서 <strong>검색</strong> 체크 → Client ID / Secret 발급</li>
-            <li class="mt-12"><code>woojin-blog-studio/.env.example</code>을 <code>.env</code>로 복사해 키 입력 후 서버 재시작</li>
-          </ol>
+      <!-- ==================== RIGHT-SIDE INTERACTIVE HELP SIDEBAR ==================== -->
+      <aside id="helpSidebar" class="help-sidebar no-print" aria-label="쉬운 사용 설명서">
+        <div class="help-head">
+          <span id="helpSidebarTitle" class="help-head-title">쉬운 사용 설명서</span>
+          <button class="copy-mini-btn" onclick="toggleHelpSidebar()">접기</button>
         </div>
-
-        <div class="card card-surface">
-          <div class="card-title">3. 우진토탈하우징 주간 블로그 안전 운영 루틴</div>
-          <ul style="padding-left:18px; margin:0; line-height:1.8;">
-            <li><strong>절대 규칙 1 (보호 잠금):</strong> 탭 2의 <code>🔒 LOCKED</code> 49편(🟢 35편 + 10~11월 TOP30 + <code>224377162043</code>)은 절대 제목·본문 수정 금지.</li>
-            <li><strong>절대 규칙 2 (저속 수정 한도):</strong> 기존 글 보정은 <strong>주 최대 3편</strong>까지만 진행하고, 수정 즉시 탭 2 <code>[+ 수정 완료 등록]</code> 기록 → 14일간 재수정 금지 &amp; +7일/+14일 실노출 재점검.</li>
-            <li><strong>절대 규칙 3 (발행 전 필수 통과):</strong> 모든 신규·수정 원고는 탭 3 진단기에서 <strong>오타 0 · 구 동래점 문구 0 · 내부중복 35% 미만 · 홈페이지 유사도 20% 미만</strong> 확인 후 발행.</li>
-            <li><strong>절대 규칙 4 (복붙 탈피):</strong> 하단 CTA는 <strong>A → B → C 로테이션</strong>으로 매 글 변경, 해시태그는 <strong>3+3+2 가변 태그(7~8개)</strong>만 사용 (<code>#명지아파트인테리</code> 금지).</li>
-            <li><strong>월초 루틴 (매월 1~3일):</strong> 네이버 블로그 관리 &gt; 통계에서 전달 <strong>조회수·조회수 순위·유입분석·평균사용시간</strong> 엑셀 4종을 내려받아 탭 1에 드래그&amp;드롭 → TOP 30 자동 보호 병합 &amp; W-Index 추이 확인.</li>
-          </ul>
-        </div>
-      </div>
-    </section>
+        <div id="helpSidebarBody"></div>
+      </aside>
+    </div>
   </main>
 
   <!-- Post Detail Modal -->
   <div id="postModal" class="modal-backdrop" onclick="if(event.target===this) closePostModal()">
     <div class="modal">
       <div class="modal-head">
-        <strong id="modalTitle" style="font-size:15px;">게시글 상세</strong>
+        <strong id="modalTitle" style="font-size:15px;">게시글 자세히 보기</strong>
         <button class="btn btn-sm" onclick="closePostModal()">닫기</button>
       </div>
       <div id="modalBody"></div>
@@ -363,19 +487,44 @@
   <div id="editLogModal" class="modal-backdrop" onclick="if(event.target===this) closeEditLogModal()">
     <div class="modal" style="max-width:520px;">
       <div class="modal-head">
-        <strong>수정 완료 등록 (주 3편 한도 · 14일 쿨다운)</strong>
+        <strong>글 수정 완료 기록 (일주일 3개 제한 · 14일 쉬기)</strong>
         <button class="btn btn-sm" onclick="closeEditLogModal()">닫기</button>
       </div>
       <div class="mb-12">
-        <label class="field-label">수정한 게시글 글번호 (logNo)</label>
+        <label class="field-label">수정한 글 번호</label>
         <input id="editLogNoInput" type="text" placeholder="예: 224504056024" />
       </div>
       <div class="mb-12">
-        <label class="field-label">수정 내용 요약</label>
-        <input id="editSummaryInput" type="text" placeholder="예: 제목 42자 축약 + 실링펜 오타 수정 + 하단 CTA B형 교체" />
+        <label class="field-label">어떻게 고쳤는지 짧게 메모</label>
+        <input id="editSummaryInput" type="text" placeholder="예: 제목 줄임 + 실링팬 오타 수정 + 하단 안내문 교체" />
+      </div>
+      <div class="mb-12">
+        <label class="field-label">고치기 전 네이버 순위 (나중에 비교용 · 안 써도 됨)</label>
+        <input id="editBeforeRankInput" type="text" placeholder="예: 검색 안 됨 또는 18위" />
       </div>
       <div id="editLogFeedback" class="mb-12"></div>
-      <button class="btn btn-primary" onclick="submitEditLog()">등록 (+7일/+14일 알림 및 14일 잠금 설정)</button>
+      <button class="btn btn-primary" onclick="submitEditLog()">기록 저장 (7일·14일 뒤 알림 자동 등록)</button>
+    </div>
+  </div>
+
+  <!-- +7d / +14d Check-off Modal -->
+  <div id="checkStageModal" class="modal-backdrop" onclick="if(event.target===this) closeCheckStageModal()">
+    <div class="modal" style="max-width:460px;">
+      <div class="modal-head">
+        <strong id="checkStageTitle">순위 다시 확인 기록</strong>
+        <button class="btn btn-sm" onclick="closeCheckStageModal()">닫기</button>
+      </div>
+      <input id="checkStageLogId" type="hidden" />
+      <input id="checkStageType" type="hidden" />
+      <div class="mb-12">
+        <label class="field-label">지금 네이버에서 몇 등으로 뜨나요?</label>
+        <input id="checkStageRank" type="text" placeholder="예: 제목 검색 1위 / 블로그탭 4위 (올라옴)" />
+      </div>
+      <div class="mb-12">
+        <label class="field-label">간단 메모 (선택)</label>
+        <input id="checkStageNote" type="text" placeholder="예: 조회수 늘어남, 더 안 고쳐도 됨" />
+      </div>
+      <button class="btn btn-primary" onclick="submitCheckStage()">확인 완료 저장</button>
     </div>
   </div>
 

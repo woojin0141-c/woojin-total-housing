@@ -1,11 +1,252 @@
 let state = {
+  activeTab: "tab1",
   gradeFilter: "ALL",
   lockOnly: false,
   selectedLogNos: new Set(),
   lastKeywordRows: [],
   currentPostDetail: null,
   visPollTimer: null,
+  health: null,
+  savedDrafts: [],
+  lastDraftScore: 0,
+  autoSaveTimer: null,
+  plansCache: [],
 };
+
+const LOCAL_DRAFT_KEY = "woojin_studio_v2_draft";
+const HELP_COLLAPSED_KEY = "woojin_studio_v2_help_collapsed";
+
+// ---------- RIGHT-SIDE EASY HELP GUIDE CONTENT ----------
+const HELP_GUIDES = {
+  tab1: {
+    title: "01 건강점수 · 쉬운 설명서",
+    cards: [
+      {
+        id: "h1-score",
+        title: "점수 3가지가 무슨 뜻인가요?",
+        html: `
+          <p><strong>• 전문성·꾸준함:</strong> 인테리어 주제로 꾸준히 글을 잘 올리고 있는지 보는 점수입니다.</p>
+          <p><strong>• 글 품질·읽는 시간:</strong> 손님이 우리 글을 오래 읽고, 네이버 검색으로 많이 들어오는지 보는 점수입니다.</p>
+          <p><strong>• 중복·오타 없는 깨끗함:</strong> 예전 글과 똑같이 베껴 쓴 문장이나 오타가 없는지 봅니다. <strong>이 점수가 올라가면 블로그 노출이 확 좋아집니다!</strong></p>
+        `,
+      },
+      {
+        id: "h1-lock",
+        title: "🔒 수정 금지 인기글이란?",
+        html: `
+          <p>지금 네이버 검색 1~5등에 뜨거나, 지난달에 손님이 가장 많이 본 상위 30개 글입니다.</p>
+          <p><strong>효자 글은 살짝만 고쳐도 순위가 떨어질 수 있어서 자동으로 잠가 두었습니다.</strong></p>
+        `,
+      },
+      {
+        id: "h1-excel",
+        title: "한 달에 한 번 엑셀 올리는 법",
+        html: `
+          <ol class="help-step-list">
+            <li>매달 1~3일에 네이버 블로그 관리 &gt; 통계로 들어갑니다.</li>
+            <li>조회수·조회수 순위·유입분석·평균사용시간 엑셀을 내려받습니다.</li>
+            <li>왼쪽 점선 박스에 끌어다 놓으면 그래프와 인기글 보호가 자동으로 업데이트됩니다.</li>
+          </ol>
+        `,
+      },
+      {
+        id: "h1-sync",
+        title: "위쪽 버튼 2개는 언제 누르나요?",
+        html: `
+          <p><strong>• 새로 올린 글 가져오기:</strong> 네이버에 새 글을 올린 뒤 누르면 이 프로그램 목록에도 자동으로 추가됩니다.</p>
+          <p><strong>• 홈페이지 사례 맞추기:</strong> 공식 홈페이지에 새 시공 사례를 올린 뒤 누르면 글 겹침 검사에 바로 반영됩니다.</p>
+        `,
+      },
+    ],
+  },
+  tab2: {
+    title: "02 전체 글 관리 · 쉬운 설명서",
+    cards: [
+      {
+        id: "h2-colors",
+        title: "색깔별 상태는 무슨 뜻인가요?",
+        html: `
+          <p><strong>🟢 상위 인기글:</strong> 검색이 아주 잘 되는 효자 글 (절대 수정 금지)</p>
+          <p><strong>🟡 다듬을 글:</strong> 오타·겹침만 조금 고치면 순위가 올라갈 글</p>
+          <p><strong>🔴 누락·겹침 주의:</strong> 검색에서 빠졌거나 다른 글과 너무 비슷한 글 (우선 수정 대상)</p>
+          <p><strong>⚪ 확인 전·새글:</strong> 아직 순위 확인 전이거나 최근 새로 가져온 글</p>
+        `,
+      },
+      {
+        id: "h2-limit",
+        title: "왜 일주일에 3개만 고치고 14일 쉬나요?",
+        html: `
+          <p>네이버는 옛날 글을 한꺼번에 여러 개 뜯어고치면 이상한 블로그로 의심해 전체 노출을 줄입니다.</p>
+          <p><strong>일주일에 최대 3개</strong>만 고치고, 한 번 고친 글은 네이버가 다시 평가할 수 있게 <strong>14일 동안 그대로 두는 것</strong>이 가장 안전합니다.</p>
+        `,
+      },
+      {
+        id: "h2-track",
+        title: "수정 후 7일·14일 기록 방법",
+        html: `
+          <ol class="help-step-list">
+            <li>안 잠긴 글 중 🟡/🔴 글을 골라 오른쪽 <strong>[검사하기]</strong>를 눌러 고칠 점을 확인합니다.</li>
+            <li>네이버 블로그에서 직접 수정한 뒤, 위쪽 <strong>[+ 글 수정 완료 기록]</strong>에 적습니다.</li>
+            <li>7일·14일 뒤 검색해 보고 <strong>[7일 완료]</strong> 버튼을 눌러 순위가 올라왔는지 기록합니다.</li>
+          </ol>
+        `,
+      },
+      {
+        id: "h2-check",
+        title: "네이버 노출 확인 버튼이란?",
+        html: `
+          <p>표 왼쪽 네모칸을 1~10개 체크하고 누르면, 이 프로그램이 로그인 없이 천천히(8~15초 간격) 네이버에서 우리 글이 실제로 잘 뜨는지 대신 검색해 줍니다.</p>
+        `,
+      },
+    ],
+  },
+  tab3: {
+    title: "03 글쓰기 검사 · 쉬운 설명서",
+    cards: [
+      {
+        id: "h3-step",
+        title: "글 올리기 전 딱 3단계!",
+        html: `
+          <ol class="help-step-list">
+            <li>왼쪽 칸에 <strong>제목·검색어·사진 장수·본문</strong>을 붙여넣습니다.</li>
+            <li>검정색 <strong>[검사하기]</strong> 버튼을 누릅니다.</li>
+            <li>오른쪽 결과에서 <strong>빨간 경고만 고친 뒤</strong>, 맨 아래 <strong>[완성본 전체 복사]</strong>를 눌러 네이버 블로그에 붙여넣고 올리세요!</li>
+          </ol>
+        `,
+      },
+      {
+        id: "h3-spec",
+        title: "글자수·사진은 어느 정도가 좋나요?",
+        html: `
+          <p><strong>• 제목:</strong> 45자 이내, 쉼표나 기호(<code>, | [</code>)는 2개 이하가 검색에 잘 걸립니다.</p>
+          <p><strong>• 본문:</strong> 공백 빼고 2,200~3,700자, 사진은 20~40장(사진 1장당 2~3줄 설명)이 가장 좋습니다.</p>
+        `,
+      },
+      {
+        id: "h3-dup",
+        title: "겹침 비율 · 말투 검사가 뭔가요?",
+        html: `
+          <p><strong>• 글 겹침 검사:</strong> 옛날 블로그 글(35% 이상)이나 우리 홈페이지(20% 이상)와 문장이 너무 비슷하면 네이버가 중복 글로 판단해 숨겨버립니다.</p>
+          <p><strong>• 우진 말투 검사:</strong> 챗GPT가 쓴 것처럼 딱딱한 문장("결론적으로~", "전문가의 손길~")을 찾아내어 자연스러운 현장 말투로 바꿀 수 있게 알려줍니다.</p>
+        `,
+      },
+      {
+        id: "h3-cta",
+        title: "맨 아래 연락처 A·B·C 돌려쓰기란?",
+        html: `
+          <p>매 글마다 똑같은 하단 인사말과 전화번호를 복붙하면 네이버가 싫어합니다.</p>
+          <p><strong>A형 → B형 → C형</strong>으로 조금씩 다른 안내문과 맞춤 해시태그 8개를 자동으로 만들어 주니 그대로 복사해서 쓰세요!</p>
+        `,
+      },
+      {
+        id: "h3-share",
+        title: "임시저장 · 인쇄 기능",
+        html: `
+          <p><strong>• 자동 저장:</strong> 글을 쓰다가 창을 닫아도 내용이 남으며, <strong>[임시저장(직원공유)]</strong>를 누르면 대표님 PC와 담당자 PC에서 서로 불러와 볼 수 있습니다.</p>
+          <p><strong>• 검사표 인쇄:</strong> 연결된 사무실 삼성 프린터로 검사 결과만 깔끔하게 A4 용지로 출력됩니다.</p>
+        `,
+      },
+    ],
+  },
+  tab4: {
+    title: "04 키워드·일정표 · 쉬운 설명서",
+    cards: [
+      {
+        id: "h4-board",
+        title: "이번 주 글쓰기 일정표 사용법",
+        html: `
+          <p>대표님과 블로그 담당자가 <strong>"이번 주에 어떤 주제로 글을 쓸지"</strong> 함께 보고 체크하는 보드입니다.</p>
+          <p>진행 상태를 <code>기획 → 작성중 → 검수완료 → 발행완료</code>로 바꾸면 두 PC에 실시간으로 같이 보입니다. <strong>[검사기]</strong>를 누르면 바로 글쓰기 화면으로 넘어갑니다.</p>
+        `,
+      },
+      {
+        id: "h4-kw",
+        title: "좋은 검색어(키워드) 고르는 법",
+        html: `
+          <p><strong>• 월 합계(검색량):</strong> 한 달에 사람들이 네이버에서 몇 번 검색했는지입니다. (많을수록 좋음)</p>
+          <p><strong>• 경쟁도(포화도):</strong> 검색량에 비해 다른 블로그 글이 얼마나 많은지입니다. <strong>숫자가 낮을수록(보통 1~3 이하) 우리 글이 1페이지에 뜨기 쉽습니다!</strong></p>
+          <p>마음에 드는 검색어는 오른쪽 <strong>[+ 일정담기]</strong>를 눌러 바로 일정표에 저장하세요.</p>
+        `,
+      },
+      {
+        id: "h4-top5",
+        title: "1~5등 글 단어 비교는 언제 쓰나요?",
+        html: `
+          <p>글을 다 썼는데 "경쟁 글보다 빠진 내용이 없나?" 싶을 때 쓰세요.</p>
+          <p>네이버 1~5등 글에 공통으로 들어간 핵심 단어 중 <strong>내 글에 빠진 단어 5개</strong>를 콕 집어 알려줍니다.</p>
+        `,
+      },
+    ],
+  },
+  tab5: {
+    title: "05 공유·업데이트 · 쉬운 설명서",
+    cards: [
+      {
+        id: "h5-share",
+        title: "직원 PC에서 접속하는 방법",
+        html: `
+          <p>담당자 PC 크롬 주소창에 왼쪽의 <strong>직원 PC 접속 주소(http://100.100.215.25:8765)</strong>를 입력하고 즐겨찾기(북마크)해 두세요.</p>
+          <p>외부 사람은 절대 들어올 수 없고, 우리 사무실 두 PC끼리만 안전하게 연결됩니다.</p>
+        `,
+      },
+      {
+        id: "h5-boot",
+        title: "컴퓨터를 껐다 켜면 어떻게 되나요?",
+        html: `
+          <p>대표님 PC를 켜면 이 프로그램이 <strong>자동으로 뒤에서 켜지도록</strong> 설정해 두었습니다.</p>
+          <p>만약 담당자 PC에서 갑자기 안 열리면 대표님 PC가 켜져 있는지 확인하고, 폴더의 <code>1_사무실PC_바로실행.bat</code>만 한 번 더블클릭해 주세요.</p>
+        `,
+      },
+      {
+        id: "h5-safe",
+        title: "이 프로그램은 안전한가요?",
+        html: `
+          <p>네! 네이버에 로그인하거나 글을 자동으로 수정·삭제하지 않는 <strong>100% 안전한 읽기·검사 전용</strong> 프로그램입니다.</p>
+        `,
+      },
+    ],
+  },
+};
+
+function renderHelpSidebar(tabId) {
+  const guide = HELP_GUIDES[tabId] || HELP_GUIDES.tab1;
+  const titleEl = document.getElementById("helpSidebarTitle");
+  const bodyEl = document.getElementById("helpSidebarBody");
+  if (titleEl) titleEl.textContent = guide.title;
+  if (bodyEl) {
+    bodyEl.innerHTML = guide.cards
+      .map(
+        (c) => `
+      <div id="${c.id}" class="help-card">
+        <div class="help-card-title">${c.title}</div>
+        ${c.html}
+      </div>
+    `
+      )
+      .join("");
+  }
+}
+
+function toggleHelpSidebar(forceOpen = null) {
+  const shell = document.getElementById("workspaceShell");
+  const btn = document.getElementById("btnToggleHelpTop");
+  const willCollapse = forceOpen === true ? false : forceOpen === false ? true : !shell.classList.contains("help-collapsed");
+  shell.classList.toggle("help-collapsed", willCollapse);
+  if (btn) btn.textContent = willCollapse ? "? 쉬운 설명서" : "설명서 접기";
+  try {
+    localStorage.setItem(HELP_COLLAPSED_KEY, willCollapse ? "1" : "0");
+  } catch (_) {}
+}
+
+function focusHelp(cardId) {
+  toggleHelpSidebar(true);
+  const el = document.getElementById(cardId);
+  if (!el) return;
+  document.querySelectorAll(".help-card.highlight").forEach((x) => x.classList.remove("highlight"));
+  el.classList.add("highlight");
+  el.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  setTimeout(() => el.classList.remove("highlight"), 2500);
+}
 
 // Navigation Tabs
 document.querySelectorAll(".nav-tab").forEach((btn) => {
@@ -13,7 +254,10 @@ document.querySelectorAll(".nav-tab").forEach((btn) => {
     document.querySelectorAll(".nav-tab").forEach((b) => b.classList.remove("active"));
     document.querySelectorAll(".tab-panel").forEach((p) => p.classList.remove("active"));
     btn.classList.add("active");
-    document.getElementById(btn.dataset.tab).classList.add("active");
+    const tabId = btn.dataset.tab;
+    state.activeTab = tabId;
+    document.getElementById(tabId).classList.add("active");
+    renderHelpSidebar(tabId);
   });
 });
 
@@ -30,39 +274,188 @@ function esc(s) {
     .replace(/"/g, "&quot;");
 }
 
-// ---------- HEALTH ----------
+function gradeBadgeLabel(code) {
+  const map = {
+    GREEN: "인기글",
+    YELLOW: "다듬기",
+    RED: "주의",
+    WHITE: "확인전",
+  };
+  return map[code] || code;
+}
+
+function plainVerdict(code) {
+  if (code === "PASS") return "바로 올려도 좋아요";
+  if (code === "WARN") return "조금만 고쳐서 올리세요";
+  return "꼭 수정 후 올리세요";
+}
+
+function plainStatusText(s) {
+  const map = { 적정: "딱 좋아요", 부족: "조금 짧아요", 과다: "조금 길어요" };
+  return map[s] || s;
+}
+
+async function copyTextSafe(text, successMsg) {
+  try {
+    if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(text);
+    } else {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.left = "-9999px";
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand("copy");
+      document.body.removeChild(ta);
+    }
+    if (successMsg) alert(successMsg);
+    return true;
+  } catch (e) {
+    alert("자동 복사가 차단되었습니다. 직접 선택해 Ctrl+C 해주세요.");
+    return false;
+  }
+}
+
+function printCurrentView(isDraftOnly) {
+  const tsEl = document.getElementById("printTimestamp");
+  if (tsEl) tsEl.textContent = new Date().toLocaleString("ko-KR");
+  document.body.classList.toggle("printing-draft", Boolean(isDraftOnly));
+  window.print();
+  setTimeout(() => document.body.classList.remove("printing-draft"), 500);
+}
+
+// ---------- HEALTH & SHARE URL ----------
 async function loadHealth() {
   try {
     const res = await fetch("/api/health");
     const d = await res.json();
-    document.getElementById("healthPill").textContent =
-      `사무실접속 ${d.lanUrl || ""} · DB ${d.postsCount}편 · 🔒${d.lockedCount}`;
+    state.health = d;
+
+    const shareUrl = d.officeShareUrl || d.lanUrl || "";
+    document.getElementById("healthPill").innerHTML = `
+      <span>직원PC <strong>${esc(shareUrl)}</strong></span>
+      <button class="copy-mini-btn" onclick="copyShareUrl()">복사</button>
+      <span>· 글 ${d.postsCount}개 · 🔒${d.lockedCount}</span>
+    `;
+
+    const hpNote = document.getElementById("analyzerCorpusNote");
+    if (hpNote) {
+      hpNote.textContent = `블로그 ${d.postsCount}개 글 + 공식 홈페이지 ${d.homepageDocsCount}개 문서와 실시간 겹침 비교`;
+    }
+    const tplMeta = document.getElementById("kpiTplPct");
+    if (tplMeta) {
+      tplMeta.textContent = `최근 글 하단 복붙 93.3% · 홈페이지 ${d.homepageDocsCount}문서 비교 중`;
+    }
 
     const badges = document.getElementById("apiStatusBadges");
     badges.innerHTML = `
-      <span class="badge ${d.searchAdConfigured ? "badge-PASS" : "badge-WARN"}">검색광고 API: ${d.searchAdConfigured ? "연결됨" : "미설정"}</span>
-      <span class="badge ${d.openApiConfigured ? "badge-PASS" : "badge-WARN"}">오픈API: ${d.openApiConfigured ? "연결됨" : "미설정"}</span>
+      <span class="badge ${d.searchAdConfigured ? "badge-PASS" : "badge-WARN"}">네이버 검색량 조회: ${d.searchAdConfigured ? "연결됨" : "미설정"}</span>
+      <span class="badge ${d.openApiConfigured ? "badge-PASS" : "badge-WARN"}">네이버 문서수 조회: ${d.openApiConfigured ? "연결됨" : "미설정"}</span>
     `;
     const guide = document.getElementById("apiGuideBox");
     if (!d.searchAdConfigured || !d.openApiConfigured) {
       guide.style.display = "block";
-      guide.innerHTML = `<strong>.env 무료 네이버 API 키 미설정 상태:</strong> 현재는 로컬 보유현황 조회와 아래 <strong>수동 입력 분석 모드</strong>가 즉시 동작합니다. 자동 월검색량·문서수 조회를 쓰려면 [05 실행 · API 설정] 탭을 참고해 <code>.env</code>를 설정하세요.`;
+      guide.innerHTML = `네이버 키가 설정되지 않아 직접 입력 계산 모드만 사용 가능합니다.`;
     } else {
       guide.style.display = "none";
     }
+
+    const shareBox = document.getElementById("shareAddressBox");
+    if (shareBox) {
+      shareBox.innerHTML = `
+        <div class="flex-between mb-12">
+          <div><strong>직원(담당자) PC 접속 주소:</strong> <code>${esc(d.tailscaleUrl || d.lanUrl || "-")}</code></div>
+          ${(d.tailscaleUrl || d.lanUrl) ? `<button class="btn btn-sm" onclick="copyTextSafe('${esc(d.tailscaleUrl || d.lanUrl)}', '직원 PC 접속 주소가 복사되었습니다.')">주소 복사</button>` : ""}
+        </div>
+        <div class="flex-between">
+          <div><strong>같은 공유기 내부 주소:</strong> <code>${esc(d.lanUrl || "-")}</code></div>
+          ${d.lanUrl ? `<button class="btn btn-sm btn-ghost" onclick="copyTextSafe('${esc(d.lanUrl)}', '내부 주소가 복사되었습니다.')">복사</button>` : ""}
+        </div>
+      `;
+    }
+    const syncStatus = document.getElementById("tab5SyncStatus");
+    if (syncStatus) {
+      const bSync = d.lastBlogSyncAt ? d.lastBlogSyncAt.slice(0, 16).replace("T", " ") : "아직 안 함";
+      const hSync = d.lastHomepageSyncAt ? d.lastHomepageSyncAt.slice(0, 16).replace("T", " ") : "자동 반영됨";
+      syncStatus.innerHTML = `
+        • 저장된 블로그 글: <strong>${d.postsCount}개</strong> (최근 업데이트: ${esc(bSync)})<br/>
+        • 비교 중인 홈페이지 사례: <strong>${d.homepageDocsCount}개 문서</strong> (최근 업데이트: ${esc(hSync)})
+      `;
+    }
   } catch (e) {
-    document.getElementById("healthPill").textContent = "서버 연결 오류";
+    document.getElementById("healthPill").textContent = "서버 연결 안 됨";
   }
 }
 
-// ---------- TAB 1: DASHBOARD & W-INDEX ----------
+function copyShareUrl() {
+  const url = (state.health && (state.health.officeShareUrl || state.health.lanUrl)) || window.location.origin;
+  copyTextSafe(url, `직원 PC 접속 주소(${url})가 복사되었습니다.`);
+}
+
+// ---------- V2 SYNC ACTIONS ----------
+function showSyncBanner(html, tone = "green") {
+  const el = document.getElementById("globalSyncBanner");
+  if (!el) return;
+  el.style.display = "block";
+  el.className = `alert alert-${tone}`;
+  el.innerHTML = html;
+}
+
+async function syncNaverBlog() {
+  showSyncBanner("네이버 블로그(woojin0141)에서 새로 올라온 글이 있는지 확인 중입니다...", "yellow");
+  try {
+    const res = await fetch("/api/sync/naver-blog", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ max_new: 10 }),
+    });
+    const d = await res.json();
+    if (!d.ok) {
+      showSyncBanner(`✖ 새 글 가져오기 실패: ${esc(d.error || "오류")}`, "red");
+      return;
+    }
+    if (d.addedCount > 0) {
+      const titles = d.added.map((x) => `• [${x.logNo}] ${esc(x.title)} (검사 ${x.overallScore}점)`).join("<br/>");
+      showSyncBanner(`✔ <strong>새로 올린 블로그 글 ${d.addedCount}개</strong>를 추가했습니다 (총 ${d.totalPosts}개).<br/>${titles}`, "green");
+    } else {
+      showSyncBanner(`✔ 최신 글 ${d.rssCheckedCount}개 확인 완료 — 이미 모든 글이 들어 있습니다 (총 ${d.totalPosts}개).`, "green");
+    }
+    loadHealth();
+    loadDashboard();
+    loadPosts();
+  } catch (e) {
+    showSyncBanner(`✖ 가져오기 오류: ${esc(e.message)}`, "red");
+  }
+}
+
+async function syncHomepage() {
+  showSyncBanner("공식 홈페이지 최신 시공 사례를 가져오는 중입니다...", "yellow");
+  try {
+    const res = await fetch("/api/sync/homepage", { method: "POST" });
+    const d = await res.json();
+    if (!d.ok) {
+      showSyncBanner(`✖ 홈페이지 사례 맞추기 실패: ${esc(d.error || "오류")}`, "red");
+      return;
+    }
+    showSyncBanner(
+      `✔ 공식 홈페이지 최신 사례 <strong>${d.loadedHomepageDocs}개 문서</strong>가 글 겹침 검사에 반영되었습니다!`,
+      "green"
+    );
+    loadHealth();
+  } catch (e) {
+    showSyncBanner(`✖ 홈페이지 동기화 오류: ${esc(e.message)}`, "red");
+  }
+}
+
+// ---------- TAB 1: DASHBOARD ----------
 function renderBarChart(containerId, items, labelKey, valueKey) {
   const box = document.getElementById(containerId);
   if (!items || !items.length) {
-    box.innerHTML = `<div class="text-muted" style="padding:24px 0;">통계 엑셀을 업로드하면 추이 차트가 표시됩니다.</div>`;
+    box.innerHTML = `<div class="text-muted" style="padding:24px 0;">통계 엑셀을 올리면 그래프가 나타납니다.</div>`;
     return;
   }
-  const W = Math.max(520, items.length * 36);
+  const W = Math.max(500, items.length * 34);
   const H = 180;
   const padL = 12, padR = 12, padT = 22, padB = 34;
   const maxVal = Math.max(...items.map((x) => Number(x[valueKey]) || 0), 1);
@@ -110,14 +503,21 @@ async function loadDashboard() {
 
   const b = d.breakdown;
   const gc = b.gradeCounts || {};
-  document.getElementById("kpiTotalPosts").textContent = `${b.totalPosts}편`;
+  document.getElementById("kpiTotalPosts").textContent = `${b.totalPosts}개`;
   document.getElementById("kpiGradeSplit").textContent =
     `🟢${gc.GREEN || 0} · 🟡${gc.YELLOW || 0} · 🔴${gc.RED || 0} · ⚪${gc.WHITE || 0}`;
-  document.getElementById("kpiLocked").textContent = `${b.lockedCount}편`;
+  document.getElementById("kpiLocked").textContent = `${b.lockedCount}개`;
   document.getElementById("kpiDwell").textContent = b.latestDwellText || "-";
   document.getElementById("kpiSearchShare").textContent =
-    `최근월(${b.latestInflowMonth || "-"}) 검색 유입 비중 ${b.searchInflowPct}%`;
-  document.getElementById("kpiDupPct").textContent = `내부중복 ${b.internalDupPct}%`;
+    `${b.latestInflowMonth || "최근"} 검색 방문 비율 ${b.searchInflowPct}%`;
+  document.getElementById("kpiDupPct").textContent = `글 겹침 ${b.internalDupPct}%`;
+
+  const setTxt = (id, txt) => { const el = document.getElementById(id); if (el) el.textContent = txt; };
+  setTxt("fltAll", `전체 (${b.totalPosts})`);
+  setTxt("fltGreen", `🟢 상위 인기글 (${gc.GREEN || 0})`);
+  setTxt("fltYellow", `🟡 다듬을 글 (${gc.YELLOW || 0})`);
+  setTxt("fltRed", `🔴 누락·겹침 (${gc.RED || 0})`);
+  setTxt("fltWhite", `⚪ 확인 전·새글 (${gc.WHITE || 0})`);
 
   renderBarChart("monthlyChartBox", d.trends.monthlyViews, "period_key", "total_views");
   renderBarChart("dailyChartBox", d.trends.dailyViews, "period_key", "total_views");
@@ -126,10 +526,10 @@ async function loadDashboard() {
   const kwTbody = document.getElementById("topKeywordsTbody");
   const kws = d.trends.topSearchKeywords || [];
   kwTbody.innerHTML = kws.length
-    ? kws.map((k, i) => `<tr><td>${i + 1}</td><td><strong>${esc(k.keyword)}</strong></td><td>${esc(k.channel)}</td><td>${k.pct}%</td></tr>`).join("")
-    : `<tr><td colspan="4" class="text-muted">유입분석 엑셀 업로드 후 표시됩니다.</td></tr>`;
+    ? kws.map((k, i) => `<tr><td>${i + 1}위</td><td><strong>${esc(k.keyword)}</strong></td><td>${esc(k.channel)}</td><td>${k.pct}%</td></tr>`).join("")
+    : `<tr><td colspan="4" class="text-muted">유입분석 엑셀을 올리면 표시됩니다.</td></tr>`;
 
-  document.getElementById("uploadCountLbl").textContent = `${(d.uploads || []).length}건`;
+  document.getElementById("uploadCountLbl").textContent = `${(d.uploads || []).length}개`;
   document.getElementById("uploadsTbody").innerHTML = (d.uploads || [])
     .map((u) => `<tr><td>${esc(u.filename)}</td><td><span class="badge">${esc(u.data_name)}</span></td><td>${esc(u.period)}</td><td>${u.row_count}</td></tr>`)
     .join("");
@@ -151,14 +551,14 @@ fileInput.addEventListener("change", () => {
 
 async function uploadExcelFiles(files) {
   const fb = document.getElementById("uploadFeedback");
-  fb.innerHTML = `<div class="alert">엑셀 ${files.length}개 파일 파싱 및 SQLite 누적 중...</div>`;
+  fb.innerHTML = `<div class="alert">엑셀 ${files.length}개 파일을 읽어서 저장하는 중입니다...</div>`;
   const form = new FormData();
   for (const f of files) form.append("files", f);
   const res = await fetch("/api/stats/upload", { method: "POST", body: form });
   const data = await res.json();
   const lines = (data.results || []).map((r) =>
     r.ok
-      ? `✔ <strong>${esc(r.filename)}</strong> (${esc(r.dataName)} · ${r.rowCount}행${r.newlyLockedCount ? ` · 🔒 신규 TOP30 보호 잠금 ${r.newlyLockedCount}편 병합!` : ""})`
+      ? `✔ <strong>${esc(r.filename)}</strong> (${esc(r.dataName)} · ${r.rowCount}줄 저장${r.newlyLockedCount ? ` · 🔒 인기글 ${r.newlyLockedCount}개 자동 보호!` : ""})`
       : `✖ ${esc(r.filename)}: ${esc(r.error)}`
   );
   fb.innerHTML = `<div class="alert alert-green">${lines.join("<br/>")}</div>`;
@@ -167,7 +567,7 @@ async function uploadExcelFiles(files) {
   loadPosts();
 }
 
-// ---------- TAB 2: POSTS, LOCKS & COOLDOWN ----------
+// ---------- TAB 2: POSTS, LOCKS & EDIT TRACKER ----------
 let searchTimer = null;
 function debouncedLoadPosts() {
   clearTimeout(searchTimer);
@@ -189,14 +589,14 @@ function toggleLockOnly(btn) {
 
 function updateSelectedBtn() {
   const btn = document.getElementById("btnSafeCheck");
-  btn.textContent = `선택 글 안전 실노출 체크 (${state.selectedLogNos.size}/10)`;
+  btn.textContent = `체크한 글 네이버 노출 확인 (${state.selectedLogNos.size}/10)`;
 }
 
 function toggleSelectPost(logNo, checkbox) {
   if (checkbox.checked) {
     if (state.selectedLogNos.size >= 10) {
       checkbox.checked = false;
-      alert("안전 조회는 1회 최대 10건까지 선택할 수 있습니다.");
+      alert("안전을 위해 한 번에 최대 10개까지만 확인할 수 있습니다.");
       return;
     }
     state.selectedLogNos.add(logNo);
@@ -218,41 +618,41 @@ async function loadPosts() {
   const tbody = document.getElementById("postsTbody");
 
   if (!data.items.length) {
-    tbody.innerHTML = `<tr><td colspan="9" class="text-muted">조건에 맞는 게시글이 없습니다.</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="9" class="text-muted">찾는 글이 없습니다.</td></tr>`;
     return;
   }
 
   tbody.innerHTML = data.items.map((p) => {
     const checked = state.selectedLogNos.has(p.log_no) ? "checked" : "";
     const lockBadge = p.is_locked
-      ? `<button class="btn btn-sm" style="background:#181818;color:#fff;" title="${esc(p.lock_reason)}" onclick="toggleLock('${p.log_no}', false)">🔒 LOCK</button>`
-      : `<button class="btn btn-sm btn-ghost" onclick="toggleLock('${p.log_no}', true)">🔓 해제</button>`;
+      ? `<button class="btn btn-sm" style="background:#181818;color:#fff;" title="${esc(p.lock_reason)}" onclick="toggleLock('${p.log_no}', false)">🔒 잠김</button>`
+      : `<button class="btn btn-sm btn-ghost" onclick="toggleLock('${p.log_no}', true)">🔓 열림</button>`;
     const cdTag = p.cooldown && p.cooldown.isIn14dLock
-      ? `<span class="badge badge-RED" title="해제일 ${esc(p.cooldown.lockUntil14d)}">14일 쿨다운(~${esc(p.cooldown.lockUntil14d.slice(5))})</span>`
+      ? `<span class="badge badge-RED" title="해제일 ${esc(p.cooldown.lockUntil14d)}">14일 쉬는중(~${esc(p.cooldown.lockUntil14d.slice(5))})</span>`
       : "";
     const dupCls = p.internal_dup_max_pct >= 65 ? "badge-RED" : p.internal_dup_max_pct >= 35 ? "badge-WARN" : "";
     return `
       <tr>
         <td><input type="checkbox" ${checked} onchange="toggleSelectPost('${p.log_no}', this)" /></td>
         <td>${lockBadge}</td>
-        <td><span class="badge badge-${esc(p.grade_code)}">${esc(p.grade_code)}</span></td>
+        <td><span class="badge badge-${esc(p.grade_code)}">${esc(gradeBadgeLabel(p.grade_code))}</span></td>
         <td>
           <a href="${esc(p.url)}" target="_blank" style="color:inherit;font-weight:700;">${esc(p.log_no)}</a>
           <div class="text-muted">${esc(p.add_date)}</div>
         </td>
         <td>
           <div style="font-weight:600;">${esc(p.title)}</div>
-          <div class="text-muted">${esc(p.lock_reason || p.deduction_summary || p.grade_reason).slice(0, 95)} ${cdTag}</div>
+          <div class="text-muted">${esc(p.lock_reason || p.deduction_summary || p.grade_reason).slice(0, 90)} ${cdTag}</div>
         </td>
         <td>
           <div>${esc(p.title_search_status)}</div>
-          <div class="text-muted">블로그: ${esc(p.kw_blog_tab_rank)}</div>
+          <div class="text-muted">블로그탭: ${esc(p.kw_blog_tab_rank)}</div>
         </td>
         <td><span class="badge ${dupCls}">${p.internal_dup_max_pct}%</span></td>
         <td>${p.monthly_views_latest ? p.monthly_views_latest.toLocaleString() : "-"}</td>
         <td style="white-space:nowrap;">
-          <button class="btn btn-sm" onclick="openPostModal('${p.log_no}')">상세</button>
-          <button class="btn btn-sm btn-ghost" onclick="sendPostToAnalyzer('${p.log_no}')">진단기</button>
+          <button class="btn btn-sm" onclick="openPostModal('${p.log_no}')">보기</button>
+          <button class="btn btn-sm btn-ghost" onclick="sendPostToAnalyzer('${p.log_no}')">검사하기</button>
         </td>
       </tr>
     `;
@@ -260,13 +660,13 @@ async function loadPosts() {
 }
 
 async function toggleLock(logNo, nextLocked) {
-  if (!nextLocked && !confirm(`글번호 ${logNo}의 영구 보호 잠금(LOCK)을 해제하시겠습니까? 상위 노출 글은 보호 유지를 권장합니다.`)) {
+  if (!nextLocked && !confirm(`글번호 ${logNo}의 수정금지 잠금을 풀까요?\n검색 상위에 뜨는 인기글은 잠금 유지를 권장합니다.`)) {
     return;
   }
   const res = await fetch(`/api/posts/${logNo}/lock`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ is_locked: nextLocked, lock_reason: nextLocked ? "수동 보호 잠금" : "" }),
+    body: JSON.stringify({ is_locked: nextLocked, lock_reason: nextLocked ? "직접 보호 잠금" : "" }),
   });
   if (res.ok) {
     loadPosts();
@@ -283,23 +683,23 @@ async function openPostModal(logNo) {
   document.getElementById("modalBody").innerHTML = `
     <div class="flex-between mb-12">
       <div>
-        <span class="badge badge-${esc(p.grade_code)}">${esc(p.grade)}</span>
+        <span class="badge badge-${esc(p.grade_code)}">${esc(gradeBadgeLabel(p.grade_code))}</span>
         ${p.is_locked ? `<span class="badge badge-LOCK">🔒 ${esc(p.lock_reason)}</span>` : ""}
         <span class="badge">${esc(p.category_name)}</span>
         <span class="badge">${p.char_count_no_space.toLocaleString()}자 / 사진 ${p.image_count}장</span>
       </div>
       <div style="display:flex;gap:6px;">
-        <a class="btn btn-sm" href="${esc(p.url)}" target="_blank">네이버 원글 보기</a>
-        <button class="btn btn-primary btn-sm" onclick="sendPostToAnalyzer('${p.log_no}'); closePostModal();">원고 진단기로 보내기</button>
+        <a class="btn btn-sm" href="${esc(p.url)}" target="_blank">네이버에서 보기</a>
+        <button class="btn btn-primary btn-sm" onclick="sendPostToAnalyzer('${p.log_no}'); closePostModal();">글쓰기 검사로 보내기</button>
       </div>
     </div>
     <div class="alert">
-      <strong>진단 요약:</strong> ${esc(p.grade_reason || p.deduction_summary || "특이사항 없음")}<br/>
-      <strong>제목검색:</strong> ${esc(p.title_search_status)} · <strong>타겟키워드:</strong> ${esc(p.target_keyword)} (${esc(p.kw_nexearch_status)} / 블로그 ${esc(p.kw_blog_tab_rank)})<br/>
-      <strong>외부링크 (${p.external_link_count}개):</strong> ${esc((p.externalLinks || []).join(", ") || "없음")}<br/>
+      <strong>요약:</strong> ${esc(p.grade_reason || p.deduction_summary || "특이사항 없음")}<br/>
+      <strong>네이버 검색:</strong> ${esc(p.title_search_status)} · <strong>검색어:</strong> ${esc(p.target_keyword || "-")} (블로그탭 ${esc(p.kw_blog_tab_rank)})<br/>
+      <strong>외부 링크 (${p.external_link_count}개):</strong> ${esc((p.externalLinks || []).join(", ") || "없음")}<br/>
       <strong>해시태그 (${(p.hashtags || []).length}개):</strong> ${esc((p.hashtags || []).map((t) => "#" + t).join(" ") || "없음")}
     </div>
-    <div class="card-title">본문 원문 (읽기 전용 백업본)</div>
+    <div class="card-title">저장된 본문 내용</div>
     <pre class="code-block" style="max-height:360px; overflow-y:auto;">${esc(p.body_text)}</pre>
   `;
   document.getElementById("postModal").classList.add("open");
@@ -317,26 +717,55 @@ async function sendPostToAnalyzer(logNo) {
   document.getElementById("draftImages").value = p.image_count || 25;
   document.getElementById("draftEditLogNo").value = p.log_no || "";
   document.getElementById("draftBody").value = p.body_text || "";
-  updateLiveTitleCounter();
+  onDraftInputChanged();
   switchTab("tab3");
   runDraftAnalyze();
 }
 
-// Cooldown Manager
+// Cooldown & +7d/+14d Rank Tracker
 async function loadCooldown() {
   const res = await fetch("/api/cooldown");
   const d = await res.json();
-  document.getElementById("cooldownWeekly").textContent = `${d.weeklyUsed} / ${d.weeklyLimit}`;
-  document.getElementById("cooldownWeekStart").textContent = `이번 주(${d.weekStart}~) 잔여 ${d.weeklyRemaining}편`;
+  document.getElementById("cooldownWeekly").textContent = `${d.weeklyUsed} / ${d.weeklyLimit}개`;
+  document.getElementById("cooldownWeekStart").textContent = `이번 주(${d.weekStart}~) ${d.weeklyRemaining}개 더 수정 가능`;
   document.getElementById("cooldownActiveCount").textContent = `${d.active14dLocks.length}건`;
   const dueBox = document.getElementById("cooldownDueList");
   if (d.dueChecks.length) {
-    dueBox.innerHTML = d.dueChecks.map((x) => `<div>⚠️ <strong>${esc(x.log_no)}</strong> (+7일:${esc(x.next_check_7d)} / +14일:${esc(x.next_check_14d)})</div>`).join("");
+    dueBox.innerHTML = d.dueChecks.map((x) => `<div>⚠️ <strong>${esc(x.log_no)}</strong> (확인일: ${esc(x.next_check_7d)} / ${esc(x.next_check_14d)})</div>`).join("");
   } else if (d.active14dLocks.length) {
-    dueBox.innerHTML = d.active14dLocks.slice(0, 3).map((x) => `<div>🕒 ${esc(x.log_no)} — +7일 점검: ${esc(x.next_check_7d)}</div>`).join("");
+    dueBox.innerHTML = d.active14dLocks.slice(0, 3).map((x) => `<div>🕒 ${esc(x.log_no)} — 7일 뒤 확인일: ${esc(x.next_check_7d)}</div>`).join("");
   } else {
-    dueBox.textContent = "등록된 수정 이력 없음 (수정 완료 등록 시 +7일/+14일 자동 생성)";
+    dueBox.textContent = "예정된 확인 없음 (글 수정 기록 시 7일·14일 뒤 자동 알림)";
   }
+
+  const logs = d.allLogs || [];
+  document.getElementById("editLogCountLbl").textContent = `${logs.length}건`;
+  const tbody = document.getElementById("editLogsTbody");
+  if (!logs.length) {
+    tbody.innerHTML = `<tr><td colspan="6" class="text-muted">아직 수정 기록이 없습니다.</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = logs.map((l) => {
+    const c7 = l.check_7d_done
+      ? `<span class="badge badge-PASS">완료</span> ${esc(l.check_7d_rank || "-")} <div class="text-muted">${esc(l.check_7d_note || "")}</div>`
+      : `<span class="text-muted">${esc(l.next_check_7d)} 예정</span>`;
+    const c14 = l.check_14d_done
+      ? `<span class="badge badge-PASS">완료</span> ${esc(l.check_14d_rank || "-")} <div class="text-muted">${esc(l.check_14d_note || "")}</div>`
+      : `<span class="text-muted">${esc(l.next_check_14d)} 예정</span>`;
+    return `
+      <tr>
+        <td><strong>${esc(l.log_no)}</strong><div class="text-muted">${esc((l.edited_at || "").slice(0, 10))}</div></td>
+        <td><div style="font-weight:600;">${esc((l.title || "").slice(0, 40))}</div><div class="text-muted">${esc(l.edit_summary)}</div></td>
+        <td>${esc(l.before_rank || "-")}</td>
+        <td>${c7}</td>
+        <td>${c14}</td>
+        <td style="white-space:nowrap;">
+          ${!l.check_7d_done ? `<button class="btn btn-sm" onclick="openCheckStageModal(${l.id}, '7d', '${esc(l.log_no)}')">7일 완료</button>` : ""}
+          ${!l.check_14d_done ? `<button class="btn btn-sm btn-ghost" onclick="openCheckStageModal(${l.id}, '14d', '${esc(l.log_no)}')">14일 완료</button>` : ""}
+        </td>
+      </tr>
+    `;
+  }).join("");
 }
 
 function openEditLogModal() {
@@ -350,34 +779,66 @@ function closeEditLogModal() {
 async function submitEditLog() {
   const log_no = document.getElementById("editLogNoInput").value.trim();
   const edit_summary = document.getElementById("editSummaryInput").value.trim();
+  const before_rank = document.getElementById("editBeforeRankInput").value.trim();
   const fb = document.getElementById("editLogFeedback");
   if (!log_no || !edit_summary) {
-    fb.innerHTML = `<div class="alert alert-red">글번호와 수정 내용 요약을 모두 입력하세요.</div>`;
+    fb.innerHTML = `<div class="alert alert-red">글 번호와 고친 내용을 모두 적어주세요.</div>`;
     return;
   }
   const res = await fetch("/api/cooldown/log", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ log_no, edit_summary }),
+    body: JSON.stringify({ log_no, edit_summary, before_rank }),
   });
   const data = await res.json();
   if (!res.ok) {
-    fb.innerHTML = `<div class="alert alert-red">${esc(data.detail || "등록 실패")}</div>`;
+    fb.innerHTML = `<div class="alert alert-red">${esc(data.detail || "저장 실패")}</div>`;
     return;
   }
-  fb.innerHTML = `<div class="alert alert-green">등록 완료! +7일 재점검(${data.nextCheck7d}) · +14일 쿨다운(~${data.lockUntil14d}) 적용됨.</div>`;
+  fb.innerHTML = `<div class="alert alert-green">기록 완료! 7일 뒤(${data.nextCheck7d})와 14일 뒤(${data.lockUntil14d}) 확인 일정이 자동 등록되었습니다.</div>`;
+  document.getElementById("editLogNoInput").value = "";
+  document.getElementById("editSummaryInput").value = "";
+  document.getElementById("editBeforeRankInput").value = "";
   loadCooldown();
   loadPosts();
+}
+
+function openCheckStageModal(logId, stage, logNo) {
+  document.getElementById("checkStageLogId").value = logId;
+  document.getElementById("checkStageType").value = stage;
+  document.getElementById("checkStageTitle").textContent = `[${logNo}] ${stage === "7d" ? "7일 뒤" : "14일 뒤"} 순위 확인 기록`;
+  document.getElementById("checkStageRank").value = "";
+  document.getElementById("checkStageNote").value = "";
+  document.getElementById("checkStageModal").classList.add("open");
+}
+function closeCheckStageModal() {
+  document.getElementById("checkStageModal").classList.remove("open");
+}
+
+async function submitCheckStage() {
+  const logId = document.getElementById("checkStageLogId").value;
+  const stage = document.getElementById("checkStageType").value;
+  const rank = document.getElementById("checkStageRank").value.trim();
+  const note = document.getElementById("checkStageNote").value.trim();
+  const res = await fetch(`/api/cooldown/log/${logId}/check`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ stage, rank, note }),
+  });
+  if (res.ok) {
+    closeCheckStageModal();
+    loadCooldown();
+  }
 }
 
 // Safe Live Visibility Checker
 async function runSelectedVisibilityCheck() {
   const ids = Array.from(state.selectedLogNos);
   if (!ids.length) {
-    alert("테이블에서 실노출을 확인할 게시글을 1~10개 체크하세요.");
+    alert("표 왼쪽에서 네이버 노출을 확인할 글을 1~10개 체크해 주세요.");
     return;
   }
-  if (!confirm(`선택한 ${ids.length}편을 비로그인(8~15초 무작위 지연, 캡차 시 즉시 중단)으로 안전 검증합니다. 시작할까요?`)) {
+  if (!confirm(`체크한 ${ids.length}개 글을 네이버에서 안전하게 천천히(글당 8~15초 간격) 확인합니다. 시작할까요?`)) {
     return;
   }
   const res = await fetch("/api/visibility/check", {
@@ -401,9 +862,10 @@ async function pollVisJob(jobId) {
   const j = await res.json();
   const banner = document.getElementById("visJobBanner");
   banner.className = "alert " + (j.status === "ABORTED" ? "alert-red" : j.status === "DONE" ? "alert-green" : "alert-yellow");
-  const rowsHtml = (j.results || []).map((r) => `<div>• ${esc(r.logNo)}: 제목 <strong>${esc(r.titleStatus)}</strong> / 블로그탭 <strong>${esc(r.kwBlogTabRank)}</strong></div>`).join("");
+  const statusKor = j.status === "RUNNING" ? "확인 중" : j.status === "DONE" ? "확인 완료" : "안전 중단";
+  const rowsHtml = (j.results || []).map((r) => `<div>• ${esc(r.logNo)}: 제목 검색 <strong>${esc(r.titleStatus)}</strong> / 블로그탭 <strong>${esc(r.kwBlogTabRank)}</strong></div>`).join("");
   banner.innerHTML = `
-    <strong>[실노출 안전 체크 ${esc(j.status)}]</strong> ${esc(j.progress)} (${j.completedCount}/${j.totalCount}) · 정책: ${esc(j.delayPolicy)}
+    <strong>[네이버 노출 확인 · ${statusKor}]</strong> ${esc(j.progress)} (${j.completedCount}/${j.totalCount})
     ${j.abortedReason ? `<div style="margin-top:6px;"><strong>⚠️ ${esc(j.abortedReason)}</strong></div>` : ""}
     <div style="margin-top:6px;">${rowsHtml}</div>
   `;
@@ -416,13 +878,139 @@ async function pollVisJob(jobId) {
   }
 }
 
-// ---------- TAB 3: DRAFT ANALYZER ----------
+// ---------- TAB 3: DRAFT CHECKER ----------
+function readDraftFields() {
+  return {
+    title: document.getElementById("draftTitle").value || "",
+    target_keyword: document.getElementById("draftKeyword").value || "",
+    image_count: parseInt(document.getElementById("draftImages").value || "28", 10),
+    editing_log_no: document.getElementById("draftEditLogNo").value || "",
+    body: document.getElementById("draftBody").value || "",
+  };
+}
+
 function updateLiveTitleCounter() {
   const t = document.getElementById("draftTitle").value || "";
   const delims = (t.match(/[,|ㅣ(\[]/g) || []).length;
   const el = document.getElementById("liveTitleCounter");
-  el.textContent = `제목 ${t.length}자 (권장 ≤45) / 구분자 ${delims}개 (권장 ≤2)`;
+  el.textContent = `제목 ${t.length}자 (추천 45자 이하) · 기호 ${delims}개`;
   el.style.color = t.length > 45 || delims >= 3 ? "#991b1b" : "#615f5a";
+
+  const body = document.getElementById("draftBody").value || "";
+  const bodyNs = body.replace(/\s+/g, "").length;
+  const bEl = document.getElementById("liveBodyCounter");
+  if (bEl) {
+    bEl.textContent = `본문 ${bodyNs.toLocaleString()}자 (추천 2,200~3,700자)`;
+    bEl.style.color = bodyNs > 0 && (bodyNs < 2200 || bodyNs > 3700) ? "#92400e" : "#615f5a";
+  }
+}
+
+function onDraftInputChanged() {
+  updateLiveTitleCounter();
+  const payload = readDraftFields();
+  try {
+    localStorage.setItem(LOCAL_DRAFT_KEY, JSON.stringify({ ...payload, savedAt: new Date().toISOString() }));
+  } catch (_) {}
+  const st = document.getElementById("draftSaveStatus");
+  if (st) st.textContent = "자동 저장 중...";
+  clearTimeout(state.autoSaveTimer);
+  state.autoSaveTimer = setTimeout(() => saveServerDraft(false), 1800);
+}
+
+function restoreLocalDraft() {
+  try {
+    const raw = localStorage.getItem(LOCAL_DRAFT_KEY);
+    if (!raw) return;
+    const d = JSON.parse(raw);
+    if (!d.title && !d.body) return;
+    document.getElementById("draftTitle").value = d.title || "";
+    document.getElementById("draftKeyword").value = d.target_keyword || "";
+    document.getElementById("draftImages").value = d.image_count || 28;
+    document.getElementById("draftEditLogNo").value = d.editing_log_no || "";
+    document.getElementById("draftBody").value = d.body || "";
+    updateLiveTitleCounter();
+    const st = document.getElementById("draftSaveStatus");
+    if (st) st.textContent = "이전에 쓰던 글을 자동으로 불러왔습니다";
+  } catch (_) {}
+}
+
+function clearDraftEditor() {
+  if ((document.getElementById("draftBody").value || "").trim() && !confirm("지금 쓴 글을 비우고 새 글을 시작할까요?")) {
+    return;
+  }
+  document.getElementById("draftTitle").value = "";
+  document.getElementById("draftKeyword").value = "";
+  document.getElementById("draftImages").value = 28;
+  document.getElementById("draftEditLogNo").value = "";
+  document.getElementById("draftBody").value = "";
+  state.lastDraftScore = 0;
+  try { localStorage.removeItem(LOCAL_DRAFT_KEY); } catch (_) {}
+  updateLiveTitleCounter();
+  document.getElementById("draftSaveStatus").textContent = "새 글 작성 준비 완료";
+}
+
+async function loadSavedDraftsList() {
+  try {
+    const res = await fetch("/api/drafts");
+    const d = await res.json();
+    state.savedDrafts = d.items || [];
+    const sel = document.getElementById("savedDraftSelect");
+    if (!sel) return;
+    const cur = sel.value;
+    sel.innerHTML = `<option value="">저장해 둔 글 (${state.savedDrafts.length}개)...</option>` +
+      state.savedDrafts.map((x) => {
+        const label = `${(x.title || "(제목없음)").slice(0, 26)} [${(x.updated_at || "").slice(5, 16).replace("T", " ")}]`;
+        return `<option value="${x.id}">${esc(label)}</option>`;
+      }).join("");
+    if (cur) sel.value = cur;
+  } catch (_) {}
+}
+
+async function saveServerDraft(manual = false) {
+  const f = readDraftFields();
+  if (!f.title.trim() && !f.body.trim()) {
+    if (manual) alert("저장할 제목이나 본문을 먼저 입력해 주세요.");
+    return;
+  }
+  const key = manual
+    ? `saved-${(f.title || f.target_keyword || "draft").replace(/[^0-9A-Za-z가-힣]+/g, "_").slice(0, 32)}`
+    : "auto-current";
+  const res = await fetch("/api/drafts", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      draft_key: key,
+      ...f,
+      last_score: state.lastDraftScore || 0,
+      updated_by: window.location.hostname === "localhost" ? "대표님PC" : "담당자PC",
+    }),
+  });
+  if (res.ok) {
+    const st = document.getElementById("draftSaveStatus");
+    const hm = new Date().toTimeString().slice(0, 5);
+    if (st) st.textContent = `${manual ? "직원 공유 저장 완료" : "자동 저장 완료"} (${hm})`;
+    loadSavedDraftsList();
+  }
+}
+
+function loadSelectedServerDraft() {
+  const id = parseInt(document.getElementById("savedDraftSelect").value || "0", 10);
+  const found = state.savedDrafts.find((x) => x.id === id);
+  if (!found) { alert("불러올 글을 먼저 선택해 주세요."); return; }
+  document.getElementById("draftTitle").value = found.title || "";
+  document.getElementById("draftKeyword").value = found.target_keyword || "";
+  document.getElementById("draftImages").value = found.image_count || 28;
+  document.getElementById("draftEditLogNo").value = found.editing_log_no || "";
+  document.getElementById("draftBody").value = found.body || "";
+  updateLiveTitleCounter();
+  document.getElementById("draftSaveStatus").textContent = `저장된 글 불러옴 (${(found.updated_at || "").slice(5, 16).replace("T", " ")})`;
+}
+
+async function deleteSelectedServerDraft() {
+  const id = parseInt(document.getElementById("savedDraftSelect").value || "0", 10);
+  if (!id || !confirm("선택한 저장 글을 지울까요?")) return;
+  await fetch(`/api/drafts/${id}`, { method: "DELETE" });
+  loadSavedDraftsList();
 }
 
 function loadSampleDraft() {
@@ -448,78 +1036,82 @@ function loadSampleDraft() {
 
 ↓ 동래점 쇼룸 구경가기 ↓
 #명지아파트인테리 #센텀욕실`;
-  updateLiveTitleCounter();
+  onDraftInputChanged();
   runDraftAnalyze();
 }
 
 async function runDraftAnalyze(forcedRotation = null) {
-  const title = document.getElementById("draftTitle").value;
-  const body = document.getElementById("draftBody").value;
-  const image_count = parseInt(document.getElementById("draftImages").value || "25", 10);
-  const target_keyword = document.getElementById("draftKeyword").value;
-  const editing_log_no = document.getElementById("draftEditLogNo").value;
-
+  const f = readDraftFields();
   const pane = document.getElementById("draftResultPane");
-  pane.innerHTML = `<div class="card card-surface">kiwipiepy 형태소 · 문체 DNA · 287편 유사문서 실시간 진단 중...</div>`;
+  pane.innerHTML = `<div class="card card-surface">글 길이·오타·말투·옛날 글 겹침을 1초 만에 검사하고 있습니다...</div>`;
 
   const res = await fetch("/api/draft/analyze", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ title, body, image_count, target_keyword, editing_log_no, cta_rotation: forcedRotation }),
+    body: JSON.stringify({ ...f, cta_rotation: forcedRotation }),
   });
   const r = await res.json();
+  state.lastDraftScore = r.overallScore;
+
+  const blogN = (r.corpusCounts && r.corpusCounts.blogDocs) || 287;
+  const hpN = (r.corpusCounts && r.corpusCounts.homepageDocs) || 40;
 
   const penHtml = r.penalties.length
     ? r.penalties.map((p) => `<div class="alert alert-red" style="margin-bottom:6px;padding:8px 10px;"><strong>${esc(p.category)}</strong>: ${esc(p.detail)}</div>`).join("")
-    : `<div class="alert alert-green" style="padding:8px 10px;">✔ 우진 5대 감점 요인(오타·구 동래점·제목과밀·상업어·외부링크) 0건 통과</div>`;
+    : `<div class="alert alert-green" style="padding:8px 10px;">✔ 오타·예전 동래점 문구·제목 길이·금지어 모두 통과했습니다!</div>`;
 
   const slopHtml = r.styleDna.aiSlopHits.length
-    ? r.styleDna.aiSlopHits.map((s) => `<span class="chip chip-warn" title="${esc(s.snippet)}">AI상투어: ${esc(s.phrase)}</span>`).join("")
-    : `<span class="chip chip-good">AI 슬롭 상투어 0건</span>`;
+    ? r.styleDna.aiSlopHits.map((s) => `<span class="chip chip-warn" title="${esc(s.snippet)}">어색한 AI 표현: ${esc(s.phrase)}</span>`).join("")
+    : `<span class="chip chip-good">어색한 AI 표현 없음 (자연스러움)</span>`;
 
   const intHtml = r.similarity.internalMatches.length
     ? r.similarity.internalMatches.map((m) => `
       <tr>
         <td>${esc(m.logNo)}</td>
-        <td>${esc(m.title).slice(0, 34)}</td>
+        <td>${esc(m.title).slice(0, 32)}</td>
         <td><span class="badge ${m.flagged ? "badge-RED" : ""}">${m.similarityPct}%</span></td>
         <td class="text-muted">${esc((m.sharedPhrases || []).slice(0, 2).join(", "))}</td>
       </tr>`).join("")
-    : `<tr><td colspan="4" class="text-muted">22% 이상 겹치는 기존 블로그 글 없음 (안전)</td></tr>`;
+    : `<tr><td colspan="4" class="text-muted">옛날 블로그 글과 많이 겹치는 부분 없음 (안전)</td></tr>`;
 
   const hpHtml = r.similarity.homepageMatches.length
     ? r.similarity.homepageMatches.map((m) => `
-      <div>• <code>${esc(m.source)}</code> — <span class="badge ${m.flagged ? "badge-RED" : ""}">${m.similarityPct}%</span></div>`).join("")
-    : `<div class="text-muted">공식 홈페이지 35개 문서와 충돌 없음 (최대 ${r.similarity.maxHomepagePct}%)</div>`;
+      <div>• <code>${esc(m.source)}</code> — <span class="badge ${m.flagged ? "badge-RED" : ""}">${m.similarityPct}% 겹침</span></div>`).join("")
+    : `<div class="text-muted">공식 홈페이지 ${hpN}개 글과 겹침 없음 (최대 ${r.similarity.maxHomepagePct}%)</div>`;
 
   const nounsHtml = r.morpheme.top20Nouns
-    .map((n) => `<span class="chip">${esc(n.word)} <strong>${n.count}</strong></span>`)
+    .map((n) => `<span class="chip">${esc(n.word)} <strong>${n.count}번</strong></span>`)
     .join("");
 
   const overHtml = r.morpheme.overstuffed.length
-    ? `<div class="alert alert-yellow mt-12">⚠️ 과밀 반복 주의: ${r.morpheme.overstuffed.map((x) => `${esc(x.word)}(${x.count}회/${x.densityPct}%)`).join(", ")}</div>`
+    ? `<div class="alert alert-yellow mt-12">⚠️ 너무 많이 반복된 단어: ${r.morpheme.overstuffed.map((x) => `${esc(x.word)}(${x.count}번)`).join(", ")} — 조금 줄여주세요.</div>`
     : "";
 
   const rotBtns = (r.ctaSuggestion.allRotations || []).map((t) =>
-    `<button class="btn btn-sm ${t.id === r.ctaSuggestion.rotationId ? "btn-primary" : ""}" onclick="runDraftAnalyze('${t.id}')">${esc(t.id)}형</button>`
+    `<button class="btn btn-sm ${t.id === r.ctaSuggestion.rotationId ? "btn-primary" : ""}" onclick="runDraftAnalyze('${t.id}')">${esc(t.id)}번 안내문</button>`
   ).join("");
+
+  const cleanedNotes = r.ctaSuggestion.autoCleanedNotes || [];
+  const cleanedBanner = cleanedNotes.length
+    ? `<div class="alert alert-green" style="padding:8px 10px;margin-bottom:8px;">✨ 완성본에서 자동으로 고쳐 드렸어요: ${esc(cleanedNotes.join(" · "))}</div>`
+    : "";
 
   pane.innerHTML = `
     <div class="card card-surface mb-12">
       <div class="flex-between">
         <div>
-          <span class="badge badge-${esc(r.verdictCode)}">${esc(r.verdict)}</span>
-          <span class="badge">엔진: ${esc(r.morphEngine)}</span>
+          <span class="badge badge-${esc(r.verdictCode)}" style="font-size:12.5px;padding:4px 10px;">${esc(plainVerdict(r.verdictCode))}</span>
         </div>
-        <div style="font-size:28px; font-weight:800;">${r.overallScore}<span style="font-size:13px;font-weight:500;"> / 100</span></div>
+        <div style="font-size:28px; font-weight:800;">${r.overallScore}<span style="font-size:13px;font-weight:500;"> / 100점</span></div>
       </div>
+      <div style="margin-top:6px; font-weight:700; font-size:13px;">제목: ${esc(f.title || "(제목 안 적음)")}</div>
       <div class="grid grid-3 mt-12" style="gap:8px;">
-        <div class="card" style="padding:10px;"><div class="text-muted">① 가독성·스펙</div><strong>${r.scores.specReadability}점</strong></div>
-        <div class="card" style="padding:10px;"><div class="text-muted">② 형태소·키워드</div><strong>${r.scores.morpheme}점</strong></div>
-        <div class="card" style="padding:10px;"><div class="text-muted">③ 문체 DNA</div><strong>${r.scores.styleDna}점</strong></div>
-        <div class="card" style="padding:10px;"><div class="text-muted">④ 유사문서 안전</div><strong>${r.scores.uniqueness}점</strong></div>
-        <div class="card" style="padding:10px;"><div class="text-muted">⑤ 5대 감점 차단</div><strong>${r.scores.fivePenalties}점</strong></div>
-        <div class="card" style="padding:10px;"><div class="text-muted">사진당 글자수</div><strong>${r.spec.charsPerImage}자</strong> (${esc(r.spec.cpiStatus)})</div>
+        <div class="card" style="padding:10px;"><div class="text-muted">글 길이·읽기 편함</div><strong>${r.scores.specReadability}점</strong></div>
+        <div class="card" style="padding:10px;"><div class="text-muted">핵심 단어 분포</div><strong>${r.scores.morpheme}점</strong></div>
+        <div class="card" style="padding:10px;"><div class="text-muted">우진 자연스러운 말투</div><strong>${r.scores.styleDna}점</strong></div>
+        <div class="card" style="padding:10px;"><div class="text-muted">겹침 없음(안전)</div><strong>${r.scores.uniqueness}점</strong></div>
+        <div class="card" style="padding:10px;"><div class="text-muted">오타·금지어 차단</div><strong>${r.scores.fivePenalties}점</strong></div>
+        <div class="card" style="padding:10px;"><div class="text-muted">사진 1장당 글자수</div><strong>${r.spec.charsPerImage}자</strong> (${esc(plainStatusText(r.spec.cpiStatus))})</div>
       </div>
       <ul style="margin:12px 0 0; padding-left:18px; font-size:12.5px;">
         ${r.suggestions.map((s) => `<li>${esc(s)}</li>`).join("")}
@@ -527,102 +1119,197 @@ async function runDraftAnalyze(forcedRotation = null) {
     </div>
 
     <div class="card mb-12">
-      <div class="card-title">⑤ 우진 5대 감점 자동 차단기</div>
+      <div class="card-title">① 꼭 고쳐야 할 실수 (오타 · 예전 동래점 · 금지어)</div>
       ${penHtml}
     </div>
 
     <div class="card mb-12">
-      <div class="card-title">① 기본 스펙 &amp; ③ 담당자 문체 DNA · AI 슬롭 탐지</div>
+      <div class="card-title">② 글 분량 · 우진 말투 점검 <button class="help-q" onclick="focusHelp('h3-dup')">?</button></div>
       <div class="text-muted mb-12">
-        공백제외 <strong>${r.spec.charCountNoSpace.toLocaleString()}자</strong>(${esc(r.spec.charStatus)}, 권장 2,200~3,700) ·
-        사진 <strong>${r.spec.imageCount}장</strong>(${esc(r.spec.imgStatus)}, 권장 20~40) ·
-        문단평균 ${r.spec.avgParaChars}자 · 외부링크 ${r.spec.externalLinkCount}개
+        글자수(공백 제외) <strong>${r.spec.charCountNoSpace.toLocaleString()}자</strong>(${esc(plainStatusText(r.spec.charStatus))}, 추천 2,200~3,700자) ·
+        사진 <strong>${r.spec.imageCount}장</strong>(${esc(plainStatusText(r.spec.imgStatus))}, 추천 20~40장) ·
+        외부 링크 ${r.spec.externalLinkCount}개
       </div>
       <div class="text-muted mb-12">
-        어미 비율 — 습니다 <strong>${r.styleDna.draftEndingRatios.formal_sumnida}%</strong>(기준 ${r.styleDna.benchmarkEndingRatios.formal_sumnida}%) ·
-        해요 <strong>${r.styleDna.draftEndingRatios.polite_haeyo}%</strong>(기준 ${r.styleDna.benchmarkEndingRatios.polite_haeyo}%) ·
-        죠/네요 <strong>${r.styleDna.draftEndingRatios.conversational_jyo_neyo}%</strong>(기준 ${r.styleDna.benchmarkEndingRatios.conversational_jyo_neyo}%) ·
-        명사형 <strong>${r.styleDna.draftEndingRatios.noun_or_fragment}%</strong>
+        말투 비율 — ~습니다 <strong>${r.styleDna.draftEndingRatios.formal_sumnida}%</strong> ·
+        ~해요 <strong>${r.styleDna.draftEndingRatios.polite_haeyo}%</strong> ·
+        ~죠/네요 <strong>${r.styleDna.draftEndingRatios.conversational_jyo_neyo}%</strong>
       </div>
-      ${r.styleDna.endingDrifts.length ? `<div class="alert alert-yellow" style="padding:8px 10px;">문체 이탈: ${esc(r.styleDna.endingDrifts.join(" / "))}</div>` : ""}
+      ${r.styleDna.endingDrifts.length ? `<div class="alert alert-yellow" style="padding:8px 10px;">말투 참고: ${esc(r.styleDna.endingDrifts.join(" / "))}</div>` : ""}
       <div class="chip-list">${slopHtml}</div>
     </div>
 
     <div class="card mb-12">
-      <div class="card-title"><span>② 한국어 형태소 TOP 20 (${esc(r.morpheme.engine)})</span><span class="text-muted">다양성 ${r.morpheme.diversityPct}% · 타겟 '${esc(r.morpheme.targetKeyword || "-")}' ${r.morpheme.targetKeywordCount}회</span></div>
-      <div class="chip-list">${nounsHtml || "<span class='text-muted'>명사 없음</span>"}</div>
+      <div class="card-title"><span>③ 글에서 자주 쓴 핵심 단어 TOP 20</span><span class="text-muted">검색어 '${esc(r.morpheme.targetKeyword || "-")}' ${r.morpheme.targetKeywordCount}번 들어감</span></div>
+      <div class="chip-list">${nounsHtml || "<span class='text-muted'>추출된 단어 없음</span>"}</div>
       ${overHtml}
     </div>
 
     <div class="card mb-12">
-      <div class="card-title">④ 내부 287편 자기잠식(≥35%) &amp; 공식 홈페이지 충돌(≥20%)</div>
+      <div class="card-title">④ 옛날 글(${blogN}개) · 공식 홈페이지(${hpN}개)와 겹침 검사 <button class="help-q" onclick="focusHelp('h3-dup')">?</button></div>
       <div class="table-wrap mb-12">
         <table>
-          <thead><tr><th>기존 글번호</th><th>제목</th><th>유사도</th><th>겹치는 구절</th></tr></thead>
+          <thead><tr><th>옛날 글번호</th><th>제목</th><th>겹침 비율</th><th>비슷한 문장</th></tr></thead>
           <tbody>${intHtml}</tbody>
         </table>
       </div>
-      <div class="card-title" style="margin-top:8px;">공식 홈페이지(35개 문서) 충돌 검사</div>
+      <div class="card-title" style="margin-top:8px;">공식 홈페이지(${hpN}개)와 겹치는 글</div>
       ${hpHtml}
     </div>
 
-    <div class="card card-surface">
+    <div class="card card-surface mb-12">
       <div class="card-title">
-        <span>⑥ 안전 하단 CTA 로테이션 (${esc(r.ctaSuggestion.rotationName)}) &amp; 3+3+2 가변 태그</span>
-        <div style="display:flex;gap:4px;">${rotBtns}</div>
+        <span>⑤ 글 맨 아래 연락처 안내문 (${esc(r.ctaSuggestion.rotationId)}번) &amp; 추천 해시태그 8개 <button class="help-q" onclick="focusHelp('h3-cta')">?</button></span>
+        <div class="no-print" style="display:flex;gap:4px;">${rotBtns}</div>
       </div>
       <div class="text-muted mb-12">
-        추천 공식 딥링크: <a href="${esc(r.ctaSuggestion.deepLink.url)}" target="_blank">${esc(r.ctaSuggestion.deepLink.label)}</a>
+        함께 들어갈 홈페이지 안내 링크: <a href="${esc(r.ctaSuggestion.deepLink.url)}" target="_blank">${esc(r.ctaSuggestion.deepLink.label)}</a>
       </div>
       <pre id="ctaCopyBlock" class="code-block">${esc(r.ctaSuggestion.fullCopyText)}</pre>
-      <div class="flex-between mt-12">
-        <span class="text-muted">지역 3 + 공정 3 + 브랜드 2 = 총 ${r.ctaSuggestion.tags332.allTags.length}개 (오타 태그 완전 차단)</span>
+      <div class="flex-between mt-12 no-print">
+        <span class="text-muted">지역 3개 + 공사 3개 + 브랜드 2개 = 맞춤 태그 ${r.ctaSuggestion.tags332.allTags.length}개</span>
         <div style="display:flex;gap:6px;">
-          <button class="btn btn-sm" onclick="copyCtaBlock()">CTA+태그 복사</button>
-          <button class="btn btn-primary btn-sm" onclick="advanceRotation()">발행 완료 → 다음 로테이션(A→B→C)</button>
+          <button class="btn btn-sm" onclick="copyCtaBlock()">안내문+태그만 복사</button>
+          <button class="btn btn-primary btn-sm" onclick="advanceRotation()">글 올렸어요 → 다음 번호로 바꾸기</button>
         </div>
       </div>
+    </div>
+
+    <div class="card no-print">
+      <div class="card-title">
+        <span>⑥ 바로 네이버 블로그에 붙여넣을 완성본 (오타 자동수정 + 안내문 + 태그)</span>
+        <button class="btn btn-primary btn-sm" onclick="copyPublishReady()">완성본 전체 복사</button>
+      </div>
+      ${cleanedBanner}
+      <pre id="publishReadyBlock" class="code-block" style="max-height:240px; overflow-y:auto;">${esc(r.ctaSuggestion.publishReadyText || r.ctaSuggestion.fullCopyText)}</pre>
     </div>
   `;
 }
 
-async function copyCtaBlock() {
+function copyCtaBlock() {
   const txt = document.getElementById("ctaCopyBlock").textContent;
-  try {
-    if (navigator.clipboard && window.isSecureContext) {
-      await navigator.clipboard.writeText(txt);
-    } else {
-      const ta = document.createElement("textarea");
-      ta.value = txt;
-      ta.style.position = "fixed";
-      ta.style.left = "-9999px";
-      document.body.appendChild(ta);
-      ta.select();
-      document.execCommand("copy");
-      document.body.removeChild(ta);
-    }
-    alert("하단 안전 CTA + 공식 가이드 링크 + 3+3+2 태그가 클립보드에 복사되었습니다.");
-  } catch (e) {
-    alert("자동 복사가 차단되었습니다. 박스 안의 텍스트를 직접 선택해 Ctrl+C 해주세요.");
-  }
+  copyTextSafe(txt, "맨 아래 안내문과 해시태그 8개가 복사되었습니다.");
+}
+
+function copyPublishReady() {
+  const txt = document.getElementById("publishReadyBlock").textContent;
+  copyTextSafe(txt, "네이버 블로그에 바로 붙여넣을 완성본이 복사되었습니다!");
 }
 
 async function advanceRotation() {
   const res = await fetch("/api/cta-rotation/advance", { method: "POST" });
   const d = await res.json();
-  alert(`다음 글 기본 로테이션이 ${d.previous}형 → ${d.nextRotation}형으로 전환되었습니다.`);
+  alert(`다음 글부터 자동으로 ${d.nextRotation}번 안내문이 선택됩니다.`);
   runDraftAnalyze(d.nextRotation);
 }
 
-// ---------- TAB 4: KEYWORD & TARGET MORPHEMES ----------
+// ---------- TAB 4: KEYWORDS & SCHEDULE BOARD ----------
+async function loadPlans() {
+  try {
+    const res = await fetch("/api/plans");
+    const d = await res.json();
+    const items = d.items || [];
+    document.getElementById("plansCountLbl").textContent = `${items.length}건`;
+    const tbody = document.getElementById("plansTbody");
+    if (!items.length) {
+      tbody.innerHTML = `<tr><td colspan="6" class="text-muted">일정이 비어 있습니다. 위에서 추가하거나 아래 검색 결과에서 [+ 일정담기]를 누르세요.</td></tr>`;
+      return;
+    }
+    const statuses = ["기획", "작성중", "검수완료", "발행완료"];
+    tbody.innerHTML = items.map((p) => {
+      const opts = statuses.map((s) => `<option value="${s}" ${p.status === s ? "selected" : ""}>${s}</option>`).join("");
+      const volStr = p.search_volume ? `월 ${Number(p.search_volume).toLocaleString()}회 / 경쟁 ${p.saturation}` : "-";
+      return `
+        <tr>
+          <td>
+            <select class="status-select" onchange="updatePlanStatus(${p.id}, this.value)">${opts}</select>
+          </td>
+          <td><strong>${esc(p.keyword)}</strong></td>
+          <td>${esc(p.planned_title || p.memo || "-")}</td>
+          <td>${esc(volStr)}</td>
+          <td>${esc(p.target_date || "-")} <div class="text-muted">${esc(p.assignee)}</div></td>
+          <td class="no-print" style="white-space:nowrap;">
+            <button class="btn btn-sm" onclick="openPlanInEditor(${p.id})">글쓰기</button>
+            <button class="btn btn-sm btn-ghost" onclick="deletePlan(${p.id})">삭제</button>
+          </td>
+        </tr>
+      `;
+    }).join("");
+    state.plansCache = items;
+  } catch (_) {}
+}
+
+async function addContentPlan(preset = null) {
+  const keyword = preset ? preset.keyword : document.getElementById("planKeyword").value.trim();
+  const planned_title = preset ? (preset.planned_title || "") : document.getElementById("planTitle").value.trim();
+  const target_date = preset ? "" : document.getElementById("planDate").value.trim();
+  const assignee = preset ? "블로그담당자" : document.getElementById("planAssignee").value;
+  if (!keyword) { alert("쓸 주제/검색어를 입력해 주세요."); return; }
+
+  const res = await fetch("/api/plans", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      keyword,
+      planned_title,
+      target_date,
+      assignee,
+      search_volume: preset ? (preset.totalVolume || 0) : 0,
+      saturation: preset ? (preset.saturation || 0) : 0,
+    }),
+  });
+  if (res.ok) {
+    if (!preset) {
+      document.getElementById("planKeyword").value = "";
+      document.getElementById("planTitle").value = "";
+    }
+    loadPlans();
+  }
+}
+
+async function updatePlanStatus(id, status) {
+  await fetch(`/api/plans/${id}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ status }),
+  });
+  loadPlans();
+}
+
+async function deletePlan(id) {
+  if (!confirm("이 일정을 지울까요?")) return;
+  await fetch(`/api/plans/${id}`, { method: "DELETE" });
+  loadPlans();
+}
+
+function openPlanInEditor(id) {
+  const item = (state.plansCache || []).find((x) => x.id === id);
+  if (!item) return;
+  document.getElementById("draftKeyword").value = item.keyword || "";
+  if (item.planned_title) document.getElementById("draftTitle").value = item.planned_title;
+  onDraftInputChanged();
+  switchTab("tab3");
+}
+
+function addKeywordRowToBoard(idx) {
+  const r = state.lastKeywordRows[idx];
+  if (!r) return;
+  addContentPlan({
+    keyword: r.keyword,
+    totalVolume: Number(r.totalVolume || 0),
+    saturation: Number(r.saturation || 0),
+  });
+  alert(`'${r.keyword}' 검색어를 이번 주 글쓰기 일정표에 담았습니다.`);
+}
+
 function renderKeywordRows(rows) {
   state.lastKeywordRows = rows || [];
   const tbody = document.getElementById("kwResultTbody");
   if (!rows || !rows.length) {
-    tbody.innerHTML = `<tr><td colspan="8" class="text-muted">결과가 없습니다.</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="9" class="text-muted">결과가 없습니다.</td></tr>`;
     return;
   }
-  tbody.innerHTML = rows.map((r) => `
+  tbody.innerHTML = rows.map((r, idx) => `
     <tr>
       <td><strong>${esc(r.keyword)}</strong></td>
       <td>${r.pcVolume ?? "-"}</td>
@@ -631,7 +1318,8 @@ function renderKeywordRows(rows) {
       <td>${r.blogDocCount != null ? Number(r.blogDocCount).toLocaleString() : "-"}</td>
       <td>${r.saturation != null ? r.saturation : "-"}</td>
       <td><span class="badge">${esc(r.grade || "-")}</span></td>
-      <td>${r.woojinPostCount || 0}편</td>
+      <td>${r.woojinPostCount || 0}개</td>
+      <td><button class="btn btn-sm btn-ghost" onclick="addKeywordRowToBoard(${idx})">+ 일정담기</button></td>
     </tr>
   `).join("");
 }
@@ -639,7 +1327,7 @@ function renderKeywordRows(rows) {
 async function runKeywordApi() {
   const raw = document.getElementById("kwSeedInput").value;
   const keywords = raw.split(/[\n,]+/).map((s) => s.trim()).filter(Boolean);
-  if (!keywords.length) { alert("키워드를 입력하세요."); return; }
+  if (!keywords.length) { alert("검색어를 입력해 주세요."); return; }
   const include_related = document.getElementById("kwIncludeRelated").checked;
   const res = await fetch("/api/keywords/analyze", {
     method: "POST",
@@ -668,7 +1356,7 @@ async function runKeywordManual() {
 
 async function exportKeywordsXlsx() {
   if (!state.lastKeywordRows.length) {
-    alert("먼저 키워드 분석을 실행하세요.");
+    alert("먼저 검색량 조회를 실행해 주세요.");
     return;
   }
   const res = await fetch("/api/keywords/export", {
@@ -687,12 +1375,12 @@ async function runTargetMorphemes() {
   const keyword = document.getElementById("tmKeyword").value.trim();
   const sample_count = parseInt(document.getElementById("tmSampleCount").value || "3", 10);
   const draft_text = document.getElementById("tmDraftText").value.trim() || document.getElementById("draftBody").value.trim();
-  if (!keyword) { alert("타겟 키워드를 입력하세요."); return; }
+  if (!keyword) { alert("비교할 검색어를 입력해 주세요."); return; }
 
   const btn = document.getElementById("btnTmRun");
   const box = document.getElementById("tmResultBox");
   btn.disabled = true;
-  box.innerHTML = `<div class="alert">상위 1~${sample_count}위 공개 블로그 저부하 샘플링 및 Kiwi 형태소 비교 중 (약 10~18초 소요)...</div>`;
+  box.innerHTML = `<div class="alert">네이버 1~${sample_count}등 블로그 글을 읽어 단어를 비교하고 있습니다 (10~18초 소요)...</div>`;
 
   try {
     const res = await fetch("/api/keywords/target-morphemes", {
@@ -707,21 +1395,21 @@ async function runTargetMorphemes() {
     }
     box.innerHTML = `
       <div class="alert alert-green">
-        <strong>상위 ${d.sampledCount}편 평균 스펙:</strong> 공백제외 ${d.competitorBenchmarks.avgCharCountNoSpace.toLocaleString()}자 / 사진 ${d.competitorBenchmarks.avgImageCount}장
+        <strong>네이버 1~${d.sampledCount}등 글 평균:</strong> 본문 ${d.competitorBenchmarks.avgCharCountNoSpace.toLocaleString()}자 / 사진 ${d.competitorBenchmarks.avgImageCount}장
       </div>
-      <div class="card-title">내 원고에 빠진 추천 핵심 형태소 (TOP 5)</div>
+      <div class="card-title">내 글에 꼭 추가해 보면 좋은 단어 (TOP 5)</div>
       <div class="chip-list mb-12">
-        ${(d.missingRecommended || []).slice(0, 6).map((m) => `<span class="chip chip-warn">+ ${esc(m.word)} (${m.docCount}/${d.sampledCount}편 출현)</span>`).join("") || "<span class='chip chip-good'>상위글 핵심 형태소를 모두 포함 중입니다!</span>"}
+        ${(d.missingRecommended || []).slice(0, 6).map((m) => `<span class="chip chip-warn">+ ${esc(m.word)} (${d.sampledCount}편 중 ${m.docCount}편 사용)</span>`).join("") || "<span class='chip chip-good'>1~5등 글의 핵심 단어가 이미 다 들어 있어요!</span>"}
       </div>
-      <div class="card-title">상위글 공통 핵심 형태소</div>
+      <div class="card-title">1~5등 글에 공통으로 들어간 단어</div>
       <div class="chip-list mb-12">
         ${(d.commonTopMorphemes || []).slice(0, 15).map((m) => `<span class="chip">${esc(m.word)} (${m.docCount}편)</span>`).join("")}
       </div>
       <div class="table-wrap">
         <table>
-          <thead><tr><th>순위</th><th>블로그</th><th>제목</th><th>글자/사진</th></tr></thead>
+          <thead><tr><th>순위</th><th>블로그</th><th>글 제목</th><th>글자 / 사진</th></tr></thead>
           <tbody>
-            ${d.sampledPosts.map((p) => `<tr><td>${p.rank}위</td><td>${esc(p.blogId)}</td><td><a href="${esc(p.url)}" target="_blank">${esc(p.title)}</a></td><td>${p.charCountNoSpace}자 / ${p.imageCount}장</td></tr>`).join("")}
+            ${d.sampledPosts.map((p) => `<tr><td>${p.rank}등</td><td>${esc(p.blogId)}</td><td><a href="${esc(p.url)}" target="_blank">${esc(p.title)}</a></td><td>${p.charCountNoSpace}자 / ${p.imageCount}장</td></tr>`).join("")}
           </tbody>
         </table>
       </div>
@@ -732,7 +1420,16 @@ async function runTargetMorphemes() {
 }
 
 // ---------- BOOT ----------
+renderHelpSidebar("tab1");
+try {
+  if (localStorage.getItem(HELP_COLLAPSED_KEY) === "1") {
+    toggleHelpSidebar(false);
+  }
+} catch (_) {}
 loadHealth();
 loadDashboard();
 loadPosts();
 loadCooldown();
+loadSavedDraftsList();
+loadPlans();
+restoreLocalDraft();
