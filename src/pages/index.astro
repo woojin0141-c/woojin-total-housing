@@ -1205,6 +1205,8 @@ const services = [
           tab.classList.toggle('border-studio-line', !active);
           tab.classList.toggle('bg-studio-white', !active);
           tab.classList.toggle('text-studio-muted', !active);
+          tab.classList.toggle('hover:border-studio-charcoal', !active);
+          tab.classList.toggle('hover:text-studio-charcoal', !active);
         });
 
         if (emptyMsg) {
@@ -1244,6 +1246,8 @@ const services = [
             t.classList.toggle('border-studio-line', !active);
             t.classList.toggle('bg-studio-white', !active);
             t.classList.toggle('text-studio-muted', !active);
+            t.classList.toggle('hover:border-studio-charcoal', !active);
+            t.classList.toggle('hover:text-studio-charcoal', !active);
           });
         });
       });

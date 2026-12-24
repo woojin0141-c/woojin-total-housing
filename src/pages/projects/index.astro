@@ -213,6 +213,8 @@ const collectionSchema = {
           tab.classList.toggle('border-studio-line', !active);
           tab.classList.toggle('bg-studio-white', !active);
           tab.classList.toggle('text-studio-muted', !active);
+          tab.classList.toggle('hover:border-studio-charcoal', !active);
+          tab.classList.toggle('hover:text-studio-charcoal', !active);
         });
 
         if (emptyMsg) {
