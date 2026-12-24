@@ -38,5 +38,15 @@ shorts-pipeline/.venv/
 shorts-pipeline/output/
 **/__pycache__/
 
+# Woojin Blog Studio local secrets, venv, DB, private stats & audit backups
+woojin-blog-studio/.env
+woojin-blog-studio/.env.txt
+woojin-blog-studio/.venv/
+woojin-blog-studio/data/studio.db
+woojin-blog-studio/data/stats_uploads/
+backups/
+reports/naver-blog-*
+reports/woojin0141-style-dna-and-targets.md
+
 
 

@@ -1,0 +1,651 @@
+{
+  "meta": {
+    "blogId": "woojin0141",
+    "extractedAt": "2026-12-24T09:50:50.228900+09:00",
+    "benchmarkCount": 10,
+    "benchmarkLogNos": [
+      "224430294143",
+      "224465960284",
+      "224393092386",
+      "224459905198",
+      "224413845286",
+      "224446585918",
+      "224401837010",
+      "224399764429",
+      "224397384818",
+      "224442556348"
+    ],
+    "morphEngine": "kiwipiepy"
+  },
+  "recommendedRanges": {
+    "charCountNoSpace": {
+      "min": 2200,
+      "max": 3700,
+      "benchmarkAvg": 2467.9
+    },
+    "imageCount": {
+      "min": 20,
+      "max": 40,
+      "benchmarkAvg": 27.7
+    },
+    "charsPerImage": {
+      "min": 75,
+      "max": 115,
+      "benchmarkAvg": 104.3
+    },
+    "paragraphCharsNoSpace": {
+      "min": 25,
+      "max": 95,
+      "benchmarkAvg": 27.5
+    },
+    "paragraphSentences": {
+      "min": 1.0,
+      "max": 2.5,
+      "benchmarkAvg": 1.14
+    },
+    "titleLength": {
+      "min": 24,
+      "max": 45,
+      "benchmarkAvg": 51.6
+    },
+    "maxDelimiters": 2,
+    "maxExternalLinks": 2
+  },
+  "endingRatiosPct": {
+    "formal_sumnida": 36.9,
+    "polite_haeyo": 0.3,
+    "conversational_jyo_neyo": 1.0,
+    "noun_or_fragment": 57.5,
+    "other": 4.3
+  },
+  "endingTargetsPct": {
+    "formal_sumnida": {
+      "target": 36.9,
+      "tolerance": 18.0
+    },
+    "polite_haeyo": {
+      "target": 0.3,
+      "tolerance": 18.0
+    },
+    "conversational_jyo_neyo": {
+      "target": 1.0,
+      "tolerance": 12.0
+    },
+    "noun_or_fragment": {
+      "target": 57.5,
+      "tolerance": 15.0
+    }
+  },
+  "introFormula": {
+    "pattern": "① 영문/한글 현장 헤더 또는 한 줄 훅 → ② 현장 지역·단지명·평형 및 거주 조건(신축/구축/신혼/자녀방) 명시 → ③ 고객 고민·니즈(수납 부족, 좁은 주방, 노후 욕실 등) 공감 → ④ 핵심 해결 방향(자재·맞춤가구·공정 요약) 예고",
+    "examples": [
+      {
+        "logNo": "224430294143",
+        "title": "34평 타워형 아파트 인테리어, 찍힘 걱정 없는 아르톤 돌마루 시공 후기 [LX에디톤 vs 현대L&C아르톤 비교]",
+        "introParas": [
+          "[LX에디톤 vs 현대L&C아르톤 비교]",
+          "Woojin design Interior",
+          "부산 34평 타워형아파트 타일마루 인테리어 시공사례",
+          "반갑습니다.",
+          "공간의 새로운 가능성을 제안하는 우진디자인입니다."
+        ]
+      },
+      {
+        "logNo": "224465960284",
+        "title": "[부산 인테리어] 해운대 좌동 SK뷰 24평 리모델링 | 히든도어와 맞춤가구로 완성한 신혼부부 첫집 (방·베란다.욕실 편)",
+        "introParas": [
+          "해운대 좌동SK뷰 24평",
+          "구축아파트 욕실 및 방인테리어",
+          "Woojin design Interior",
+          "해운대좌동sk뷰 24평 구축아파트인테리어",
+          "안녕하세요! 우진디자인입니다."
+        ]
+      },
+      {
+        "logNo": "224393092386",
+        "title": "정관 파스텔라타운하우스 여학생방인테리어 좁은방 맞춤가구",
+        "introParas": [
+          "<정관 파스텔라타운하우스 여자아이방인테리어 좁은방 맞춤가구 >",
+          "WOOJIN DESIGN INTERIOR",
+          "중·고생 여자아이를 위한 맞춤가구",
+          "부산 '리바트 더룸 솔루션' 시공기",
+          "안녕하세요, 인테리어 전문 우진디자인입니다. 오늘은 정관 파스텔라 타운하우스에 거주하시는 네 식구의 보금자리 중, 중학생 따님을 위해 완성한 방 인테리어 시공 후기를 전해드리려고 합니다."
+        ]
+      }
+    ]
+  },
+  "closingFormula": {
+    "pattern": "고정 CTA 직전에 ① 해당 현장의 변화 핵심 1~2줄 요약 ② 고객 라이프스타일/실용성 만족 포인트 정리 ③ '현장 상황에 맞춘 현실적인 제안' 톤의 부드러운 마무리 문장 배치 (기계적 총평 지양)",
+    "examples": [
+      {
+        "logNo": "224430294143",
+        "title": "34평 타워형 아파트 인테리어, 찍힘 걱정 없는 아르톤 돌마루 시공 후기 [LX에디톤 vs 현대L&C아르톤 비교]",
+        "closingParas": [
+          "내 집처럼 책임지고 시공합니다.",
+          "작은 궁금증도 좋으니 언제든 편하게 문의해 주세요.",
+          "머무시는 공간이 행복해지도록 정성을 다하겠습니다.  감사합니다.",
+          "↓ 주방인테리어 모음"
+        ]
+      },
+      {
+        "logNo": "224465960284",
+        "title": "[부산 인테리어] 해운대 좌동 SK뷰 24평 리모델링 | 히든도어와 맞춤가구로 완성한 신혼부부 첫집 (방·베란다.욕실 편)",
+        "closingParas": [
+          "작은 궁금증도 좋으니 언제든 편하게 문의해 주세요.",
+          "머무시는 공간이 행복해지도록 정성을 다하겠습니다.  감사합니다.",
+          "↓ 지난1편 주방, 거실인테리어",
+          "↓ 다른 아파트 주방인테리어"
+        ]
+      },
+      {
+        "logNo": "224393092386",
+        "title": "정관 파스텔라타운하우스 여학생방인테리어 좁은방 맞춤가구",
+        "closingParas": [
+          "의료 시설, 주택까지 폭넓은 시공 경험을 보유하고 있으니",
+          "부산아이방인테리어와 관련해 궁금하신 사항은",
+          "언제든 편히 문의해주시면 성심껏 답변드립니다.",
+          "감사합니다."
+        ]
+      },
+      {
+        "logNo": "224459905198",
+        "title": "[해운대 좌동sk뷰 24평 인테리어] 신혼부부의 첫 집, 좁은주방 확장으로 완성한 우드앤화이트 리모델링",
+        "closingParas": [
+          "내 집처럼 책임지고 시공합니다.",
+          "작은 궁금증도 좋으니 언제든 편하게 문의해 주세요.",
+          "머무시는 공간이 행복해지도록 정성을 다하겠습니다.  감사합니다.",
+          "↓ 다른 아파트 주방인테리어"
+        ]
+      }
+    ]
+  },
+  "titleFormula": {
+    "pattern": "[지역·단지명 + 평형] + 핵심 공정/자재 포인트 1~2개 + 타겟/결과 (45자 이내, 구분자 2개 이하, 상업어 배제)",
+    "benchmarkStats": {
+      "avgLength": 51.6,
+      "bracketPrefixCount": 3,
+      "pipeCount": 3,
+      "commaCount": 6
+    },
+    "samples": [
+      {
+        "logNo": "224430294143",
+        "title": "34평 타워형 아파트 인테리어, 찍힘 걱정 없는 아르톤 돌마루 시공 후기 [LX에디톤 vs 현대L&C아르톤 비교]",
+        "length": 63,
+        "hasBracketPrefix": false,
+        "hasPipe": false,
+        "hasColon": false,
+        "hasParen": false,
+        "hasComma": true
+      },
+      {
+        "logNo": "224465960284",
+        "title": "[부산 인테리어] 해운대 좌동 SK뷰 24평 리모델링 | 히든도어와 맞춤가구로 완성한 신혼부부 첫집 (방·베란다.욕실 편)",
+        "length": 68,
+        "hasBracketPrefix": true,
+        "hasPipe": true,
+        "hasColon": false,
+        "hasParen": true,
+        "hasComma": false
+      },
+      {
+        "logNo": "224393092386",
+        "title": "정관 파스텔라타운하우스 여학생방인테리어 좁은방 맞춤가구",
+        "length": 30,
+        "hasBracketPrefix": false,
+        "hasPipe": false,
+        "hasColon": false,
+        "hasParen": false,
+        "hasComma": false
+      },
+      {
+        "logNo": "224459905198",
+        "title": "[해운대 좌동sk뷰 24평 인테리어] 신혼부부의 첫 집, 좁은주방 확장으로 완성한 우드앤화이트 리모델링",
+        "length": 57,
+        "hasBracketPrefix": true,
+        "hasPipe": false,
+        "hasColon": false,
+        "hasParen": false,
+        "hasComma": true
+      },
+      {
+        "logNo": "224413845286",
+        "title": "명지 엘크루 블루오션 40평대 인테리어 | 현대리바트 붙박이장 & 덴버 시스템장으로 완성한 맞춤 수납",
+        "length": 56,
+        "hasBracketPrefix": false,
+        "hasPipe": true,
+        "hasColon": false,
+        "hasParen": false,
+        "hasComma": false
+      },
+      {
+        "logNo": "224446585918",
+        "title": "[부산 김해 삼계구산아이파크 맞춤가구] 좁은 아이방 맞춤가구, 붙박이장,책상,책장,침대 세트",
+        "length": 51,
+        "hasBracketPrefix": true,
+        "hasPipe": false,
+        "hasColon": false,
+        "hasParen": false,
+        "hasComma": true
+      },
+      {
+        "logNo": "224401837010",
+        "title": "기장 정관파스텔라 타운하우스 블랙욕실 인테리어 (조적욕조, 매립수전, 타일세면대, 아메리칸스텐다드블랙변기)",
+        "length": 59,
+        "hasBracketPrefix": false,
+        "hasPipe": false,
+        "hasColon": false,
+        "hasParen": true,
+        "hasComma": true
+      },
+      {
+        "logNo": "224399764429",
+        "title": "600각포세린 타일과 모자이크의 조합, 정관파스텔라 타운하우스 욕실 인테리어",
+        "length": 42,
+        "hasBracketPrefix": false,
+        "hasPipe": false,
+        "hasColon": false,
+        "hasParen": false,
+        "hasComma": true
+      },
+      {
+        "logNo": "224397384818",
+        "title": "부산 맞춤가구 시공 후기 | 좁은 학생방 인테리어 책상·책장·수납장·붙박이장 세트 인테리어",
+        "length": 50,
+        "hasBracketPrefix": false,
+        "hasPipe": true,
+        "hasColon": false,
+        "hasParen": false,
+        "hasComma": false
+      },
+      {
+        "logNo": "224442556348",
+        "title": "부산 엄궁대림 32평 거주중 인테리어 현대리바트 ubr욕실, 주방, 중문",
+        "length": 40,
+        "hasBracketPrefix": false,
+        "hasPipe": false,
+        "hasColon": false,
+        "hasParen": false,
+        "hasComma": true
+      }
+    ]
+  },
+  "subheadingAndSymbolPatterns": {
+    "topSymbols": [
+      {
+        "symbol": "▼",
+        "count": 23
+      },
+      {
+        "symbol": "·",
+        "count": 22
+      },
+      {
+        "symbol": "↓",
+        "count": 11
+      },
+      {
+        "symbol": "▶",
+        "count": 5
+      },
+      {
+        "symbol": "1.",
+        "count": 3
+      },
+      {
+        "symbol": "|",
+        "count": 3
+      },
+      {
+        "symbol": "01",
+        "count": 3
+      },
+      {
+        "symbol": "2.",
+        "count": 2
+      },
+      {
+        "symbol": "02",
+        "count": 2
+      },
+      {
+        "symbol": "BEFORE",
+        "count": 1
+      }
+    ],
+    "examples": [
+      "[LX에디톤 vs 현대L&C아르톤 비교]",
+      "(시공 속도/심미성 우수)",
+      "5.0mm (상지 0.3mm)",
+      "(상업용 스펙 수준)",
+      "5.0mm (상지 0.1mm)",
+      "10.0mm",
+      "7.0mm (HPM)",
+      "7.5mm (HPM)",
+      "현관 신발장 컷",
+      "타워형아파트 현관에서 바라본 거실",
+      "대면형 아일랜드 주방 전면 컷",
+      "대형 마블 아일랜드 식탁과 수평 라인 조명이 돋보이는 주방",
+      "아일랜드와 메인 싱크대 사이의 복도 주방 통로 뷰",
+      "주방 내부 정면 및 싱크볼/수전 세로 구도 컷",
+      "↓ 주방인테리어 모음",
+      "구축아파트 욕실 및 방인테리어",
+      "▶개요:",
+      "작은방 (아이방/서재 공간) & 히든도어"
+    ]
+  },
+  "fieldVocabularyTop25": [
+    {
+      "word": "맞춤",
+      "count": 62
+    },
+    {
+      "word": "욕실",
+      "count": 62
+    },
+    {
+      "word": "가구",
+      "count": 56
+    },
+    {
+      "word": "아파트",
+      "count": 53
+    },
+    {
+      "word": "주방",
+      "count": 49
+    },
+    {
+      "word": "부산",
+      "count": 48
+    },
+    {
+      "word": "조명",
+      "count": 44
+    },
+    {
+      "word": "타일",
+      "count": 41
+    },
+    {
+      "word": "도어",
+      "count": 41
+    },
+    {
+      "word": "수납",
+      "count": 36
+    },
+    {
+      "word": "현장",
+      "count": 35
+    },
+    {
+      "word": "아이",
+      "count": 34
+    },
+    {
+      "word": "거실",
+      "count": 27
+    },
+    {
+      "word": "디자인",
+      "count": 27
+    },
+    {
+      "word": "적용",
+      "count": 24
+    },
+    {
+      "word": "붙박이장",
+      "count": 23
+    },
+    {
+      "word": "책상",
+      "count": 23
+    },
+    {
+      "word": "감사",
+      "count": 22
+    },
+    {
+      "word": "현대리바트",
+      "count": 22
+    },
+    {
+      "word": "침대",
+      "count": 22
+    },
+    {
+      "word": "리바트",
+      "count": 22
+    },
+    {
+      "word": "아르톤",
+      "count": 21
+    },
+    {
+      "word": "좌동",
+      "count": 21
+    },
+    {
+      "word": "구조",
+      "count": 20
+    },
+    {
+      "word": "매립",
+      "count": 20
+    }
+  ],
+  "aiSlopPhrases": [
+    "전문가의 손길",
+    "만족도가 높습니다",
+    "결론적으로",
+    "종합해보면",
+    "요약하자면",
+    "완벽한 조화를 이룹니다",
+    "완벽한 조화",
+    "더욱 돋보입니다",
+    "시선을 사로잡습니다",
+    "한층 더 업그레이드",
+    "혁신적인 솔루션",
+    "최상의 결과물",
+    "탁월한 선택",
+    "기대 이상의",
+    "놓치지 마세요",
+    "주목할 만합니다",
+    "매력적인 공간으로 재탄생",
+    "새로운 생명을 불어넣",
+    "품격을 높여줍니다",
+    "감각적인 무드",
+    "완성도를 극대화"
+  ],
+  "woojinFivePenalties": {
+    "typos": [
+      {
+        "wrong": "실링펜",
+        "right": "실링팬"
+      },
+      {
+        "wrong": "아메리칸스텐다드",
+        "right": "아메리칸스탠다드"
+      },
+      {
+        "wrong": "스텐다드",
+        "right": "스탠다드"
+      },
+      {
+        "wrong": "명지아파트인테리",
+        "right": "명지아파트인테리어"
+      },
+      {
+        "wrong": "펜트리",
+        "right": "팬트리"
+      },
+      {
+        "wrong": "포쉐린",
+        "right": "포세린"
+      },
+      {
+        "wrong": "리모댈링",
+        "right": "리모델링"
+      },
+      {
+        "wrong": "보닥필림",
+        "right": "보닥필름"
+      }
+    ],
+    "bannedLegacyPhrases": [
+      "동래점 쇼룸",
+      "동래점",
+      "구경가기 ↓",
+      "▼ 명함을 클릭하면"
+    ],
+    "commercialCliches": [
+      "최저가",
+      "할인",
+      "특가",
+      "이벤트",
+      "초특가",
+      "파격",
+      "강력추천",
+      "강추",
+      "합리적인 가격",
+      "무료견적",
+      "1등",
+      "100% 보장",
+      "가성비 최고"
+    ]
+  },
+  "ctaRotationTemplates": [
+    {
+      "id": "A",
+      "name": "A형 (쇼룸·실물 자재 체험형)",
+      "body": "이번 현장처럼 자재 질감과 색감은 사진만으로 판단하기 어렵습니다. 부산 사상구 엄궁동 건축자재판매단지 내 우진토탈하우징 1층 건자재 매장·2층 쇼룸에 방문하시면 실제 샘플을 직접 비교해 보실 수 있습니다.\n현장 구조와 예산에 맞춘 실측·상담은 아래 공식 안내 페이지 또는 전화(051-311-0141)로 편하게 남겨주세요."
+    },
+    {
+      "id": "B",
+      "name": "B형 (공정·항목별 확정 견적 안내형)",
+      "body": "같은 평형이라도 배관 상태, 단열 조건, 기존 마감에 따라 필요한 공정과 비용이 달라집니다. 우진토탈하우징은 현장 방문 실측 후 필요한 공정만 추려 항목별 확정 견적으로 안내해 드립니다.\n비슷한 구조의 시공 사례와 공정 체크리스트는 아래 공식 가이드에서 바로 확인하실 수 있습니다."
+    },
+    {
+      "id": "C",
+      "name": "C형 (거주 중·부분/올수리 맞춤 상담형)",
+      "body": "전체 올수리부터 거주 중 욕실·주방·필름·맞춤가구 부분 시공까지, 생활 동선에 맞는 현실적인 공정 순서로 일정을 잡아드립니다.\n우리 집 도면이나 현장 사진을 미리 보내주시면 사상구 직영 쇼룸 상담 또는 방문 실측 일정을 빠르게 조율해 드리겠습니다. (문의 051-311-0141)"
+    }
+  ],
+  "homepageDeepLinks": [
+    {
+      "topic": "욕실/화장실",
+      "keywords": [
+        "욕실",
+        "화장실",
+        "타일",
+        "샤워",
+        "변기",
+        "세면대",
+        "조적",
+        "UBR"
+      ],
+      "url": "https://woojin-total-housing.pages.dev/guides/busan-myeongji-bathroom-remodeling/",
+      "label": "부산·명지 욕실 리모델링 공정·방수 가이드"
+    },
+    {
+      "topic": "필름/보닥필름/보닥월",
+      "keywords": [
+        "필름",
+        "보닥",
+        "리폼",
+        "시트",
+        "아트월",
+        "스톤보드"
+      ],
+      "url": "https://woojin-total-housing.pages.dev/guides/busan-interior-film-reform-vs-replace/",
+      "label": "인테리어 필름 리폼 vs 교체 비교 가이드"
+    },
+    {
+      "topic": "신축 입주/맞춤가구",
+      "keywords": [
+        "신축",
+        "입주",
+        "무옵션",
+        "우미린",
+        "맞춤가구",
+        "붙박이장",
+        "더룸",
+        "아이방",
+        "드레스룸",
+        "팬트리"
+      ],
+      "url": "https://woojin-total-housing.pages.dev/guides/busan-ulsan-new-apartment-movein-interior/",
+      "label": "부산·울산 신축 무옵션 입주 인테리어 필수 공정 가이드"
+    },
+    {
+      "topic": "구축 올수리/창호/단열",
+      "keywords": [
+        "구축",
+        "올수리",
+        "샤시",
+        "샷시",
+        "창호",
+        "단열",
+        "결로",
+        "터닝도어",
+        "배관"
+      ],
+      "url": "https://woojin-total-housing.pages.dev/guides/busan-old-apartment-window-remodeling/",
+      "label": "부산 구축 아파트 창호·단열·올수리 체크리스트"
+    },
+    {
+      "topic": "무몰딩/미니멀/도배/마루",
+      "keywords": [
+        "무몰딩",
+        "히든도어",
+        "9mm",
+        "문선",
+        "도배",
+        "디아망",
+        "마루",
+        "아르톤",
+        "에디톤",
+        "장판"
+      ],
+      "url": "https://woojin-total-housing.pages.dev/guides/busan-minimal-interior-molding/",
+      "label": "무몰딩·9mm 문선·미니멀 마감 가이드"
+    },
+    {
+      "topic": "관공서/상가/방염/공공기관",
+      "keywords": [
+        "관공서",
+        "공공기관",
+        "상가",
+        "사무실",
+        "방염",
+        "준불연",
+        "카페트",
+        "낙동",
+        "수산물",
+        "선급",
+        "미술관"
+      ],
+      "url": "https://woojin-total-housing.pages.dev/guides/busan-commercial-office-fire-safety-interior/",
+      "label": "부산·경남 관공서·상업 방염/준불연 시공 가이드"
+    },
+    {
+      "topic": "기장/정관 현장",
+      "keywords": [
+        "기장",
+        "정관",
+        "일광",
+        "파스텔라"
+      ],
+      "url": "https://woojin-total-housing.pages.dev/areas/busan-haeundae-suyeong-gijang/",
+      "label": "해운대·수영·기장 정관 시공 사례 허브"
+    },
+    {
+      "topic": "기본 공식 가이드",
+      "keywords": [],
+      "url": "https://woojin-total-housing.pages.dev/projects/",
+      "label": "우진토탈하우징 부산·경남 실사례 포트폴리오"
+    }
+  ]
+}
