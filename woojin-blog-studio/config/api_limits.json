@@ -1,0 +1,20 @@
+{
+  "version": "2026-12-hardening",
+  "note": "네이버 API 2027-01-25 개편 선제 대응용 중앙 한도 설정 파일",
+  "naver_search": {
+    "display_max": 100,
+    "start_max": 1000,
+    "qps_max": 8,
+    "daily_limit": 25000,
+    "cache_ttl_hours": 24,
+    "backoff_base_seconds": 0.5,
+    "max_retries": 3
+  },
+  "naver_searchad": {
+    "qps_max": 5,
+    "daily_limit": 10000,
+    "cache_ttl_hours": 24,
+    "backoff_base_seconds": 0.8,
+    "max_retries": 3
+  }
+}

@@ -130,3 +130,34 @@
    - 매주 자동 실행되는 `.github/workflows/geo-freshness-audit.yml`과 `scripts/audit-geo.mjs`로 최상위 노출 기술 요소(크롤러·헤더·JSON-LD·비노출 보안·색인 핑)를 상시 검증합니다.
    - 사용자가 "최신화", "점검", "노출 강화"를 요청하면 최신 AI 검색 알고리즘·크롤러·웹 성능(Core Web Vitals) 동향을 웹 검색으로 먼저 확인한 뒤, 검증된 최신 표준을 이 저장소에 반영합니다.
 
+---
+
+## 6. `woojin-blog-studio` v2.0 영구 개발·보안·운영 규칙
+
+`woojin-blog-studio/`는 우진토탈하우징 네이버 블로그(`woojin0141`) 전용 로컬 진단·사전검사·키워드 분석 웹 애플리케이션입니다.
+
+### A. 기술 스택
+- **백엔드:** Python 3.13 + FastAPI + Starlette(`>=1.0.1`) + Uvicorn(`--workers 1` 단일 워커 필수)
+- **데이터베이스:** SQLite (`data/studio.db`, WAL 모드)
+- **형태소/문서:** `kiwipiepy` 싱글톤(`num_workers=4` + 우진 자재·공법 사용자 사전 16어) + `openpyxl` + `defusedxml>=0.7.1`
+- **네트워크/스케줄/테스트:** `httpx`(HTTP/1.1+ 명시), `apscheduler`, `pytest`
+
+### B. 절대 금지 규칙 (위반 시 즉시 중단)
+1. **실제 네이버 블로그(`woojin0141`) 비침습 원칙:** 어떤 스크립트·API·에이전트도 네이버 블로그의 게시글을 자동 수정·삭제·발행하지 않습니다.
+2. **보호 화이트리스트(`LOCKED` 49편+) 불변 원칙:** SQLite `posts.is_locked = 1` 보호 레코드를 자동 해제하거나 변조하지 않습니다.
+3. **테스트 우회 금지:** 테스트 삭제, 주석 처리, `pytest.mark.skip`으로 검증 게이트를 통과하는 행위를 절대 금지합니다.
+4. **비밀정보 노출 금지:** API 키·토큰(`NAVER_*`, `STUDIO_ACCESS_TOKEN`)·비밀번호를 코드에 하드코딩하거나 Git에 커밋하지 않습니다(`.env`는 `.gitignore` 영구 유지).
+
+### C. SQLite 동시성 · FastAPI 비블로킹 · 보안 표준
+- **SQLite 연결 표준:** 모든 연결은 `PRAGMA journal_mode=WAL; PRAGMA busy_timeout=5000; PRAGMA synchronous=NORMAL; PRAGMA foreign_keys=ON;`을 적용합니다.
+- **쓰기 트랜잭션 표준:** 다단계 쓰기·쿼터 차감·백업 메타 갱신은 반드시 `BEGIN IMMEDIATE` 컨텍스트 매니저(`write_tx`)를 사용합니다.
+- **무중단 백업:** `sqlite3.Connection.backup()` API만 사용하며 `backups/db/`에 날짜별 보관(최근 14개 자동 로테이션)합니다.
+- **FastAPI 비블로킹:** `Kiwi(num_workers=4)`는 `lifespan`에서 1회만 초기화합니다. `async def` 라우트에서 동기 블로킹 호출(`sqlite3`, `openpyxl`, `kiwipiepy`, `httpx` 동기)은 금지하며 `def` 라우트 또는 `anyio.to_thread.run_sync()`로 분리합니다.
+- **LAN/Tailscale 보안:** `TrustedHostMiddleware` + 화이트리스트 `CORSMiddleware`(와일드카드 `*` 금지), `STUDIO_ACCESS_TOKEN` 상태변경 검증, `STUDIO_ENV=production` 문서 엔드포인트 비활성화, 엑셀 ZIP Bomb/매직바이트 검증, 내보내기 수식 인젝션 방어(`'`), 프론트엔드 `textContent`/`escapeHtml` 표준을 준수합니다.
+- **도메인 세부 스킬:** 보안 규칙은 `.agents/skills/security-hardening/SKILL.md`, 네이버 API/RSS 수집·쿼터 규칙은 `.agents/skills/sns-api-collectors/SKILL.md`를 따릅니다.
+
+### D. 필수 검증 게이트 (커밋 전 100% 통과 필수)
+1. `cd woojin-blog-studio && .\.venv\Scripts\python.exe -m pytest -q` 전체 통과 (skip/실패 0건)
+2. 로컬 서버 `GET /health` 및 `GET /api/health` HTTP 200 응답 확인
+3. `git status`에서 `.env`, `studio.db`, `backups/` 미포함 확인
+

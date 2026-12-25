@@ -79,8 +79,12 @@ def parse_naver_stats_excel(filepath):
     """
     filename = os.path.basename(filepath)
     wb = openpyxl.load_workbook(filepath, data_only=True)
-    ws = wb[wb.sheetnames[0]]
-    rows = [list(r) for r in ws.iter_rows(values_only=True)]
+    try:
+        ws = wb[wb.sheetnames[0]]
+        sheet_name = wb.sheetnames[0]
+        rows = [list(r) for r in ws.iter_rows(values_only=True)]
+    finally:
+        wb.close()
 
     meta = {}
     for r in rows[:7]:
@@ -92,7 +96,6 @@ def parse_naver_stats_excel(filepath):
     period = meta.get("데이터 기간", "")
 
     # Fallback detection from sheet name or filename
-    sheet_name = wb.sheetnames[0]
     if not data_name:
         if "순위" in sheet_name or "순위" in filename:
             data_name = "조회수 순위"

@@ -266,12 +266,42 @@ function switchTab(tabId) {
   if (btn) btn.click();
 }
 
-function esc(s) {
+function escapeHtml(s) {
   return String(s ?? "")
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;");
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;")
+    .replace(/`/g, "&#96;");
+}
+const esc = escapeHtml;
+
+function safeUrl(u) {
+  const s = String(u ?? "").trim();
+  if (/^https?:\/\//i.test(s) || s.startsWith("/")) {
+    return escapeHtml(s);
+  }
+  return "#";
+}
+
+function setPlainAlert(container, message, cls = "alert") {
+  container.textContent = "";
+  const div = document.createElement("div");
+  div.className = cls;
+  div.textContent = message;
+  container.appendChild(div);
+}
+
+function setEmptyTableRow(tbody, colspan, message) {
+  tbody.textContent = "";
+  const tr = document.createElement("tr");
+  const td = document.createElement("td");
+  td.colSpan = colspan;
+  td.className = "text-muted";
+  td.textContent = message;
+  tr.appendChild(td);
+  tbody.appendChild(tr);
 }
 
 function gradeBadgeLabel(code) {
@@ -356,7 +386,7 @@ async function loadHealth() {
     const guide = document.getElementById("apiGuideBox");
     if (!d.searchAdConfigured || !d.openApiConfigured) {
       guide.style.display = "block";
-      guide.innerHTML = `네이버 키가 설정되지 않아 직접 입력 계산 모드만 사용 가능합니다.`;
+      guide.textContent = "네이버 키가 설정되지 않아 직접 입력 계산 모드만 사용 가능합니다.";
     } else {
       guide.style.display = "none";
     }
@@ -452,7 +482,12 @@ async function syncHomepage() {
 function renderBarChart(containerId, items, labelKey, valueKey) {
   const box = document.getElementById(containerId);
   if (!items || !items.length) {
-    box.innerHTML = `<div class="text-muted" style="padding:24px 0;">통계 엑셀을 올리면 그래프가 나타납니다.</div>`;
+    box.textContent = "";
+    const msg = document.createElement("div");
+    msg.className = "text-muted";
+    msg.style.padding = "24px 0";
+    msg.textContent = "통계 엑셀을 올리면 그래프가 나타납니다.";
+    box.appendChild(msg);
     return;
   }
   const W = Math.max(500, items.length * 34);
@@ -551,15 +586,15 @@ fileInput.addEventListener("change", () => {
 
 async function uploadExcelFiles(files) {
   const fb = document.getElementById("uploadFeedback");
-  fb.innerHTML = `<div class="alert">엑셀 ${files.length}개 파일을 읽어서 저장하는 중입니다...</div>`;
+  setPlainAlert(fb, `엑셀 ${files.length}개 파일을 읽어서 저장하는 중입니다...`, "alert");
   const form = new FormData();
   for (const f of files) form.append("files", f);
   const res = await fetch("/api/stats/upload", { method: "POST", body: form });
   const data = await res.json();
   const lines = (data.results || []).map((r) =>
     r.ok
-      ? `✔ <strong>${esc(r.filename)}</strong> (${esc(r.dataName)} · ${r.rowCount}줄 저장${r.newlyLockedCount ? ` · 🔒 인기글 ${r.newlyLockedCount}개 자동 보호!` : ""})`
-      : `✖ ${esc(r.filename)}: ${esc(r.error)}`
+      ? `✔ <strong>${escapeHtml(r.filename)}</strong> (${escapeHtml(r.dataName)} · ${Number(r.rowCount || 0)}줄 저장${r.newlyLockedCount ? ` · 🔒 인기글 ${Number(r.newlyLockedCount)}개 자동 보호!` : ""})`
+      : `✖ ${escapeHtml(r.filename)}: ${escapeHtml(r.error)}`
   );
   fb.innerHTML = `<div class="alert alert-green">${lines.join("<br/>")}</div>`;
   loadDashboard();
@@ -618,41 +653,42 @@ async function loadPosts() {
   const tbody = document.getElementById("postsTbody");
 
   if (!data.items.length) {
-    tbody.innerHTML = `<tr><td colspan="9" class="text-muted">찾는 글이 없습니다.</td></tr>`;
+    setEmptyTableRow(tbody, 9, "찾는 글이 없습니다.");
     return;
   }
 
   tbody.innerHTML = data.items.map((p) => {
+    const safeLogNo = escapeHtml(p.log_no);
     const checked = state.selectedLogNos.has(p.log_no) ? "checked" : "";
     const lockBadge = p.is_locked
-      ? `<button class="btn btn-sm" style="background:#181818;color:#fff;" title="${esc(p.lock_reason)}" onclick="toggleLock('${p.log_no}', false)">🔒 잠김</button>`
-      : `<button class="btn btn-sm btn-ghost" onclick="toggleLock('${p.log_no}', true)">🔓 열림</button>`;
+      ? `<button class="btn btn-sm" style="background:#181818;color:#fff;" title="${escapeHtml(p.lock_reason)}" onclick="toggleLock('${safeLogNo}', false)">🔒 잠김</button>`
+      : `<button class="btn btn-sm btn-ghost" onclick="toggleLock('${safeLogNo}', true)">🔓 열림</button>`;
     const cdTag = p.cooldown && p.cooldown.isIn14dLock
-      ? `<span class="badge badge-RED" title="해제일 ${esc(p.cooldown.lockUntil14d)}">14일 쉬는중(~${esc(p.cooldown.lockUntil14d.slice(5))})</span>`
+      ? `<span class="badge badge-RED" title="해제일 ${escapeHtml(p.cooldown.lockUntil14d)}">14일 쉬는중(~${escapeHtml(p.cooldown.lockUntil14d.slice(5))})</span>`
       : "";
     const dupCls = p.internal_dup_max_pct >= 65 ? "badge-RED" : p.internal_dup_max_pct >= 35 ? "badge-WARN" : "";
     return `
       <tr>
-        <td><input type="checkbox" ${checked} onchange="toggleSelectPost('${p.log_no}', this)" /></td>
+        <td><input type="checkbox" ${checked} onchange="toggleSelectPost('${safeLogNo}', this)" /></td>
         <td>${lockBadge}</td>
-        <td><span class="badge badge-${esc(p.grade_code)}">${esc(gradeBadgeLabel(p.grade_code))}</span></td>
+        <td><span class="badge badge-${escapeHtml(p.grade_code)}">${escapeHtml(gradeBadgeLabel(p.grade_code))}</span></td>
         <td>
-          <a href="${esc(p.url)}" target="_blank" style="color:inherit;font-weight:700;">${esc(p.log_no)}</a>
-          <div class="text-muted">${esc(p.add_date)}</div>
+          <a href="${safeUrl(p.url)}" target="_blank" rel="noopener noreferrer" style="color:inherit;font-weight:700;">${safeLogNo}</a>
+          <div class="text-muted">${escapeHtml(p.add_date)}</div>
         </td>
         <td>
-          <div style="font-weight:600;">${esc(p.title)}</div>
-          <div class="text-muted">${esc(p.lock_reason || p.deduction_summary || p.grade_reason).slice(0, 90)} ${cdTag}</div>
+          <div style="font-weight:600;">${escapeHtml(p.title)}</div>
+          <div class="text-muted">${escapeHtml(p.lock_reason || p.deduction_summary || p.grade_reason).slice(0, 90)} ${cdTag}</div>
         </td>
         <td>
-          <div>${esc(p.title_search_status)}</div>
-          <div class="text-muted">블로그탭: ${esc(p.kw_blog_tab_rank)}</div>
+          <div>${escapeHtml(p.title_search_status)}</div>
+          <div class="text-muted">블로그탭: ${escapeHtml(p.kw_blog_tab_rank)}</div>
         </td>
-        <td><span class="badge ${dupCls}">${p.internal_dup_max_pct}%</span></td>
-        <td>${p.monthly_views_latest ? p.monthly_views_latest.toLocaleString() : "-"}</td>
+        <td><span class="badge ${dupCls}">${Number(p.internal_dup_max_pct || 0)}%</span></td>
+        <td>${p.monthly_views_latest ? Number(p.monthly_views_latest).toLocaleString() : "-"}</td>
         <td style="white-space:nowrap;">
-          <button class="btn btn-sm" onclick="openPostModal('${p.log_no}')">보기</button>
-          <button class="btn btn-sm btn-ghost" onclick="sendPostToAnalyzer('${p.log_no}')">검사하기</button>
+          <button class="btn btn-sm" onclick="openPostModal('${safeLogNo}')">보기</button>
+          <button class="btn btn-sm btn-ghost" onclick="sendPostToAnalyzer('${safeLogNo}')">검사하기</button>
         </td>
       </tr>
     `;
@@ -689,8 +725,8 @@ async function openPostModal(logNo) {
         <span class="badge">${p.char_count_no_space.toLocaleString()}자 / 사진 ${p.image_count}장</span>
       </div>
       <div style="display:flex;gap:6px;">
-        <a class="btn btn-sm" href="${esc(p.url)}" target="_blank">네이버에서 보기</a>
-        <button class="btn btn-primary btn-sm" onclick="sendPostToAnalyzer('${p.log_no}'); closePostModal();">글쓰기 검사로 보내기</button>
+        <a class="btn btn-sm" href="${safeUrl(p.url)}" target="_blank" rel="noopener noreferrer">네이버에서 보기</a>
+        <button class="btn btn-primary btn-sm" onclick="sendPostToAnalyzer('${escapeHtml(p.log_no)}'); closePostModal();">글쓰기 검사로 보내기</button>
       </div>
     </div>
     <div class="alert">
@@ -742,7 +778,7 @@ async function loadCooldown() {
   document.getElementById("editLogCountLbl").textContent = `${logs.length}건`;
   const tbody = document.getElementById("editLogsTbody");
   if (!logs.length) {
-    tbody.innerHTML = `<tr><td colspan="6" class="text-muted">아직 수정 기록이 없습니다.</td></tr>`;
+    setEmptyTableRow(tbody, 6, "아직 수정 기록이 없습니다.");
     return;
   }
   tbody.innerHTML = logs.map((l) => {
@@ -769,7 +805,7 @@ async function loadCooldown() {
 }
 
 function openEditLogModal() {
-  document.getElementById("editLogFeedback").innerHTML = "";
+  document.getElementById("editLogFeedback").textContent = "";
   document.getElementById("editLogModal").classList.add("open");
 }
 function closeEditLogModal() {
@@ -782,7 +818,7 @@ async function submitEditLog() {
   const before_rank = document.getElementById("editBeforeRankInput").value.trim();
   const fb = document.getElementById("editLogFeedback");
   if (!log_no || !edit_summary) {
-    fb.innerHTML = `<div class="alert alert-red">글 번호와 고친 내용을 모두 적어주세요.</div>`;
+    setPlainAlert(fb, "글 번호와 고친 내용을 모두 적어주세요.", "alert alert-red");
     return;
   }
   const res = await fetch("/api/cooldown/log", {
@@ -792,10 +828,10 @@ async function submitEditLog() {
   });
   const data = await res.json();
   if (!res.ok) {
-    fb.innerHTML = `<div class="alert alert-red">${esc(data.detail || "저장 실패")}</div>`;
+    setPlainAlert(fb, data.detail || "저장 실패", "alert alert-red");
     return;
   }
-  fb.innerHTML = `<div class="alert alert-green">기록 완료! 7일 뒤(${data.nextCheck7d})와 14일 뒤(${data.lockUntil14d}) 확인 일정이 자동 등록되었습니다.</div>`;
+  setPlainAlert(fb, `기록 완료! 7일 뒤(${data.nextCheck7d})와 14일 뒤(${data.lockUntil14d}) 확인 일정이 자동 등록되었습니다.`, "alert alert-green");
   document.getElementById("editLogNoInput").value = "";
   document.getElementById("editSummaryInput").value = "";
   document.getElementById("editBeforeRankInput").value = "";
@@ -1043,7 +1079,7 @@ function loadSampleDraft() {
 async function runDraftAnalyze(forcedRotation = null) {
   const f = readDraftFields();
   const pane = document.getElementById("draftResultPane");
-  pane.innerHTML = `<div class="card card-surface">글 길이·오타·말투·옛날 글 겹침을 1초 만에 검사하고 있습니다...</div>`;
+  setPlainAlert(pane, "글 길이·오타·말투·옛날 글 겹침을 1초 만에 검사하고 있습니다...", "card card-surface");
 
   const res = await fetch("/api/draft/analyze", {
     method: "POST",
@@ -1163,7 +1199,7 @@ async function runDraftAnalyze(forcedRotation = null) {
         <div class="no-print" style="display:flex;gap:4px;">${rotBtns}</div>
       </div>
       <div class="text-muted mb-12">
-        함께 들어갈 홈페이지 안내 링크: <a href="${esc(r.ctaSuggestion.deepLink.url)}" target="_blank">${esc(r.ctaSuggestion.deepLink.label)}</a>
+        함께 들어갈 홈페이지 안내 링크: <a href="${safeUrl(r.ctaSuggestion.deepLink.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(r.ctaSuggestion.deepLink.label)}</a>
       </div>
       <pre id="ctaCopyBlock" class="code-block">${esc(r.ctaSuggestion.fullCopyText)}</pre>
       <div class="flex-between mt-12 no-print">
@@ -1212,7 +1248,7 @@ async function loadPlans() {
     document.getElementById("plansCountLbl").textContent = `${items.length}건`;
     const tbody = document.getElementById("plansTbody");
     if (!items.length) {
-      tbody.innerHTML = `<tr><td colspan="6" class="text-muted">일정이 비어 있습니다. 위에서 추가하거나 아래 검색 결과에서 [+ 일정담기]를 누르세요.</td></tr>`;
+      setEmptyTableRow(tbody, 6, "일정이 비어 있습니다. 위에서 추가하거나 아래 검색 결과에서 [+ 일정담기]를 누르세요.");
       return;
     }
     const statuses = ["기획", "작성중", "검수완료", "발행완료"];
@@ -1306,7 +1342,7 @@ function renderKeywordRows(rows) {
   state.lastKeywordRows = rows || [];
   const tbody = document.getElementById("kwResultTbody");
   if (!rows || !rows.length) {
-    tbody.innerHTML = `<tr><td colspan="9" class="text-muted">결과가 없습니다.</td></tr>`;
+    setEmptyTableRow(tbody, 9, "결과가 없습니다.");
     return;
   }
   tbody.innerHTML = rows.map((r, idx) => `
@@ -1380,7 +1416,7 @@ async function runTargetMorphemes() {
   const btn = document.getElementById("btnTmRun");
   const box = document.getElementById("tmResultBox");
   btn.disabled = true;
-  box.innerHTML = `<div class="alert">네이버 1~${sample_count}등 블로그 글을 읽어 단어를 비교하고 있습니다 (10~18초 소요)...</div>`;
+  setPlainAlert(box, `네이버 1~${sample_count}등 블로그 글을 읽어 단어를 비교하고 있습니다 (10~18초 소요)...`, "alert");
 
   try {
     const res = await fetch("/api/keywords/target-morphemes", {
@@ -1390,7 +1426,7 @@ async function runTargetMorphemes() {
     });
     const d = await res.json();
     if (!d.ok) {
-      box.innerHTML = `<div class="alert alert-red">${esc(d.error || "비교 실패")}</div>`;
+      setPlainAlert(box, d.error || "비교 실패", "alert alert-red");
       return;
     }
     box.innerHTML = `
@@ -1409,7 +1445,7 @@ async function runTargetMorphemes() {
         <table>
           <thead><tr><th>순위</th><th>블로그</th><th>글 제목</th><th>글자 / 사진</th></tr></thead>
           <tbody>
-            ${d.sampledPosts.map((p) => `<tr><td>${p.rank}등</td><td>${esc(p.blogId)}</td><td><a href="${esc(p.url)}" target="_blank">${esc(p.title)}</a></td><td>${p.charCountNoSpace}자 / ${p.imageCount}장</td></tr>`).join("")}
+            ${d.sampledPosts.map((p) => `<tr><td>${Number(p.rank || 0)}등</td><td>${escapeHtml(p.blogId)}</td><td><a href="${safeUrl(p.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(p.title)}</a></td><td>${Number(p.charCountNoSpace || 0)}자 / ${Number(p.imageCount || 0)}장</td></tr>`).join("")}
           </tbody>
         </table>
       </div>

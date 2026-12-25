@@ -1,3 +1,4 @@
+from contextlib import contextmanager
 import csv
 import glob
 import json
@@ -11,6 +12,7 @@ STUDIO_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 REPO_DIR = os.path.dirname(STUDIO_DIR)
 DATA_DIR = os.path.join(STUDIO_DIR, "data")
 DB_PATH = os.path.join(DATA_DIR, "studio.db")
+DB_BACKUP_DIR = os.path.join(STUDIO_DIR, "backups", "db")
 STATS_UPLOADS_DIR = os.path.join(DATA_DIR, "stats_uploads")
 STYLE_DNA_PATH = os.path.join(DATA_DIR, "style_dna.json")
 DEFAULT_BACKUP_PATH = os.path.join(REPO_DIR, "backups", "naver-blog", "woojin0141_backup_20261224.json")
@@ -20,11 +22,88 @@ KST = timezone(timedelta(hours=9))
 SPECIAL_PROTECT_LOGNOS = {"224377162043": "세부키워드 통합5위·블로그4위 예외 보호"}
 
 
-def get_conn():
-    os.makedirs(DATA_DIR, exist_ok=True)
-    conn = sqlite3.connect(DB_PATH)
+def _apply_pragmas(conn: sqlite3.Connection) -> None:
+    conn.execute("PRAGMA journal_mode=WAL;")
+    conn.execute("PRAGMA busy_timeout=5000;")
+    conn.execute("PRAGMA synchronous=NORMAL;")
+    conn.execute("PRAGMA foreign_keys=ON;")
+
+
+def get_conn(db_path: str = None):
+    target = db_path or DB_PATH
+    os.makedirs(os.path.dirname(target), exist_ok=True)
+    conn = sqlite3.connect(target, timeout=15.0)
     conn.row_factory = sqlite3.Row
+    _apply_pragmas(conn)
     return conn
+
+
+@contextmanager
+def write_tx(db_path: str = None):
+    """
+    Atomic multi-step write transaction using SQLite BEGIN IMMEDIATE.
+    Prevents SQLITE_BUSY/database-is-locked deadlocks under concurrent writes.
+    """
+    target = db_path or DB_PATH
+    os.makedirs(os.path.dirname(target), exist_ok=True)
+    conn = sqlite3.connect(target, timeout=15.0, isolation_level=None)
+    conn.row_factory = sqlite3.Row
+    try:
+        _apply_pragmas(conn)
+        conn.execute("BEGIN IMMEDIATE")
+        yield conn
+        conn.execute("COMMIT")
+    except Exception:
+        try:
+            conn.execute("ROLLBACK")
+        except Exception:
+            pass
+        raise
+    finally:
+        conn.close()
+
+
+def backup_database(backup_dir: str = None, keep_latest: int = 14, db_path: str = None) -> dict:
+    """
+    Online zero-downtime SQLite backup using sqlite3.Connection.backup().
+    Stores dated snapshots in backups/db/ and retains the most recent `keep_latest` backups.
+    """
+    src_path = db_path or DB_PATH
+    target_dir = backup_dir or DB_BACKUP_DIR
+    os.makedirs(target_dir, exist_ok=True)
+    now = datetime.now(KST)
+    fname = f"studio_{now.strftime('%Y%m%d_%H%M%S_%f')}.db"
+    dst_path = os.path.join(target_dir, fname)
+
+    src_conn = get_conn(src_path)
+    dst_conn = sqlite3.connect(dst_path)
+    try:
+        src_conn.backup(dst_conn)
+    finally:
+        dst_conn.close()
+        src_conn.close()
+
+    # Rotate old backups, keeping latest `keep_latest`
+    all_backups = sorted(glob.glob(os.path.join(target_dir, "studio_*.db")))
+    removed = []
+    if keep_latest > 0 and len(all_backups) > keep_latest:
+        for old_file in all_backups[:-keep_latest]:
+            try:
+                os.remove(old_file)
+                removed.append(os.path.basename(old_file))
+            except OSError:
+                pass
+    retained = sorted(glob.glob(os.path.join(target_dir, "studio_*.db")))
+
+    return {
+        "ok": True,
+        "filename": fname,
+        "path": dst_path,
+        "sizeBytes": os.path.getsize(dst_path),
+        "rotatedRemoved": removed,
+        "retainedCount": len(retained),
+        "createdAt": now.isoformat(),
+    }
 
 
 def init_schema(conn):
@@ -175,6 +254,22 @@ def init_schema(conn):
     CREATE TABLE IF NOT EXISTS settings (
         key TEXT PRIMARY KEY,
         value TEXT
+    );
+
+    CREATE TABLE IF NOT EXISTS api_quota_ledger (
+        service TEXT NOT NULL,
+        bucket_key TEXT NOT NULL,
+        count INTEGER NOT NULL DEFAULT 0,
+        updated_at TEXT NOT NULL,
+        PRIMARY KEY (service, bucket_key)
+    );
+
+    CREATE TABLE IF NOT EXISTS api_cache (
+        cache_key TEXT PRIMARY KEY,
+        service TEXT NOT NULL,
+        payload_json TEXT NOT NULL,
+        created_at TEXT NOT NULL,
+        expires_at INTEGER NOT NULL
     );
     """)
     # Safe column migration for existing v1 studio.db edit_logs

@@ -105,22 +105,65 @@ def _classify_ending(sent):
     return "other"
 
 
+WOOJIN_USER_DICT_WORDS = [
+    "보닥필름",
+    "보닥월",
+    "현대보닥월",
+    "디아망",
+    "에디톤",
+    "졸리컷",
+    "휴젠뜨",
+    "융스위치",
+    "더룸솔루션",
+    "깜포르테",
+    "무몰딩",
+    "9mm문선",
+    "히든도어",
+    "조적욕조",
+    "매립수전",
+    "포세린",
+]
+
+_KIWI_SINGLETON = None
+_KIWI_ENGINE = "regex_fallback"
+
+
+def init_kiwi_singleton():
+    """Initialize Kiwi(num_workers=4) singleton once and register Woojin domain terms."""
+    global _KIWI_SINGLETON, _KIWI_ENGINE
+    if _KIWI_SINGLETON is not None:
+        return _KIWI_SINGLETON, _KIWI_ENGINE
+    try:
+        from kiwipiepy import Kiwi
+
+        kiwi = Kiwi(num_workers=4)
+        for word in WOOJIN_USER_DICT_WORDS:
+            try:
+                kiwi.add_user_word(word, "NNP", 10.0)
+            except Exception:
+                pass
+        _KIWI_SINGLETON = kiwi
+        _KIWI_ENGINE = "kiwipiepy"
+    except Exception:
+        _KIWI_SINGLETON = None
+        _KIWI_ENGINE = "regex_fallback"
+    return _KIWI_SINGLETON, _KIWI_ENGINE
+
+
 class BlogStudioAnalyzer:
-    def __init__(self):
-        self.kiwi = None
-        self.morph_engine = "regex_fallback"
-        try:
-            from kiwipiepy import Kiwi
-            self.kiwi = Kiwi()
+    def __init__(self, kiwi_instance=None, load_on_init: bool = True):
+        if kiwi_instance is not None:
+            self.kiwi = kiwi_instance
             self.morph_engine = "kiwipiepy"
-        except Exception:
-            self.kiwi = None
+        else:
+            self.kiwi, self.morph_engine = init_kiwi_singleton()
 
         self.style_dna = {}
         self.blog_docs = []
         self.df = Counter()
         self.hp_docs = []
-        self.reload_index()
+        if load_on_init:
+            self.reload_index()
 
     def reload_index(self):
         if os.path.exists(STYLE_DNA_PATH):

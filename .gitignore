@@ -44,7 +44,10 @@ woojin-blog-studio/.env
 woojin-blog-studio/.env.txt
 woojin-blog-studio/.venv/
 woojin-blog-studio/data/studio.db
+woojin-blog-studio/data/studio.db-wal
+woojin-blog-studio/data/studio.db-shm
 woojin-blog-studio/data/stats_uploads/
+woojin-blog-studio/backups/
 backups/
 reports/naver-blog-*
 reports/woojin0141-style-dna-and-targets.md

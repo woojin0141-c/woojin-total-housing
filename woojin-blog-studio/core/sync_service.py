@@ -4,14 +4,14 @@ import random
 import re
 import shutil
 import time
-import urllib.request
-import xml.etree.ElementTree as ET
 from datetime import datetime, timezone, timedelta
 from glob import glob
 
+import httpx
 from bs4 import BeautifulSoup
+from defusedxml import ElementTree as ET
 
-from core.db import get_conn, REPO_DIR
+from core.db import get_conn, write_tx, REPO_DIR
 from core.naver_checker import fetch_logged_out_html
 from core.stats_parser import _norm_date
 
@@ -75,11 +75,9 @@ def sync_homepage_corpus(analyzer):
     analyzer.reload_index()
 
     now_iso = datetime.now(KST).isoformat()
-    conn = get_conn()
-    conn.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('last_homepage_sync_at', ?)", (now_iso,))
-    conn.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('last_homepage_source', ?)", (src_repo,))
-    conn.commit()
-    conn.close()
+    with write_tx() as conn:
+        conn.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('last_homepage_sync_at', ?)", (now_iso,))
+        conn.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('last_homepage_source', ?)", (src_repo,))
 
     return {
         "ok": True,
@@ -196,9 +194,11 @@ def sync_naver_blog_rss(analyzer, max_new=10):
         "Accept": "application/rss+xml, application/xml, text/xml;q=0.9, */*;q=0.8",
     }
     try:
-        req = urllib.request.Request(RSS_URL, headers=headers)
-        with urllib.request.urlopen(req, timeout=15) as resp:
-            xml_bytes = resp.read()
+        # Explicit HTTP/1.1+ via httpx (compatible with Naver RSS endpoints)
+        with httpx.Client(http1=True, http2=False, follow_redirects=True, timeout=15.0) as client:
+            resp = client.get(RSS_URL, headers=headers)
+            resp.raise_for_status()
+            xml_bytes = resp.content
         rss_items = _parse_rss_items(xml_bytes.decode("utf-8", errors="replace"))
     except Exception as e:
         return {"ok": False, "error": f"네이버 공식 RSS 조회 실패: {e}"}
