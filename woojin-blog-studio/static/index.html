@@ -15,7 +15,7 @@
         <div class="sidebar-brand-title">우진토탈하우징<br/>통합관리센터</div>
         <div class="sidebar-brand-sub">
           <span>전사 마케팅 · AI 검색 · 포털 관제</span>
-          <span class="version-tag">v4.0</span>
+          <span class="version-tag">v4.1</span>
         </div>
       </div>
 
@@ -82,6 +82,7 @@
         <div class="quick-bar" aria-label="원클릭 빠른 실행">
           <button class="quick-btn" onclick="quickGoBlogCheck()">📝 블로그 검사</button>
           <button class="quick-btn" onclick="quickGoInstaCheck()">📸 인스타 검사</button>
+          <button class="quick-btn" onclick="quickGoShortsStudio()">🎬 숏츠 제작</button>
           <button id="btnQuickSyncAll" class="quick-btn" onclick="quickSyncAll()">🔄 전체 동기화</button>
           <button class="quick-btn" onclick="quickWeeklyReport()">📊 주간 리포트</button>
         </div>
@@ -266,6 +267,7 @@
                 <button class="nav-tab" data-tab="tab6" onclick="switchTab('tab6')">유튜브 @인실반</button>
                 <button class="nav-tab" data-tab="tab7" onclick="switchTab('tab7')">인스타 @insil_van</button>
                 <button class="nav-tab" data-tab="tab8" onclick="switchTab('tab8')">3채널 현장 ROI</button>
+                <button class="nav-tab" data-tab="tab9" onclick="switchTab('tab9')">🎬 숏츠 제작·오토파일럿</button>
               </div>
 
               <!-- Sub-switch shown when viewing Blog Health (tab1) or All Posts (tab2) -->
@@ -975,16 +977,165 @@
                       <tr>
                         <th>현장명 (지역 · 평형)</th>
                         <th>블로그 점수 · 순위</th>
-                        <th>유튜브 실질 시청수</th>
+                        <th>유튜브 공개 조회수</th>
                         <th>인스타 도달 · 저장 · 공유</th>
                         <th>문의 댓글</th>
                         <th>채널 확장 / AI 기획</th>
                       </tr>
                     </thead>
-                    <tbody id="roiMatrixTbody">
-                      <tr><td colspan="6" class="text-muted">홈페이지 시공 사례를 불러오는 중입니다...</td></tr>
-                    </tbody>
-                  </table>
+                      <tbody id="roiMatrixTbody">
+                        <tr><td colspan="6" class="text-muted">홈페이지 시공 사례를 불러오는 중입니다...</td></tr>
+                      </tbody>
+                    </table>
+                  </div>
+                </section>
+
+              <!-- ==================== TAB 9: 🎬 SHORTS STUDIO & AUTOPILOT (v4.1) ==================== -->
+              <section id="tab9" class="tab-panel">
+                <div class="section-header">
+                  <div>
+                    <h1 class="section-title">🎬 숏츠 제작 스튜디오 · 1일 3회 오토파일럿</h1>
+                    <p id="shortsProjectsMeta" class="section-desc">포트 8766 통합관리센터 안에서 숏츠 기획·품질 게이트 검증·FFmpeg 렌더링·MP4 미리보기·공식 API 안전 예약 업로드를 한 번에 제어합니다.</p>
+                  </div>
+                  <div class="no-print" style="display:flex; gap:6px; flex-wrap:wrap;">
+                    <button id="btnShortsAutopilotToggle" class="btn btn-sm" onclick="toggleShortsAutopilotNow()">오토파일럿 상태 확인 중...</button>
+                    <button class="btn btn-primary btn-sm" onclick="loadShortsStudioAll()">새로고침</button>
+                  </div>
+                </div>
+
+                <!-- 1. Top Status Cards -->
+                <div class="grid grid-4 mb-12">
+                  <div class="card card-surface">
+                    <div class="card-title"><span>오토파일럿 상태</span><span class="badge badge-LOCK">공식 API 전용</span></div>
+                    <div id="shortsKpiAutopilot" class="kpi-num" style="font-size:20px;">확인 중...</div>
+                    <div id="shortsKpiAutopilotSub" class="kpi-meta">매일 1일 3편 자동 예약</div>
+                  </div>
+                  <div class="card">
+                    <div class="card-title">오늘 발행 현황</div>
+                    <div id="shortsKpiTodayPub" class="kpi-num">0 / 3편</div>
+                    <div id="shortsKpiTodayPubSub" class="kpi-meta">비공개 6~24시간 뒤 예약 공개</div>
+                  </div>
+                  <div class="card">
+                    <div class="card-title"><span>FFmpeg · 업로더 준비</span><span id="shortsEnvBadge" class="badge">점검</span></div>
+                    <div id="shortsKpiEnv" class="kpi-num" style="font-size:20px;">확인 중...</div>
+                    <div id="shortsKpiEnvSub" class="kpi-meta">렌더러 및 유튜브 인증 점검</div>
+                  </div>
+                  <div class="card">
+                    <div class="card-title">videos.insert 잔여 한도</div>
+                    <div id="shortsKpiQuota" class="kpi-num">-- / 100</div>
+                    <div id="shortsKpiQuotaSub" class="kpi-meta">태평양시간(PT) 자정 초기화</div>
+                  </div>
+                </div>
+
+                <!-- 2. One-Click Production Panel -->
+                <div id="shortsCreatePanel" class="card card-strong mb-12">
+                  <div class="card-title">
+                    <span>① 원클릭 숏츠 제작 패널 (블로그 🟢 1위 · 유튜브 미제작 현장 최상단 강조)</span>
+                    <div class="no-print" style="display:flex; gap:6px; flex-wrap:wrap;">
+                      <button id="btnShortsFetchHooks" class="btn btn-ai btn-sm" onclick="fetchGeminiHooksForShorts()">✨ Gemini 후킹 제목 3안 불러오기</button>
+                      <button class="btn btn-sm" onclick="runShortsQualityGatePreview()">🛡️ 품질 게이트 미리보기</button>
+                    </div>
+                  </div>
+
+                  <div class="grid grid-2 mb-12">
+                    <div>
+                      <label class="field-label">시공 현장 선택 (홈페이지 39건+ 자동 연동)</label>
+                      <select id="shortsProjectSelect" onchange="onShortsProjectSelected()"></select>
+                      <div id="shortsSelectedProjectInfo" class="text-muted" style="margin-top:6px;">현장을 선택하면 상세 정보가 표시됩니다.</div>
+                    </div>
+                    <div class="grid grid-3" style="gap:8px;">
+                      <div>
+                        <label class="field-label">영상 포맷</label>
+                        <select id="shortsFormatSelect"></select>
+                      </div>
+                      <div>
+                        <label class="field-label">목소리</label>
+                        <select id="shortsVoiceSelect"></select>
+                      </div>
+                      <div>
+                        <label class="field-label">영상 호흡</label>
+                        <select id="shortsPaceSelect"></select>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div id="shortsHooksSuggestBox" class="mb-12" style="display:none;"></div>
+
+                  <div class="grid grid-2 mb-12">
+                    <div>
+                      <label class="field-label">쇼츠 제목 (40자 이내 추천 · 7대 오타 자동 검증)</label>
+                      <input id="shortsTitleInput" type="text" placeholder="예: 부산 명지 34평 무몰딩 리모델링 전후 디테일 #shorts" />
+                    </div>
+                    <div>
+                      <label class="field-label">설명란 초안 (저장/업로드 시 공식 UTM·051-311-0141·영업시간 자동 부착)</label>
+                      <textarea id="shortsDescInput" rows="3" placeholder="영상 핵심 내용과 #해시태그(최대 5개)를 입력하세요."></textarea>
+                    </div>
+                  </div>
+
+                  <div id="shortsGatePreviewBox" class="mb-12" style="display:none;"></div>
+
+                  <div class="flex-between no-print">
+                    <span class="text-muted">※ 렌더링·업로드는 백그라운드로 실행되어 다른 화면 작업에 지장이 없습니다.</span>
+                    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                      <button class="btn btn-sm" onclick="runShortsRender('random_pack')">🎲 랜덤 3편 일괄 생성</button>
+                      <button id="btnShortsRunRender" class="btn btn-primary" onclick="runShortsRender('single')">🎬 숏츠 생성 실행</button>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- 3. Output Vault & In-Browser MP4 Preview -->
+                <div class="grid grid-2 mb-12">
+                  <div class="card">
+                    <div class="card-title">
+                      <span>② 완성 결과물 보관함 (MP4 · 썸네일 · upload_info)</span>
+                      <span id="shortsOutputsCount" class="badge">0편</span>
+                    </div>
+                    <div id="shortsOutputsGrid" class="shorts-outputs-list">
+                      <div class="text-muted">완성된 MP4 결과물을 불러오는 중입니다...</div>
+                    </div>
+                  </div>
+
+                  <div id="shortsPreviewCard" class="card card-surface">
+                    <div class="card-title">
+                      <span>③ 브라우저 내 MP4 바로 미리보기</span>
+                      <button type="button" class="btn btn-sm no-print" onclick="copyShortsOutputMeta(shortsState.selectedOutputId)">upload_info 복사</button>
+                    </div>
+                    <div id="shortsPreviewTitle" class="text-muted mb-12">왼쪽 보관함에서 [▶ 미리보기]를 클릭하세요.</div>
+                    <div class="shorts-video-frame mb-12">
+                      <video id="shortsVideoPlayer" controls playsinline preload="metadata"></video>
+                    </div>
+                    <div class="card-title">upload_info.txt 메타 미리보기</div>
+                    <pre id="shortsMetaPreviewPre" class="code-block" style="max-height:180px; overflow-y:auto;">결과물을 선택하면 제목·설명란·태그가 표시됩니다.</pre>
+                  </div>
+                </div>
+
+                <!-- 4. Realtime Job Log & Quality Gate History -->
+                <div class="grid grid-2">
+                  <div class="card">
+                    <div class="card-title"><span>④ 실시간 렌더링 · 업로드 작업 로그</span><span class="badge">백그라운드 실행</span></div>
+                    <div id="shortsJobStatusBox" class="text-muted mb-12">진행 중인 작업이 없습니다.</div>
+                    <div class="progress-track mb-12"><div id="shortsJobProgressFill" class="progress-fill" style="width:0%;"></div></div>
+                    <pre id="shortsJobLogsPre" class="code-block" style="max-height:220px; overflow-y:auto;">[대기] 숏츠 생성 또는 단건 안전 업로드를 실행하면 실시간 로그가 출력됩니다.</pre>
+                  </div>
+
+                  <div class="card card-surface">
+                    <div class="card-title"><span>⑤ 공통 품질 게이트 · 안전 차단기 통과 이력</span><span class="badge">v2026.12</span></div>
+                    <div class="table-wrap" style="max-height:270px; overflow-y:auto;">
+                      <table>
+                        <thead>
+                          <tr>
+                            <th>시각 (UTC)</th>
+                            <th>채널</th>
+                            <th>항목</th>
+                            <th>상세 내역</th>
+                          </tr>
+                        </thead>
+                        <tbody id="shortsGateLogsTbody">
+                          <tr><td colspan="4" class="text-muted">이력을 불러오는 중입니다...</td></tr>
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
                 </div>
               </section>
             </section>
@@ -1196,6 +1347,7 @@
 
   <script src="/static/app.js"></script>
   <script src="/static/sns_tabs.js"></script>
+  <script src="/static/shorts_tab.js"></script>
   <script src="/static/control_center.js"></script>
 </body>
 </html>

@@ -826,6 +826,63 @@ pre.code-block {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+.shorts-outputs-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: 520px;
+  overflow-y: auto;
+}
+.shorts-output-card {
+  border: 1px solid var(--border);
+  background: #ffffff;
+  padding: 12px;
+}
+.shorts-output-card.selected {
+  border-color: var(--ink);
+  background: var(--surface);
+}
+.shorts-thumb {
+  width: 56px;
+  height: 96px;
+  object-fit: cover;
+  border: 1px solid var(--border);
+  background: #181818;
+  flex-shrink: 0;
+}
+.shorts-thumb-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 700;
+}
+.shorts-video-frame {
+  background: #181818;
+  border: 1px solid var(--border);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 240px;
+  max-height: 400px;
+}
+.shorts-video-frame video {
+  max-width: 100%;
+  max-height: 396px;
+  background: #181818;
+}
+.progress-track {
+  width: 100%;
+  height: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+.progress-fill {
+  height: 100%;
+  background: var(--ink);
+  transition: width 0.25s ease;
+}
 .mt-12 { margin-top: 12px; }
 .mt-16 { margin-top: 16px; }
 .mt-20 { margin-top: 20px; }

@@ -63,6 +63,20 @@ if (typeof HELP_GUIDES !== "undefined") {
       },
     ],
   };
+  HELP_GUIDES["tab9"] = {
+    title: "숏츠 제작·오토파일럿 · 설명서",
+    cards: [
+      {
+        id: "hshorts-flow",
+        title: "원클릭 숏츠 제작 3단계",
+        html: `
+          <p>1) <strong>★ 블로그🟢·쇼츠미제작</strong> 현장을 고르거나 3채널 ROI 표에서 <strong>[🎬 숏츠 제작]</strong>을 누르세요.</p>
+          <p>2) <strong>[✨ Gemini 후킹 제목 3안]</strong> → <strong>[🛡️ 품질 게이트 미리보기]</strong>로 7대 오타와 전환 링크를 확인하세요.</p>
+          <p>3) <strong>[🎬 숏츠 생성 실행]</strong> 후 아래 보관함에서 MP4를 바로 재생해 보고 <strong>[🚀 안전 업로드]</strong>를 누르면 비공개 예약 업로드됩니다.</p>
+        `,
+      },
+    ],
+  };
   HELP_GUIDES["menu-portal"] = {
     title: "견적 · 계약 · 현장 포털 · 설명서",
     cards: [
@@ -125,7 +139,7 @@ function switchMenu(menuId, optionalTabId = "") {
 }
 
 function activateMarketingSubTab(tabId) {
-  const validTabs = ["tab1", "tab2", "tab3", "tab4", "tab6", "tab7", "tab8"];
+  const validTabs = ["tab1", "tab2", "tab3", "tab4", "tab6", "tab7", "tab8", "tab9"];
   const resolved = validTabs.includes(tabId) ? tabId : "tab1";
   state.activeTab = resolved;
 
@@ -156,6 +170,9 @@ function activateMarketingSubTab(tabId) {
     } else if (resolved === "tab8" && typeof loadRoiMatrix === "function") {
       loadRoiMatrix();
     }
+  }
+  if (resolved === "tab9" && typeof loadShortsStudioAll === "function") {
+    loadShortsStudioAll();
   }
 }
 
@@ -191,6 +208,10 @@ function quickGoInstaCheck() {
     const ta = document.getElementById("igCaptionInput");
     if (ta) ta.focus();
   }, 80);
+}
+
+function quickGoShortsStudio() {
+  switchMenu("menu-marketing", "tab9");
 }
 
 async function quickSyncAll() {

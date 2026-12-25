@@ -10,6 +10,7 @@ import httpx
 import openpyxl
 
 from collectors.sns_config import KST
+from collectors.youtube_collector import YouTubeCollector
 from core.db import DATA_DIR, REPO_DIR, compute_w_index, get_conn, write_tx
 from core.security import sanitize_spreadsheet_row
 from engines.comment_intent_kiwi import classify_inquiry_comments
@@ -386,6 +387,25 @@ def _parse_projects_from_llms_full(text: str) -> List[Dict[str, Any]]:
     return projects
 
 
+def clean_site_name(raw_name: str, area: str = "") -> str:
+    """
+    Strip leading folder-sorting date/number prefixes (e.g. '26.03.09 ', '.09 ', '24.06 ', '01_', '[09] ')
+    and append concise pyeong suffix (e.g. '45평') when available and not already present.
+    """
+    s = (raw_name or "").strip()
+    # Strip multi-part numeric dates/ordering prefixes like 26.03.09, 2026-03-09, 24.06, .09, 09., 01_, [09]
+    s = re.sub(r"^(?:\[\d{1,4}\]|\d{2,4}(?:[.\-_/]\d{1,2})+|\d{1,2}[.\-_]|(?:\.\d{1,2})+)\s*", "", s)
+    s = re.sub(r"^[.\-_/]+\s*", "", s)
+    s = re.sub(r"\s+", " ", s).strip()
+    if s and area and not re.search(r"\d+\s*(?:평|py)\b", s, re.IGNORECASE):
+        m_py = re.search(r"(\d+(?:\.\d+)?)\s*평", area)
+        if m_py:
+            py_num = m_py.group(1)
+            if len(s) <= 46:
+                s = f"{s} {py_num}평"
+    return s[:60]
+
+
 def load_homepage_projects(
     repo_path: Optional[str] = None,
     allow_remote_fallback: bool = True,
@@ -434,16 +454,18 @@ def load_homepage_projects(
             explicit_log_nos = _extract_all_explicit_log_nos(raw, blog_url)
             blog_log_no = explicit_log_nos[0] if explicit_log_nos else ""
 
-            # Derive concise siteName from folderName (strip leading YY.MM / .MM / YYYY.MM) or title
-            site_name = re.sub(r"^(?:\d{2,4})?\.\d{2}\s*", "", folder_name).strip() if folder_name else ""
+            # Derive clean siteName from folderName (strip leading 26.03.09 / .09 / 24.06 / 01_ prefixes) or title
+            area_str = fm.get("area") or ""
+            site_name = clean_site_name(folder_name, area_str) if folder_name else ""
             if not site_name:
                 # Extract clean short name from title (often after comma or em-dash)
                 if "," in title:
-                    site_name = title.split(",")[-1].strip()
+                    raw_sn = title.split(",")[-1].strip()
                 elif "—" in title:
-                    site_name = title.split("—")[-1].strip()
+                    raw_sn = title.split("—")[-1].strip()
                 else:
-                    site_name = title
+                    raw_sn = title
+                site_name = clean_site_name(raw_sn, area_str)
 
             p_obj = {
                 "slug": slug,
@@ -451,8 +473,9 @@ def load_homepage_projects(
                 "siteName": site_name[:60],
                 "category": fm.get("category") or "",
                 "location": fm.get("location") or "",
-                "area": fm.get("area") or "",
+                "area": area_str,
                 "completedDate": fm.get("completedDate") or "",
+                "summary": fm.get("summary") or "",
                 "blogUrl": blog_url,
                 "blogLogNo": blog_log_no,
                 "explicitBlogLogNos": explicit_log_nos,
@@ -829,6 +852,7 @@ def build_3channel_roi_matrix(
 
     yt_ov = compute_youtube_overview_from_db("@인실반", db_path=db_path)
     ig_ov = compute_instagram_overview_from_db("@insil_van", db_path=db_path)
+    yt_oauth_present = bool(YouTubeCollector().is_configured().get("oauthTokenPresent", False))
 
     if demo_mode:
         demo = build_demo_sns_payload(projects)
@@ -836,11 +860,13 @@ def build_3channel_roi_matrix(
         ig_items = demo["instagram"]["contents"]
         yt_score = demo["youtube"]["wYtIndex"]
         ig_score = demo["instagram"]["wIgIndex"]
+        yt_oauth_ready = True
     else:
         yt_items = yt_ov.get("contents", []) if yt_ov.get("ok") else []
         ig_items = ig_ov.get("contents", []) if ig_ov.get("ok") else []
         yt_score = float(yt_ov.get("wYtIndex", 0.0)) if yt_ov.get("ok") else 0.0
         ig_score = float(ig_ov.get("wIgIndex", 0.0)) if ig_ov.get("ok") else 0.0
+        yt_oauth_ready = yt_oauth_present or any(int(x.get("engaged_views") or 0) > 0 for x in yt_items)
 
     # Map every YouTube & Instagram content to a project_slug (manual override > auto match)
     yt_by_slug: Dict[str, List[dict]] = {}
@@ -926,7 +952,10 @@ def build_3channel_roi_matrix(
             "youtube": {
                 "videoCount": len(y_list),
                 "views": yt_views,
-                "engagedViews": yt_engaged,
+                "engagedViews": yt_engaged if yt_oauth_ready else None,
+                "oauthConnected": yt_oauth_ready,
+                "publicViewsDisplay": f"{yt_views:,}회 / {len(y_list)}편" if y_list else "미제작",
+                "engagedViewsDisplay": (f"{yt_engaged:,}회" if yt_oauth_ready else "OAuth 대기") if y_list else "-",
                 "inquiryComments": yt_inquiries,
             },
             "instagram": {
@@ -939,11 +968,14 @@ def build_3channel_roi_matrix(
             "totalInquiryComments": total_inquiries,
         })
 
-    # Sort sites with multi-channel coverage & inquiry activity to top, preserving recency
+    # Sort sites with multi-channel coverage & inquiry activity to top, prioritizing public views + reach
     rows.sort(
-        key=lambda r: (r["channelsCovered"], r["totalInquiryComments"], r["youtube"]["engagedViews"] + r["instagram"]["reach"], r["completedDate"]),
+        key=lambda r: (r["channelsCovered"], r["totalInquiryComments"], r["youtube"]["views"] + r["instagram"]["reach"], r["completedDate"]),
         reverse=True,
     )
+
+    total_yt_views = sum(r["youtube"]["views"] for r in rows)
+    total_yt_engaged = sum(int(r["youtube"]["engagedViews"] or 0) for r in rows) if yt_oauth_ready else None
 
     return {
         "ok": True,
@@ -954,10 +986,12 @@ def build_3channel_roi_matrix(
             "blogWIndex": blog_w_index,
             "youtubeWYtIndex": yt_score,
             "instagramWIgIndex": ig_score,
+            "youtubeOauthConnected": yt_oauth_ready,
             "mappedBlogCount": sum(1 for r in rows if r["blog"]["logNo"]),
             "mappedYoutubeCount": sum(1 for r in rows if r["youtube"]["videoCount"] > 0),
             "mappedInstagramCount": sum(1 for r in rows if r["instagram"]["mediaCount"] > 0),
-            "totalEngagedViews": sum(r["youtube"]["engagedViews"] for r in rows),
+            "totalYoutubeViews": total_yt_views,
+            "totalEngagedViews": total_yt_engaged,
             "totalIgReach": sum(r["instagram"]["reach"] for r in rows),
             "totalIgSaved": sum(r["instagram"]["saved"] for r in rows),
             "totalIgShares": sum(r["instagram"]["shares"] for r in rows),
@@ -982,11 +1016,13 @@ def export_weekly_roi_excel(matrix_data: Dict[str, Any]) -> bytes:
     ws1.title = "3채널_통합_요약"
     s = matrix_data.get("summary", {})
     ws1.append(sanitize_spreadsheet_row(["지표 항목", "현재 수치", "비고"]))
+    yt_oauth_ok = bool(s.get("youtubeOauthConnected"))
+    yt_eng_note = f"실질 시청수 {int(s.get('totalEngagedViews') or 0):,}회" if yt_oauth_ok else "실질 시청수 OAuth 대기"
     summary_rows = [
         ["생성 시각", datetime.now(KST).strftime("%Y-%m-%d %H:%M KST"), "데모 모드" if matrix_data.get("demoMode") else "실데이터 기준"],
         ["동적 연동 홈페이지 시공 사례 수", matrix_data.get("projectCount", 0), f"소스: {matrix_data.get('projectSource', '')}"],
         ["네이버 블로그 W-Index", s.get("blogWIndex", 0), f"매핑된 블로그 글 {s.get('mappedBlogCount', 0)}건"],
-        ["유튜브 W-YT Index (@인실반)", s.get("youtubeWYtIndex", 0), f"매핑된 현장 {s.get('mappedYoutubeCount', 0)}건 / 참여조회수 {s.get('totalEngagedViews', 0):,}"],
+        ["유튜브 W-YT Index (@인실반)", s.get("youtubeWYtIndex", 0), f"매핑된 현장 {s.get('mappedYoutubeCount', 0)}건 / 공개 조회수 {int(s.get('totalYoutubeViews') or 0):,}회 ({yt_eng_note})"],
         ["인스타그램 W-IG Index (@insil_van)", s.get("instagramWIgIndex", 0), f"매핑된 현장 {s.get('mappedInstagramCount', 0)}건 / 도달 {s.get('totalIgReach', 0):,}"],
         ["3채널 통합 문의 댓글 합계", s.get("totalInquiryComments", 0), "kiwipiepy 견적·자재 문의 의도 탐지"],
     ]
@@ -1007,8 +1043,8 @@ def export_weekly_roi_excel(matrix_data: Dict[str, Any]) -> bytes:
         "블로그탭 순위",
         "블로그 월조회수",
         "유튜브 영상수",
-        "유튜브 조회수",
-        "유튜브 engagedViews",
+        "유튜브 공개 조회수",
+        "유튜브 실질 시청수 (OAuth)",
         "인스타 게시물수",
         "인스타 도달",
         "인스타 저장",
@@ -1016,6 +1052,8 @@ def export_weekly_roi_excel(matrix_data: Dict[str, Any]) -> bytes:
         "문의 댓글 합계",
     ]))
     for row in matrix_data.get("rows", []):
+        y = row["youtube"]
+        eng_cell = y["engagedViews"] if (yt_oauth_ok and y["engagedViews"] is not None) else ("OAuth 대기" if y["videoCount"] > 0 else "-")
         ws2.append(sanitize_spreadsheet_row([
             row["slug"],
             row["siteName"],
@@ -1027,9 +1065,9 @@ def export_weekly_roi_excel(matrix_data: Dict[str, Any]) -> bytes:
             row["blog"]["gradeCode"],
             row["blog"]["blogTabRank"],
             row["blog"]["monthlyViews"],
-            row["youtube"]["videoCount"],
-            row["youtube"]["views"],
-            row["youtube"]["engagedViews"],
+            y["videoCount"],
+            y["views"],
+            eng_cell,
             row["instagram"]["mediaCount"],
             row["instagram"]["reach"],
             row["instagram"]["saved"],
@@ -1048,6 +1086,13 @@ def export_notebooklm_markdown(matrix_data: Dict[str, Any]) -> str:
     s = matrix_data.get("summary", {})
     mode_lbl = "샘플 미리보기 모드" if matrix_data.get("demoMode") else "실데이터 기준"
 
+    yt_oauth_ok = bool(s.get("youtubeOauthConnected"))
+    yt_eng_summary = (
+        f" / 실질 시청수 {int(s.get('totalEngagedViews') or 0):,}회"
+        if yt_oauth_ok
+        else " (실질 시청수: OAuth 대기)"
+    )
+
     lines = [
         f"# 우진토탈하우징 3채널 통합 성과 & 현장 ROI 리포트 ({now_str})",
         "",
@@ -1058,25 +1103,30 @@ def export_notebooklm_markdown(matrix_data: Dict[str, Any]) -> str:
         "| 채널 | 계정 | 종합 지수 | 현장 매핑 수 | 핵심 성과 |",
         "|---|---|---:|---:|---|",
         f"| 네이버 블로그 | `woojin0141` | **{s.get('blogWIndex', 0)}점** | {s.get('mappedBlogCount', 0)}건 | 검색 상위·효자글 보호 운영 |",
-        f"| 유튜브 | `@인실반` | **{s.get('youtubeWYtIndex', 0)}점** | {s.get('mappedYoutubeCount', 0)}건 | 참여조회수(engagedViews) {s.get('totalEngagedViews', 0):,}회 |",
+        f"| 유튜브 | `@인실반` | **{s.get('youtubeWYtIndex', 0)}점** | {s.get('mappedYoutubeCount', 0)}건 | 공개 조회수 {int(s.get('totalYoutubeViews') or 0):,}회{yt_eng_summary} |",
         f"| 인스타그램 | `@insil_van` | **{s.get('instagramWIgIndex', 0)}점** | {s.get('mappedInstagramCount', 0)}건 | 도달 {s.get('totalIgReach', 0):,} / 저장 {s.get('totalIgSaved', 0):,} / 공유 {s.get('totalIgShares', 0):,} |",
         "",
         f"- **3채널 총 문의 의도 댓글 (`kiwipiepy`):** {s.get('totalInquiryComments', 0)}건",
         "",
         "## 2. 홈페이지 시공 사례별 3채널 통합 매트릭스",
-        "| 현장명 | 지역·평형 | 블로그(등급/순위) | 유튜브 engagedViews | 인스타 도달/저장/공유 | 문의 댓글 |",
-        "|---|---|---|---:|---|---:|",
+        "| 현장명 | 지역·평형 | 블로그(등급/순위) | 유튜브 공개 조회수 (편수) | 인스타 도달/저장/공유 | 문의 댓글 |",
+        "|---|---|---|---|---|---:|",
     ]
     for r in matrix_data.get("rows", []):
         b = r["blog"]
         y = r["youtube"]
         ig = r["instagram"]
         b_txt = f"{b['logNo']} ({b['gradeCode'] or '-'} / {b['blogTabRank']})" if b["logNo"] else "미연결"
+        if y["videoCount"] > 0:
+            eng_part = f" · 실질 {int(y['engagedViews'] or 0):,}회" if (yt_oauth_ok and y.get("engagedViews") is not None) else " · OAuth 대기"
+            yt_txt = f"{int(y['views'] or 0):,}회 / {y['videoCount']}편{eng_part}"
+        else:
+            yt_txt = "미제작"
         ig_txt = f"{ig['reach']:,} / {ig['saved']:,} / {ig['shares']:,}" if ig["mediaCount"] else "-"
         loc_area = " · ".join(x for x in (r["location"], r["area"]) if x) or "-"
         safe_site = str(r["siteName"]).replace("|", "/")
         lines.append(
-            f"| {safe_site} | {loc_area} | {b_txt} | {y['engagedViews']:,} | {ig_txt} | {r['totalInquiryComments']} |"
+            f"| {safe_site} | {loc_area} | {b_txt} | {yt_txt} | {ig_txt} | {r['totalInquiryComments']} |"
         )
 
     lines.extend([

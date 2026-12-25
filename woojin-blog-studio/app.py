@@ -56,6 +56,7 @@ from core.sync_service import sync_homepage_corpus, sync_naver_blog_rss
 from jobs.sns_scheduler import start_sns_scheduler, stop_sns_scheduler
 from routers.ai_hybrid_router import router as ai_hybrid_router
 from routers.control_center_router import router as control_center_router
+from routers.shorts_router import router as shorts_router
 from routers.sns_router import router as sns_router
 
 load_dotenv(os.path.join(STUDIO_DIR, ".env"), override=False)
@@ -237,7 +238,7 @@ def create_app() -> FastAPI:
 
     application = FastAPI(
         title="우진토탈하우징 통합관리센터",
-        version="4.0.0",
+        version="4.1.0",
         lifespan=lifespan,
         docs_url=None if is_prod else "/docs",
         redoc_url=None if is_prod else "/redoc",
@@ -280,6 +281,7 @@ def create_app() -> FastAPI:
     application.include_router(sns_router)
     application.include_router(control_center_router)
     application.include_router(ai_hybrid_router)
+    application.include_router(shorts_router)
 
     # --- Routes ---
     @application.get("/")
@@ -300,7 +302,7 @@ def create_app() -> FastAPI:
             "ok": True,
             "app": "woojin-blog-studio",
             "appTitle": "우진토탈하우징 통합관리센터",
-            "version": "4.0.0",
+            "version": "4.1.0",
             "env": (os.getenv("STUDIO_ENV") or "development").strip().lower(),
             "sqliteJournalMode": str(journal_mode).upper(),
             "defusedxml": bool(getattr(openpyxl, "DEFUSEDXML", False)),
@@ -333,7 +335,7 @@ def create_app() -> FastAPI:
             "ok": True,
             "app": "woojin-blog-studio",
             "appTitle": "우진토탈하우징 통합관리센터",
-            "version": "4.0.0",
+            "version": "4.1.0",
             "lanIp": cur_lan_ip,
             "lanUrl": lan_url,
             "tailscaleIp": cur_ts_ip,

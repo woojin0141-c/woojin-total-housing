@@ -954,7 +954,11 @@ async function loadRoiMatrix() {
   setT("roiKpiBlog", `${s.blogWIndex || 0}점`);
   setT("roiKpiBlogMap", `블로그 연결 현장 ${Number(s.mappedBlogCount || 0)}건`);
   setT("roiKpiYt", `${s.youtubeWYtIndex || 0}점`);
-  setT("roiKpiYtEng", `연결 ${Number(s.mappedYoutubeCount || 0)}건 · 실질 시청 ${Number(s.totalEngagedViews || 0).toLocaleString()}`);
+  const ytViewsTotal = Number(s.totalYoutubeViews || 0).toLocaleString();
+  const ytEngText = s.youtubeOauthConnected
+    ? `실질 ${Number(s.totalEngagedViews || 0).toLocaleString()}회`
+    : "실질 시청 OAuth 대기";
+  setT("roiKpiYtEng", `연결 ${Number(s.mappedYoutubeCount || 0)}건 · 공개 조회 ${ytViewsTotal}회 (${ytEngText})`);
   setT("roiKpiIg", `${s.instagramWIgIndex || 0}점`);
   setT(
     "roiKpiInq",
@@ -996,13 +1000,20 @@ function renderRoiTable() {
       const blogCell = b.logNo
         ? `<span class="badge badge-${escapeHtml(b.gradeCode || "WHITE")}">${escapeHtml(blogGradeKr)}</span> <strong>${escapeHtml(b.logNo)}</strong><div class="text-muted">블로그 순위: ${escapeHtml(b.blogTabRank || "-")} · ${Number(b.wIndex || 0)}점</div>`
         : `<span class="text-muted">미연결</span>`;
+      const ytSubText = y.oauthConnected
+        ? `실질 시청 ${Number(y.engagedViews || 0).toLocaleString()}회`
+        : "실질 시청 OAuth 대기";
       const ytCell = y.videoCount
-        ? `<strong>${Number(y.engagedViews || 0).toLocaleString()}</strong><div class="text-muted">${Number(y.videoCount)}편 · 조회 ${Number(y.views || 0).toLocaleString()}</div>`
+        ? `<strong>${Number(y.views || 0).toLocaleString()}회</strong> <span class="text-muted">/ ${Number(y.videoCount)}편</span><div class="text-muted">${ytSubText}</div>`
         : `<span class="text-muted">미제작</span>`;
       const igCell = ig.mediaCount
         ? `도달 <strong>${Number(ig.reach || 0).toLocaleString()}</strong><div class="text-muted">저장 ${Number(ig.saved || 0)} · 공유 ${Number(ig.shares || 0)}</div>`
         : `<span class="text-muted">미제작</span>`;
       const covCls = r.channelsCovered >= 3 ? "badge-GREEN" : r.channelsCovered === 2 ? "badge-WARN" : "badge-WHITE";
+      const shortsBtnCls = b.gradeCode === "GREEN" && !y.videoCount ? "btn-primary" : "";
+      const shortsBtnHtml = !y.videoCount
+        ? `<button type="button" class="btn btn-sm ${shortsBtnCls} no-print" style="min-height:30px;padding:3px 8px;font-size:12px;" onclick="openShortsStudioForSlug('${escapeHtml(r.slug)}')">🎬 숏츠 제작</button>`
+        : "";
 
       return `
         <tr>
@@ -1017,6 +1028,7 @@ function renderRoiTable() {
           <td>
             <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
               <span class="badge ${covCls}">${Number(r.channelsCovered || 0)} / 3 채널</span>
+              ${shortsBtnHtml}
               <button type="button" class="btn btn-sm btn-ai no-print" style="min-height:30px;padding:3px 8px;font-size:12px;" onclick="quickRunRoiHybridForSlug('${escapeHtml(r.slug)}')">✨ 제안</button>
             </div>
           </td>
