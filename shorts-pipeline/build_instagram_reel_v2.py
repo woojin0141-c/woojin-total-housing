@@ -668,7 +668,7 @@ def write_caption(out_txt: Path) -> None:
 📞 무료 실측·쇼룸 예약: 051-311-0141
 🔗 포트폴리오: 프로필 링크 (woojin-total-housing.pages.dev)
 
-#부산인테리어 #우진디자인 #인실반 #우진토탈하우징 #정관인테리어 #기장인테리어 #부산욕실리모델링 #조적욕조 #블랙욕실 #포세린타일욕실 #타운하우스인테리어 #인테리어실무
+#부산인테리어 #우진토탈하우징 #정관인테리어 #부산욕실리모델링 #조적욕조
 """
     out_txt.write_text(caption.strip() + "\n", encoding="utf-8")
 

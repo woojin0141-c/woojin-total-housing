@@ -750,7 +750,7 @@ def generate_plan_with_gemini(project: dict[str, Any], fmt: str, n_cuts: int) ->
 [출력 JSON 스키마]
 {{
   "yt_title": "구독·조회수 유도형 유튜브 쇼츠 제목 (65자 이내, #shorts 포함)",
-  "yt_description": "상세 시공 포인트 + 자재 리스트 + 구독 유도 + 우진토탈하우징(부산 사상구 강변대로 570 / 051-311-0141) + 해시태그 (#shorts 포함)",
+  "yt_description": "초반 125자 내 핵심 시공 키워드 배치 + 자재 리스트 + 구독 유도 + 우진토탈하우징(부산 사상구 강변대로 570 / 051-311-0141) + 해시태그 3~5개 엄격 제한(#shorts 포함 최대 5개, 매 게시물 표현·태그 변주 필수)",
   "pinned_comment": "댓글 토론 및 구독 유도용 고정 댓글 1문장",
   "cover_photo_id": "커버에 가장 적합한 대표 AFTER/COVER photo_id (예: P00)",
   "cover_line1": "커버 첫째 줄 (8~12자)",
@@ -1241,9 +1241,16 @@ def render_daily_short(
     jitter_audit = verify_zero_jitter(video_out)
     print(f"  [Zero-Jitter 검수] ok={jitter_audit['ok']} | max_osc={jitter_audit['max_osc']} (기준 <= {jitter_audit['threshold_osc']})")
 
+    # Enforce SNS Safety Rules v2026.12 hashtag hygiene (<= 5 hashtags max, including #shorts)
+    from sns_safety_guard import enforce_hashtag_hygiene
+    raw_desc = plan.get("yt_description", project["summary"])
+    clean_desc, kept_hashtags = enforce_hashtag_hygiene(raw_desc, platform="youtube", max_tags=5, require_shorts_tag=True)
+    plan["yt_description"] = clean_desc
+
     # Save copy-paste metadata + cut-by-cut photo-script audit log
     audit_block = "\n[컷별 화면-대사 정합성 검수]\n" + "\n".join(cut_audit_lines) + "\n" if cut_audit_lines else ""
     jitter_line = f"[무흔들림(Zero-Jitter) 검수] {'PASS' if jitter_audit['ok'] else 'CHECK'} (max_osc={jitter_audit['max_osc']})\n"
+    safety_line = f"[안전 규칙 v2026.12 검수] 해시태그 {len(kept_hashtags)}개(상한 5개) · 공식 API 비공개 예약(6~24h) 전용\n"
     meta_out = out_dir / (f"upload_info{file_suffix}.txt" if file_suffix else "upload_info.txt")
     meta_out.write_text(
         "========================================================\n"
@@ -1253,9 +1260,10 @@ def render_daily_short(
         f"[커버 파일] {cover_out}\n"
         f"[영상 길이] {total_dur:.1f}초\n"
         f"[배포 채널] {channel_targets_label(fmt)}\n"
-        f"{jitter_line}\n"
+        f"{jitter_line}"
+        f"{safety_line}\n"
         f"[유튜브 추천 제목]\n{plan.get('yt_title', project['title'])}\n\n"
-        f"[유튜브 설명란 / 인스타 캡션]\n{plan.get('yt_description', project['summary'])}\n\n"
+        f"[유튜브 설명란 / 인스타 캡션]\n{clean_desc}\n\n"
         f"[구독 유도 고정 댓글]\n{plan.get('pinned_comment', '')}\n"
         f"{audit_block}",
         encoding="utf-8",
@@ -1285,12 +1293,30 @@ def main() -> None:
     )
     parser.add_argument("--voice-profile", default="ceo_main", help="로컬 Qwen3-TTS 음성 프로필 (기본 ceo_main=C-1안 대표님 목소리)")
     parser.add_argument("--gemini-voice", default="Kore", help="Gemini 3.8 TTS 음성명 또는 voice_... ID (기본 Kore=B안)")
-    parser.add_argument("--auto-upload", action="store_true", help="생성 완료 후 하이브리드 자동 업로더(전용 크롬 Studio + 공식 API)로 시간차 예약 발행")
-    parser.add_argument("--upload-engine", choices=["hybrid", "studio", "api"], default="hybrid", help="업로드 엔진 (기본 hybrid=전용 크롬 우선 + 공식 API 폴백)")
-    parser.add_argument("--schedule-times", default="10:00,14:00,19:00", help="하루 3편 시간차 예약 발행 시각 KST (쉼표 구분, 기본 10:00,14:00,19:00)")
+    parser.add_argument("--auto-upload", action="store_true", help="생성 완료 후 공식 API(YouTube Data API v3 + Instagram Graph API)로 안전 비공개 예약(6~24h 지터) 발행")
+    parser.add_argument("--upload-engine", choices=["api"], default="api", help="업로드 엔진 (규칙 v2026.12: 공식 API 전용, 브라우저 RPA 영구 금지)")
+    parser.add_argument("--process-ig-queue", action="store_true", help="교차 시차(+2~4h)가 도래한 인스타 릴스 예약 큐 처리")
     parser.add_argument("--format", default=None, choices=ALL_AUTOPILOT_FORMATS, help="특정 포맷 강제 지정 (예: before_after_split_reveal)")
     parser.add_argument("--slug", default=None, help="특정 현장 slug 강제 지정 (예: busan-sasang-lucky-jurye-28py-remodeling)")
     args = parser.parse_args()
+
+    from sns_safety_guard import (
+        DEFAULT_STATE_PATH,
+        KST,
+        compute_safe_youtube_publish_at,
+        evaluate_youtube_early_warning,
+        load_safety_state,
+        save_safety_state,
+    )
+    from instagram_graph_uploader import IG_QUEUE_PATH, enqueue_instagram_reel, process_instagram_queue
+
+    if args.process_ig_queue:
+        q_res = process_instagram_queue()
+        print(f"[인스타 교차 발행 큐 처리 완료] {len(q_res)}건 처리")
+        for r in q_res:
+            print(f"  - {r}")
+        if args.mode == "analyze":
+            return
 
     today = dt.date.today().isoformat()
     ensure_local_voices_from_drive()
@@ -1299,6 +1325,24 @@ def main() -> None:
 
     print(f"[1/3] @인실반 유튜브 쇼츠 실시간 조회수·반응 수집 중 ({today})...")
     stats = fetch_channel_shorts_stats(max_items=12)
+
+    # Evaluate 48h 0-impression early warning (SNS Safety Rules v2026.12 Section 4)
+    safety_state = load_safety_state(DEFAULT_STATE_PATH)
+    yt_metrics_for_guard = []
+    for s in stats:
+        ud = str(s.get("upload_date") or "")
+        if len(ud) == 8 and ud.isdigit():
+            pub_iso = f"{ud[:4]}-{ud[4:6]}-{ud[6:8]}T00:00:00Z"
+            yt_metrics_for_guard.append({
+                "id": s.get("id"),
+                "published_at_utc": pub_iso,
+                "engaged_views": int(s.get("views", 0) or 0),
+                "shorts_feed_impressions": int(s.get("views", 0) or 0),
+            })
+    early_warn = evaluate_youtube_early_warning(safety_state, yt_metrics_for_guard)
+    save_safety_state(safety_state, DEFAULT_STATE_PATH)
+    if early_warn.get("triggered"):
+        print(f"  [조기 경보 발동] {early_warn['reason']}")
 
     prev_hist = json.loads(HISTORY_PATH.read_text(encoding="utf-8")) if HISTORY_PATH.exists() else {}
     prev_dates = sorted([k for k in prev_hist.keys() if k < today])
@@ -1342,103 +1386,105 @@ def main() -> None:
         )
         used_today_slugs: set[str] = set()
         shared_cloner: QwenVoiceCloner | None = None
-        batch_chrome_proc = None
-        if args.auto_upload and args.upload_engine in ("hybrid", "studio"):
-            try:
-                from youtube_studio_uploader import launch_dedicated_chrome
-                batch_chrome_proc = launch_dedicated_chrome(minimized=False)
-            except Exception as ce:
-                print(f"  [전용 크롬 사전 기동 참고] {str(ce)[:120]}")
-        try:
-            for idx, slot in enumerate(daily_slots):
-                use_fmt = args.format if (args.format and idx == 0) else slot["format"]
-                if args.slug and idx == 0:
-                    md_p = PROJECTS_MD_DIR / f"{args.slug}.md"
-                    proj = parse_project_md(md_p) if md_p.exists() else None
-                    if not proj:
-                        raise FileNotFoundError(f"지정된 현장 프로젝트가 없습니다: {md_p}")
-                else:
-                    proj = pick_next_project(use_fmt, produced, exclude_slugs=used_today_slugs)
-                used_today_slugs.add(proj["slug"])
-                print(
-                    f"[3/3] 자동 생성 ({idx+1}/{len(daily_slots)}): "
-                    f"[{proj['slug']}] × [{use_fmt}] × [{slot['voice_label']}] 렌더링 중..."
-                )
-                if slot["voice_engine"] == "qwen" and shared_cloner is None:
-                    shared_cloner = QwenVoiceCloner()
-                out_sub = day_dir / f"{proj['slug']}_{use_fmt}"
-                res = render_daily_short(
-                    proj,
-                    use_fmt,
-                    out_sub,
-                    voice_engine=slot["voice_engine"] if slot["voice_engine"] != "none" else "gemini",
-                    gemini_voice=slot["gemini_voice"],
-                    voice_profile=slot["voice_profile"],
-                    file_suffix=slot["file_suffix"],
-                    cloner=shared_cloner if slot["voice_engine"] == "qwen" else None,
-                    single_pass=True,
-                )
-                res["date"] = today
-                res["voice_label"] = slot["voice_label"]
+        for idx, slot in enumerate(daily_slots):
+            use_fmt = args.format if (args.format and idx == 0) else slot["format"]
+            if args.slug and idx == 0:
+                md_p = PROJECTS_MD_DIR / f"{args.slug}.md"
+                proj = parse_project_md(md_p) if md_p.exists() else None
+                if not proj:
+                    raise FileNotFoundError(f"지정된 현장 프로젝트가 없습니다: {md_p}")
+            else:
+                proj = pick_next_project(use_fmt, produced, exclude_slugs=used_today_slugs)
+            used_today_slugs.add(proj["slug"])
+            print(
+                f"[3/3] 자동 생성 ({idx+1}/{len(daily_slots)}): "
+                f"[{proj['slug']}] × [{use_fmt}] × [{slot['voice_label']}] 렌더링 중..."
+            )
+            if slot["voice_engine"] == "qwen" and shared_cloner is None:
+                shared_cloner = QwenVoiceCloner()
+            out_sub = day_dir / f"{proj['slug']}_{use_fmt}"
+            res = render_daily_short(
+                proj,
+                use_fmt,
+                out_sub,
+                voice_engine=slot["voice_engine"] if slot["voice_engine"] != "none" else "gemini",
+                gemini_voice=slot["gemini_voice"],
+                voice_profile=slot["voice_profile"],
+                file_suffix=slot["file_suffix"],
+                cloner=shared_cloner if slot["voice_engine"] == "qwen" else None,
+                single_pass=True,
+            )
+            res["date"] = today
+            res["voice_label"] = slot["voice_label"]
 
-                # Optional hybrid auto-upload (YouTube: ALL formats; Instagram: styles 1/5/6 ONLY!)
-                if args.auto_upload:
-                    try:
-                        from youtube_studio_uploader import upload_hybrid
-                        times_list = [t.strip() for t in args.schedule_times.split(",") if t.strip()]
-                        now_kst = dt.datetime.now()
-                        slot_mode = "public"
-                        slot_dt: dt.datetime | None = None
-                        if idx < len(times_list):
-                            hh, mm = map(int, times_list[idx].split(":"))
-                            cand_dt = now_kst.replace(hour=hh, minute=mm, second=0, microsecond=0)
-                            if cand_dt > now_kst + dt.timedelta(minutes=20):
-                                slot_mode = "schedule"
-                                slot_dt = cand_dt
-                            elif idx > 0:
-                                slot_mode = "schedule"
-                                slot_dt = (now_kst + dt.timedelta(hours=idx * 3)).replace(minute=0, second=0, microsecond=0)
-                        print(
-                            f"  [유튜브 자동 업로드 ({idx+1}/{len(daily_slots)})] "
-                            f"엔진={args.upload_engine} | 방식={slot_mode}"
-                            + (f" ({slot_dt.strftime('%Y-%m-%d %H:%M')} KST)" if slot_dt else " (즉시 공개+고정댓글)")
-                        )
-                        up_res = upload_hybrid(
-                            video_file=Path(res["video"]),
-                            meta_file=Path(res["meta"]),
-                            mode=slot_mode,
-                            schedule_at=slot_dt,
-                            engine=args.upload_engine,
-                            close_after=False,
-                        )
-                        res["upload"] = up_res
-                    except Exception as ue:
-                        print(f"  [유튜브 자동 업로드 보류] {str(ue)[:160]}")
-                        res["upload"] = {"engine": "skipped", "error": str(ue)[:160]}
-
-                    # Instagram Reels auto-upload strictly gated to allowed styles (1, 5, 6)
-                    if use_fmt in INSTAGRAM_ALLOWED_FORMATS:
-                        try:
-                            from instagram_reels_uploader import upload_reel
-                            from youtube_uploader import parse_meta_txt
-                            meta_d = parse_meta_txt(Path(res["meta"]))
-                            ig_caption = meta_d.get("description") or meta_d.get("title") or res["title"]
-                            print(f"  [인스타 릴스 자동 업로드] 허용 스타일({use_fmt}) -> @insil_van 발행 중...")
-                            ig_res = upload_reel(Path(res["video"]), ig_caption, close_after=False)
-                            res["instagram_upload"] = ig_res
-                        except Exception as ige:
-                            print(f"  [인스타 릴스 업로드 보류] {str(ige)[:160]}")
-                            res["instagram_upload"] = {"error": str(ige)[:160]}
-
-                produced.append(res)
-                generated_items.append(res)
-        finally:
-            if batch_chrome_proc is not None:
+            # Official API-Only Auto-Upload (YouTube Data API v3 private+publishAt 6~24h;
+            # Instagram Graph API deferred +2~4h queue for styles 1/5/6/9 ONLY — NEVER simultaneous!)
+            if args.auto_upload:
+                is_ai_media = slot["voice_engine"] != "none"
+                yt_pub_kst = compute_safe_youtube_publish_at(slot_index=idx, now_kst=dt.datetime.now(KST))
+                yt_pub_iso = yt_pub_kst.astimezone(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
                 try:
-                    batch_chrome_proc.terminate()
-                    batch_chrome_proc.wait(timeout=5)
-                except Exception:
-                    pass
+                    from youtube_uploader import parse_meta_txt, upload_video
+                    meta_d = parse_meta_txt(Path(res["meta"]))
+                    print(
+                        f"  [유튜브 공식 API v3 비공개 예약 ({idx+1}/{len(daily_slots)})] "
+                        f"공개 예정: {yt_pub_kst.strftime('%Y-%m-%d %H:%M KST')} (지터·사전검수 적용)"
+                    )
+                    up_res = upload_video(
+                        video_file=Path(res["video"]),
+                        title=meta_d.get("title") or res["title"],
+                        description=meta_d.get("description") or res["title"],
+                        tags=meta_d.get("tags") or [],
+                        comment_text=meta_d.get("comment") or "",
+                        publish_at=yt_pub_iso,
+                        slug=proj["slug"],
+                        slot_index=idx,
+                        contains_synthetic_media=is_ai_media,
+                        has_paid_product_placement=False,
+                    )
+                    res["upload"] = {
+                        "engine": "youtube_data_api_v3",
+                        "url": up_res["url"],
+                        "visibility": f"private -> scheduled {up_res['publish_at_kst']}",
+                        "publish_at_utc": up_res["publish_at_utc"],
+                    }
+                except Exception as ue:
+                    print(f"  [유튜브 공식 API 업로드 보류] {str(ue)[:180]}")
+                    res["upload"] = {"engine": "skipped", "error": str(ue)[:180]}
+
+                # Instagram Reels: strictly allowed styles (1, 5, 6, 9) -> queue +2~4h AFTER YouTube!
+                if use_fmt in INSTAGRAM_ALLOWED_FORMATS:
+                    try:
+                        from youtube_uploader import parse_meta_txt
+                        meta_d = parse_meta_txt(Path(res["meta"]))
+                        ig_caption = meta_d.get("description") or meta_d.get("title") or res["title"]
+                        q_entry = enqueue_instagram_reel(
+                            video_file=Path(res["video"]),
+                            caption_text=ig_caption,
+                            slug=proj["slug"],
+                            fmt=use_fmt,
+                            youtube_publish_kst=yt_pub_kst,
+                            is_ai_generated=is_ai_media,
+                        )
+                        print(
+                            f"  [인스타 교차 발행 예약 큐 등록] 허용 스타일({use_fmt}) -> "
+                            f"{q_entry['scheduled_ig_kst'][:16]} KST (유튜브 대비 +2~4h 시차)"
+                        )
+                        res["instagram_upload"] = {
+                            "status": "queued_cross_offset",
+                            "scheduled_ig_kst": q_entry["scheduled_ig_kst"],
+                        }
+                    except Exception as ige:
+                        print(f"  [인스타 큐 등록 보류] {str(ige)[:180]}")
+                        res["instagram_upload"] = {"error": str(ige)[:180]}
+
+            produced.append(res)
+            generated_items.append(res)
+
+        if args.auto_upload:
+            q_done = process_instagram_queue()
+            if q_done:
+                print(f"  [인스타 대기 큐 자동 발행] {len(q_done)}건 처리 완료")
         PRODUCED_PATH.write_text(json.dumps(produced, ensure_ascii=False, indent=2), encoding="utf-8")
 
     # Write clean daily markdown report
@@ -1446,6 +1492,8 @@ def main() -> None:
         f"# 우진토탈하우징 일일 유튜브 쇼츠 성과 리포트 ({today})",
         "",
         f"## 1. 오늘의 반응 1위 포맷: **{FORMAT_LABELS.get(winner_fmt, winner_fmt)}**",
+        "",
+        f"- **안전 가드 상태 (v2026.12)**: YouTube=`{safety_state['youtube']['status']}` · Instagram=`{safety_state['instagram']['status']}` · 조기경보 연속 0노출=`{early_warn['consecutive_zero']}건`",
         "",
         "| 순위 | 포맷 | 영상 수 | 평균 반응 점수 | 대표 영상 (조회수) |",
         "| --- | --- | ---: | ---: | --- |",
@@ -1475,29 +1523,31 @@ def main() -> None:
             lines.append(f"  - 복붙 메타: `{g['meta']}`")
             up = g.get("upload") or {}
             if up.get("url"):
-                lines.append(f"  - 유튜브 자동 업로드: **{up.get('visibility', '')}** ({up.get('engine', '')}) · {up['url']}")
+                lines.append(f"  - 유튜브 공식 API 업로드: **{up.get('visibility', '')}** ({up.get('engine', '')}) · {up['url']}")
             elif up.get("error"):
-                lines.append(f"  - 유튜브 자동 업로드 보류: `{up['error']}`")
+                lines.append(f"  - 유튜브 공식 API 업로드 보류: `{up['error']}`")
             ig_up = g.get("instagram_upload") or {}
             if ig_up.get("url"):
-                lines.append(f"  - 인스타 릴스 자동 업로드: {ig_up['url']}")
+                lines.append(f"  - 인스타 Graph API 발행: {ig_up['url']}")
+            elif ig_up.get("scheduled_ig_kst"):
+                lines.append(f"  - 인스타 교차 발행 예약(+2~4h): `{ig_up['scheduled_ig_kst'][:16]} KST`")
             elif ig_up.get("error"):
-                lines.append(f"  - 인스타 릴스 업로드 보류: `{ig_up['error']}`")
+                lines.append(f"  - 인스타 업로드 보류: `{ig_up['error']}`")
 
     rep_md = day_dir / "daily_report.md"
     rep_md.write_text("\n".join(lines) + "\n", encoding="utf-8")
     print(f"\n[완료] 일일 리포트 저장 완료: {rep_md}")
 
-    # Mirror today's report, generated Shorts, AND root history JSONs to Google Drive so Office PC / Laptop / Mobile stay in sync!
+    # Mirror today's report, generated Shorts, AND root history/safety JSONs to Google Drive!
     drive_reports_root = DRIVE_HANDOFF_ROOT / "_daily_reports"
     drive_day = drive_reports_root / today
     if DRIVE_HANDOFF_ROOT.exists() and drive_day.resolve() != day_dir.resolve():
         try:
             shutil.copytree(day_dir, drive_day, dirs_exist_ok=True)
-            for state_p in (HISTORY_PATH, PRODUCED_PATH):
+            for state_p in (HISTORY_PATH, PRODUCED_PATH, DEFAULT_STATE_PATH, IG_QUEUE_PATH):
                 if state_p.exists():
                     shutil.copy2(state_p, drive_reports_root / state_p.name)
-            print(f"[동기화] Google Drive 미러링 완료 (리포트 + 이력 JSON): {drive_day}")
+            print(f"[동기화] Google Drive 미러링 완료 (리포트 + 이력/안전상태 JSON): {drive_day}")
         except Exception as e:
             print(f"[동기화 경고] Drive 복사 생략: {e}")
 

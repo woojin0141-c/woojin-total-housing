@@ -304,7 +304,7 @@ def start_production_job(payload: dict[str, Any]) -> dict[str, Any]:
     else:
         cmd += ["--voice-engine", "auto"]
     if upload_mode in ("youtube_only", "youtube_and_instagram"):
-        cmd += ["--auto-upload", "--upload-engine", "studio"]
+        cmd += ["--auto-upload", "--upload-engine", "api"]
 
     job_record["command"] = " ".join(cmd)
     job_record["status"] = "running"
@@ -550,8 +550,8 @@ STUDIO_HTML = r"""<!doctype html>
         <label style="margin-top:14px;">발행 방식</label>
         <div class="source-tabs" style="margin-bottom:0;">
           <button class="src-tab active" data-up="preview_only" onclick="setUploadMode('preview_only')">👀 영상 먼저 확인 후 업로드</button>
-          <button class="src-tab" data-up="youtube_only" onclick="setUploadMode('youtube_only')">▶️ 유튜브 쇼츠 즉시 공개 + 고정댓글</button>
-          <button class="src-tab" data-up="youtube_and_instagram" onclick="setUploadMode('youtube_and_instagram')">🚀 유튜브 + 인스타 릴스 동시 업로드</button>
+          <button class="src-tab" data-up="youtube_only" onclick="setUploadMode('youtube_only')">▶️ 유튜브 공식 API 비공개 예약 (6~24h 지터)</button>
+          <button class="src-tab" data-up="youtube_and_instagram" onclick="setUploadMode('youtube_and_instagram')">🚀 유튜브 공식 API + 인스타 시차 예약 (+2~4h)</button>
         </div>
       </div>
     </div>

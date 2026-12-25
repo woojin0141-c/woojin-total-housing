@@ -9,9 +9,11 @@
   - **슬롯 2 (음성형 · C-1안)**: 타 음성 포맷 순환 × **대표님 실제 목소리 (`ceo_main`, 로컬 GPU Qwen3-TTS 원패스 화자 고정)**
   - **슬롯 3 (비주얼/다양성 확장)**: `material_lookbook`(12초 어반 재즈 자재 모음) · `luxury_hometour`(무자막 홈투어) · 잔여 음성 포맷 순환 배치
 - 8대 오토파일럿 포맷 풀: `viral_story_letterbox`(3번 썰·레터박스), `kinetic_whip_cinema`(7번 키네틱 휩팬 시네마), `hiroom_empathy_story`(8번 히로움형 소비자 공감·문제제기 스토리), `formatB_3d_hybrid`(9번 3D 시공 단면 하이브리드), `fast_list_tips`(4번 초고속 꿀템 리스트), `insilvan_vlog`(1번 인실반 브이로그), `material_lookbook`(자재 룩북), `luxury_hometour`(5번 무자막 홈투어).
-- **플랫폼별 업로드 분배 규칙 (확정)**:
-  - **유튜브 쇼츠 (`@인실반`)**: **전체 포맷 100% 자동 업로드** (매일 3편, `10:00 / 14:00 / 19:00 KST` 시간차 예약 발행)
-  - **인스타그램 릴스 (`@insil_van`)**: **1번(`insilvan_vlog`) · 5번(`luxury_hometour`) · 6번(`before_after_detail_loop`) · 9번(`formatB_3d_hybrid`) 4종 하이엔드 감성·기술 포맷만 선별 업로드** (`3번·4번·7번·8번·룩북`은 유튜브 전용)
+- **플랫폼별 업로드 분배 & 안전 운영 규칙 (`SNS Automation Safety Rules v2026.12`, `.agents/rules/sns-upload-safety.md`)**:
+  - **공식 API 전용 (브라우저 RPA 영구 금지)**: 유튜브는 공식 `YouTube Data API v3` (`videos.insert`), 인스타그램은 공식 `Instagram Graph API` (`media_publish`)만 사용한다. (Playwright/Selenium/CDP/비밀번호 로그인 금지)
+  - **유튜브 쇼츠 (`@인실반`)**: **전체 포맷 100% 공식 API 업로드** — 매일 오전 `09:13 KST`(정각 `:00` 회피) 실행, 모든 영상은 `privacyStatus='private'` + `publishAt`(6~24시간 뒤 예약, ±7~23분 지터, 새벽 `01:00~05:00` 금지), `hasPaidProductPlacement=False`, `containsSyntheticMedia=True` 강제, 해시태그 3~5개(5개 이하) 제한.
+  - **인스타그램 릴스 (`@insil_van`)**: **1번(`insilvan_vlog`) · 5번(`luxury_hometour`) · 6번(`before_after_detail_loop`) · 9번(`formatB_3d_hybrid`) 4종 선별** — 유튜브와 동시 발행 금지(**+2~4시간 교차 시차 예약 큐**), 일 1~2회(연속 4~5시간 간격), 발행 전 `content_publishing_limit` 동적 조회 및 해시태그 3~5개·레터박스/음소거/워터마크 차단 강제.
+  - **Circuit Breaker & 조기 경보**: API 한도·스팸·계정 정지 오류 시 즉시 일시정지/Kill Switch 전환(`D:\숏츠\_daily_reports\sns_safety_state.json`), 48시간 경과 쇼츠 피드 노출 0건 2회 연속 시 자동 일시정지.
 
 ## 2. 확정 듀얼 음성 엔진 & 원패스 화자 고정 (화자 이탈 0건 · 단어 잘림 0건)
 - **확정 메인 음성 2종**:

@@ -14,11 +14,11 @@ for /f %%i in ('powershell -NoProfile -Command "Get-Date -Format yyyy-MM-dd"') d
 set "LOG_FILE=%LOG_DIR%\autopilot_%TODAY%.log"
 
 echo ======================================================== >> "%LOG_FILE%"
-echo [START] %DATE% %TIME% WoojinDailyShortsAutopilot >> "%LOG_FILE%"
+echo [START] %DATE% %TIME% WoojinDailyShortsAutopilot (Official API Only / v2026.12) >> "%LOG_FILE%"
 echo ======================================================== >> "%LOG_FILE%"
 
 cd /d "%REPO_DIR%"
-"%PY_EXE%" -u "%SCRIPT%" --mode full --count 3 --voice-engine auto --auto-upload --upload-engine hybrid --schedule-times 10:00,14:00,19:00 >> "%LOG_FILE%" 2>&1
+"%PY_EXE%" -u "%SCRIPT%" --mode full --count 3 --voice-engine auto --auto-upload --upload-engine api >> "%LOG_FILE%" 2>&1
 set "EXIT_CODE=%ERRORLEVEL%"
 
 echo [END] %DATE% %TIME% EXIT_CODE=%EXIT_CODE% >> "%LOG_FILE%"

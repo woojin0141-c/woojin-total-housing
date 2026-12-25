@@ -14,11 +14,12 @@
 
 ## 1. 일일 자동 생성 운영 규격 (확정)
 
-- **실행 주기**: 매일 오전 9:00 (`Asia/Seoul`) — 노트북 PC(`GTX 1660 Ti`) 자동 스케줄 실행 (사무실 PC는 중복 방지 비활성화)
-- **생성 편수**: **하루 3편** (`--mode full --count 3 --voice-engine auto --auto-upload --upload-engine hybrid --schedule-times 10:00,14:00,19:00`)
-- **플랫폼별 업로드 분배 규칙 (확정)**:
-  - **유튜브 쇼츠 (`@인실반`)**: **전체 포맷 100% 자동 업로드** (`10:00 / 14:00 / 19:00 KST` 시간차 예약 발행 + 전용 크롬 우선 / 공식 API 폴백)
-  - **인스타그램 릴스 (`@insil_van`)**: **1번(`insilvan_vlog`) · 5번(`luxury_hometour`) · 6번(`before_after_detail_loop`) 3종 스타일만 선별 업로드** (`daily_report.md` 및 `upload_info*.txt`에 `[배포 채널]` 자동 표기)
+- **실행 주기**: 매일 오전 `09:13` (`Asia/Seoul`, 정각 `:00` 회피) — 노트북 PC(`GTX 1660 Ti`) 자동 스케줄 실행 (사무실 PC는 중복 방지 비활성화)
+- **생성 편수**: **하루 3편** (`--mode full --count 3 --voice-engine auto --auto-upload --upload-engine api`)
+- **플랫폼별 업로드 분배 & 안전 규칙 (SNS Automation Safety Rules v2026.12 확정)**:
+  - **공식 API 전용 (브라우저 RPA 영구 금지)**: Playwright/Selenium/CDP 원격 제어 및 비밀번호 로그인 영구 차단.
+  - **유튜브 쇼츠 (`@인실반`)**: **전체 포맷 100% 공식 `YouTube Data API v3` 업로드** (`privacyStatus='private'` + `publishAt` 6~24시간 뒤 지터 예약, `hasPaidProductPlacement=False`, `containsSyntheticMedia=True`, 해시태그 3~5개 엄격 제한, PT 자정 할당량 & Circuit Breaker 적용)
+  - **인스타그램 릴스 (`@insil_van`)**: **1번(`insilvan_vlog`) · 5번(`luxury_hometour`) · 6번(`before_after_detail_loop`) · 9번(`formatB_3d_hybrid`) 선별** — 공식 `Instagram Graph API`(`media_publish`), 유튜브 대비 **+2~4시간 교차 시차 예약 큐**, 발행 전 `content_publishing_limit` 동적 조회, 일 1~2회(최소 4~5시간 간격), 해시태그 3~5개 및 레터박스/음소거/워터마크 차단 강제.
 - **포맷 다양화 전략 (5대 자동 포맷 순환)**:
   - 하루 3편 모두 **서로 다른 현장 × 서로 다른 3개 포맷**으로 자동 생성
   - **슬롯 1 (음성형 · B안)**: 실시간 유튜브 조회수·반응 1위 음성 포맷 + **Gemini 3.8 Flash TTS (`Kore`, 원패스 화자 고정)**
