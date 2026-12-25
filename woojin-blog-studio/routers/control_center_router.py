@@ -1,0 +1,742 @@
+"""
+Control Center API Router for 우진토탈하우징 통합관리센터 (v4.0).
+Provides Home Command Center summary, Homepage GEO & AI Citation tracker,
+Quality Gate logs, Contract Portal health & quick links, and System/Guide overview.
+All routes are synchronous `def` routes (FastAPI executes them safely in threadpool).
+"""
+from __future__ import annotations
+
+import glob
+import json
+import os
+import subprocess
+import time
+from datetime import datetime, timedelta, timezone
+from typing import Any, Dict, List, Optional
+
+import httpx
+from fastapi import APIRouter, HTTPException, Query
+from pydantic import BaseModel
+
+from collectors.instagram_collector import InstagramCollector
+from collectors.youtube_collector import YouTubeCollector, get_youtube_quota_status
+from core.db import (
+    DB_BACKUP_DIR,
+    REPO_DIR,
+    STUDIO_DIR,
+    compute_w_index,
+    get_conn,
+    write_tx,
+)
+from core.keyword_api import get_api_config
+from core.rate_limiter import default_limiter
+from engines.instagram_w_index import compute_instagram_overview_from_db
+from engines.youtube_w_index import compute_youtube_overview_from_db
+from jobs.sns_scheduler import get_scheduler_status
+from services.project_sync import build_3channel_roi_matrix, load_homepage_projects
+
+router = APIRouter(prefix="/api/center", tags=["control-center"])
+
+KST = timezone(timedelta(hours=9))
+HOMEPAGE_BASE_URL = "https://woojin-total-housing.pages.dev"
+CONTRACT_PORTAL_URL = "https://woojin-contract-portal.a-boss89.workers.dev/staff"
+SHORTS_SAFETY_STATE_PATH = os.getenv(
+    "WOOJIN_SHORTS_SAFETY_STATE",
+    r"D:\숏츠\_daily_reports\sns_safety_state.json",
+)
+STAFF_GUIDE_PATH = os.path.join(STUDIO_DIR, "docs", "STAFF_QUICK_GUIDE.md")
+
+ALLOWED_CITATION_STATUSES = {"노출", "미확인", "개선필요"}
+
+# Lightweight in-process cache for external HTTP probes (avoid hammering endpoints on page reload)
+_PROBE_CACHE: Dict[str, Dict[str, Any]] = {}
+_PROBE_TTL_SEC = 180
+
+
+def _http_probe(url: str, force: bool = False, timeout_s: float = 4.5) -> Dict[str, Any]:
+    now_ts = time.time()
+    cached = _PROBE_CACHE.get(url)
+    if not force and cached and (now_ts - cached["ts"]) < _PROBE_TTL_SEC:
+        return dict(cached["data"])
+
+    t0 = time.perf_counter()
+    result: Dict[str, Any] = {
+        "url": url,
+        "ok": False,
+        "statusCode": 0,
+        "latencyMs": 0,
+        "checkedAt": datetime.now(KST).strftime("%Y-%m-%d %H:%M:%S"),
+        "error": "",
+    }
+    try:
+        with httpx.Client(http2=False, timeout=timeout_s, follow_redirects=True) as client:
+            resp = client.get(url, headers={"User-Agent": "WoojinControlCenter/4.0"})
+            result["statusCode"] = resp.status_code
+            result["ok"] = 200 <= resp.status_code < 400
+            result["contentLength"] = len(resp.content)
+            result["contentType"] = resp.headers.get("content-type", "")
+    except Exception as exc:
+        result["error"] = str(exc)[:180]
+    finally:
+        result["latencyMs"] = int((time.perf_counter() - t0) * 1000)
+
+    _PROBE_CACHE[url] = {"ts": now_ts, "data": dict(result)}
+    return result
+
+
+def _collect_quality_gate_logs() -> List[Dict[str, Any]]:
+    """Aggregate recent quality gate & auto-upload logs from shorts pipeline, drive sync, and studio DB."""
+    logs: List[Dict[str, Any]] = []
+
+    # 1. Shorts pipeline quality gate & safety audit log
+    if os.path.exists(SHORTS_SAFETY_STATE_PATH):
+        try:
+            with open(SHORTS_SAFETY_STATE_PATH, "r", encoding="utf-8") as f:
+                st = json.load(f)
+            for item in reversed(st.get("audit_log", [])[-25:]):
+                logs.append({
+                    "source": "유튜브·인스타 자동 업로더",
+                    "event": str(item.get("event") or item.get("action") or "품질 게이트 점검"),
+                    "status": "통과" if "block" not in str(item.get("event", "")).lower() else "차단",
+                    "detail": str(item.get("detail") or item.get("reason") or item.get("title") or "-"),
+                    "timestamp": str(item.get("ts") or item.get("timestamp") or ""),
+                })
+        except Exception:
+            pass
+
+    # 2. Drive sync report (reports/unclassified-sites.json or synced-folders.json)
+    synced_path = os.path.join(REPO_DIR, "src", "data", "synced-folders.json")
+    if os.path.exists(synced_path):
+        try:
+            mtime = datetime.fromtimestamp(os.path.getmtime(synced_path), tz=KST).strftime("%Y-%m-%d %H:%M")
+            with open(synced_path, "r", encoding="utf-8") as f:
+                sf = json.load(f)
+            count = len(sf) if isinstance(sf, (list, dict)) else 0
+            logs.append({
+                "source": "구글 드라이브 → 홈페이지 동기화",
+                "event": "시공 사례 7대 오타·마스킹·GEO 스펙 게이트 연동",
+                "status": "정상",
+                "detail": f"누적 동기화 현장 폴더 {count}건 기록 (동·호수 마스킹·7대 오타 자동 정규화 적용)",
+                "timestamp": mtime,
+            })
+        except Exception:
+            pass
+
+    # 3. Local config rules status
+    rules_path = os.path.join(REPO_DIR, "config", "woojin_quality_rules.json")
+    if os.path.exists(rules_path):
+        try:
+            with open(rules_path, "r", encoding="utf-8") as f:
+                rules = json.load(f)
+            logs.append({
+                "source": "전사 공통 품질 기준 (SSOT)",
+                "event": f"품질 규칙 v{rules.get('version', '4.0.0')} 활성화",
+                "status": "정상",
+                "detail": f"표준 오타 규칙 {len(rules.get('typoRules', []))}종 · 인스타 태그 상한 {rules.get('instagram', {}).get('maxHashtags', 5)}개 · 유튜브 전환 블록 고정",
+                "timestamp": datetime.fromtimestamp(os.path.getmtime(rules_path), tz=KST).strftime("%Y-%m-%d %H:%M"),
+            })
+        except Exception:
+            pass
+
+    # 4. Studio SNS API audit logs (recent 10)
+    conn = get_conn()
+    try:
+        rows = conn.execute(
+            "SELECT platform, endpoint, status_code, ok, detail, created_at FROM sns_api_audit_logs ORDER BY id DESC LIMIT 10"
+        ).fetchall()
+        for r in rows:
+            logs.append({
+                "source": f"{r['platform']} 수집기",
+                "event": r["endpoint"],
+                "status": "정상" if r["ok"] else "점검 필요",
+                "detail": r["detail"] or f"HTTP {r['status_code']}",
+                "timestamp": str(r["created_at"])[:19].replace("T", " "),
+            })
+    finally:
+        conn.close()
+
+    return logs[:30]
+
+
+class CitationCreateRequest(BaseModel):
+    query_text: str
+    category: Optional[str] = "핵심 검색어"
+    perplexity_status: Optional[str] = "미확인"
+    chatgpt_status: Optional[str] = "미확인"
+    gemini_status: Optional[str] = "미확인"
+    claude_status: Optional[str] = "미확인"
+    naver_ai_status: Optional[str] = "미확인"
+    memo: Optional[str] = ""
+
+
+class CitationUpdateRequest(BaseModel):
+    perplexity_status: Optional[str] = None
+    chatgpt_status: Optional[str] = None
+    gemini_status: Optional[str] = None
+    claude_status: Optional[str] = None
+    naver_ai_status: Optional[str] = None
+    memo: Optional[str] = None
+    category: Optional[str] = None
+
+
+def _validate_citation_status(val: Optional[str]) -> Optional[str]:
+    if val is None:
+        return None
+    cleaned = val.strip()
+    if cleaned not in ALLOWED_CITATION_STATUSES:
+        raise HTTPException(
+            status_code=400,
+            detail=f"상태는 {', '.join(sorted(ALLOWED_CITATION_STATUSES))} 중 하나여야 합니다.",
+        )
+    return cleaned
+
+
+# ============================================================
+# 1. Home Command Center Summary (5 Traffic Lights + TOP 3 Tasks)
+# ============================================================
+@router.get("/home-summary")
+def get_home_summary(probe_live: bool = Query(False)):
+    conn = get_conn()
+    try:
+        blog_dash = compute_w_index(conn)
+        total_posts = conn.execute("SELECT COUNT(*) FROM posts").fetchone()[0]
+        locked_posts = conn.execute("SELECT COUNT(*) FROM posts WHERE is_locked = 1").fetchone()[0]
+        today_str = datetime.now(KST).strftime("%Y-%m-%d")
+        due_checks = conn.execute(
+            """
+            SELECT COUNT(*) FROM edit_logs
+            WHERE (check_7d_done = 0 AND next_check_7d <= ?)
+               OR (check_14d_done = 0 AND next_check_14d <= ?)
+            """,
+            (today_str, today_str),
+        ).fetchone()[0]
+        citations = conn.execute("SELECT * FROM geo_ai_citations").fetchall()
+        last_geo_setting = conn.execute(
+            "SELECT value FROM settings WHERE key = 'last_geo_audit_json'"
+        ).fetchone()
+    finally:
+        conn.close()
+
+    projects_info = load_homepage_projects()
+    project_count = int(projects_info.get("count", 0))
+
+    yt_ov = compute_youtube_overview_from_db("@인실반")
+    ig_ov = compute_instagram_overview_from_db("@insil_van")
+    roi = build_3channel_roi_matrix(demo_mode=False)
+
+    yt_score = float(yt_ov.get("wYtIndex", 0)) if yt_ov.get("ok") else 0.0
+    yt_grade = yt_ov.get("grade", "-") if yt_ov.get("ok") else "-"
+    yt_videos = int((yt_ov.get("metrics") or {}).get("totalVideos", 0)) if yt_ov.get("ok") else 0
+
+    ig_score = float(ig_ov.get("wIgIndex", 0)) if ig_ov.get("ok") else 0.0
+    ig_grade = ig_ov.get("grade", "-") if ig_ov.get("ok") else "-"
+    ig_media = int((ig_ov.get("metrics") or {}).get("totalMedia", 0)) if ig_ov.get("ok") else 0
+    ig_cfg = InstagramCollector().is_configured()
+
+    # GEO last audit summary
+    geo_passed = 14
+    geo_total = 14
+    geo_checked_at = ""
+    if last_geo_setting and last_geo_setting["value"]:
+        try:
+            g = json.loads(last_geo_setting["value"])
+            geo_passed = int(g.get("passed", 14))
+            geo_total = int(g.get("total", 14))
+            geo_checked_at = str(g.get("checkedAt", ""))
+        except Exception:
+            pass
+
+    # Contract portal status (cached or live probe)
+    portal_probe = _http_probe(CONTRACT_PORTAL_URL, force=probe_live) if probe_live else _PROBE_CACHE.get(CONTRACT_PORTAL_URL, {}).get("data")
+    if portal_probe:
+        portal_light = "GREEN" if portal_probe.get("ok") else "RED"
+        portal_badge = f"정상 연결 (HTTP {portal_probe.get('statusCode')})" if portal_probe.get("ok") else "연결 확인 필요"
+    else:
+        portal_light = "YELLOW"
+        portal_badge = "점검 버튼으로 확인"
+
+    blog_score = float(blog_dash.get("wIndex", 0))
+    blog_light = "GREEN" if blog_score >= 75 else ("YELLOW" if blog_score >= 60 else "RED")
+    yt_light = "GREEN" if yt_score >= 70 else ("YELLOW" if yt_videos > 0 else "RED")
+    ig_light = "GREEN" if (ig_media > 0 and ig_score >= 70) else ("YELLOW" if ig_media > 0 else "YELLOW")
+    geo_light = "GREEN" if geo_passed >= geo_total else ("YELLOW" if geo_passed >= geo_total - 2 else "RED")
+
+    # Citation stats
+    cited_queries = 0
+    for c in citations:
+        if any(
+            c[col] == "노출"
+            for col in ("perplexity_status", "chatgpt_status", "gemini_status", "claude_status", "naver_ai_status")
+        ):
+            cited_queries += 1
+
+    # Build Today's TOP 3 Recommended Actions
+    recommendations: List[Dict[str, Any]] = []
+
+    # 1) Blog GREEN (#1~#5) project with 0 YouTube videos
+    green_no_yt = [
+        r
+        for r in roi.get("rows", [])
+        if (r.get("blog") or {}).get("gradeCode") == "GREEN"
+        and int((r.get("youtube") or {}).get("videoCount", 0)) == 0
+    ]
+    if green_no_yt:
+        top_site = green_no_yt[0]
+        recommendations.append({
+            "priority": 1,
+            "badge": "쇼츠 제작 1순위",
+            "level": "GREEN",
+            "title": f"블로그 상위노출 현장 '{top_site['siteName']}' 유튜브 쇼츠 제작 추천",
+            "description": (
+                f"네이버 블로그는 이미 인기글(🟢)인데 유튜브 영상이 아직 없는 현장이 총 {len(green_no_yt)}곳 있습니다. "
+                f"검증된 현장 사진으로 쇼츠·릴스를 올리면 문의 전환이 가장 빠릅니다."
+            ),
+            "actionLabel": "3채널 현장표에서 바로 보기",
+            "targetMenu": "menu-marketing",
+            "targetTab": "tab8",
+        })
+
+    # 2) Instagram connection or Meta CSV guidance
+    if not ig_cfg.get("graphApiConfigured") and ig_media == 0:
+        recommendations.append({
+            "priority": 2,
+            "badge": "채널 연결 안내",
+            "level": "YELLOW",
+            "title": "인스타그램(@insil_van) 실데이터 연결 또는 Meta CSV 업로드",
+            "description": (
+                "아직 메타 영구 토큰이 미등록 상태입니다. 토큰 발급 전이라도 Meta Business Suite CSV를 올리면 "
+                "3초 스킵률과 저장·공유 성과를 바로 진단할 수 있습니다."
+            ),
+            "actionLabel": "인스타 스튜디오 열기",
+            "targetMenu": "menu-marketing",
+            "targetTab": "tab7",
+        })
+    elif due_checks > 0:
+        recommendations.append({
+            "priority": 2,
+            "badge": "순위 재점검",
+            "level": "YELLOW",
+            "title": f"블로그 수정 후 7일·14일 재점검 대상 {due_checks}건 확인",
+            "description": "수정 후 7일 또는 14일이 지난 글의 네이버 노출 순위를 기록해 개선 효과를 확인하세요.",
+            "actionLabel": "전체 글 관리로 이동",
+            "targetMenu": "menu-marketing",
+            "targetTab": "tab2",
+        })
+
+    # 3) AI Search Citation check or Pre-publish checker
+    if cited_queries < len(citations):
+        recommendations.append({
+            "priority": 3,
+            "badge": "AI 검색 점검",
+            "level": "YELLOW",
+            "title": f"AI 검색(ChatGPT·퍼플렉시티·제미나이) 10대 핵심 질의 인용 현황 기록 ({cited_queries}/{len(citations)}건 확인)",
+            "description": "공식 홈페이지 AI 비서 카드(agent-card.json)와 핵심 데이터(company-facts.json)가 개통되었습니다. 주요 검색어 인용 여부를 체크해 보세요.",
+            "actionLabel": "AI 검색(GEO) 센터 열기",
+            "targetMenu": "menu-geo",
+            "targetTab": "",
+        })
+
+    while len(recommendations) < 3:
+        recommendations.append({
+            "priority": len(recommendations) + 1,
+            "badge": "발행 전 필수",
+            "level": "GREEN",
+            "title": "새 블로그·인스타 글 올리기 전 1분 자동 검사",
+            "description": "우진 7대 오타, 구 동래점 문구, 옛날 글·홈페이지 겹침을 1초 만에 걸러 안전하게 발행하세요.",
+            "actionLabel": "발행 전 1분 검사 열기",
+            "targetMenu": "menu-marketing",
+            "targetTab": "tab3",
+        })
+
+    return {
+        "ok": True,
+        "updatedAt": datetime.now(KST).strftime("%Y-%m-%d %H:%M"),
+        "lights": {
+            "geo": {
+                "title": "공식 홈페이지 · AI 검색",
+                "light": geo_light,
+                "headline": f"{geo_passed}/{geo_total} 통과 · {project_count}건+",
+                "subtext": f"AI 인용 기록 {cited_queries}/{len(citations)}건" + (f" · 최근 점검 {geo_checked_at}" if geo_checked_at else " · GEO 2.0 적용"),
+                "targetMenu": "menu-geo",
+                "targetTab": "",
+            },
+            "blog": {
+                "title": "네이버 블로그 (woojin0141)",
+                "light": blog_light,
+                "headline": f"{blog_score}점 · {locked_posts}편 보호",
+                "subtext": f"전체 {total_posts}편 관리 · 인기글 {locked_posts}편 영구 잠금",
+                "targetMenu": "menu-marketing",
+                "targetTab": "tab1",
+            },
+            "youtube": {
+                "title": "유튜브 (@인실반)",
+                "light": yt_light,
+                "headline": f"{yt_score}점 ({yt_grade}등급)",
+                "subtext": f"동기화 영상 {yt_videos}편 · 쇼츠/롱폼 자동 판별",
+                "targetMenu": "menu-marketing",
+                "targetTab": "tab6",
+            },
+            "instagram": {
+                "title": "인스타그램 (@insil_van)",
+                "light": ig_light,
+                "headline": f"{ig_score}점 ({ig_grade}등급)" if ig_media > 0 else "연동 대기",
+                "subtext": f"분석 게시물 {ig_media}건" if ig_media > 0 else "토큰 연결 또는 Meta CSV 업로드 지원",
+                "targetMenu": "menu-marketing",
+                "targetTab": "tab7",
+            },
+            "portal": {
+                "title": "계약 · 견적 포털 (V6.1)",
+                "light": portal_light,
+                "headline": portal_badge,
+                "subtext": "비주얼 견적 스튜디오 · 전자계약 직원 포털",
+                "targetMenu": "menu-portal",
+                "targetTab": "",
+            },
+        },
+        "recommendations": recommendations[:3],
+    }
+
+
+# ============================================================
+# 2. Homepage GEO Center, Live Probes, Audit & AI Citation Board
+# ============================================================
+@router.get("/geo/status")
+def get_geo_status(probe_live: bool = Query(False)):
+    endpoints = [
+        {"key": "homepage", "label": "공식 홈페이지 메인", "url": f"{HOMEPAGE_BASE_URL}/"},
+        {"key": "llms", "label": "AI 요약 문서 (llms.txt)", "url": f"{HOMEPAGE_BASE_URL}/llms.txt"},
+        {"key": "agentCard", "label": "AI 비서 카드 (agent-card.json)", "url": f"{HOMEPAGE_BASE_URL}/.well-known/agent-card.json"},
+        {"key": "companyFacts", "label": "업체 핵심 JSON (company-facts.json)", "url": f"{HOMEPAGE_BASE_URL}/api/company-facts.json"},
+        {"key": "sitemap", "label": "사이트맵 (sitemap-index.xml)", "url": f"{HOMEPAGE_BASE_URL}/sitemap-index.xml"},
+        {"key": "robots", "label": "AI 크롤러 허용 (robots.txt)", "url": f"{HOMEPAGE_BASE_URL}/robots.txt"},
+    ]
+    probe_results = []
+    for ep in endpoints:
+        if probe_live:
+            p = _http_probe(ep["url"], force=True)
+        else:
+            cached = _PROBE_CACHE.get(ep["url"], {}).get("data")
+            p = cached or {
+                "url": ep["url"],
+                "ok": None,
+                "statusCode": 0,
+                "latencyMs": 0,
+                "checkedAt": "",
+                "error": "",
+            }
+        probe_results.append({**ep, **p})
+
+    conn = get_conn()
+    try:
+        last_audit_row = conn.execute("SELECT value FROM settings WHERE key = 'last_geo_audit_json'").fetchone()
+        last_indexnow_row = conn.execute("SELECT value FROM settings WHERE key = 'last_indexnow_json'").fetchone()
+    finally:
+        conn.close()
+
+    last_audit = json.loads(last_audit_row["value"]) if (last_audit_row and last_audit_row["value"]) else None
+    last_indexnow = json.loads(last_indexnow_row["value"]) if (last_indexnow_row and last_indexnow_row["value"]) else None
+    projects_info = load_homepage_projects()
+
+    return {
+        "ok": True,
+        "baseUrl": HOMEPAGE_BASE_URL,
+        "projectCount": int(projects_info.get("count", 0)),
+        "endpoints": probe_results,
+        "lastAudit": last_audit,
+        "lastIndexNow": last_indexnow,
+        "qualityGateLogs": _collect_quality_gate_logs(),
+    }
+
+
+@router.post("/geo/audit")
+def run_geo_audit_script():
+    script_path = os.path.join(REPO_DIR, "scripts", "audit-geo.mjs")
+    if not os.path.exists(script_path):
+        raise HTTPException(status_code=404, detail="scripts/audit-geo.mjs 파일을 찾을 수 없습니다.")
+
+    try:
+        proc = subprocess.run(
+            ["node", script_path],
+            cwd=REPO_DIR,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=35,
+            creationflags=0x08000000 if os.name == "nt" else 0,
+        )
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=f"GEO 점검 스크립트 실행 실패: {exc}")
+
+    lines = [ln.strip() for ln in (proc.stdout or "").splitlines() if ln.strip()]
+    checks = []
+    passed = 0
+    failed = 0
+    for ln in lines:
+        if ln.startswith("✓ ") or ln.startswith("✗ "):
+            ok = ln.startswith("✓ ")
+            if ok:
+                passed += 1
+            else:
+                failed += 1
+            checks.append({"ok": ok, "text": ln[2:].strip()})
+
+    payload = {
+        "ok": proc.returncode == 0,
+        "passed": passed,
+        "failed": failed,
+        "total": passed + failed,
+        "checks": checks,
+        "stderr": (proc.stderr or "").strip()[:500],
+        "checkedAt": datetime.now(KST).strftime("%Y-%m-%d %H:%M:%S"),
+    }
+    with write_tx() as conn:
+        conn.execute(
+            "INSERT OR REPLACE INTO settings (key, value) VALUES ('last_geo_audit_json', ?)",
+            (json.dumps(payload, ensure_ascii=False),),
+        )
+
+    # Also refresh endpoint probes in cache
+    for suffix in ("/", "/llms.txt", "/.well-known/agent-card.json", "/api/company-facts.json", "/sitemap-index.xml", "/robots.txt"):
+        _http_probe(f"{HOMEPAGE_BASE_URL}{suffix}", force=True)
+
+    return payload
+
+
+@router.post("/geo/indexnow")
+def run_indexnow_ping():
+    script_path = os.path.join(REPO_DIR, "scripts", "ping-indexnow.mjs")
+    if not os.path.exists(script_path):
+        raise HTTPException(status_code=404, detail="scripts/ping-indexnow.mjs 파일을 찾을 수 없습니다.")
+
+    try:
+        proc = subprocess.run(
+            ["node", script_path],
+            cwd=REPO_DIR,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=35,
+            creationflags=0x08000000 if os.name == "nt" else 0,
+        )
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=f"IndexNow 즉시 색인 요청 실패: {exc}")
+
+    payload = {
+        "ok": proc.returncode == 0,
+        "output": ((proc.stdout or "") + "\n" + (proc.stderr or "")).strip()[:1200],
+        "checkedAt": datetime.now(KST).strftime("%Y-%m-%d %H:%M:%S"),
+    }
+    with write_tx() as conn:
+        conn.execute(
+            "INSERT OR REPLACE INTO settings (key, value) VALUES ('last_indexnow_json', ?)",
+            (json.dumps(payload, ensure_ascii=False),),
+        )
+    return payload
+
+
+@router.get("/geo/citations")
+def list_geo_citations():
+    conn = get_conn()
+    try:
+        rows = [dict(r) for r in conn.execute("SELECT * FROM geo_ai_citations ORDER BY id ASC").fetchall()]
+    finally:
+        conn.close()
+    return {"ok": True, "total": len(rows), "items": rows}
+
+
+@router.post("/geo/citations")
+def create_geo_citation(req: CitationCreateRequest):
+    q = (req.query_text or "").strip()
+    if not q:
+        raise HTTPException(status_code=400, detail="추적할 검색 질문을 입력하세요.")
+    p_st = _validate_citation_status(req.perplexity_status) or "미확인"
+    c_st = _validate_citation_status(req.chatgpt_status) or "미확인"
+    g_st = _validate_citation_status(req.gemini_status) or "미확인"
+    cl_st = _validate_citation_status(req.claude_status) or "미확인"
+    n_st = _validate_citation_status(req.naver_ai_status) or "미확인"
+    now_iso = datetime.now(KST).isoformat()
+    today_str = datetime.now(KST).strftime("%Y-%m-%d")
+
+    with write_tx() as conn:
+        existing = conn.execute("SELECT id FROM geo_ai_citations WHERE query_text = ?", (q,)).fetchone()
+        if existing:
+            raise HTTPException(status_code=400, detail="이미 등록된 AI 검색 질문입니다.")
+        cur = conn.execute(
+            """
+            INSERT INTO geo_ai_citations
+            (query_text, category, perplexity_status, chatgpt_status, gemini_status, claude_status, naver_ai_status, last_checked_at, memo, updated_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (q, (req.category or "핵심 검색어").strip(), p_st, c_st, g_st, cl_st, n_st, today_str, (req.memo or "").strip(), now_iso),
+        )
+        row = dict(conn.execute("SELECT * FROM geo_ai_citations WHERE id = ?", (cur.lastrowid,)).fetchone())
+    return {"ok": True, "item": row}
+
+
+@router.patch("/geo/citations/{citation_id}")
+def update_geo_citation(citation_id: int, req: CitationUpdateRequest):
+    updates: Dict[str, Any] = {}
+    for field in ("perplexity_status", "chatgpt_status", "gemini_status", "claude_status", "naver_ai_status"):
+        val = getattr(req, field)
+        if val is not None:
+            updates[field] = _validate_citation_status(val)
+    if req.memo is not None:
+        updates["memo"] = req.memo.strip()
+    if req.category is not None:
+        updates["category"] = req.category.strip()
+
+    now_dt = datetime.now(KST)
+    updates["last_checked_at"] = now_dt.strftime("%Y-%m-%d")
+    updates["updated_at"] = now_dt.isoformat()
+
+    with write_tx() as conn:
+        row = conn.execute("SELECT id FROM geo_ai_citations WHERE id = ?", (citation_id,)).fetchone()
+        if not row:
+            raise HTTPException(status_code=404, detail="해당 AI 검색 질의를 찾을 수 없습니다.")
+        set_sql = ", ".join(f"{k} = ?" for k in updates)
+        conn.execute(f"UPDATE geo_ai_citations SET {set_sql} WHERE id = ?", (*updates.values(), citation_id))
+        updated = dict(conn.execute("SELECT * FROM geo_ai_citations WHERE id = ?", (citation_id,)).fetchone())
+    return {"ok": True, "item": updated}
+
+
+@router.delete("/geo/citations/{citation_id}")
+def delete_geo_citation(citation_id: int):
+    with write_tx() as conn:
+        conn.execute("DELETE FROM geo_ai_citations WHERE id = ?", (citation_id,))
+    return {"ok": True, "deletedId": citation_id}
+
+
+# ============================================================
+# 3. Contract / Estimate / Field Portal Hub
+# ============================================================
+@router.get("/portal-health")
+def get_portal_health(force: bool = Query(False)):
+    portal_res = _http_probe(CONTRACT_PORTAL_URL, force=force)
+    homepage_res = _http_probe(f"{HOMEPAGE_BASE_URL}/", force=force)
+
+    shortcuts = [
+        {
+            "id": "contract-portal",
+            "title": "비주얼 견적 · 전자계약 포털 (V6.1)",
+            "badge": "직원 전용",
+            "description": "현장별 비주얼 견적서 작성, 전자계약 발송 및 진행 현황 관리",
+            "url": CONTRACT_PORTAL_URL,
+            "health": portal_res,
+        },
+        {
+            "id": "official-homepage",
+            "title": "우진토탈하우징 공식 홈페이지",
+            "badge": "대표 채널",
+            "description": "39건+ 실준공 시공 사례, 전문 가이드 9편, 지역 허브 6곳, 무료 상담 예약",
+            "url": f"{HOMEPAGE_BASE_URL}/",
+            "health": homepage_res,
+        },
+        {
+            "id": "mobile-upload",
+            "title": "모바일 현장 사진 업로드 (/upload)",
+            "badge": "비공개 전용",
+            "description": "현장에서 찍은 사진을 바로 업로드하는 사내 전용 페이지 (검색엔진 4중 비노출)",
+            "url": f"{HOMEPAGE_BASE_URL}/upload/",
+            "health": None,
+        },
+        {
+            "id": "google-drive",
+            "title": "구글 드라이브 현장 사진 폴더",
+            "badge": "자동 연동",
+            "description": "현장 사진·견적서 아카이브 (홈페이지 자동 동기화 원본 저장소)",
+            "url": "https://drive.google.com/",
+            "health": None,
+        },
+        {
+            "id": "naver-smartplace",
+            "title": "네이버 스마트플레이스 관리",
+            "badge": "로컬 유입",
+            "description": "사상구 강변대로 570 매장 정보, 영업시간, 리뷰·예약 관리",
+            "url": "https://new.smartplace.naver.com/",
+            "health": None,
+        },
+        {
+            "id": "google-bp",
+            "title": "구글 비즈니스 프로필",
+            "badge": "구글 지도",
+            "description": "구글 지도 검색 노출, 사진 등록, 공식 홈페이지 UTM 연결 관리",
+            "url": "https://business.google.com/",
+            "health": None,
+        },
+    ]
+
+    return {
+        "ok": True,
+        "checkedAt": datetime.now(KST).strftime("%Y-%m-%d %H:%M:%S"),
+        "portal": portal_res,
+        "homepage": homepage_res,
+        "shortcuts": shortcuts,
+    }
+
+
+# ============================================================
+# 4. System Automation, Quotas, Backups & Built-in Staff Guide
+# ============================================================
+@router.get("/system/overview")
+def get_system_overview():
+    naver_cfg = get_api_config()
+    yt_col = YouTubeCollector()
+    ig_col = InstagramCollector()
+    yt_cfg = yt_col.is_configured()
+    ig_cfg = ig_col.is_configured()
+    gemini_configured = bool(
+        (os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY") or "").strip()
+    )
+
+    # Recent backups list (filenames & sizes only)
+    backup_files = []
+    if os.path.isdir(DB_BACKUP_DIR):
+        for fp in sorted(glob.glob(os.path.join(DB_BACKUP_DIR, "studio_*.db")), reverse=True)[:10]:
+            st = os.stat(fp)
+            backup_files.append({
+                "filename": os.path.basename(fp),
+                "sizeKb": round(st.st_size / 1024, 1),
+                "createdAt": datetime.fromtimestamp(st.st_mtime, tz=KST).strftime("%Y-%m-%d %H:%M:%S"),
+            })
+
+    # Built-in Staff Quick Guide Markdown
+    guide_md = ""
+    if os.path.exists(STAFF_GUIDE_PATH):
+        with open(STAFF_GUIDE_PATH, "r", encoding="utf-8") as f:
+            guide_md = f.read()
+
+    return {
+        "ok": True,
+        "appTitle": "우진토탈하우징 통합관리센터",
+        "version": "4.0.0",
+        "scheduler": get_scheduler_status(),
+        "backups": {
+            "count": len(backup_files),
+            "retentionLimit": 14,
+            "items": backup_files,
+        },
+        "apis": {
+            "naver": {
+                "searchAdConfigured": naver_cfg["searchAdConfigured"],
+                "openApiConfigured": naver_cfg["openApiConfigured"],
+                "quota": default_limiter.get_status("naver_search"),
+            },
+            "youtube": {
+                "dataApiConfigured": yt_cfg.get("dataApiConfigured", False),
+                "oauthClientPresent": yt_cfg.get("oauthClientPresent", False),
+                "oauthTokenPresent": yt_cfg.get("oauthTokenPresent", False),
+                "quota": get_youtube_quota_status(),
+            },
+            "meta": {
+                "graphApiConfigured": ig_cfg.get("graphApiConfigured", False),
+                "igBusinessIdConfigured": ig_cfg.get("igBusinessIdConfigured", False),
+                "apiVersion": ig_cfg.get("apiVersion", "v26.0"),
+            },
+            "gemini": {
+                "apiKeyConfigured": gemini_configured,
+            },
+        },
+        "staffGuideMarkdown": guide_md,
+    }

@@ -3,795 +3,1121 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>우진 블로그·SNS 스튜디오 v3 — 3채널 지수·현장 ROI</title>
+  <title>우진토탈하우징 통합관리센터</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23181818'/%3E%3Ctext x='16' y='22' text-anchor='middle' font-family='sans-serif' font-size='18' font-weight='800' fill='%23ffffff'%3EW%3C/text%3E%3C/svg%3E" />
   <link rel="stylesheet" href="/static/style.css" />
 </head>
 <body>
-  <header class="topbar">
-    <div class="brand">
-      <span class="brand-title">우진 블로그·SNS 스튜디오</span>
-      <span class="brand-sub">v3.0</span>
-    </div>
-    <nav class="nav-tabs">
-      <button class="nav-tab active" data-tab="tab1">01 건강점수</button>
-      <button class="nav-tab" data-tab="tab2">02 전체 글 관리</button>
-      <button class="nav-tab" data-tab="tab3">03 글쓰기 검사</button>
-      <button class="nav-tab" data-tab="tab4">04 키워드·일정표</button>
-      <button class="nav-tab" data-tab="tab5">05 공유·업데이트</button>
-      <button class="nav-tab" data-tab="tab6">06 유튜브 지수</button>
-      <button class="nav-tab" data-tab="tab7">07 인스타 지수</button>
-      <button class="nav-tab" data-tab="tab8">08 3채널·현장ROI</button>
-    </nav>
-    <div style="display:flex; align-items:center; gap:6px; flex-shrink:0;">
-      <div id="healthPill" class="status-pill">불러오는 중...</div>
-      <button id="btnToggleHelpTop" class="btn btn-sm" onclick="toggleHelpSidebar()" title="우측 쉬운 설명서 열기/닫기">설명서 접기</button>
-    </div>
-  </header>
-
-  <main class="container">
-    <div class="print-only-header">
-      <strong>우진토탈하우징 블로그 스튜디오 — 진단 리포트</strong>
-      <span id="printTimestamp"></span>
-    </div>
-
-    <div id="workspaceShell" class="workspace-shell">
-      <div class="workspace-main">
-        <!-- ==================== TAB 1: BLOG HEALTH ==================== -->
-        <section id="tab1" class="tab-panel active">
-          <div class="section-header">
-            <div>
-              <h1 class="section-title">우리 블로그 종합 건강점수</h1>
-              <p id="dashSubtitle" class="section-desc">지금까지 올린 블로그 글과 네이버 통계 엑셀을 합쳐 블로그 상태를 한눈에 보여줍니다.</p>
-            </div>
-            <div class="no-print" style="display:flex; gap:6px; flex-wrap:wrap;">
-              <button id="btnSyncNaverTop" class="btn btn-sm" onclick="syncNaverBlog()">새로 올린 글 가져오기</button>
-              <button id="btnSyncHpTop" class="btn btn-sm" onclick="syncHomepage()">홈페이지 사례 맞추기</button>
-              <button class="btn btn-sm" onclick="printCurrentView(false)">인쇄하기</button>
-              <button class="btn btn-primary btn-sm" onclick="loadDashboard()">새로고침</button>
-            </div>
-          </div>
-
-          <div id="globalSyncBanner" class="alert" style="display:none;"></div>
-
-          <div class="windex-hero">
-            <div class="windex-score-box">
-              <div class="windex-label">우리 블로그 종합 점수 <button class="help-q" onclick="focusHelp('h1-score')" title="설명 보기">?</button></div>
-              <div id="wIndexNum" class="windex-num">--</div>
-              <div id="wIndexNote" class="windex-sub">100점 만점 (80점 이상 매우 좋음)</div>
-            </div>
-            <div class="meter-list">
-              <div class="meter-row">
-                <div class="meter-name">전문성·꾸준함 <button class="help-q" onclick="focusHelp('h1-score')">?</button></div>
-                <div class="meter-track"><div id="barCRank" class="meter-fill" style="width:0%"></div></div>
-                <div id="valCRank" class="meter-val">--</div>
-              </div>
-              <div class="meter-row">
-                <div class="meter-name">글 품질·읽는 시간 <button class="help-q" onclick="focusHelp('h1-score')">?</button></div>
-                <div class="meter-track"><div id="barDia" class="meter-fill" style="width:0%"></div></div>
-                <div id="valDia" class="meter-val">--</div>
-              </div>
-              <div class="meter-row">
-                <div class="meter-name">중복·오타 없는 깨끗함 <button class="help-q" onclick="focusHelp('h1-score')">?</button></div>
-                <div class="meter-track"><div id="barHygiene" class="meter-fill" style="width:0%"></div></div>
-                <div id="valHygiene" class="meter-val">--</div>
-              </div>
-            </div>
-          </div>
-
-          <div class="grid grid-4 mb-12">
-            <div class="card">
-              <div class="card-title">관리 중인 전체 글</div>
-              <div id="kpiTotalPosts" class="kpi-num">--</div>
-              <div id="kpiGradeSplit" class="kpi-meta">-</div>
-            </div>
-            <div class="card">
-              <div class="card-title">수정 금지 인기글 <button class="help-q" onclick="focusHelp('h1-lock')">?</button></div>
-              <div id="kpiLocked" class="kpi-num">--</div>
-              <div class="kpi-meta">검색 상위 + 조회수 TOP30 자동 보호</div>
-            </div>
-            <div class="card">
-              <div class="card-title">손님이 머문 평균 시간</div>
-              <div id="kpiDwell" class="kpi-num">--</div>
-              <div id="kpiSearchShare" class="kpi-meta">-</div>
-            </div>
-            <div class="card">
-              <div class="card-title">가장 먼저 고칠 점</div>
-              <div id="kpiDupPct" class="kpi-num">--</div>
-              <div id="kpiTplPct" class="kpi-meta">홈페이지 비교 문서 확인 중...</div>
-            </div>
-          </div>
-
-          <div class="grid grid-2 mt-16">
-            <div class="card">
-              <div class="card-title"><span>월별 방문 조회수 (2026년)</span><span class="text-muted">통계 엑셀 기준</span></div>
-              <div id="monthlyChartBox" class="chart-box"></div>
-            </div>
-            <div class="card">
-              <div class="card-title"><span>최근 30일 하루 조회수</span><span class="text-muted">매일 변화 확인</span></div>
-              <div id="dailyChartBox" class="chart-box"></div>
-            </div>
-          </div>
-
-          <div class="grid grid-2 mt-16">
-            <div class="card">
-              <div class="card-title"><span>손님들이 검색해서 들어온 단어 TOP 15</span><span id="inflowMonthLbl" class="text-muted"></span></div>
-              <div class="table-wrap">
-                <table>
-                  <thead><tr><th>순위</th><th>검색어</th><th>들어온 곳</th><th>비중</th></tr></thead>
-                  <tbody id="topKeywordsTbody"></tbody>
-                </table>
-              </div>
-            </div>
-
-            <div class="card card-surface">
-              <div class="card-title"><span>네이버 통계 엑셀 올리기 <button class="help-q" onclick="focusHelp('h1-excel')">?</button></span><span class="badge">자동 저장</span></div>
-              <div id="excelDropzone" class="dropzone no-print">
-                <div style="font-weight:700; margin-bottom:6px;">네이버 블로그 통계 엑셀(.xlsx)을 여기로 끌어다 놓거나 클릭하세요</div>
-                <div class="text-muted">조회수 · 조회수 순위(인기글 TOP30 자동 잠금) · 유입분석 · 평균사용시간 지원</div>
-                <input id="excelFileInput" type="file" accept=".xlsx,.xls" multiple style="display:none" />
-              </div>
-              <div id="uploadFeedback" class="mt-12"></div>
-              <div class="card-title mt-16"><span>지금까지 올린 통계 파일</span><span id="uploadCountLbl" class="text-muted"></span></div>
-              <div class="table-wrap" style="max-height:220px; overflow-y:auto;">
-                <table>
-                  <thead><tr><th>파일 이름</th><th>종류</th><th>기간</th><th>줄 수</th></tr></thead>
-                  <tbody id="uploadsTbody"></tbody>
-                </table>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <!-- ==================== TAB 2: ALL POSTS & PROTECTION ==================== -->
-        <section id="tab2" class="tab-panel">
-          <div class="section-header">
-            <div>
-              <h1 class="section-title">전체 블로그 글 관리 · 인기글 잠금 · 수정 기록</h1>
-              <p class="section-desc">🔒 잠긴 인기글은 건드리지 마세요. 안 잠긴 글만 일주일에 최대 3개까지 천천히 수정하고 결과를 기록합니다.</p>
-            </div>
-            <div class="no-print" style="display:flex; gap:8px; flex-wrap:wrap;">
-              <button class="btn btn-sm" onclick="syncNaverBlog()">+ 새로 올린 글 가져오기</button>
-              <button class="btn btn-sm" onclick="openEditLogModal()">+ 글 수정 완료 기록</button>
-              <button id="btnSafeCheck" class="btn btn-primary btn-sm" onclick="runSelectedVisibilityCheck()">체크한 글 네이버 노출 확인 (0/10)</button>
-            </div>
-          </div>
-
-          <!-- Weekly Limit & Rest Banner -->
-          <div class="grid grid-3 mb-12">
-            <div class="card card-surface">
-              <div class="card-title">이번 주 수정한 글 수 <button class="help-q" onclick="focusHelp('h2-limit')">?</button></div>
-              <div id="cooldownWeekly" class="kpi-num">0 / 3</div>
-              <div id="cooldownWeekStart" class="kpi-meta">-</div>
-            </div>
-            <div class="card card-surface">
-              <div class="card-title">수정 후 14일 쉬는 중인 글 <button class="help-q" onclick="focusHelp('h2-limit')">?</button></div>
-              <div id="cooldownActiveCount" class="kpi-num">0건</div>
-              <div class="kpi-meta">고친 뒤 14일 동안 다시 고치면 안 돼요</div>
-            </div>
-            <div class="card card-surface">
-              <div class="card-title">7일·14일 뒤 다시 확인할 글</div>
-              <div id="cooldownDueList" class="text-muted">확인할 글 없음</div>
-            </div>
-          </div>
-
-          <!-- Edit History & Rank Tracking -->
-          <div class="card mb-12">
-            <div class="card-title">
-              <span>글 수정 기록 &amp; 7일·14일 뒤 순위 변화 표 <button class="help-q" onclick="focusHelp('h2-track')">?</button></span>
-              <span id="editLogCountLbl" class="text-muted">0건</span>
-            </div>
-            <div class="table-wrap">
-              <table>
-                <thead>
-                  <tr>
-                    <th>글번호 / 고친 날</th>
-                    <th>제목 및 고친 내용</th>
-                    <th>고치기 전 순위</th>
-                    <th>7일 뒤 확인</th>
-                    <th>14일 뒤 확인</th>
-                    <th>기록하기</th>
-                  </tr>
-                </thead>
-                <tbody id="editLogsTbody">
-                  <tr><td colspan="6" class="text-muted">아직 수정 기록이 없습니다.</td></tr>
-                </tbody>
-              </table>
-            </div>
-          </div>
-
-          <div id="visJobBanner" class="alert" style="display:none;"></div>
-
-          <div class="toolbar no-print">
-            <button id="fltAll" class="pill-btn active" data-grade="ALL" onclick="setGradeFilter('ALL', this)">전체</button>
-            <button id="fltGreen" class="pill-btn" data-grade="GREEN" onclick="setGradeFilter('GREEN', this)">🟢 상위 인기글</button>
-            <button id="fltYellow" class="pill-btn" data-grade="YELLOW" onclick="setGradeFilter('YELLOW', this)">🟡 다듬을 글</button>
-            <button id="fltRed" class="pill-btn" data-grade="RED" onclick="setGradeFilter('RED', this)">🔴 누락·겹침 주의</button>
-            <button id="fltWhite" class="pill-btn" data-grade="WHITE" onclick="setGradeFilter('WHITE', this)">⚪ 확인 전·새글</button>
-            <button class="pill-btn" data-lock="LOCKED" onclick="toggleLockOnly(this)">🔒 수정금지만 보기</button>
-            <div style="flex:1; min-width:200px;">
-              <input id="postSearchInput" type="text" placeholder="글번호, 제목, 키워드로 검색..." oninput="debouncedLoadPosts()" />
-            </div>
-          </div>
-
-          <div class="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th style="width:32px;">선택</th>
-                  <th style="width:82px;">수정금지</th>
-                  <th style="width:76px;">상태</th>
-                  <th>글번호 / 올린 날</th>
-                  <th>글 제목 &amp; 확인할 점</th>
-                  <th>네이버 검색 상태</th>
-                  <th>글 겹침</th>
-                  <th>월조회수</th>
-                  <th>보기</th>
-                </tr>
-              </thead>
-              <tbody id="postsTbody"></tbody>
-            </table>
-          </div>
-        </section>
-
-        <!-- ==================== TAB 3: DRAFT CHECKER ==================== -->
-        <section id="tab3" class="tab-panel">
-          <div class="section-header">
-            <div>
-              <h1 class="section-title">글 올리기 전 사전 검사기</h1>
-              <p class="section-desc">네이버에 올리기 전에 글만 붙여넣고 <strong>[검사하기]</strong>를 누르면 오타·겹침·말투·연락처·해시태그를 1초 만에 검사해 줍니다.</p>
-            </div>
-            <div class="no-print" style="display:flex; gap:6px; flex-wrap:wrap;">
-              <button class="btn btn-sm" onclick="clearDraftEditor()">새 글 쓰기</button>
-              <button class="btn btn-sm" onclick="loadSampleDraft()">예시 글 넣어보기</button>
-              <button class="btn btn-sm" onclick="saveServerDraft(true)">임시저장(직원공유)</button>
-              <button class="btn btn-sm" onclick="printCurrentView(true)">검사표 인쇄</button>
-              <button class="btn btn-primary btn-sm" onclick="runDraftAnalyze()">검사하기 (1초)</button>
-            </div>
-          </div>
-
-          <!-- Auto-save & Shared Draft Bar -->
-          <div class="draft-bar no-print">
-            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-              <strong>자동 저장:</strong>
-              <span id="draftSaveStatus" class="text-muted">글을 쓰면 자동으로 저장돼서 날아가지 않습니다</span>
-            </div>
-            <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
-              <select id="savedDraftSelect" class="status-select" style="min-width:210px;">
-                <option value="">저장해 둔 글 불러오기...</option>
-              </select>
-              <button class="btn btn-sm" onclick="loadSelectedServerDraft()">불러오기</button>
-              <button class="btn btn-sm btn-ghost" onclick="deleteSelectedServerDraft()">삭제</button>
-            </div>
-          </div>
-
-          <div class="grid grid-editor">
-            <!-- Input Pane -->
-            <div id="draftInputCard" class="card">
-              <div class="card-title"><span>여기에 글을 붙여넣으세요</span><span id="liveTitleCounter" class="text-muted">제목 0자</span></div>
-              <div class="mb-12">
-                <label class="field-label">① 블로그 제목 (45자 이하 추천 · 쉼표/기호는 2개 이하) <button class="help-q" onclick="focusHelp('h3-step')">?</button></label>
-                <input id="draftTitle" type="text" placeholder="예: [해운대 센텀SK뷰 34평] 600각 포세린 욕실 2개소 조적 파티션 시공 후기" oninput="onDraftInputChanged()" />
-              </div>
-              <div class="grid mb-12" style="grid-template-columns: 1.5fr 0.75fr 0.95fr; gap: 10px;">
-                <div>
-                  <label class="field-label">② 노리는 검색어</label>
-                  <input id="draftKeyword" type="text" placeholder="예: 센텀SK뷰 욕실 리모델링" oninput="onDraftInputChanged()" />
-                </div>
-                <div>
-                  <label class="field-label">③ 사진 장수</label>
-                  <input id="draftImages" type="number" value="28" min="0" max="120" oninput="onDraftInputChanged()" />
-                </div>
-                <div>
-                  <label class="field-label">④ 옛날 글 번호</label>
-                  <input id="draftEditLogNo" type="text" placeholder="새 글은 비움" oninput="onDraftInputChanged()" />
-                </div>
-              </div>
-              <div class="mb-12">
-                <div class="flex-between" style="margin-bottom:5px;">
-                  <label class="field-label" style="margin:0;">⑤ 본문 내용 (공백 빼고 2,200~3,700자 추천)</label>
-                  <span id="liveBodyCounter" class="text-muted">본문 0자</span>
-                </div>
-                <textarea id="draftBody" rows="20" placeholder="여기에 네이버 블로그에 올릴 글을 복사해서 붙여넣으세요..."></textarea>
-              </div>
-              <div class="flex-between">
-                <span id="analyzerCorpusNote" class="text-muted">기존 블로그 글 + 공식 홈페이지와 겹침 여부 자동 비교</span>
-                <button class="btn btn-primary" onclick="runDraftAnalyze()">검사하기</button>
-              </div>
-            </div>
-
-            <!-- Result Pane -->
-            <div id="draftResultPane">
-              <div class="card card-surface">
-                <div class="card-title">검사 결과 나오는 곳</div>
-                <p class="text-muted">왼쪽에 제목과 본문을 넣고 <strong>[검사하기]</strong>를 누르면 아래 항목을 바로 알려드립니다:</p>
-                <ul class="help-step-list" style="margin-top:8px;">
-                  <li>오타·예전 동래점 문구 등 <strong>꼭 고쳐야 할 실수</strong></li>
-                  <li>우리 옛날 글·공식 홈페이지와 <strong>비슷해서 겹치는 부분</strong></li>
-                  <li>AI가 쓴 것처럼 어색한 말투 여부</li>
-                  <li><strong>바로 복사해서 네이버에 붙일 완성본</strong> (연락처 + 해시태그 자동 완성)</li>
-                </ul>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <!-- ==================== TAB 4: KEYWORDS & SCHEDULE BOARD ==================== -->
-        <section id="tab4" class="tab-panel">
-          <div class="section-header">
-            <div>
-              <h1 class="section-title">키워드 찾기 · 1~5등 글 비교 · 이번 주 글쓰기 일정표</h1>
-              <p class="section-desc">사람들이 많이 검색하고 경쟁이 적은 단어를 찾아, 이번 주 글쓰기 일정표에 바로 담아 대표님과 담당자가 함께 봅니다.</p>
-            </div>
-            <div id="apiStatusBadges" style="display:flex; gap:6px;"></div>
-          </div>
-
-          <!-- Weekly Content Planning Board -->
-          <div class="card card-surface mb-12">
-            <div class="card-title">
-              <span>★ 이번 주 글쓰기 일정표 (대표님 · 담당자 PC 실시간 공유) <button class="help-q" onclick="focusHelp('h4-board')">?</button></span>
-              <span id="plansCountLbl" class="text-muted">0건</span>
-            </div>
-            <div class="grid grid-4 mb-12 no-print" style="gap:8px;">
-              <input id="planKeyword" type="text" placeholder="쓸 주제/검색어 (예: 명지 욕실 리모델링)" />
-              <input id="planTitle" type="text" placeholder="생각해 둔 제목 (안 써도 됨)" />
-              <input id="planDate" type="text" placeholder="올릴 날짜 (예: 12월 28일)" />
-              <div style="display:flex; gap:6px;">
-                <select id="planAssignee">
-                  <option value="블로그담당자">블로그담당자</option>
-                  <option value="대표님">대표님</option>
-                  <option value="함께확인">함께확인</option>
-                </select>
-                <button class="btn btn-primary btn-sm" style="white-space:nowrap;" onclick="addContentPlan()">+ 일정 추가</button>
-              </div>
-            </div>
-            <div class="table-wrap">
-              <table>
-                <thead>
-                  <tr>
-                    <th>진행 상태</th>
-                    <th>노리는 검색어</th>
-                    <th>예정 제목</th>
-                    <th>월 검색량 · 경쟁</th>
-                    <th>날짜 / 담당</th>
-                    <th class="no-print">작업</th>
-                  </tr>
-                </thead>
-                <tbody id="plansTbody">
-                  <tr><td colspan="6" class="text-muted">일정이 비어 있습니다. 위에서 추가하거나 아래 검색 결과에서 [+ 일정담기]를 누르세요.</td></tr>
-                </tbody>
-              </table>
-            </div>
-          </div>
-
-          <div class="grid grid-2 mt-16">
-            <!-- Keyword Search -->
-            <div class="card">
-              <div class="card-title">
-                <span>① 검색량 · 경쟁 치열도 조회 <button class="help-q" onclick="focusHelp('h4-kw')">?</button></span>
-                <button class="btn btn-sm" onclick="exportKeywordsXlsx()">엑셀로 저장</button>
-              </div>
-              <div id="apiGuideBox" class="alert alert-yellow" style="display:none;"></div>
-              <div class="mb-12">
-                <label class="field-label">궁금한 검색어를 한 줄에 하나씩 적어주세요</label>
-                <textarea id="kwSeedInput" rows="3" placeholder="부산 욕실 리모델링&#10;명지 아파트 인테리어&#10;울산 우미린 입주인테리어"></textarea>
-              </div>
-              <div class="flex-between mb-12">
-                <label style="font-size:12px;"><input id="kwIncludeRelated" type="checkbox" checked /> 비슷한 연관 검색어도 함께 찾기</label>
-                <button class="btn btn-primary btn-sm" onclick="runKeywordApi()">검색량 조회하기</button>
-              </div>
-
-              <details class="mt-12">
-                <summary style="cursor:pointer; font-weight:700; font-size:12px; margin-bottom:8px; color:#615f5a;">직접 숫자 넣어서 계산하기 (선택)</summary>
-                <p class="text-muted" style="margin:0 0 6px;">형식: <code>검색어, PC검색량, 모바일검색량, 블로그글수</code></p>
-                <textarea id="kwManualInput" rows="3">장림신세대지큐빌 리모델링, 80, 340, 180
-부산 무몰딩 인테리어, 420, 1650, 4800
-명지 욕실 리모델링, 210, 980, 1250</textarea>
-                <button class="btn btn-sm mt-12" onclick="runKeywordManual()">직접 계산하기</button>
-              </details>
-
-              <div class="table-wrap mt-16">
-                <table>
-                  <thead><tr><th>검색어</th><th>PC</th><th>모바일</th><th>월 합계</th><th>경쟁글수</th><th>경쟁도</th><th>추천</th><th>우리글</th><th>담기</th></tr></thead>
-                  <tbody id="kwResultTbody"><tr><td colspan="9" class="text-muted">위에 검색어를 넣고 [검색량 조회하기]를 누르세요.</td></tr></tbody>
-                </table>
-              </div>
-            </div>
-
-            <!-- Top 1~5 Competitor Word Comparison -->
-            <div class="card">
-              <div class="card-title"><span>② 네이버 1~5등 글에 꼭 들어간 단어 찾기 <button class="help-q" onclick="focusHelp('h4-top5')">?</button></span><span class="badge">안전 조회</span></div>
-              <p class="text-muted" style="margin-top:0;">네이버에서 1~5등으로 뜨는 다른 블로그 글을 읽어보고, <strong>내 글에 빠진 핵심 단어 5개</strong>를 찾아 알려줍니다.</p>
-              <div class="grid grid-2 mb-12">
-                <div>
-                  <label class="field-label">비교할 검색어</label>
-                  <input id="tmKeyword" type="text" placeholder="예: 부산 욕실 리모델링" />
-                </div>
-                <div>
-                  <label class="field-label">참고할 상위 글 수 (1~5개)</label>
-                  <input id="tmSampleCount" type="number" value="3" min="1" max="5" />
-                </div>
-              </div>
-              <div class="mb-12">
-                <label class="field-label">내 글 내용 (비워두면 '03 글쓰기 검사'에 적은 글로 자동 비교)</label>
-                <textarea id="tmDraftText" rows="6" placeholder="비워두면 03번 화면에 입력한 글을 자동으로 가져와 비교합니다."></textarea>
-              </div>
-              <button id="btnTmRun" class="btn btn-primary btn-sm" onclick="runTargetMorphemes()">1~5등 글과 단어 비교하기</button>
-              <div id="tmResultBox" class="mt-16"></div>
-            </div>
-          </div>
-        </section>
-
-        <!-- ==================== TAB 5: SHARE & UPDATE ==================== -->
-        <section id="tab5" class="tab-panel">
-          <div class="section-header">
-            <div>
-              <h1 class="section-title">직원 PC 공유 주소 · 새 글 업데이트 · 안전 운영 수칙</h1>
-              <p class="section-desc">담당자 PC에서 접속하는 주소 확인, 새로 올린 블로그 글 가져오기, 꼭 지켜야 할 블로그 안전 규칙을 모아두었습니다.</p>
-            </div>
-          </div>
-
-          <div class="grid grid-2">
-            <div class="card">
-              <div class="card-title">1. 직원(담당자) PC에서 접속하는 주소</div>
-              <div id="shareAddressBox" class="alert">주소 확인 중...</div>
-
-              <div class="card-title mt-16">2. 최신 자료 한 번에 업데이트하기</div>
-              <p class="text-muted" style="margin-top:0;">기존 인기글 잠금은 절대 건드리지 않고, 새로 올린 네이버 글과 최신 홈페이지 시공 사례만 안전하게 추가합니다.</p>
-              <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px;">
-                <button class="btn btn-primary btn-sm" onclick="syncNaverBlog()">새로 올린 네이버 글 가져오기</button>
-                <button class="btn btn-sm" onclick="syncHomepage()">공식 홈페이지 최신 사례 가져오기</button>
-              </div>
-              <div id="tab5SyncStatus" class="text-muted">확인 중...</div>
-
-              <div class="card-title mt-16">3. 컴퓨터 껐다 켰을 때 실행 방법</div>
-              <p style="font-size:12.5px; line-height:1.7;">
-                • <strong>자동 실행 켜짐:</strong> 대표님 PC를 켜면 검은 창 없이 자동으로 켜집니다.<br/>
-                • <strong>혹시 안 열리면:</strong> 폴더의 <code>1_사무실PC_바로실행.bat</code> 만 더블클릭하세요.
-              </p>
-            </div>
-
-            <div class="card card-surface">
-              <div class="card-title">4. 네이버 블로그 안전하게 키우는 5가지 약속</div>
-              <ul style="padding-left:18px; margin:0; line-height:1.9; font-size:13px;">
-                <li><strong>약속 1 (인기글 보호):</strong> <code>🔒 수정금지</code>가 붙은 글은 지금 손님을 데려오는 효자 글이니 절대 고치지 마세요.</li>
-                <li><strong>약속 2 (일주일 최대 3개 수정):</strong> 옛날 글을 한꺼번에 많이 고치면 네이버가 싫어합니다. 일주일에 3개만 고치고 14일은 그대로 두세요.</li>
-                <li><strong>약속 3 (올리기 전 1초 검사):</strong> 새 글을 올리기 전 <strong>[03 글쓰기 검사]</strong>에서 빨간 경고(오타·예전 동래점·겹침)가 0개인지 꼭 확인하세요.</li>
-                <li><strong>약속 4 (맨 아래 연락처 돌려쓰기):</strong> 매번 똑같은 인사말과 연락처를 복사해 붙이지 말고, 검사기가 추천하는 <strong>A → B → C 안내문과 해시태그 8개</strong>를 쓰세요.</li>
-                <li><strong>약속 5 (매달 초 1번 엑셀 올리기):</strong> 매달 1~3일에 네이버 통계 엑셀 4개를 <strong>[01 건강점수]</strong>에 올리면 인기글이 자동으로 잠깁니다.</li>
-              </ul>
-            </div>
-          </div>
-        </section>
-
-        <!-- ==================== TAB 6: YOUTUBE W-YT INDEX ==================== -->
-        <section id="tab6" class="tab-panel">
-          <div class="section-header">
-            <div>
-              <h1 class="section-title">📺 유튜브 지수 (W-YT Index · @인실반)</h1>
-              <p class="section-desc">2026-08-24 코호트 분리, 3분 쇼츠 판별, 참여조회수(engagedViews) 및 경쟁 채널 5대 영역 비교를 한눈에 진단합니다.</p>
-            </div>
-            <div class="no-print" style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
-              <button id="btnYtDemoToggle" class="btn btn-sm" onclick="toggleSnsDemoMode()">샘플 미리보기: OFF</button>
-              <button class="btn btn-sm" onclick="document.getElementById('ytCsvInput').click()">Studio CSV 업로드</button>
-              <button class="btn btn-primary btn-sm" onclick="syncYoutubeNow()">지금 동기화</button>
-              <input id="ytCsvInput" type="file" accept=".csv" style="display:none" />
-            </div>
-          </div>
-
-          <div id="ytStatusBar" class="sns-status-bar mb-12"></div>
-          <div id="ytApiGuideBanner" class="alert alert-yellow" style="display:none;"></div>
-          <div id="ytActionBanner" class="alert" style="display:none;"></div>
-
-          <div class="grid grid-4 mb-12">
-            <div class="card card-surface">
-              <div class="card-title"><span>W-YT Index 종합점수</span><span id="ytGradeBadge" class="badge">-</span></div>
-              <div id="ytKpiScore" class="kpi-num">--</div>
-              <div id="ytKpiTier" class="kpi-meta">구독자 티어 확인 중...</div>
-            </div>
-            <div class="card">
-              <div class="card-title">2주 전 대비 증감</div>
-              <div id="ytKpiDelta" class="kpi-num">--</div>
-              <div id="ytKpiCohortSplit" class="kpi-meta">2026-08-24 기준 코호트 분리</div>
-            </div>
-            <div class="card">
-              <div class="card-title">Hook Efficiency (참여율)</div>
-              <div id="ytKpiHook" class="kpi-num">--</div>
-              <div class="kpi-meta">engagedViews ÷ views 중앙값</div>
-            </div>
-            <div class="card">
-              <div class="card-title">쇼츠 vs 롱폼 중앙값 VTR</div>
-              <div id="ytKpiVtr" class="kpi-num" style="font-size:21px;">--</div>
-              <div id="ytKpiCtr" class="kpi-meta">노출 클릭률(CTR) -</div>
-            </div>
-          </div>
-
-          <div class="grid grid-2 mb-12">
-            <div class="card">
-              <div class="card-title"><span>5대 영역 레이더 비교 (@인실반 vs 경쟁 채널)</span><span class="text-muted">공개비교 75→100점 정규화</span></div>
-              <div id="ytRadarBox" class="radar-box"></div>
-              <div id="ytRadarLegend" class="radar-legend"></div>
-            </div>
-            <div class="card">
-              <div class="card-title"><span>주간 W-YT Index 추세 &amp; Studio CSV 업로드</span><span class="text-muted">API 미연동 시 즉시 대체</span></div>
-              <div id="ytTrendBox" class="chart-box"></div>
-              <div id="ytCsvDropzone" class="dropzone mt-12 no-print" style="padding:14px;">
-                <div style="font-weight:700; font-size:12.5px;">YouTube Studio CSV를 여기로 끌어다 놓거나 클릭하세요</div>
-                <div class="text-muted">콘텐츠 표 내보내기(.csv) 자동 파싱 · 합계 행 자동 제외</div>
-              </div>
-            </div>
-          </div>
-
-          <div class="card mb-12">
-            <div class="card-title">
-              <span>최근 30편 콘텐츠 정밀 진단 &amp; 홈페이지 현장 매핑</span>
-              <span id="ytVideoCountLbl" class="text-muted">0편</span>
-            </div>
-            <div class="toolbar no-print">
-              <button class="pill-btn active" data-yt-filter="ALL" onclick="setYtContentFilter('ALL', this)">전체</button>
-              <button class="pill-btn" data-yt-filter="GREEN" onclick="setYtContentFilter('GREEN', this)">🟢 효자</button>
-              <button class="pill-btn" data-yt-filter="YELLOW" onclick="setYtContentFilter('YELLOW', this)">🟡 썸네일·후킹 보완</button>
-              <button class="pill-btn" data-yt-filter="RED" onclick="setYtContentFilter('RED', this)">🔴 저조</button>
-            </div>
-            <div class="table-wrap">
-              <table>
-                <thead>
-                  <tr>
-                    <th>상태</th>
-                    <th>구분 / 코호트</th>
-                    <th>영상 제목 &amp; SEO 경고</th>
-                    <th>조회 / 참여조회</th>
-                    <th>VTR / CTR</th>
-                    <th>홈페이지 현장 매핑</th>
-                  </tr>
-                </thead>
-                <tbody id="ytContentsTbody">
-                  <tr><td colspan="6" class="text-muted">데이터를 불러오는 중입니다...</td></tr>
-                </tbody>
-              </table>
-            </div>
-          </div>
-
-          <div class="grid grid-2">
-            <div class="card">
-              <div class="card-title"><span>kiwipiepy 문의 댓글 모아보기 (견적·자재·쇼룸 질문)</span><span id="ytInquiryCountBadge" class="badge">0건</span></div>
-              <div id="ytInquiryList" class="mb-12"></div>
-              <details class="no-print">
-                <summary style="cursor:pointer; font-size:12px; font-weight:700; color:#615f5a; margin-bottom:6px;">댓글 직접 붙여넣어 문의 의도 분류하기</summary>
-                <textarea id="ytCommentTestInput" rows="3" placeholder="유튜브 댓글을 한 줄에 하나씩 붙여넣으세요...&#10;예: 명지 34평 전체 리모델링 견적 비용이 얼마나 될까요?"></textarea>
-                <button class="btn btn-sm mt-12" onclick="runManualCommentClassify()">kiwipiepy 문의 댓글 분류</button>
-              </details>
-            </div>
-            <div class="card card-surface">
-              <div class="card-title"><span>경쟁 유튜브 채널 핸들 관리 (3~5곳 권장)</span><span id="ytCompCountLbl" class="text-muted">0곳</span></div>
-              <div class="grid mb-12 no-print" style="grid-template-columns: 1fr 1fr auto; gap:8px;">
-                <input id="ytCompHandleInput" type="text" placeholder="핸들 (예: @busan_interior)" />
-                <input id="ytCompNameInput" type="text" placeholder="표시 이름 (선택)" />
-                <button class="btn btn-primary btn-sm" onclick="addCompetitor('YOUTUBE')">+ 추가</button>
-              </div>
-              <div class="table-wrap">
-                <table>
-                  <thead><tr><th>핸들</th><th>채널명</th><th>상태</th><th class="no-print">삭제</th></tr></thead>
-                  <tbody id="ytCompetitorsTbody">
-                    <tr><td colspan="4" class="text-muted">등록된 경쟁 채널이 없습니다.</td></tr>
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <!-- ==================== TAB 7: INSTAGRAM W-IG INDEX ==================== -->
-        <section id="tab7" class="tab-panel">
-          <div class="section-header">
-            <div>
-              <h1 class="section-title">📸 인스타 지수 (W-IG Index · @insil_van)</h1>
-              <p class="section-desc">Meta Graph API v26.0 기준 가중 WER(저장 6x·공유 8x·리포스트 6x), 릴스 3초 스킵률 신호등, 5태그 캡션 사전진단을 제공합니다.</p>
-            </div>
-            <div class="no-print" style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
-              <button id="btnIgDemoToggle" class="btn btn-sm" onclick="toggleSnsDemoMode()">샘플 미리보기: OFF</button>
-              <button class="btn btn-sm" onclick="document.getElementById('igCsvInput').click()">Meta CSV 업로드</button>
-              <button class="btn btn-primary btn-sm" onclick="syncInstagramNow()">지금 동기화</button>
-              <input id="igCsvInput" type="file" accept=".csv" style="display:none" />
-            </div>
-          </div>
-
-          <div id="igStatusBar" class="sns-status-bar mb-12"></div>
-          <div id="igApiGuideBanner" class="alert alert-yellow" style="display:none;"></div>
-          <div id="igActionBanner" class="alert" style="display:none;"></div>
-
-          <div class="grid grid-4 mb-12">
-            <div class="card card-surface">
-              <div class="card-title"><span>W-IG Index 종합점수</span><span id="igGradeBadge" class="badge">-</span></div>
-              <div id="igKpiScore" class="kpi-num">--</div>
-              <div id="igKpiSampleMeta" class="kpi-meta">팔로워·표본 확인 중...</div>
-            </div>
-            <div class="card">
-              <div class="card-title"><span>릴스 3초 스킵률 신호등</span><span id="igSkipLightBadge" class="badge">-</span></div>
-              <div id="igKpiSkipRate" class="kpi-num">--</div>
-              <div class="kpi-meta">45% 미만 녹색 · 65% 초과 적색 경고</div>
-            </div>
-            <div class="card">
-              <div class="card-title">반복 시청 계수 (Views/Reach)</div>
-              <div id="igKpiRewatch" class="kpi-num">--</div>
-              <div id="igKpiWer" class="kpi-meta">가중 WER -</div>
-            </div>
-            <div class="card">
-              <div class="card-title">전환 클릭 (profile_links_taps)</div>
-              <div id="igKpiTaps" class="kpi-num">--</div>
-              <div id="igKpiTapsBreak" class="kpi-meta">전화 · 길찾기 · 예약 분해</div>
-            </div>
-          </div>
-
-          <div class="grid grid-2 mb-12">
-            <div class="card">
-              <div class="card-title"><span>5대 영역 레이더 &amp; Business Discovery 경쟁 비교</span><span class="text-muted">릴스 조회수·공개 ER</span></div>
-              <div id="igRadarBox" class="radar-box"></div>
-              <div id="igRadarLegend" class="radar-legend"></div>
-            </div>
-            <div class="card card-surface">
-              <div class="card-title"><span>경쟁 인스타 계정 비교 &amp; Meta CSV 업로드</span><span id="igCompCountLbl" class="text-muted">0곳</span></div>
-              <div class="grid mb-12 no-print" style="grid-template-columns: 1fr 1fr auto; gap:8px;">
-                <input id="igCompHandleInput" type="text" placeholder="핸들 (예: @busan_interior)" />
-                <input id="igCompNameInput" type="text" placeholder="표시 이름 (선택)" />
-                <button class="btn btn-primary btn-sm" onclick="addCompetitor('INSTAGRAM')">+ 추가</button>
-              </div>
-              <div class="table-wrap mb-12">
-                <table>
-                  <thead><tr><th>계정</th><th>릴스 평균 조회</th><th>공개 ER</th><th class="no-print">삭제</th></tr></thead>
-                  <tbody id="igCompetitorsTbody">
-                    <tr><td colspan="4" class="text-muted">등록된 경쟁 계정이 없습니다.</td></tr>
-                  </tbody>
-                </table>
-              </div>
-              <div id="igCsvDropzone" class="dropzone no-print" style="padding:12px;">
-                <div style="font-weight:700; font-size:12.5px;">Meta Business Suite CSV를 끌어다 놓거나 클릭하세요</div>
-                <div class="text-muted">좋아요 숨김(None) 및 48시간(T+3) 확정 자동 구분</div>
-              </div>
-            </div>
-          </div>
-
-          <div class="card mb-12">
-            <div class="card-title">
-              <span>게시물별 정밀 진단표 (숨김·표본부족 구분 &amp; 현장 매핑)</span>
-              <span id="igMediaCountLbl" class="text-muted">0건</span>
-            </div>
-            <div class="toolbar no-print">
-              <button class="pill-btn active" data-ig-filter="ALL" onclick="setIgContentFilter('ALL', this)">전체</button>
-              <button class="pill-btn" data-ig-filter="GREEN" onclick="setIgContentFilter('GREEN', this)">🟢 우수</button>
-              <button class="pill-btn" data-ig-filter="YELLOW" onclick="setIgContentFilter('YELLOW', this)">🟡 보완</button>
-              <button class="pill-btn" data-ig-filter="RED" onclick="setIgContentFilter('RED', this)">🔴 경고</button>
-            </div>
-            <div class="table-wrap">
-              <table>
-                <thead>
-                  <tr>
-                    <th>상태</th>
-                    <th>유형 / 확정</th>
-                    <th>캡션 요약 &amp; 태그·경고</th>
-                    <th>조회 / 도달</th>
-                    <th>좋아요 / 저장·공유·리포스트</th>
-                    <th>스킵률 / WER</th>
-                    <th>홈페이지 현장 매핑</th>
-                  </tr>
-                </thead>
-                <tbody id="igContentsTbody">
-                  <tr><td colspan="7" class="text-muted">데이터를 불러오는 중입니다...</td></tr>
-                </tbody>
-              </table>
-            </div>
-          </div>
-
-          <!-- Pre-publish IG Caption, 5-tag & Typo Checker -->
-          <div class="card card-surface">
-            <div class="card-title">
-              <span>발행 전 인스타 캡션 · 5태그 상한 · 우진 오타 사전 진단기</span>
-              <div class="no-print" style="display:flex; gap:6px;">
-                <button class="btn btn-sm" onclick="loadSampleIgCaption()">오타·6태그 예시 넣기</button>
-                <button class="btn btn-primary btn-sm" onclick="runIgCaptionCheck()">캡션 즉시 진단</button>
-              </div>
-            </div>
-            <div class="grid grid-editor">
-              <div>
-                <div class="flex-between mb-12">
-                  <label class="field-label" style="margin:0;">인스타 캡션 초안 (해시태그 최대 5개 엄수)</label>
-                  <select id="igCaptionType" class="status-select">
-                    <option value="IG_REELS">릴스 (IG_REELS)</option>
-                    <option value="IG_CAROUSEL">슬라이드 (IG_CAROUSEL)</option>
-                    <option value="IG_FEED">피드 (IG_FEED)</option>
-                  </select>
-                </div>
-                <textarea id="igCaptionInput" rows="7" placeholder="발행 전 인스타 캡션과 #해시태그를 붙여넣으세요...&#10;해시태그 5개 초과, 실링펜/아메리칸스텐다드/펜트리 오타, 구 동래점 쇼룸 문구를 즉시 차단합니다."></textarea>
-              </div>
-              <div id="igCaptionResultBox">
-                <div class="alert">왼쪽에 캡션 초안을 입력하고 <strong>[캡션 즉시 진단]</strong>을 누르면 2026 5태그 상한·오타·지역/자재 키워드 진단 결과가 표시됩니다.</div>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <!-- ==================== TAB 8: 3-CHANNEL ROI MATRIX ==================== -->
-        <section id="tab8" class="tab-panel">
-          <div class="section-header">
-            <div>
-              <h1 class="section-title">📊 3채널 통합 &amp; 현장 ROI 매트릭스</h1>
-              <p id="roiSubtitle" class="section-desc">공식 홈페이지(woojin-total-housing) 전체 시공 사례를 동적 로드해 네이버 블로그 · 유튜브 · 인스타그램 성과를 현장별로 연결합니다.</p>
-            </div>
-            <div class="no-print" style="display:flex; gap:6px; flex-wrap:wrap;">
-              <button id="btnRoiDemoToggle" class="btn btn-sm" onclick="toggleSnsDemoMode()">샘플 미리보기: OFF</button>
-              <button class="btn btn-sm" onclick="exportWeeklyRoiExcel()">주간 통합 리포트 Excel 내보내기</button>
-              <button class="btn btn-sm" onclick="exportNotebooklmMd()">NotebookLM 백업용 Markdown 내보내기</button>
-              <button class="btn btn-primary btn-sm" onclick="loadRoiMatrix()">새로고침</button>
-            </div>
-          </div>
-
-          <div class="grid grid-4 mb-12">
-            <div class="card card-surface">
-              <div class="card-title">동적 연동 홈페이지 현장</div>
-              <div id="roiKpiProjects" class="kpi-num">--</div>
-              <div id="roiKpiSource" class="kpi-meta">src/content/projects 자동 스캔</div>
-            </div>
-            <div class="card">
-              <div class="card-title">네이버 블로그 (woojin0141)</div>
-              <div id="roiKpiBlog" class="kpi-num">--</div>
-              <div id="roiKpiBlogMap" class="kpi-meta">블로그 매핑 현장 -</div>
-            </div>
-            <div class="card">
-              <div class="card-title">유튜브 (@인실반)</div>
-              <div id="roiKpiYt" class="kpi-num">--</div>
-              <div id="roiKpiYtEng" class="kpi-meta">참여조회수(engagedViews) -</div>
-            </div>
-            <div class="card">
-              <div class="card-title">인스타 (@insil_van) · 문의 댓글</div>
-              <div id="roiKpiIg" class="kpi-num">--</div>
-              <div id="roiKpiInq" class="kpi-meta">도달·저장·공유 / 문의 댓글 -</div>
-            </div>
-          </div>
-
-          <div class="toolbar no-print">
-            <button class="pill-btn active" data-roi-filter="ALL" onclick="setRoiFilter('ALL', this)">전체 현장</button>
-            <button class="pill-btn" data-roi-filter="MULTI" onclick="setRoiFilter('MULTI', this)">2채널 이상 확장 완료</button>
-            <button class="pill-btn" data-roi-filter="NEED_SNS" onclick="setRoiFilter('NEED_SNS', this)">영상·릴스 미확장(제작 추천)</button>
-            <div style="flex:1; min-width:200px;">
-              <input id="roiSearchInput" type="text" placeholder="현장명, 지역, 평형, 슬러그로 검색..." oninput="renderRoiTable()" />
-            </div>
-          </div>
-
-          <div class="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>현장명 (지역 · 평형)</th>
-                  <th>블로그 W-Index · 순위</th>
-                  <th>유튜브 engagedViews</th>
-                  <th>인스타 도달 · 저장 · 공유</th>
-                  <th>문의 댓글</th>
-                  <th>채널 커버</th>
-                </tr>
-              </thead>
-              <tbody id="roiMatrixTbody">
-                <tr><td colspan="6" class="text-muted">홈페이지 시공 사례를 불러오는 중입니다...</td></tr>
-              </tbody>
-            </table>
-          </div>
-        </section>
+  <div class="app-shell">
+    <!-- ==================== LEFT FIXED SIDEBAR (5 MENUS) ==================== -->
+    <aside id="leftSidebar" class="left-sidebar no-print" aria-label="주 메뉴">
+      <div class="sidebar-brand">
+        <div class="sidebar-brand-title">우진토탈하우징<br/>통합관리센터</div>
+        <div class="sidebar-brand-sub">
+          <span>전사 마케팅 · AI 검색 · 포털 관제</span>
+          <span class="version-tag">v4.0</span>
+        </div>
       </div>
 
-      <!-- ==================== RIGHT-SIDE INTERACTIVE HELP SIDEBAR ==================== -->
-      <aside id="helpSidebar" class="help-sidebar no-print" aria-label="쉬운 사용 설명서">
-        <div class="help-head">
-          <span id="helpSidebarTitle" class="help-head-title">쉬운 사용 설명서</span>
-          <button class="copy-mini-btn" onclick="toggleHelpSidebar()">접기</button>
+      <nav class="sidebar-nav">
+        <button class="side-menu-btn active" data-menu="menu-home" onclick="switchMenu('menu-home')">
+          <span class="side-menu-icon">🏠</span>
+          <span class="side-menu-text">
+            <span>오늘의 관제실</span>
+            <span class="side-menu-hint">5대 신호등 · 추천 작업 TOP 3</span>
+          </span>
+        </button>
+
+        <button class="side-menu-btn" data-menu="menu-geo" onclick="switchMenu('menu-geo')">
+          <span class="side-menu-icon">🌐</span>
+          <span class="side-menu-text">
+            <span>홈페이지 · AI 검색 센터</span>
+            <span class="side-menu-hint">실시간 점검 · AI 인용 · 품질 이력</span>
+          </span>
+        </button>
+
+        <button class="side-menu-btn" data-menu="menu-marketing" onclick="switchMenu('menu-marketing')">
+          <span class="side-menu-icon">📣</span>
+          <span class="side-menu-text">
+            <span>마케팅 · 3채널 스튜디오</span>
+            <span class="side-menu-hint">블로그 · 유튜브 · 인스타 · 현장표</span>
+          </span>
+        </button>
+
+        <button class="side-menu-btn" data-menu="menu-portal" onclick="switchMenu('menu-portal')">
+          <span class="side-menu-icon">📋</span>
+          <span class="side-menu-text">
+            <span>견적 · 계약 · 현장 포털</span>
+            <span class="side-menu-hint">견적 스튜디오 · 사진 업로드 · 지도</span>
+          </span>
+        </button>
+
+        <button class="side-menu-btn" data-menu="menu-system" onclick="switchMenu('menu-system')">
+          <span class="side-menu-icon">⚙️</span>
+          <span class="side-menu-text">
+            <span>자동화 · 시스템 · 가이드</span>
+            <span class="side-menu-hint">백업 · 사용량 · 직원 퀵 가이드</span>
+          </span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="sidebar-nap-line">부산 사상구 강변대로 570, D동 7호</div>
+        <div>대표전화 051-311-0141</div>
+        <div>평일 08:30~18:00 · 토 08:30~16:00</div>
+      </div>
+    </aside>
+
+    <div id="sidebarBackdrop" class="sidebar-backdrop" onclick="toggleMobileSidebar(false)"></div>
+
+    <!-- ==================== RIGHT MAIN COLUMN ==================== -->
+    <div class="main-area">
+      <!-- Sticky Top Quick-Action Bar -->
+      <header class="topbar no-print">
+        <div class="topbar-left">
+          <button class="mobile-menu-btn" aria-label="메뉴 열기" onclick="toggleMobileSidebar()">☰</button>
+          <span id="topbarBreadcrumb" class="topbar-breadcrumb">🏠 오늘의 관제실</span>
         </div>
-        <div id="helpSidebarBody"></div>
-      </aside>
+
+        <div class="quick-bar" aria-label="원클릭 빠른 실행">
+          <button class="quick-btn" onclick="quickGoBlogCheck()">📝 블로그 검사</button>
+          <button class="quick-btn" onclick="quickGoInstaCheck()">📸 인스타 검사</button>
+          <button id="btnQuickSyncAll" class="quick-btn" onclick="quickSyncAll()">🔄 전체 동기화</button>
+          <button class="quick-btn" onclick="quickWeeklyReport()">📊 주간 리포트</button>
+        </div>
+
+        <div class="topbar-right">
+          <div id="healthPill" class="status-pill">연결 확인 중...</div>
+          <button id="btnToggleHelpTop" class="btn btn-sm" onclick="toggleHelpSidebar()" title="우측 쉬운 설명서 열기/닫기">설명서 접기</button>
+        </div>
+      </header>
+
+      <main class="container">
+        <div class="print-only-header">
+          <strong>우진토탈하우징 통합관리센터 — 진단 리포트</strong>
+          <span id="printTimestamp"></span>
+        </div>
+
+        <div id="globalActionBanner" class="alert no-print" style="display:none;"></div>
+
+        <div id="workspaceShell" class="workspace-shell">
+          <div class="workspace-main">
+
+            <!-- ================================================================ -->
+            <!-- MENU 1: 🏠 오늘의 관제실 (Home Dashboard)                        -->
+            <!-- ================================================================ -->
+            <section id="menu-home" class="menu-section active">
+              <div class="section-header">
+                <div>
+                  <h1 class="section-title">🏠 오늘의 관제실</h1>
+                  <p id="homeUpdatedDesc" class="section-desc">우진토탈하우징 홈페이지 · 네이버 블로그 · 유튜브 · 인스타그램 · 견적 포털 상태를 10초 만에 확인합니다.</p>
+                </div>
+                <div class="no-print" style="display:flex; gap:8px; flex-wrap:wrap;">
+                  <button class="btn btn-sm" onclick="loadHomeSummary(true)">실시간 상태 점검</button>
+                  <button class="btn btn-primary btn-sm" onclick="quickSyncAll()">전체 새로고침</button>
+                </div>
+              </div>
+
+              <!-- Top 5 Traffic-Light Cards -->
+              <div id="homeLightsGrid" class="grid grid-5 mb-12">
+                <div class="card card-surface"><div class="text-muted">신호등 불러오는 중...</div></div>
+              </div>
+
+              <!-- Today's TOP 3 Recommended Actions -->
+              <div class="card-title mt-20">
+                <span>🎯 오늘의 추천 작업 TOP 3 (클릭하면 바로 이동합니다)</span>
+                <span class="text-muted">실시간 데이터 기반 우선순위</span>
+              </div>
+              <div id="homeRecommendationsGrid" class="grid grid-3 mb-12">
+                <div class="card"><div class="text-muted">추천 작업을 분석 중입니다...</div></div>
+              </div>
+
+              <!-- Quick Shortcuts Summary -->
+              <div class="grid grid-2 mt-16">
+                <div class="card">
+                  <div class="card-title"><span>⚡ 자주 쓰는 1분 실무 바로가기</span><span class="badge">초보자 추천</span></div>
+                  <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                    <button class="btn btn-primary" onclick="quickGoBlogCheck()">📝 블로그 글 발행 전 1분 검사</button>
+                    <button class="btn" onclick="quickGoInstaCheck()">📸 인스타 5태그·오타 검사</button>
+                    <button class="btn" onclick="switchMenu('menu-marketing', 'tab8')">📊 영상 미제작 현장 찾기</button>
+                    <button class="btn" onclick="switchMenu('menu-portal')">📋 견적·계약 포털 열기</button>
+                  </div>
+                </div>
+                <div class="card card-surface">
+                  <div class="card-title"><span>🛡️ 우진 안전 운영 원칙 요약</span><span class="badge badge-LOCK">자동 보호 작동 중</span></div>
+                  <div style="font-size:14px; line-height:1.7;">
+                    • 네이버 블로그 인기글 <strong>49편 영구 잠금</strong>(수정 금지) 보호 중<br/>
+                    • 기존 글 정비는 <strong>일주일 최대 3편 · 48시간 간격</strong> 원칙 준수<br/>
+                    • 유튜브·인스타 <strong>기존 댓글 및 직원 댓글</strong> 100% 보존
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <!-- ================================================================ -->
+            <!-- MENU 2: 🌐 홈페이지 · AI 검색(GEO) 센터                         -->
+            <!-- ================================================================ -->
+            <section id="menu-geo" class="menu-section">
+              <div class="section-header">
+                <div>
+                  <h1 class="section-title">🌐 홈페이지 · AI 검색(GEO) 센터</h1>
+                  <p class="section-desc">공식 홈페이지 AI 검색 설정, 즉시 색인(IndexNow), ChatGPT·퍼플렉시티·제미나이·네이버 AI 노출 현황 및 자동 업로드 품질 이력을 관리합니다.</p>
+                </div>
+                <div class="no-print" style="display:flex; gap:8px; flex-wrap:wrap;">
+                  <button id="btnGeoProbe" class="btn btn-sm" onclick="loadGeoCenter(true)">실시간 주소 확인</button>
+                  <button id="btnGeoAudit" class="btn btn-primary btn-sm" onclick="runGeoAuditNow()">AI 검색 14항목 점검</button>
+                  <button id="btnGeoIndexNow" class="btn btn-sm" onclick="runIndexNowNow()">검색엔진 즉시 색인</button>
+                </div>
+              </div>
+
+              <div id="geoActionBanner" class="alert" style="display:none;"></div>
+
+              <!-- Live Endpoint Grid -->
+              <div class="card mb-12">
+                <div class="card-title">
+                  <span>① 공식 홈페이지 · AI 비서 전용 주소 실시간 상태</span>
+                  <span id="geoEndpointMeta" class="text-muted">woojin-total-housing.pages.dev</span>
+                </div>
+                <div id="geoEndpointsGrid" class="grid grid-3"></div>
+              </div>
+
+              <!-- Audit Result & IndexNow Panel -->
+              <div class="grid grid-2 mb-12">
+                <div class="card card-surface">
+                  <div class="card-title">
+                    <span>② AI 검색 14항목 자동 점검 결과</span>
+                    <span id="geoAuditBadge" class="badge">점검 전</span>
+                  </div>
+                  <div id="geoAuditResultBox" class="text-muted">상단 [AI 검색 14항목 점검] 버튼을 누르면 실시간으로 점검합니다.</div>
+                </div>
+                <div class="card">
+                  <div class="card-title">
+                    <span>③ 검색엔진 즉시 색인(IndexNow) 상태</span>
+                    <span id="geoIndexNowBadge" class="badge">대기</span>
+                  </div>
+                  <div id="geoIndexNowBox" class="text-muted">새 시공 사례를 올린 뒤 [검색엔진 즉시 색인]을 누르면 네이버·빙에 즉시 전달됩니다.</div>
+                </div>
+              </div>
+
+              <!-- AI Citation Tracking Board (10 Core Queries) -->
+              <div class="card mb-12">
+                <div class="card-title">
+                  <span>④ AI 검색 5종(퍼플렉시티·ChatGPT·제미나이·클로드·네이버 AI) 노출 추적 보드</span>
+                  <span id="geoCitationsCount" class="badge">10개 핵심 질문</span>
+                </div>
+                <div class="grid mb-12 no-print" style="grid-template-columns: 1.5fr 0.7fr auto; gap:8px;">
+                  <input id="newCitationQuery" type="text" placeholder="새로 추적할 AI 질문 입력 (예: 부산 사상구 욕실 리모델링 업체)" />
+                  <input id="newCitationCategory" type="text" placeholder="구분 (예: 욕실·특화)" />
+                  <button class="btn btn-primary btn-sm" onclick="addGeoCitation()">+ 질문 추가</button>
+                </div>
+                <div class="table-wrap">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>구분 / 핵심 검색 질문</th>
+                        <th>퍼플렉시티</th>
+                        <th>ChatGPT</th>
+                        <th>제미나이</th>
+                        <th>클로드</th>
+                        <th>네이버 AI</th>
+                        <th>최근 점검 / 메모</th>
+                      </tr>
+                    </thead>
+                    <tbody id="geoCitationsTbody">
+                      <tr><td colspan="7" class="text-muted">AI 인용 추적 데이터를 불러오는 중입니다...</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              <!-- Auto-Upload Quality Gate Execution Logs -->
+              <div class="card card-surface">
+                <div class="card-title">
+                  <span>⑤ 자동 업로드(쇼츠·구글 드라이브) 품질 게이트 실행 이력</span>
+                  <span class="text-muted">7대 오타 자동 교정 · 동/호수 마스킹 · 전환 링크 검증</span>
+                </div>
+                <div class="table-wrap">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>시스템 구분</th>
+                        <th>실행 항목</th>
+                        <th>결과</th>
+                        <th>상세 내용</th>
+                        <th>기록 시각</th>
+                      </tr>
+                    </thead>
+                    <tbody id="geoQualityLogsTbody">
+                      <tr><td colspan="5" class="text-muted">실행 이력을 불러오는 중입니다...</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </section>
+
+            <!-- ================================================================ -->
+            <!-- MENU 3: 📣 마케팅 · 3채널 스튜디오 (6 Segmented Sub-Tabs)        -->
+            <!-- ================================================================ -->
+            <section id="menu-marketing" class="menu-section">
+              <div class="segment-bar no-print" role="tablist" aria-label="마케팅 3채널 세부 메뉴">
+                <button class="nav-tab active" data-tab="tab1" onclick="switchTab('tab1')">네이버 블로그</button>
+                <button class="nav-tab" data-tab="tab3" onclick="switchTab('tab3')">발행 전 1분 검사</button>
+                <button class="nav-tab" data-tab="tab4" onclick="switchTab('tab4')">키워드 발굴</button>
+                <button class="nav-tab" data-tab="tab6" onclick="switchTab('tab6')">유튜브 @인실반</button>
+                <button class="nav-tab" data-tab="tab7" onclick="switchTab('tab7')">인스타 @insil_van</button>
+                <button class="nav-tab" data-tab="tab8" onclick="switchTab('tab8')">3채널 현장 ROI</button>
+              </div>
+
+              <!-- Sub-switch shown when viewing Blog Health (tab1) or All Posts (tab2) -->
+              <div id="blogInnerSwitch" class="blog-sub-switch no-print">
+                <button class="pill-btn active" data-blog-sub="tab1" onclick="switchTab('tab1')">📊 블로그 종합 점수 · 통계 엑셀</button>
+                <button class="pill-btn" data-tab="tab2" data-blog-sub="tab2" onclick="switchTab('tab2')">🔒 전체 글 관리 · 49편 보호 잠금 · 수정 기록</button>
+              </div>
+
+              <!-- ==================== TAB 1: BLOG HEALTH ==================== -->
+              <section id="tab1" class="tab-panel active">
+                <div class="section-header">
+                  <div>
+                    <h1 class="section-title">네이버 블로그 종합 건강점수</h1>
+                    <p id="dashSubtitle" class="section-desc">지금까지 올린 블로그 글과 네이버 통계 엑셀을 합쳐 블로그 상태를 한눈에 보여줍니다.</p>
+                  </div>
+                  <div class="no-print" style="display:flex; gap:6px; flex-wrap:wrap;">
+                    <button id="btnSyncNaverTop" class="btn btn-sm" onclick="syncNaverBlog()">새로 올린 글 가져오기</button>
+                    <button id="btnSyncHpTop" class="btn btn-sm" onclick="syncHomepage()">홈페이지 사례 맞추기</button>
+                    <button class="btn btn-sm" onclick="printCurrentView(false)">인쇄하기</button>
+                    <button class="btn btn-primary btn-sm" onclick="loadDashboard()">새로고침</button>
+                  </div>
+                </div>
+
+                <div id="globalSyncBanner" class="alert" style="display:none;"></div>
+
+                <div class="windex-hero">
+                  <div class="windex-score-box">
+                    <div class="windex-label">블로그 종합 점수 <button class="help-q" onclick="focusHelp('h1-score')" title="설명 보기">?</button></div>
+                    <div id="wIndexNum" class="windex-num">--</div>
+                    <div id="wIndexNote" class="windex-sub">100점 만점 (80점 이상 매우 좋음)</div>
+                  </div>
+                  <div class="meter-list">
+                    <div class="meter-row">
+                      <div class="meter-name">전문성·꾸준함 <button class="help-q" onclick="focusHelp('h1-score')">?</button></div>
+                      <div class="meter-track"><div id="barCRank" class="meter-fill" style="width:0%"></div></div>
+                      <div id="valCRank" class="meter-val">--</div>
+                    </div>
+                    <div class="meter-row">
+                      <div class="meter-name">글 품질·읽는 시간 <button class="help-q" onclick="focusHelp('h1-score')">?</button></div>
+                      <div class="meter-track"><div id="barDia" class="meter-fill" style="width:0%"></div></div>
+                      <div id="valDia" class="meter-val">--</div>
+                    </div>
+                    <div class="meter-row">
+                      <div class="meter-name">중복·오타 없는 깨끗함 <button class="help-q" onclick="focusHelp('h1-score')">?</button></div>
+                      <div class="meter-track"><div id="barHygiene" class="meter-fill" style="width:0%"></div></div>
+                      <div id="valHygiene" class="meter-val">--</div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="grid grid-4 mb-12">
+                  <div class="card">
+                    <div class="card-title">관리 중인 전체 글</div>
+                    <div id="kpiTotalPosts" class="kpi-num">--</div>
+                    <div id="kpiGradeSplit" class="kpi-meta">-</div>
+                  </div>
+                  <div class="card">
+                    <div class="card-title">수정 금지 인기글 <button class="help-q" onclick="focusHelp('h1-lock')">?</button></div>
+                    <div id="kpiLocked" class="kpi-num">--</div>
+                    <div class="kpi-meta">검색 상위 + 조회수 TOP30 자동 보호</div>
+                  </div>
+                  <div class="card">
+                    <div class="card-title">손님이 머문 평균 시간</div>
+                    <div id="kpiDwell" class="kpi-num">--</div>
+                    <div id="kpiSearchShare" class="kpi-meta">-</div>
+                  </div>
+                  <div class="card">
+                    <div class="card-title">가장 먼저 고칠 점</div>
+                    <div id="kpiDupPct" class="kpi-num">--</div>
+                    <div id="kpiTplPct" class="kpi-meta">홈페이지 비교 문서 확인 중...</div>
+                  </div>
+                </div>
+
+                <div class="grid grid-2 mt-16">
+                  <div class="card">
+                    <div class="card-title"><span>월별 방문 조회수 (2026년)</span><span class="text-muted">통계 엑셀 기준</span></div>
+                    <div id="monthlyChartBox" class="chart-box"></div>
+                  </div>
+                  <div class="card">
+                    <div class="card-title"><span>최근 30일 하루 조회수</span><span class="text-muted">매일 변화 확인</span></div>
+                    <div id="dailyChartBox" class="chart-box"></div>
+                  </div>
+                </div>
+
+                <div class="grid grid-2 mt-16">
+                  <div class="card">
+                    <div class="card-title"><span>손님들이 검색해서 들어온 단어 TOP 15</span><span id="inflowMonthLbl" class="text-muted"></span></div>
+                    <div class="table-wrap">
+                      <table>
+                        <thead><tr><th>순위</th><th>검색어</th><th>들어온 곳</th><th>비중</th></tr></thead>
+                        <tbody id="topKeywordsTbody"></tbody>
+                      </table>
+                    </div>
+                  </div>
+
+                  <div class="card card-surface">
+                    <div class="card-title"><span>네이버 통계 엑셀 올리기 <button class="help-q" onclick="focusHelp('h1-excel')">?</button></span><span class="badge">자동 저장</span></div>
+                    <div id="excelDropzone" class="dropzone no-print">
+                      <div style="font-weight:700; margin-bottom:6px;">네이버 블로그 통계 엑셀(.xlsx)을 여기로 끌어다 놓거나 클릭하세요</div>
+                      <div class="text-muted">조회수 · 조회수 순위(인기글 TOP30 자동 잠금) · 유입분석 · 평균사용시간 지원</div>
+                      <input id="excelFileInput" type="file" accept=".xlsx,.xls" multiple style="display:none" />
+                    </div>
+                    <div id="uploadFeedback" class="mt-12"></div>
+                    <div class="card-title mt-16"><span>지금까지 올린 통계 파일</span><span id="uploadCountLbl" class="text-muted"></span></div>
+                    <div class="table-wrap" style="max-height:220px; overflow-y:auto;">
+                      <table>
+                        <thead><tr><th>파일 이름</th><th>종류</th><th>기간</th><th>줄 수</th></tr></thead>
+                        <tbody id="uploadsTbody"></tbody>
+                      </table>
+                    </div>
+                  </div>
+                </div>
+              </section>
+
+              <!-- ==================== TAB 2: ALL POSTS & PROTECTION ==================== -->
+              <section id="tab2" class="tab-panel">
+                <div class="section-header">
+                  <div>
+                    <h1 class="section-title">전체 블로그 글 관리 · 인기글 잠금 · 수정 기록</h1>
+                    <p class="section-desc">🔒 잠긴 인기글은 건드리지 마세요. 안 잠긴 글만 일주일에 최대 3개까지 천천히 수정하고 결과를 기록합니다.</p>
+                  </div>
+                  <div class="no-print" style="display:flex; gap:8px; flex-wrap:wrap;">
+                    <button class="btn btn-sm" onclick="syncNaverBlog()">+ 새로 올린 글 가져오기</button>
+                    <button class="btn btn-sm" onclick="openEditLogModal()">+ 글 수정 완료 기록</button>
+                    <button id="btnSafeCheck" class="btn btn-primary btn-sm" onclick="runSelectedVisibilityCheck()">체크한 글 네이버 노출 확인 (0/10)</button>
+                  </div>
+                </div>
+
+                <div class="grid grid-3 mb-12">
+                  <div class="card card-surface">
+                    <div class="card-title">이번 주 수정한 글 수 <button class="help-q" onclick="focusHelp('h2-limit')">?</button></div>
+                    <div id="cooldownWeekly" class="kpi-num">0 / 3</div>
+                    <div id="cooldownWeekStart" class="kpi-meta">-</div>
+                  </div>
+                  <div class="card card-surface">
+                    <div class="card-title">수정 후 14일 쉬는 중인 글 <button class="help-q" onclick="focusHelp('h2-limit')">?</button></div>
+                    <div id="cooldownActiveCount" class="kpi-num">0건</div>
+                    <div class="kpi-meta">고친 뒤 14일 동안 다시 고치면 안 돼요</div>
+                  </div>
+                  <div class="card card-surface">
+                    <div class="card-title">7일·14일 뒤 다시 확인할 글</div>
+                    <div id="cooldownDueList" class="text-muted">확인할 글 없음</div>
+                  </div>
+                </div>
+
+                <div class="card mb-12">
+                  <div class="card-title">
+                    <span>글 수정 기록 &amp; 7일·14일 뒤 순위 변화 표 <button class="help-q" onclick="focusHelp('h2-track')">?</button></span>
+                    <span id="editLogCountLbl" class="text-muted">0건</span>
+                  </div>
+                  <div class="table-wrap">
+                    <table>
+                      <thead>
+                        <tr>
+                          <th>글번호 / 고친 날</th>
+                          <th>제목 및 고친 내용</th>
+                          <th>고치기 전 순위</th>
+                          <th>7일 뒤 확인</th>
+                          <th>14일 뒤 확인</th>
+                          <th>기록하기</th>
+                        </tr>
+                      </thead>
+                      <tbody id="editLogsTbody">
+                        <tr><td colspan="6" class="text-muted">아직 수정 기록이 없습니다.</td></tr>
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+
+                <div id="visJobBanner" class="alert" style="display:none;"></div>
+
+                <div class="toolbar no-print">
+                  <button id="fltAll" class="pill-btn active" data-grade="ALL" onclick="setGradeFilter('ALL', this)">전체</button>
+                  <button id="fltGreen" class="pill-btn" data-grade="GREEN" onclick="setGradeFilter('GREEN', this)">🟢 상위 인기글</button>
+                  <button id="fltYellow" class="pill-btn" data-grade="YELLOW" onclick="setGradeFilter('YELLOW', this)">🟡 다듬을 글</button>
+                  <button id="fltRed" class="pill-btn" data-grade="RED" onclick="setGradeFilter('RED', this)">🔴 누락·겹침 주의</button>
+                  <button id="fltWhite" class="pill-btn" data-grade="WHITE" onclick="setGradeFilter('WHITE', this)">⚪ 확인 전·새글</button>
+                  <button class="pill-btn" data-lock="LOCKED" onclick="toggleLockOnly(this)">🔒 수정금지만 보기</button>
+                  <div style="flex:1; min-width:200px;">
+                    <input id="postSearchInput" type="text" placeholder="글번호, 제목, 키워드로 검색..." oninput="debouncedLoadPosts()" />
+                  </div>
+                </div>
+
+                <div class="table-wrap">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th style="width:36px;">선택</th>
+                        <th style="width:92px;">수정금지</th>
+                        <th style="width:82px;">상태</th>
+                        <th>글번호 / 올린 날</th>
+                        <th>글 제목 &amp; 확인할 점</th>
+                        <th>네이버 검색 상태</th>
+                        <th>글 겹침</th>
+                        <th>월조회수</th>
+                        <th>보기</th>
+                      </tr>
+                    </thead>
+                    <tbody id="postsTbody"></tbody>
+                  </table>
+                </div>
+              </section>
+
+              <!-- ==================== TAB 3: DRAFT CHECKER ==================== -->
+              <section id="tab3" class="tab-panel">
+                <div class="section-header">
+                  <div>
+                    <h1 class="section-title">발행 전 1분 검사기 (네이버 블로그)</h1>
+                    <p class="section-desc">네이버에 올리기 전에 글만 붙여넣고 <strong>[검사하기]</strong>를 누르면 오타·겹침·말투·연락처·해시태그를 1초 만에 신호등으로 알려줍니다.</p>
+                  </div>
+                  <div class="no-print" style="display:flex; gap:6px; flex-wrap:wrap;">
+                    <button class="btn btn-sm" onclick="clearDraftEditor()">새 글 쓰기</button>
+                    <button class="btn btn-sm" onclick="loadSampleDraft()">예시 글 넣어보기</button>
+                    <button class="btn btn-sm" onclick="saveServerDraft(true)">임시저장(직원공유)</button>
+                    <button class="btn btn-sm" onclick="printCurrentView(true)">검사표 인쇄</button>
+                    <button class="btn btn-primary btn-sm" onclick="runDraftAnalyze()">검사하기 (1초)</button>
+                  </div>
+                </div>
+
+                <div class="draft-bar no-print">
+                  <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                    <strong>자동 저장:</strong>
+                    <span id="draftSaveStatus" class="text-muted">글을 쓰면 자동으로 저장돼서 날아가지 않습니다</span>
+                  </div>
+                  <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                    <select id="savedDraftSelect" class="status-select" style="min-width:210px;">
+                      <option value="">저장해 둔 글 불러오기...</option>
+                    </select>
+                    <button class="btn btn-sm" onclick="loadSelectedServerDraft()">불러오기</button>
+                    <button class="btn btn-sm btn-ghost" onclick="deleteSelectedServerDraft()">삭제</button>
+                  </div>
+                </div>
+
+                <div class="grid grid-editor">
+                  <div id="draftInputCard" class="card">
+                    <div class="card-title"><span>여기에 글을 붙여넣으세요</span><span id="liveTitleCounter" class="text-muted">제목 0자</span></div>
+                    <div class="mb-12">
+                      <label class="field-label">① 블로그 제목 (45자 이하 추천 · 쉼표/기호는 2개 이하) <button class="help-q" onclick="focusHelp('h3-step')">?</button></label>
+                      <input id="draftTitle" type="text" placeholder="예: [해운대 센텀SK뷰 34평] 600각 포세린 욕실 2개소 조적 파티션 시공 후기" oninput="onDraftInputChanged()" />
+                    </div>
+                    <div class="grid mb-12" style="grid-template-columns: 1.5fr 0.75fr 0.95fr; gap: 10px;">
+                      <div>
+                        <label class="field-label">② 노리는 검색어</label>
+                        <input id="draftKeyword" type="text" placeholder="예: 센텀SK뷰 욕실 리모델링" oninput="onDraftInputChanged()" />
+                      </div>
+                      <div>
+                        <label class="field-label">③ 사진 장수</label>
+                        <input id="draftImages" type="number" value="28" min="0" max="120" oninput="onDraftInputChanged()" />
+                      </div>
+                      <div>
+                        <label class="field-label">④ 옛날 글 번호</label>
+                        <input id="draftEditLogNo" type="text" placeholder="새 글은 비움" oninput="onDraftInputChanged()" />
+                      </div>
+                    </div>
+                    <div class="mb-12">
+                      <div class="flex-between" style="margin-bottom:5px;">
+                        <label class="field-label" style="margin:0;">⑤ 본문 내용 (공백 빼고 2,200~3,700자 추천)</label>
+                        <span id="liveBodyCounter" class="text-muted">본문 0자</span>
+                      </div>
+                      <textarea id="draftBody" rows="19" placeholder="여기에 네이버 블로그에 올릴 글을 복사해서 붙여넣으세요..."></textarea>
+                    </div>
+                    <div class="flex-between">
+                      <span id="analyzerCorpusNote" class="text-muted">기존 블로그 글 + 공식 홈페이지와 겹침 여부 자동 비교</span>
+                      <button class="btn btn-primary" onclick="runDraftAnalyze()">검사하기</button>
+                    </div>
+                  </div>
+
+                  <div id="draftResultPane">
+                    <div class="card card-surface">
+                      <div class="card-title">신호등 검사 결과 나오는 곳</div>
+                      <p class="text-muted">왼쪽에 제목과 본문을 넣고 <strong>[검사하기]</strong>를 누르면 <strong>🟢 바로 발행 / 🟡 1~2곳 보완 / 🔴 발행 보류</strong> 판정과 1줄 행동 처방을 바로 알려드립니다.</p>
+                      <ul class="help-step-list" style="margin-top:10px;">
+                        <li>우진 7대 오타·예전 동래점 문구 등 <strong>꼭 고쳐야 할 실수</strong></li>
+                        <li>우리 옛날 글·공식 홈페이지와 <strong>비슷해서 겹치는 부분</strong></li>
+                        <li>AI가 쓴 것처럼 어색한 말투 여부</li>
+                        <li><strong>바로 복사해서 네이버에 붙일 완성본</strong> (연락처 + 해시태그 자동 완성)</li>
+                      </ul>
+                    </div>
+                  </div>
+                </div>
+              </section>
+
+              <!-- ==================== TAB 4: KEYWORDS & SCHEDULE BOARD ==================== -->
+              <section id="tab4" class="tab-panel">
+                <div class="section-header">
+                  <div>
+                    <h1 class="section-title">키워드 발굴 · 1~5등 글 비교 · 이번 주 글쓰기 일정표</h1>
+                    <p class="section-desc">사람들이 많이 검색하고 경쟁이 적은 단어를 찾아, 이번 주 글쓰기 일정표에 바로 담아 대표님과 담당자가 함께 봅니다.</p>
+                  </div>
+                  <div id="apiStatusBadges" style="display:flex; gap:6px; flex-wrap:wrap;"></div>
+                </div>
+
+                <div class="card card-surface mb-12">
+                  <div class="card-title">
+                    <span>★ 이번 주 글쓰기 일정표 (대표님 · 담당자 PC 실시간 공유) <button class="help-q" onclick="focusHelp('h4-board')">?</button></span>
+                    <span id="plansCountLbl" class="text-muted">0건</span>
+                  </div>
+                  <div class="grid grid-4 mb-12 no-print" style="gap:8px;">
+                    <input id="planKeyword" type="text" placeholder="쓸 주제/검색어 (예: 명지 욕실 리모델링)" />
+                    <input id="planTitle" type="text" placeholder="생각해 둔 제목 (안 써도 됨)" />
+                    <input id="planDate" type="text" placeholder="올릴 날짜 (예: 12월 28일)" />
+                    <div style="display:flex; gap:6px;">
+                      <select id="planAssignee">
+                        <option value="블로그담당자">블로그담당자</option>
+                        <option value="대표님">대표님</option>
+                        <option value="함께확인">함께확인</option>
+                      </select>
+                      <button class="btn btn-primary btn-sm" onclick="addContentPlan()">+ 일정 추가</button>
+                    </div>
+                  </div>
+                  <div class="table-wrap">
+                    <table>
+                      <thead>
+                        <tr>
+                          <th>진행 상태</th>
+                          <th>노리는 검색어</th>
+                          <th>예정 제목</th>
+                          <th>월 검색량 · 경쟁</th>
+                          <th>날짜 / 담당</th>
+                          <th class="no-print">작업</th>
+                        </tr>
+                      </thead>
+                      <tbody id="plansTbody">
+                        <tr><td colspan="6" class="text-muted">일정이 비어 있습니다. 위에서 추가하거나 아래 검색 결과에서 [+ 일정담기]를 누르세요.</td></tr>
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+
+                <div class="grid grid-2 mt-16">
+                  <div class="card">
+                    <div class="card-title">
+                      <span>① 검색량 · 경쟁 치열도 조회 <button class="help-q" onclick="focusHelp('h4-kw')">?</button></span>
+                      <button class="btn btn-sm" onclick="exportKeywordsXlsx()">엑셀로 저장</button>
+                    </div>
+                    <div id="apiGuideBox" class="alert alert-yellow" style="display:none;"></div>
+                    <div class="mb-12">
+                      <label class="field-label">궁금한 검색어를 한 줄에 하나씩 적어주세요</label>
+                      <textarea id="kwSeedInput" rows="3" placeholder="부산 욕실 리모델링&#10;명지 아파트 인테리어&#10;울산 우미린 입주인테리어"></textarea>
+                    </div>
+                    <div class="flex-between mb-12">
+                      <label style="font-size:14px;"><input id="kwIncludeRelated" type="checkbox" checked /> 비슷한 연관 검색어도 함께 찾기</label>
+                      <button class="btn btn-primary btn-sm" onclick="runKeywordApi()">검색량 조회하기</button>
+                    </div>
+
+                    <details class="mt-12">
+                      <summary style="cursor:pointer; font-weight:700; font-size:13.5px; margin-bottom:8px; color:#57544f;">직접 숫자 넣어서 계산하기 (선택)</summary>
+                      <p class="text-muted" style="margin:0 0 6px;">형식: <code>검색어, PC검색량, 모바일검색량, 블로그글수</code></p>
+                      <textarea id="kwManualInput" rows="3">장림신세대지큐빌 리모델링, 80, 340, 180
+부산 무몰딩 인테리어, 420, 1650, 4800
+명지 욕실 리모델링, 210, 980, 1250</textarea>
+                      <button class="btn btn-sm mt-12" onclick="runKeywordManual()">직접 계산하기</button>
+                    </details>
+
+                    <div class="table-wrap mt-16">
+                      <table>
+                        <thead><tr><th>검색어</th><th>PC</th><th>모바일</th><th>월 합계</th><th>경쟁글수</th><th>경쟁도</th><th>추천</th><th>우리글</th><th>담기</th></tr></thead>
+                        <tbody id="kwResultTbody"><tr><td colspan="9" class="text-muted">위에 검색어를 넣고 [검색량 조회하기]를 누르세요.</td></tr></tbody>
+                      </table>
+                    </div>
+                  </div>
+
+                  <div class="card">
+                    <div class="card-title"><span>② 네이버 1~5등 글에 꼭 들어간 단어 찾기 <button class="help-q" onclick="focusHelp('h4-top5')">?</button></span><span class="badge">안전 조회</span></div>
+                    <p class="text-muted" style="margin-top:0;">네이버에서 1~5등으로 뜨는 다른 블로그 글을 읽어보고, <strong>내 글에 빠진 핵심 단어 5개</strong>를 찾아 알려줍니다.</p>
+                    <div class="grid grid-2 mb-12">
+                      <div>
+                        <label class="field-label">비교할 검색어</label>
+                        <input id="tmKeyword" type="text" placeholder="예: 부산 욕실 리모델링" />
+                      </div>
+                      <div>
+                        <label class="field-label">참고할 상위 글 수 (1~5개)</label>
+                        <input id="tmSampleCount" type="number" value="3" min="1" max="5" />
+                      </div>
+                    </div>
+                    <div class="mb-12">
+                      <label class="field-label">내 글 내용 (비워두면 '발행 전 1분 검사'에 적은 글로 자동 비교)</label>
+                      <textarea id="tmDraftText" rows="6" placeholder="비워두면 검사기에 입력한 글을 자동으로 가져와 비교합니다."></textarea>
+                    </div>
+                    <button id="btnTmRun" class="btn btn-primary btn-sm" onclick="runTargetMorphemes()">1~5등 글과 단어 비교하기</button>
+                    <div id="tmResultBox" class="mt-16"></div>
+                  </div>
+                </div>
+              </section>
+
+              <!-- ==================== TAB 6: YOUTUBE @인실반 ==================== -->
+              <section id="tab6" class="tab-panel">
+                <div class="section-header">
+                  <div>
+                    <h1 class="section-title">📺 유튜브 채널 진단 (@인실반)</h1>
+                    <p class="section-desc">쇼츠·롱폼 자동 구분, 실질 시청수, 견적 문의 댓글 탐지, 경쟁 채널 5대 영역 비교를 한눈에 확인합니다.</p>
+                  </div>
+                  <div class="no-print" style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+                    <button id="btnYtDemoToggle" class="btn btn-sm" onclick="toggleSnsDemoMode()">샘플 미리보기: OFF</button>
+                    <button class="btn btn-sm" onclick="document.getElementById('ytCsvInput').click()">유튜브 CSV 올리기</button>
+                    <button class="btn btn-primary btn-sm" onclick="syncYoutubeNow()">지금 동기화</button>
+                    <input id="ytCsvInput" type="file" accept=".csv" style="display:none" />
+                  </div>
+                </div>
+
+                <div id="ytStatusBar" class="sns-status-bar mb-12"></div>
+                <div id="ytApiGuideBanner" class="alert alert-yellow" style="display:none;"></div>
+                <div id="ytActionBanner" class="alert" style="display:none;"></div>
+
+                <div class="grid grid-4 mb-12">
+                  <div class="card card-surface">
+                    <div class="card-title"><span>유튜브 종합 점수</span><span id="ytGradeBadge" class="badge">-</span></div>
+                    <div id="ytKpiScore" class="kpi-num">--</div>
+                    <div id="ytKpiTier" class="kpi-meta">구독자 규모 확인 중...</div>
+                  </div>
+                  <div class="card">
+                    <div class="card-title">2주 전 대비 변화</div>
+                    <div id="ytKpiDelta" class="kpi-num">--</div>
+                    <div id="ytKpiCohortSplit" class="kpi-meta">2026-08-24 전후 기간 비교</div>
+                  </div>
+                  <div class="card">
+                    <div class="card-title">초반 흡입력 (시청 전환율)</div>
+                    <div id="ytKpiHook" class="kpi-num">--</div>
+                    <div class="kpi-meta">실질 시청수 ÷ 전체 조회수 중앙값</div>
+                  </div>
+                  <div class="card">
+                    <div class="card-title">쇼츠 vs 롱폼 시청 유지율</div>
+                    <div id="ytKpiVtr" class="kpi-num" style="font-size:21px;">--</div>
+                    <div id="ytKpiCtr" class="kpi-meta">썸네일 클릭률 -</div>
+                  </div>
+                </div>
+
+                <div class="grid grid-2 mb-12">
+                  <div class="card">
+                    <div class="card-title"><span>5대 영역 레이더 비교 (@인실반 vs 경쟁 채널)</span><span class="text-muted">공개 데이터 100점 환산</span></div>
+                    <div id="ytRadarBox" class="radar-box"></div>
+                    <div id="ytRadarLegend" class="radar-legend"></div>
+                  </div>
+                  <div class="card">
+                    <div class="card-title"><span>주간 유튜브 점수 추세 &amp; CSV 업로드</span><span class="text-muted">API 미연동 시 즉시 대체</span></div>
+                    <div id="ytTrendBox" class="chart-box"></div>
+                    <div id="ytCsvDropzone" class="dropzone mt-12 no-print" style="padding:14px;">
+                      <div style="font-weight:700;">유튜브 스튜디오 CSV 파일을 끌어다 놓거나 클릭하세요</div>
+                      <div class="text-muted">콘텐츠 표 내보내기(.csv) 자동 분석 · 합계 줄 자동 제외</div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="card mb-12">
+                  <div class="card-title">
+                    <span>최근 30편 영상 정밀 진단 &amp; 홈페이지 현장 연결</span>
+                    <span id="ytVideoCountLbl" class="text-muted">0편</span>
+                  </div>
+                  <div class="toolbar no-print">
+                    <button class="pill-btn active" data-yt-filter="ALL" onclick="setYtContentFilter('ALL', this)">전체</button>
+                    <button class="pill-btn" data-yt-filter="GREEN" onclick="setYtContentFilter('GREEN', this)">🟢 효자 영상</button>
+                    <button class="pill-btn" data-yt-filter="YELLOW" onclick="setYtContentFilter('YELLOW', this)">🟡 썸네일·초반 보완</button>
+                    <button class="pill-btn" data-yt-filter="RED" onclick="setYtContentFilter('RED', this)">🔴 개선 필요</button>
+                  </div>
+                  <div class="table-wrap">
+                    <table>
+                      <thead>
+                        <tr>
+                          <th>상태</th>
+                          <th>영상 구분 / 시기</th>
+                          <th>영상 제목 &amp; 설명란 점검</th>
+                          <th>조회 / 실질 시청</th>
+                          <th>시청률 / 클릭률</th>
+                          <th>홈페이지 현장 연결</th>
+                        </tr>
+                      </thead>
+                      <tbody id="ytContentsTbody">
+                        <tr><td colspan="6" class="text-muted">데이터를 불러오는 중입니다...</td></tr>
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+
+                <div class="grid grid-2">
+                  <div class="card">
+                    <div class="card-title"><span>견적·자재 문의 댓글 자동 모아보기</span><span id="ytInquiryCountBadge" class="badge">0건</span></div>
+                    <div id="ytInquiryList" class="mb-12"></div>
+                    <details class="no-print">
+                      <summary style="cursor:pointer; font-size:13.5px; font-weight:700; color:#57544f; margin-bottom:6px;">댓글 직접 붙여넣어 문의 여부 분류하기</summary>
+                      <textarea id="ytCommentTestInput" rows="3" placeholder="유튜브 댓글을 한 줄에 하나씩 붙여넣으세요...&#10;예: 명지 34평 전체 리모델링 견적 비용이 얼마나 될까요?"></textarea>
+                      <button class="btn btn-sm mt-12" onclick="runManualCommentClassify()">문의 댓글 자동 분류</button>
+                    </details>
+                  </div>
+                  <div class="card card-surface">
+                    <div class="card-title"><span>경쟁 유튜브 채널 관리 (3~5곳 추천)</span><span id="ytCompCountLbl" class="text-muted">0곳</span></div>
+                    <div class="grid mb-12 no-print" style="grid-template-columns: 1fr 1fr auto; gap:8px;">
+                      <input id="ytCompHandleInput" type="text" placeholder="채널 주소 (예: @busan_interior)" />
+                      <input id="ytCompNameInput" type="text" placeholder="표시 이름 (선택)" />
+                      <button class="btn btn-primary btn-sm" onclick="addCompetitor('YOUTUBE')">+ 추가</button>
+                    </div>
+                    <div class="table-wrap">
+                      <table>
+                        <thead><tr><th>채널 핸들</th><th>채널명</th><th>상태</th><th class="no-print">삭제</th></tr></thead>
+                        <tbody id="ytCompetitorsTbody">
+                          <tr><td colspan="4" class="text-muted">등록된 경쟁 채널이 없습니다.</td></tr>
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                </div>
+              </section>
+
+              <!-- ==================== TAB 7: INSTAGRAM @insil_van ==================== -->
+              <section id="tab7" class="tab-panel">
+                <div class="section-header">
+                  <div>
+                    <h1 class="section-title">📸 인스타그램 채널 진단 (@insil_van)</h1>
+                    <p class="section-desc">저장·공유 참여율, 릴스 3초 이탈률 신호등, 발행 전 5태그·우진 7대 오타 사전 검사를 한 번에 제공합니다.</p>
+                  </div>
+                  <div class="no-print" style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+                    <button id="btnIgDemoToggle" class="btn btn-sm" onclick="toggleSnsDemoMode()">샘플 미리보기: OFF</button>
+                    <button class="btn btn-sm" onclick="document.getElementById('igCsvInput').click()">인스타 CSV 올리기</button>
+                    <button class="btn btn-primary btn-sm" onclick="syncInstagramNow()">지금 동기화</button>
+                    <input id="igCsvInput" type="file" accept=".csv" style="display:none" />
+                  </div>
+                </div>
+
+                <div id="igStatusBar" class="sns-status-bar mb-12"></div>
+                <div id="igApiGuideBanner" class="alert alert-yellow" style="display:none;"></div>
+                <div id="igActionBanner" class="alert" style="display:none;"></div>
+
+                <!-- Pre-publish IG Caption, 5-tag & Typo Checker (Prominent for Daily Use) -->
+                <div id="igCaptionCheckerCard" class="card card-surface card-strong mb-12">
+                  <div class="card-title">
+                    <span>✨ 발행 전 인스타 글(캡션) · 5태그 상한 · 우진 7대 오타 1분 검사기</span>
+                    <div class="no-print" style="display:flex; gap:6px; flex-wrap:wrap;">
+                      <button class="btn btn-sm" onclick="loadSampleIgCaption()">오타·6태그 예시 넣기</button>
+                      <button class="btn btn-primary btn-sm" onclick="runIgCaptionCheck()">캡션 즉시 검사</button>
+                    </div>
+                  </div>
+                  <div class="grid grid-editor">
+                    <div>
+                      <div class="flex-between mb-12">
+                        <label class="field-label" style="margin:0;">인스타 글 초안 (해시태그는 최대 5개까지만!)</label>
+                        <select id="igCaptionType" class="status-select">
+                          <option value="IG_REELS">릴스 영상</option>
+                          <option value="IG_CAROUSEL">여러 장 슬라이드</option>
+                          <option value="IG_FEED">사진 게시물</option>
+                        </select>
+                      </div>
+                      <textarea id="igCaptionInput" rows="7" placeholder="올리기 전 인스타 글과 #해시태그를 붙여넣으세요...&#10;해시태그 5개 초과, 7대 오타(실링펜·아메리칸스텐다드·펜트리 등), 구 동래점 문구를 즉시 잡아냅니다."></textarea>
+                    </div>
+                    <div id="igCaptionResultBox">
+                      <div class="alert">왼쪽에 인스타 글 초안을 넣고 <strong>[캡션 즉시 검사]</strong>를 누르면 <strong>🟢 바로 발행 / 🟡 1~2곳 보완 / 🔴 발행 보류</strong> 신호등과 1줄 처방이 표시됩니다.</div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="grid grid-4 mb-12">
+                  <div class="card card-surface">
+                    <div class="card-title"><span>인스타 종합 점수</span><span id="igGradeBadge" class="badge">-</span></div>
+                    <div id="igKpiScore" class="kpi-num">--</div>
+                    <div id="igKpiSampleMeta" class="kpi-meta">팔로워·표본 확인 중...</div>
+                  </div>
+                  <div class="card">
+                    <div class="card-title"><span>릴스 3초 이탈률 신호등</span><span id="igSkipLightBadge" class="badge">-</span></div>
+                    <div id="igKpiSkipRate" class="kpi-num">--</div>
+                    <div class="kpi-meta">45% 미만 매우 좋음 · 65% 초과 보완 필요</div>
+                  </div>
+                  <div class="card">
+                    <div class="card-title">반복 시청 배수</div>
+                    <div id="igKpiRewatch" class="kpi-num">--</div>
+                    <div id="igKpiWer" class="kpi-meta">저장·공유 참여율 -</div>
+                  </div>
+                  <div class="card">
+                    <div class="card-title">프로필 전환 클릭</div>
+                    <div id="igKpiTaps" class="kpi-num">--</div>
+                    <div id="igKpiTapsBreak" class="kpi-meta">전화 · 길찾기 · 예약 연결</div>
+                  </div>
+                </div>
+
+                <div class="grid grid-2 mb-12">
+                  <div class="card">
+                    <div class="card-title"><span>5대 영역 레이더 &amp; 경쟁 계정 공개 비교</span><span class="text-muted">릴스 조회수·반응률</span></div>
+                    <div id="igRadarBox" class="radar-box"></div>
+                    <div id="igRadarLegend" class="radar-legend"></div>
+                  </div>
+                  <div class="card card-surface">
+                    <div class="card-title"><span>경쟁 인스타 계정 비교 &amp; CSV 업로드</span><span id="igCompCountLbl" class="text-muted">0곳</span></div>
+                    <div class="grid mb-12 no-print" style="grid-template-columns: 1fr 1fr auto; gap:8px;">
+                      <input id="igCompHandleInput" type="text" placeholder="아이디 (예: @busan_interior)" />
+                      <input id="igCompNameInput" type="text" placeholder="표시 이름 (선택)" />
+                      <button class="btn btn-primary btn-sm" onclick="addCompetitor('INSTAGRAM')">+ 추가</button>
+                    </div>
+                    <div class="table-wrap mb-12">
+                      <table>
+                        <thead><tr><th>계정</th><th>릴스 평균 조회</th><th>공개 반응률</th><th class="no-print">삭제</th></tr></thead>
+                        <tbody id="igCompetitorsTbody">
+                          <tr><td colspan="4" class="text-muted">등록된 경쟁 계정이 없습니다.</td></tr>
+                        </tbody>
+                      </table>
+                    </div>
+                    <div id="igCsvDropzone" class="dropzone no-print" style="padding:12px;">
+                      <div style="font-weight:700;">메타 비즈니스 스위트 CSV를 끌어다 놓거나 클릭하세요</div>
+                      <div class="text-muted">좋아요 숨김 및 48시간 집계 대기 자동 구분</div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="card mb-12">
+                  <div class="card-title">
+                    <span>게시물별 정밀 진단표 &amp; 홈페이지 현장 연결</span>
+                    <span id="igMediaCountLbl" class="text-muted">0건</span>
+                  </div>
+                  <div class="toolbar no-print">
+                    <button class="pill-btn active" data-ig-filter="ALL" onclick="setIgContentFilter('ALL', this)">전체</button>
+                    <button class="pill-btn" data-ig-filter="GREEN" onclick="setIgContentFilter('GREEN', this)">🟢 우수</button>
+                    <button class="pill-btn" data-ig-filter="YELLOW" onclick="setIgContentFilter('YELLOW', this)">🟡 보완</button>
+                    <button class="pill-btn" data-ig-filter="RED" onclick="setIgContentFilter('RED', this)">🔴 경고</button>
+                  </div>
+                  <div class="table-wrap">
+                    <table>
+                      <thead>
+                        <tr>
+                          <th>상태</th>
+                          <th>종류 / 집계</th>
+                          <th>글 요약 &amp; 태그 경고</th>
+                          <th>조회 / 도달</th>
+                          <th>좋아요 / 저장·공유·리포스트</th>
+                          <th>3초 이탈 / 참여율</th>
+                          <th>홈페이지 현장 연결</th>
+                        </tr>
+                      </thead>
+                      <tbody id="igContentsTbody">
+                        <tr><td colspan="7" class="text-muted">데이터를 불러오는 중입니다...</td></tr>
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </section>
+
+              <!-- ==================== TAB 8: 3-CHANNEL ROI MATRIX ==================== -->
+              <section id="tab8" class="tab-panel">
+                <div class="section-header">
+                  <div>
+                    <h1 class="section-title">📊 3채널 통합 &amp; 현장별 성과표 (ROI)</h1>
+                    <p id="roiSubtitle" class="section-desc">공식 홈페이지의 전체 시공 사례(39건+)를 자동 불러와 네이버 블로그 · 유튜브 · 인스타그램 성과를 현장별로 연결합니다.</p>
+                  </div>
+                  <div class="no-print" style="display:flex; gap:6px; flex-wrap:wrap;">
+                    <button id="btnRoiDemoToggle" class="btn btn-sm" onclick="toggleSnsDemoMode()">샘플 미리보기: OFF</button>
+                    <button class="btn btn-sm" onclick="exportWeeklyRoiExcel()">주간 통합 리포트 엑셀 저장</button>
+                    <button class="btn btn-sm" onclick="exportNotebooklmMd()">노트북LM 백업 문서 저장</button>
+                    <button class="btn btn-primary btn-sm" onclick="loadRoiMatrix()">새로고침</button>
+                  </div>
+                </div>
+
+                <div class="grid grid-4 mb-12">
+                  <div class="card card-surface">
+                    <div class="card-title">연동된 공식 홈페이지 현장</div>
+                    <div id="roiKpiProjects" class="kpi-num">--</div>
+                    <div id="roiKpiSource" class="kpi-meta">공식 홈페이지 자동 스캔</div>
+                  </div>
+                  <div class="card">
+                    <div class="card-title">네이버 블로그 (woojin0141)</div>
+                    <div id="roiKpiBlog" class="kpi-num">--</div>
+                    <div id="roiKpiBlogMap" class="kpi-meta">블로그 연결 현장 -</div>
+                  </div>
+                  <div class="card">
+                    <div class="card-title">유튜브 (@인실반)</div>
+                    <div id="roiKpiYt" class="kpi-num">--</div>
+                    <div id="roiKpiYtEng" class="kpi-meta">실질 시청수 -</div>
+                  </div>
+                  <div class="card">
+                    <div class="card-title">인스타 (@insil_van) · 문의 댓글</div>
+                    <div id="roiKpiIg" class="kpi-num">--</div>
+                    <div id="roiKpiInq" class="kpi-meta">도달·저장·공유 / 문의 댓글 -</div>
+                  </div>
+                </div>
+
+                <div class="toolbar no-print">
+                  <button class="pill-btn active" data-roi-filter="ALL" onclick="setRoiFilter('ALL', this)">전체 현장</button>
+                  <button class="pill-btn" data-roi-filter="MULTI" onclick="setRoiFilter('MULTI', this)">2채널 이상 확장 완료</button>
+                  <button class="pill-btn" data-roi-filter="NEED_SNS" onclick="setRoiFilter('NEED_SNS', this)">영상·릴스 미제작 (제작 추천)</button>
+                  <div style="flex:1; min-width:200px;">
+                    <input id="roiSearchInput" type="text" placeholder="현장명, 지역, 평형으로 검색..." oninput="renderRoiTable()" />
+                  </div>
+                </div>
+
+                <div class="table-wrap">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>현장명 (지역 · 평형)</th>
+                        <th>블로그 점수 · 순위</th>
+                        <th>유튜브 실질 시청수</th>
+                        <th>인스타 도달 · 저장 · 공유</th>
+                        <th>문의 댓글</th>
+                        <th>채널 확장</th>
+                      </tr>
+                    </thead>
+                    <tbody id="roiMatrixTbody">
+                      <tr><td colspan="6" class="text-muted">홈페이지 시공 사례를 불러오는 중입니다...</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+              </section>
+            </section>
+
+            <!-- ================================================================ -->
+            <!-- MENU 4: 📋 견적 · 계약 · 현장 포털 허브                         -->
+            <!-- ================================================================ -->
+            <section id="menu-portal" class="menu-section">
+              <div class="section-header">
+                <div>
+                  <h1 class="section-title">📋 견적 · 계약 · 현장 포털 허브</h1>
+                  <p class="section-desc">비주얼 견적 스튜디오(V6.1)·전자계약 포털의 실시간 연결 상태를 확인하고, 사내 핵심 사이트를 원클릭으로 엽니다.</p>
+                </div>
+                <div class="no-print">
+                  <button id="btnPortalRefresh" class="btn btn-primary btn-sm" onclick="loadPortalHub(true)">연결 상태 다시 확인</button>
+                </div>
+              </div>
+
+              <!-- Featured Contract Portal Hero -->
+              <div id="portalHeroCard" class="card card-surface card-strong mb-12">
+                <div class="flex-between">
+                  <div>
+                    <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:6px;">
+                      <span class="badge badge-LOCK">비주얼 V6.1 견적 · 전자계약</span>
+                      <span id="portalLiveBadge" class="badge">연결 확인 중...</span>
+                    </div>
+                    <h2 style="margin:0 0 6px; font-size:20px;">우진토탈하우징 비주얼 견적 스튜디오 · 전자계약 직원 포털</h2>
+                    <div class="text-muted" id="portalHeroMeta">https://woojin-contract-portal.a-boss89.workers.dev/staff</div>
+                  </div>
+                  <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                    <a class="btn btn-primary" href="https://woojin-contract-portal.a-boss89.workers.dev/staff" target="_blank" rel="noopener noreferrer">견적·계약 포털 새 창 열기 →</a>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 6 Shortcut Cards Grid -->
+              <div id="portalShortcutsGrid" class="grid grid-3 mb-12"></div>
+
+              <!-- Official NAP Copy Box -->
+              <div class="card card-surface">
+                <div class="card-title">
+                  <span>📌 전 채널 공통 공식 업체 정보 (원클릭 복사)</span>
+                  <button class="btn btn-sm" onclick="copyOfficialNap()">공식 정보 전체 복사</button>
+                </div>
+                <pre id="officialNapBlock" class="code-block">상호: 우진토탈하우징 (우진인테리어디자인)
+위치: 부산광역시 사상구 강변대로 570, D동 7호 (엄궁동, 부산건축자재판매단지 1층 매장 · 2층 쇼룸)
+전화: 051-311-0141
+영업시간: 평일 08:30 ~ 18:00 / 토요일 08:30 ~ 16:00 / 일요일 휴무
+홈페이지: https://woojin-total-housing.pages.dev/
+유튜브(문자발송용): https://www.youtube.com/channel/UCf65LLL4mbrToK67peWgi2g</pre>
+              </div>
+            </section>
+
+            <!-- ================================================================ -->
+            <!-- MENU 5: ⚙️ 자동화 · 시스템 · 가이드                             -->
+            <!-- ================================================================ -->
+            <section id="menu-system" class="menu-section">
+              <div class="section-header">
+                <div>
+                  <h1 class="section-title">⚙️ 자동화 · 시스템 · 직원 실무 가이드</h1>
+                  <p class="section-desc">자동 수집 스케줄러, 데이터베이스 무중단 백업, API 연결·사용량, 직원 PC 공유 주소와 실무 퀵 가이드를 한곳에서 관리합니다.</p>
+                </div>
+                <div class="no-print" style="display:flex; gap:8px; flex-wrap:wrap;">
+                  <button id="btnRunDbBackup" class="btn btn-primary btn-sm" onclick="runSystemBackupNow()">💾 지금 DB 무중단 백업</button>
+                  <button class="btn btn-sm" onclick="loadSystemOverview()">새로고침</button>
+                </div>
+              </div>
+
+              <div id="systemActionBanner" class="alert" style="display:none;"></div>
+
+              <!-- API Keys & Quota Cards -->
+              <div id="systemApisGrid" class="grid grid-4 mb-12"></div>
+
+              <!-- Scheduler & Backup Grid -->
+              <div class="grid grid-2 mb-12">
+                <div class="card">
+                  <div class="card-title">
+                    <span>① 자동화 스케줄러 상태</span>
+                    <span id="sysSchedulerBadge" class="badge">확인 중...</span>
+                  </div>
+                  <div class="table-wrap">
+                    <table>
+                      <thead><tr><th>작업 이름</th><th>다음 자동 실행 시각</th></tr></thead>
+                      <tbody id="sysSchedulerJobsTbody">
+                        <tr><td colspan="2" class="text-muted">불러오는 중...</td></tr>
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+
+                <div class="card card-surface">
+                  <div class="card-title">
+                    <span>② SQLite 무중단 백업 보관함 (최근 14개 자동 유지)</span>
+                    <span id="sysBackupCountBadge" class="badge">0개</span>
+                  </div>
+                  <div class="table-wrap" style="max-height:220px; overflow-y:auto;">
+                    <table>
+                      <thead><tr><th>백업 파일명</th><th>크기</th><th>생성 시각</th></tr></thead>
+                      <tbody id="sysBackupsTbody">
+                        <tr><td colspan="3" class="text-muted">불러오는 중...</td></tr>
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Office Sharing & Sync (Integrated tab5 container for 100% compatibility) -->
+              <div id="tab5" class="grid grid-2 mb-12">
+                <div class="card">
+                  <div class="card-title">③ 직원 PC 공유 접속 주소 &amp; 수동 동기화</div>
+                  <div id="shareAddressBox" class="alert">주소 확인 중...</div>
+                  <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
+                    <button class="btn btn-primary btn-sm" onclick="syncNaverBlog()">새로 올린 네이버 글 가져오기</button>
+                    <button class="btn btn-sm" onclick="syncHomepage()">공식 홈페이지 최신 사례 가져오기</button>
+                  </div>
+                  <div id="tab5SyncStatus" class="text-muted">확인 중...</div>
+                </div>
+
+                <div class="card card-surface">
+                  <div class="card-title">④ 컴퓨터 재부팅 시 실행 방법 &amp; 5가지 안전 약속</div>
+                  <p style="font-size:14px; line-height:1.7; margin-top:0;">
+                    • <strong>실행 아이콘:</strong> 폴더의 <code>우진통합관리센터.bat</code>를 더블클릭하면 포트 <strong>8766</strong>으로 자동 실행되고 브라우저가 바로 열립니다.<br/>
+                    • <strong>인기글 49편 보호:</strong> 🔒 표시가 붙은 글은 절대 수정하지 마세요.<br/>
+                    • <strong>저속 수정:</strong> 옛날 글 정비는 주 3편 이하 · 14일 휴식 원칙을 지킵니다.
+                  </p>
+                </div>
+              </div>
+
+              <!-- Built-in Staff Quick Guide Viewer -->
+              <div class="card card-strong">
+                <div class="card-title">
+                  <span>📖 내장 직원 실무 퀵 가이드 (STAFF_QUICK_GUIDE.md)</span>
+                  <button class="btn btn-sm no-print" onclick="printCurrentView(false)">가이드 인쇄하기</button>
+                </div>
+                <div id="staffGuideViewer" class="guide-viewer">가이드를 불러오는 중입니다...</div>
+              </div>
+            </section>
+
+          </div>
+
+          <!-- ==================== RIGHT-SIDE INTERACTIVE HELP SIDEBAR ==================== -->
+          <aside id="helpSidebar" class="help-sidebar no-print" aria-label="쉬운 사용 설명서">
+            <div class="help-head">
+              <span id="helpSidebarTitle" class="help-head-title">쉬운 사용 설명서</span>
+              <button class="copy-mini-btn" onclick="toggleHelpSidebar()">접기</button>
+            </div>
+            <div id="helpSidebarBody"></div>
+          </aside>
+        </div>
+      </main>
     </div>
-  </main>
+  </div>
 
   <!-- Post Detail Modal -->
   <div id="postModal" class="modal-backdrop" onclick="if(event.target===this) closePostModal()">
     <div class="modal">
       <div class="modal-head">
-        <strong id="modalTitle" style="font-size:15px;">게시글 자세히 보기</strong>
+        <strong id="modalTitle" style="font-size:16px;">게시글 자세히 보기</strong>
         <button class="btn btn-sm" onclick="closePostModal()">닫기</button>
       </div>
       <div id="modalBody"></div>
@@ -800,7 +1126,7 @@
 
   <!-- Edit Cooldown Registration Modal -->
   <div id="editLogModal" class="modal-backdrop" onclick="if(event.target===this) closeEditLogModal()">
-    <div class="modal" style="max-width:520px;">
+    <div class="modal" style="max-width:540px;">
       <div class="modal-head">
         <strong>글 수정 완료 기록 (일주일 3개 제한 · 14일 쉬기)</strong>
         <button class="btn btn-sm" onclick="closeEditLogModal()">닫기</button>
@@ -824,7 +1150,7 @@
 
   <!-- +7d / +14d Check-off Modal -->
   <div id="checkStageModal" class="modal-backdrop" onclick="if(event.target===this) closeCheckStageModal()">
-    <div class="modal" style="max-width:460px;">
+    <div class="modal" style="max-width:480px;">
       <div class="modal-head">
         <strong id="checkStageTitle">순위 다시 확인 기록</strong>
         <button class="btn btn-sm" onclick="closeCheckStageModal()">닫기</button>
@@ -845,5 +1171,6 @@
 
   <script src="/static/app.js"></script>
   <script src="/static/sns_tabs.js"></script>
+  <script src="/static/control_center.js"></script>
 </body>
 </html>

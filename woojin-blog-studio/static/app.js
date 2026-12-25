@@ -248,22 +248,12 @@ function focusHelp(cardId) {
   setTimeout(() => el.classList.remove("highlight"), 2500);
 }
 
-// Navigation Tabs
-document.querySelectorAll(".nav-tab").forEach((btn) => {
-  btn.addEventListener("click", () => {
-    document.querySelectorAll(".nav-tab").forEach((b) => b.classList.remove("active"));
-    document.querySelectorAll(".tab-panel").forEach((p) => p.classList.remove("active"));
-    btn.classList.add("active");
-    const tabId = btn.dataset.tab;
-    state.activeTab = tabId;
-    document.getElementById(tabId).classList.add("active");
-    renderHelpSidebar(tabId);
-  });
-});
-
+// Navigation fallback (overridden by control_center.js for 5-menu IA)
 function switchTab(tabId) {
-  const btn = document.querySelector(`.nav-tab[data-tab="${tabId}"]`);
-  if (btn) btn.click();
+  document.querySelectorAll(".nav-tab").forEach((b) => b.classList.toggle("active", b.dataset.tab === tabId));
+  document.querySelectorAll(".tab-panel").forEach((p) => p.classList.toggle("active", p.id === tabId));
+  state.activeTab = tabId;
+  renderHelpSidebar(tabId);
 }
 
 function escapeHtml(s) {
@@ -315,9 +305,22 @@ function gradeBadgeLabel(code) {
 }
 
 function plainVerdict(code) {
-  if (code === "PASS") return "바로 올려도 좋아요";
-  if (code === "WARN") return "조금만 고쳐서 올리세요";
-  return "꼭 수정 후 올리세요";
+  if (code === "PASS") return "🟢 바로 발행";
+  if (code === "WARN") return "🟡 1~2곳 보완";
+  return "🔴 발행 보류";
+}
+
+function buildBlogPrescription(r) {
+  if (r.verdictCode === "PASS") {
+    return "1줄 처방: 오타·겹침·분량 모두 안전합니다. 아래 [완성본 전체 복사]를 눌러 바로 발행하세요.";
+  }
+  if (r.penalties && r.penalties.length > 0) {
+    return `1줄 처방: 빨간 경고(${r.penalties[0].category})를 먼저 고친 뒤 다시 [검사하기]를 눌러주세요.`;
+  }
+  if (r.suggestions && r.suggestions.length > 0) {
+    return `1줄 처방: ${r.suggestions[0]}`;
+  }
+  return "1줄 처방: 아래 보완 항목 1~2곳만 가볍게 다듬은 뒤 발행하시면 됩니다.";
 }
 
 function plainStatusText(s) {
@@ -1132,15 +1135,19 @@ async function runDraftAnalyze(forcedRotation = null) {
     ? `<div class="alert alert-green" style="padding:8px 10px;margin-bottom:8px;">✨ 완성본에서 자동으로 고쳐 드렸어요: ${esc(cleanedNotes.join(" · "))}</div>`
     : "";
 
+  const rxLine = buildBlogPrescription(r);
+
   pane.innerHTML = `
-    <div class="card card-surface mb-12">
-      <div class="flex-between">
-        <div>
-          <span class="badge badge-${esc(r.verdictCode)}" style="font-size:12.5px;padding:4px 10px;">${esc(plainVerdict(r.verdictCode))}</span>
-        </div>
-        <div style="font-size:28px; font-weight:800;">${r.overallScore}<span style="font-size:13px;font-weight:500;"> / 100점</span></div>
+    <div class="verdict-banner ${esc(r.verdictCode)}">
+      <div class="verdict-headline">
+        <span>${esc(plainVerdict(r.verdictCode))}</span>
+        <span>${r.overallScore} / 100점</span>
       </div>
-      <div style="margin-top:6px; font-weight:700; font-size:13px;">제목: ${esc(f.title || "(제목 안 적음)")}</div>
+      <div class="verdict-rx">${esc(rxLine)}</div>
+    </div>
+
+    <div class="card card-surface mb-12">
+      <div style="font-weight:700; font-size:14px;">제목: ${esc(f.title || "(제목 안 적음)")}</div>
       <div class="grid grid-3 mt-12" style="gap:8px;">
         <div class="card" style="padding:10px;"><div class="text-muted">글 길이·읽기 편함</div><strong>${r.scores.specReadability}점</strong></div>
         <div class="card" style="padding:10px;"><div class="text-muted">핵심 단어 분포</div><strong>${r.scores.morpheme}점</strong></div>
@@ -1149,7 +1156,7 @@ async function runDraftAnalyze(forcedRotation = null) {
         <div class="card" style="padding:10px;"><div class="text-muted">오타·금지어 차단</div><strong>${r.scores.fivePenalties}점</strong></div>
         <div class="card" style="padding:10px;"><div class="text-muted">사진 1장당 글자수</div><strong>${r.spec.charsPerImage}자</strong> (${esc(plainStatusText(r.spec.cpiStatus))})</div>
       </div>
-      <ul style="margin:12px 0 0; padding-left:18px; font-size:12.5px;">
+      <ul style="margin:12px 0 0; padding-left:18px; font-size:13.5px;">
         ${r.suggestions.map((s) => `<li>${esc(s)}</li>`).join("")}
       </ul>
     </div>

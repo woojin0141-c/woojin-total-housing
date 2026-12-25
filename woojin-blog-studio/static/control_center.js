@@ -1,0 +1,828 @@
+// ============================================================================
+// 우진토탈하우징 통합관리센터 v4.0 — 5-Menu Control Center Controller
+// Strict XSS safety: every external/DB string passes through escapeHtml() or textContent.
+// ============================================================================
+
+const centerState = {
+  activeMenu: "menu-home",
+  homeSummary: null,
+  geoStatus: null,
+  geoCitations: [],
+  portalData: null,
+  systemData: null,
+};
+
+const MENU_TITLES = {
+  "menu-home": "🏠 오늘의 관제실",
+  "menu-geo": "🌐 홈페이지 · AI 검색 센터",
+  "menu-marketing": "📣 마케팅 · 3채널 스튜디오",
+  "menu-portal": "📋 견적 · 계약 · 현장 포털",
+  "menu-system": "⚙️ 자동화 · 시스템 · 가이드",
+};
+
+// Add help guide entries for the 5 Control Center menus
+if (typeof HELP_GUIDES !== "undefined") {
+  HELP_GUIDES["menu-home"] = {
+    title: "오늘의 관제실 · 쉬운 설명서",
+    cards: [
+      {
+        id: "hc-lights",
+        title: "상단 5대 신호등 보는 법",
+        html: `
+          <p><strong>🟢 초록불:</strong> 정상 작동 · 우수한 상태입니다.</p>
+          <p><strong>🟡 노란불:</strong> 확인·보완 또는 연동 대기가 있습니다.</p>
+          <p><strong>🔴 빨간불:</strong> 즉시 점검이 필요한 항목입니다.</p>
+          <p>각 신호등 카드를 클릭하면 해당 관리 화면으로 바로 이동합니다.</p>
+        `,
+      },
+      {
+        id: "hc-quick",
+        title: "상단 원클릭 버튼 4가지",
+        html: `
+          <p>어떤 화면에 있든 맨 위 버튼으로 <strong>블로그 검사 · 인스타 검사 · 전체 동기화 · 주간 리포트 다운로드</strong>를 1번 클릭으로 실행할 수 있습니다.</p>
+        `,
+      },
+    ],
+  };
+  HELP_GUIDES["menu-geo"] = {
+    title: "홈페이지 · AI 검색 센터 · 설명서",
+    cards: [
+      {
+        id: "hgeo-endpoints",
+        title: "AI 검색(GEO) 14항목 점검이란?",
+        html: `
+          <p>ChatGPT·퍼플렉시티·제미나이·네이버 AI가 우리 홈페이지를 정확히 읽어 추천할 수 있는지 14개 항목을 한 번에 점검합니다.</p>
+        `,
+      },
+      {
+        id: "hgeo-cite",
+        title: "AI 검색 노출 추적 보드 사용법",
+        html: `
+          <p>대표님이나 담당자가 AI 비서에 핵심 질문을 검색해 보고 우진토탈하우징이 추천되면 <strong>[노출]</strong>, 아직 안 나오면 <strong>[개선필요]</strong>로 바꿔 기록합니다.</p>
+        `,
+      },
+    ],
+  };
+  HELP_GUIDES["menu-portal"] = {
+    title: "견적 · 계약 · 현장 포털 · 설명서",
+    cards: [
+      {
+        id: "hportal-main",
+        title: "사내 핵심 사이트 바로가기",
+        html: `
+          <p>비주얼 견적·전자계약 포털(V6.1)의 서버 정상 여부(HTTP 200)를 확인하고, 현장 사진 업로드와 지도 관리 화면을 북마크 없이 바로 열 수 있습니다.</p>
+        `,
+      },
+    ],
+  };
+  HELP_GUIDES["menu-system"] = {
+    title: "자동화 · 시스템 · 가이드 · 설명서",
+    cards: [
+      {
+        id: "hsys-backup",
+        title: "무중단 DB 백업이란?",
+        html: `
+          <p>프로그램을 끄지 않고도 모든 블로그·유튜브·인스타·AI 추적 데이터를 안전하게 백업합니다. 최근 14개 백업본이 자동 보관됩니다.</p>
+        `,
+      },
+    ],
+  };
+}
+
+// ---------- SIDEBAR & NAVIGATION ----------
+function toggleMobileSidebar(forceOpen = null) {
+  const sb = document.getElementById("leftSidebar");
+  const bd = document.getElementById("sidebarBackdrop");
+  if (!sb || !bd) return;
+  const open = forceOpen === null ? !sb.classList.contains("open") : Boolean(forceOpen);
+  sb.classList.toggle("open", open);
+  bd.classList.toggle("open", open);
+}
+
+function switchMenu(menuId, optionalTabId = "") {
+  centerState.activeMenu = menuId;
+  document.querySelectorAll(".side-menu-btn").forEach((b) => {
+    b.classList.toggle("active", b.dataset.menu === menuId);
+  });
+  document.querySelectorAll(".menu-section").forEach((s) => {
+    s.classList.toggle("active", s.id === menuId);
+  });
+  const bc = document.getElementById("topbarBreadcrumb");
+  if (bc) bc.textContent = MENU_TITLES[menuId] || "우진토탈하우징 통합관리센터";
+  toggleMobileSidebar(false);
+
+  if (menuId === "menu-marketing") {
+    const targetTab = optionalTabId || state.activeTab || "tab1";
+    activateMarketingSubTab(targetTab);
+  } else {
+    renderHelpSidebar(menuId);
+  }
+
+  if (menuId === "menu-home") loadHomeSummary(false);
+  if (menuId === "menu-geo") loadGeoCenter(false);
+  if (menuId === "menu-portal") loadPortalHub(false);
+  if (menuId === "menu-system") loadSystemOverview();
+}
+
+function activateMarketingSubTab(tabId) {
+  const validTabs = ["tab1", "tab2", "tab3", "tab4", "tab6", "tab7", "tab8"];
+  const resolved = validTabs.includes(tabId) ? tabId : "tab1";
+  state.activeTab = resolved;
+
+  document.querySelectorAll("#menu-marketing .tab-panel").forEach((p) => {
+    p.classList.toggle("active", p.id === resolved);
+  });
+
+  // Top segmented bar highlight (tab2 highlights '네이버 블로그' segment)
+  const segTarget = resolved === "tab2" ? "tab1" : resolved;
+  document.querySelectorAll("#menu-marketing .segment-bar .nav-tab").forEach((b) => {
+    b.classList.toggle("active", b.dataset.tab === segTarget);
+  });
+
+  // Inner blog switcher visibility
+  const blogSwitch = document.getElementById("blogInnerSwitch");
+  if (blogSwitch) {
+    blogSwitch.style.display = resolved === "tab1" || resolved === "tab2" ? "flex" : "none";
+    blogSwitch.querySelectorAll("[data-blog-sub]").forEach((b) => {
+      b.classList.toggle("active", b.dataset.blogSub === resolved);
+    });
+  }
+
+  renderHelpSidebar(resolved);
+
+  if (["tab6", "tab7", "tab8"].includes(resolved) && typeof refreshAllSnsTabs === "function") {
+    if (!snsState.loadedOnce) {
+      refreshAllSnsTabs();
+    } else if (resolved === "tab8" && typeof loadRoiMatrix === "function") {
+      loadRoiMatrix();
+    }
+  }
+}
+
+// Override global switchTab so all existing buttons in app.js & sns_tabs.js route cleanly
+window.switchTab = function (tabId) {
+  if (tabId === "tab5") {
+    switchMenu("menu-system");
+    return;
+  }
+  switchMenu("menu-marketing", tabId);
+};
+
+// ---------- TOP QUICK-ACTION BAR HANDLERS ----------
+function showGlobalBanner(msg, tone = "green") {
+  const el = document.getElementById("globalActionBanner");
+  if (!el) return;
+  el.style.display = "block";
+  el.className = `alert alert-${tone} no-print`;
+  el.textContent = msg;
+}
+
+function quickGoBlogCheck() {
+  switchMenu("menu-marketing", "tab3");
+  const titleEl = document.getElementById("draftTitle");
+  if (titleEl) titleEl.focus();
+}
+
+function quickGoInstaCheck() {
+  switchMenu("menu-marketing", "tab7");
+  setTimeout(() => {
+    const card = document.getElementById("igCaptionCheckerCard");
+    if (card) card.scrollIntoView({ behavior: "smooth", block: "start" });
+    const ta = document.getElementById("igCaptionInput");
+    if (ta) ta.focus();
+  }, 80);
+}
+
+async function quickSyncAll() {
+  const btn = document.getElementById("btnQuickSyncAll");
+  if (btn) btn.disabled = true;
+  showGlobalBanner("블로그 최신 글 · 홈페이지 시공 사례 · 채널 지표를 한 번에 동기화하고 있습니다...", "yellow");
+  try {
+    const [bRes, hRes] = await Promise.all([
+      fetch("/api/sync/naver-blog", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ max_new: 10 }),
+      }),
+      fetch("/api/sync/homepage", { method: "POST" }),
+    ]);
+    const bData = bRes.ok ? await bRes.json() : {};
+    const hData = hRes.ok ? await hRes.json() : {};
+    await Promise.all([
+      loadHealth(),
+      loadDashboard(),
+      loadPosts(),
+      loadHomeSummary(false),
+      typeof refreshAllSnsTabs === "function" ? refreshAllSnsTabs() : Promise.resolve(),
+    ]);
+    const added = Number(bData.addedCount || 0);
+    const hpDocs = Number(hData.homepageDocsCount || 0);
+    showGlobalBanner(
+      `✔ 전체 동기화 완료 — 블로그 새 글 ${added}건 반영 · 공식 홈페이지 비교 문서 ${hpDocs}건 최신화`,
+      "green"
+    );
+  } catch (e) {
+    showGlobalBanner(`✖ 동기화 중 오류가 발생했습니다: ${e.message}`, "red");
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+
+function quickWeeklyReport() {
+  showGlobalBanner("주간 3채널 통합 리포트 엑셀 파일을 내려받습니다...", "green");
+  window.location.href = "/api/sns/export/weekly-excel?demo=false";
+}
+
+// ---------- MENU 1: HOME COMMAND CENTER ----------
+async function loadHomeSummary(probeLive = false) {
+  const grid = document.getElementById("homeLightsGrid");
+  const recGrid = document.getElementById("homeRecommendationsGrid");
+  if (!grid || !recGrid) return;
+  try {
+    const res = await fetch(`/api/center/home-summary?probe_live=${probeLive ? "true" : "false"}`);
+    if (!res.ok) return;
+    const d = await res.json();
+    centerState.homeSummary = d;
+
+    const desc = document.getElementById("homeUpdatedDesc");
+    if (desc && d.updatedAt) {
+      desc.textContent = `기준 시각 ${d.updatedAt} · 각 신호등 카드를 클릭하면 바로 관리 화면으로 이동합니다.`;
+    }
+
+    const order = ["geo", "blog", "youtube", "instagram", "portal"];
+    const lightText = { GREEN: "정상", YELLOW: "확인", RED: "점검" };
+    grid.innerHTML = order
+      .map((key) => {
+        const item = d.lights[key];
+        if (!item) return "";
+        const lCode = escapeHtml(item.light || "YELLOW");
+        const menuArg = escapeHtml(item.targetMenu || "menu-home");
+        const tabArg = escapeHtml(item.targetTab || "");
+        return `
+          <button type="button" class="light-card" onclick="switchMenu('${menuArg}', '${tabArg}')">
+            <div class="light-card-top">
+              <span class="light-card-title">${escapeHtml(item.title)}</span>
+              <span class="light-dot ${lCode}" title="${escapeHtml(lightText[item.light] || "확인")}"></span>
+            </div>
+            <div class="light-card-val">${escapeHtml(item.headline)}</div>
+            <div class="light-card-sub">${escapeHtml(item.subtext)}</div>
+          </button>
+        `;
+      })
+      .join("");
+
+    const recs = d.recommendations || [];
+    recGrid.innerHTML = recs
+      .map((r) => {
+        const bCls = r.level === "GREEN" ? "badge-GREEN" : r.level === "RED" ? "badge-RED" : "badge-WARN";
+        const menuArg = escapeHtml(r.targetMenu || "menu-home");
+        const tabArg = escapeHtml(r.targetTab || "");
+        return `
+          <div class="rec-card">
+            <div>
+              <div class="flex-between">
+                <span class="badge ${bCls}">${escapeHtml(r.badge)}</span>
+                <span class="text-muted">추천 ${Number(r.priority || 1)}순위</span>
+              </div>
+              <div class="rec-title">${escapeHtml(r.title)}</div>
+              <p class="rec-desc">${escapeHtml(r.description)}</p>
+            </div>
+            <div>
+              <button class="btn btn-primary btn-sm" style="width:100%;" onclick="switchMenu('${menuArg}', '${tabArg}')">${escapeHtml(r.actionLabel)} →</button>
+            </div>
+          </div>
+        `;
+      })
+      .join("");
+  } catch (e) {
+    console.error("Home summary error:", e);
+  }
+}
+
+// ---------- MENU 2: HOMEPAGE & AI SEARCH (GEO) CENTER ----------
+async function loadGeoCenter(probeLive = false) {
+  const btn = document.getElementById("btnGeoProbe");
+  if (btn && probeLive) btn.disabled = true;
+  try {
+    const [stRes, citRes] = await Promise.all([
+      fetch(`/api/center/geo/status?probe_live=${probeLive ? "true" : "false"}`),
+      fetch("/api/center/geo/citations"),
+    ]);
+    if (stRes.ok) {
+      centerState.geoStatus = await stRes.json();
+      renderGeoStatus();
+    }
+    if (citRes.ok) {
+      const cd = await citRes.json();
+      centerState.geoCitations = cd.items || [];
+      renderGeoCitations();
+    }
+  } catch (e) {
+    console.error("GEO center load error:", e);
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+
+function renderGeoStatus() {
+  const d = centerState.geoStatus;
+  if (!d) return;
+
+  const meta = document.getElementById("geoEndpointMeta");
+  if (meta) meta.textContent = `${d.baseUrl} · 실준공 사례 ${Number(d.projectCount || 0)}건 자동 반영`;
+
+  const epGrid = document.getElementById("geoEndpointsGrid");
+  if (epGrid) {
+    epGrid.innerHTML = (d.endpoints || [])
+      .map((ep) => {
+        let bCls = "badge-WHITE";
+        let bTxt = "미확인";
+        if (ep.ok === true) {
+          bCls = "badge-GREEN";
+          bTxt = `정상 (HTTP ${Number(ep.statusCode)} · ${Number(ep.latencyMs || 0)}ms)`;
+        } else if (ep.ok === false) {
+          bCls = "badge-RED";
+          bTxt = ep.statusCode ? `오류 (HTTP ${Number(ep.statusCode)})` : "연결 실패";
+        }
+        return `
+          <div class="card card-surface" style="padding:14px;">
+            <div class="flex-between mb-12">
+              <strong style="font-size:14px;">${escapeHtml(ep.label)}</strong>
+              <span class="badge ${bCls}">${escapeHtml(bTxt)}</span>
+            </div>
+            <div class="text-muted" style="word-break:break-all; margin-bottom:8px;">
+              <a href="${safeUrl(ep.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(ep.url)}</a>
+            </div>
+            <div class="text-muted">${ep.checkedAt ? `최근 확인: ${escapeHtml(ep.checkedAt)}` : "상단 [실시간 주소 확인] 클릭"}</div>
+          </div>
+        `;
+      })
+      .join("");
+  }
+
+  // Last audit box
+  const auditBox = document.getElementById("geoAuditResultBox");
+  const auditBadge = document.getElementById("geoAuditBadge");
+  if (d.lastAudit && auditBox && auditBadge) {
+    const a = d.lastAudit;
+    auditBadge.className = `badge ${a.ok ? "badge-GREEN" : "badge-RED"}`;
+    auditBadge.textContent = `${Number(a.passed || 0)}/${Number(a.total || 0)} 통과 (${a.checkedAt || ""})`;
+    auditBox.innerHTML = (a.checks || [])
+      .map(
+        (c) =>
+          `<div style="margin-bottom:4px; font-size:13.5px;">${c.ok ? "🟢" : "🔴"} ${escapeHtml(c.text)}</div>`
+      )
+      .join("");
+  }
+
+  // Last IndexNow box
+  const inBox = document.getElementById("geoIndexNowBox");
+  const inBadge = document.getElementById("geoIndexNowBadge");
+  if (d.lastIndexNow && inBox && inBadge) {
+    const ix = d.lastIndexNow;
+    inBadge.className = `badge ${ix.ok ? "badge-GREEN" : "badge-RED"}`;
+    inBadge.textContent = ix.ok ? `전송 완료 (${ix.checkedAt || ""})` : "전송 실패";
+    inBox.innerHTML = `<pre class="code-block" style="max-height:170px; overflow-y:auto;">${escapeHtml(ix.output || "")}</pre>`;
+  }
+
+  // Quality Gate logs
+  const qTbody = document.getElementById("geoQualityLogsTbody");
+  if (qTbody) {
+    const logs = d.qualityGateLogs || [];
+    if (!logs.length) {
+      setEmptyTableRow(qTbody, 5, "아직 기록된 자동 업로드 품질 게이트 이력이 없습니다.");
+    } else {
+      qTbody.innerHTML = logs
+        .map((lg) => {
+          const stCls = lg.status === "통과" || lg.status === "정상" ? "badge-GREEN" : "badge-RED";
+          return `
+            <tr>
+              <td><strong>${escapeHtml(lg.source)}</strong></td>
+              <td>${escapeHtml(lg.event)}</td>
+              <td><span class="badge ${stCls}">${escapeHtml(lg.status)}</span></td>
+              <td style="font-size:13.5px;">${escapeHtml(lg.detail)}</td>
+              <td class="text-muted" style="white-space:nowrap;">${escapeHtml(lg.timestamp || "-")}</td>
+            </tr>
+          `;
+        })
+        .join("");
+    }
+  }
+}
+
+async function runGeoAuditNow() {
+  const btn = document.getElementById("btnGeoAudit");
+  const banner = document.getElementById("geoActionBanner");
+  if (btn) btn.disabled = true;
+  if (banner) {
+    banner.style.display = "block";
+    setPlainAlert(banner, "공식 홈페이지 AI 검색(GEO) 14항목 자동 점검을 실행 중입니다...", "alert alert-yellow");
+  }
+  try {
+    const res = await fetch("/api/center/geo/audit", { method: "POST" });
+    const d = await res.json();
+    if (res.ok) {
+      if (banner) {
+        setPlainAlert(
+          banner,
+          `${d.ok ? "🟢" : "🔴"} AI 검색 점검 완료: ${Number(d.passed || 0)}/${Number(d.total || 0)} 항목 통과 (${d.checkedAt || ""})`,
+          d.ok ? "alert alert-green" : "alert alert-red"
+        );
+      }
+      await loadGeoCenter(false);
+      await loadHomeSummary(false);
+    } else if (banner) {
+      setPlainAlert(banner, `✖ 점검 실패: ${d.detail || "오류"}`, "alert alert-red");
+    }
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+
+async function runIndexNowNow() {
+  const btn = document.getElementById("btnGeoIndexNow");
+  const banner = document.getElementById("geoActionBanner");
+  if (btn) btn.disabled = true;
+  if (banner) {
+    banner.style.display = "block";
+    setPlainAlert(banner, "네이버 서치어드바이저 및 글로벌 IndexNow에 최신 URL을 제출 중입니다...", "alert alert-yellow");
+  }
+  try {
+    const res = await fetch("/api/center/geo/indexnow", { method: "POST" });
+    const d = await res.json();
+    if (res.ok && d.ok) {
+      if (banner) setPlainAlert(banner, `🟢 검색엔진 즉시 색인 제출 완료 (${d.checkedAt || ""})`, "alert alert-green");
+      await loadGeoCenter(false);
+    } else if (banner) {
+      setPlainAlert(banner, `✖ 색인 요청 실패: ${d.detail || d.output || "오류"}`, "alert alert-red");
+    }
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+
+function buildCitationSelect(id, field, currentVal) {
+  const opts = ["노출", "미확인", "개선필요"];
+  const cls = currentVal === "노출" ? "badge-GREEN" : currentVal === "개선필요" ? "badge-RED" : "";
+  return `
+    <select class="status-select ${cls}" onchange="updateGeoCitationField(${Number(id)}, '${escapeHtml(field)}', this.value)">
+      ${opts.map((o) => `<option value="${o}" ${o === currentVal ? "selected" : ""}>${o}</option>`).join("")}
+    </select>
+  `;
+}
+
+function renderGeoCitations() {
+  const tbody = document.getElementById("geoCitationsTbody");
+  const cnt = document.getElementById("geoCitationsCount");
+  if (!tbody) return;
+  const items = centerState.geoCitations || [];
+  if (cnt) cnt.textContent = `${items.length}개 핵심 질문`;
+  if (!items.length) {
+    setEmptyTableRow(tbody, 7, "등록된 AI 검색 질문이 없습니다.");
+    return;
+  }
+  tbody.innerHTML = items
+    .map(
+      (c) => `
+      <tr>
+        <td>
+          <span class="badge" style="margin-bottom:4px;">${escapeHtml(c.category || "핵심")}</span>
+          <div style="font-weight:700;">${escapeHtml(c.query_text)}</div>
+        </td>
+        <td>${buildCitationSelect(c.id, "perplexity_status", c.perplexity_status)}</td>
+        <td>${buildCitationSelect(c.id, "chatgpt_status", c.chatgpt_status)}</td>
+        <td>${buildCitationSelect(c.id, "gemini_status", c.gemini_status)}</td>
+        <td>${buildCitationSelect(c.id, "claude_status", c.claude_status)}</td>
+        <td>${buildCitationSelect(c.id, "naver_ai_status", c.naver_ai_status)}</td>
+        <td style="min-width:170px;">
+          <div class="text-muted" style="margin-bottom:4px;">점검: ${escapeHtml(c.last_checked_at || "미기록")}</div>
+          <input type="text" value="${escapeHtml(c.memo || "")}" placeholder="메모 입력 후 Enter" style="min-height:34px; font-size:13px;" onchange="updateGeoCitationField(${Number(c.id)}, 'memo', this.value)" />
+        </td>
+      </tr>
+    `
+    )
+    .join("");
+}
+
+async function addGeoCitation() {
+  const qEl = document.getElementById("newCitationQuery");
+  const cEl = document.getElementById("newCitationCategory");
+  const q = (qEl?.value || "").trim();
+  const cat = (cEl?.value || "").trim() || "핵심 검색어";
+  if (!q) {
+    alert("추가할 AI 검색 질문을 입력해 주세요.");
+    return;
+  }
+  const res = await fetch("/api/center/geo/citations", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ query_text: q, category: cat }),
+  });
+  const d = await res.json();
+  if (!res.ok) {
+    alert(d.detail || "질문 추가 실패");
+    return;
+  }
+  qEl.value = "";
+  cEl.value = "";
+  await loadGeoCenter(false);
+  await loadHomeSummary(false);
+}
+
+async function updateGeoCitationField(id, field, value) {
+  const res = await fetch(`/api/center/geo/citations/${id}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ [field]: value }),
+  });
+  if (res.ok) {
+    await loadGeoCenter(false);
+    await loadHomeSummary(false);
+  }
+}
+
+// ---------- MENU 4: CONTRACT / ESTIMATE / FIELD PORTAL HUB ----------
+async function loadPortalHub(force = false) {
+  const btn = document.getElementById("btnPortalRefresh");
+  if (btn && force) btn.disabled = true;
+  try {
+    const res = await fetch(`/api/center/portal-health?force=${force ? "true" : "false"}`);
+    if (!res.ok) return;
+    const d = await res.json();
+    centerState.portalData = d;
+
+    const p = d.portal || {};
+    const badge = document.getElementById("portalLiveBadge");
+    if (badge) {
+      badge.className = `badge ${p.ok ? "badge-GREEN" : "badge-RED"}`;
+      badge.textContent = p.ok
+        ? `🟢 정상 연결 (HTTP ${Number(p.statusCode)} · ${Number(p.latencyMs || 0)}ms)`
+        : `🔴 연결 확인 필요 (${p.statusCode ? "HTTP " + p.statusCode : p.error || "응답 없음"})`;
+    }
+    const meta = document.getElementById("portalHeroMeta");
+    if (meta) {
+      meta.textContent = `${p.url || ""} · 최근 확인 ${d.checkedAt || ""}`;
+    }
+
+    const grid = document.getElementById("portalShortcutsGrid");
+    if (grid) {
+      grid.innerHTML = (d.shortcuts || [])
+        .map((sc) => {
+          const isFeat = sc.id === "contract-portal" || sc.id === "official-homepage";
+          let healthBadge = "";
+          if (sc.health) {
+            healthBadge = sc.health.ok
+              ? `<span class="badge badge-GREEN">HTTP ${Number(sc.health.statusCode)} 정상</span>`
+              : `<span class="badge badge-RED">연결 점검</span>`;
+          }
+          return `
+            <div class="portal-card ${isFeat ? "featured" : ""}">
+              <div>
+                <div class="flex-between">
+                  <span class="badge">${escapeHtml(sc.badge)}</span>
+                  ${healthBadge}
+                </div>
+                <div class="portal-card-title">${escapeHtml(sc.title)}</div>
+                <p class="portal-card-desc">${escapeHtml(sc.description)}</p>
+              </div>
+              <div>
+                <a class="btn ${isFeat ? "btn-primary" : ""} btn-sm" style="width:100%;" href="${safeUrl(sc.url)}" target="_blank" rel="noopener noreferrer">새 창으로 열기 →</a>
+              </div>
+            </div>
+          `;
+        })
+        .join("");
+    }
+  } catch (e) {
+    console.error("Portal hub load error:", e);
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+
+function copyOfficialNap() {
+  const txt = document.getElementById("officialNapBlock")?.textContent || "";
+  copyTextSafe(txt, "우진토탈하우징 공식 업체 정보(주소·전화·영업시간·링크)가 복사되었습니다.");
+}
+
+// ---------- MENU 5: SYSTEM, AUTOMATION & STAFF GUIDE ----------
+function renderSafeMarkdownGuide(mdText) {
+  const lines = String(mdText || "").split(/\r?\n/);
+  const out = [];
+  let inList = false;
+  let inTable = false;
+  let tableHeaderDone = false;
+
+  const fmtInline = (raw) => {
+    let s = escapeHtml(raw);
+    s = s.replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
+    s = s.replace(/`([^`]+)`/g, "<code>$1</code>");
+    return s;
+  };
+
+  const closeList = () => {
+    if (inList) {
+      out.push("</ul>");
+      inList = false;
+    }
+  };
+  const closeTable = () => {
+    if (inTable) {
+      out.push("</tbody></table></div>");
+      inTable = false;
+      tableHeaderDone = false;
+    }
+  };
+
+  lines.forEach((line) => {
+    const t = line.trim();
+    if (!t) {
+      closeList();
+      closeTable();
+      return;
+    }
+    if (t === "---") {
+      closeList();
+      closeTable();
+      out.push("<hr style='border:none;border-top:1px solid #e5e3dd;margin:16px 0;'/>");
+      return;
+    }
+    if (t.startsWith("|") && t.endsWith("|")) {
+      closeList();
+      const cells = t.slice(1, -1).split("|").map((c) => c.trim());
+      if (cells.every((c) => /^[-:]+$/.test(c))) {
+        return;
+      }
+      if (!inTable) {
+        inTable = true;
+        tableHeaderDone = true;
+        out.push(`<div class="table-wrap mb-12"><table><thead><tr>${cells.map((c) => `<th>${fmtInline(c)}</th>`).join("")}</tr></thead><tbody>`);
+      } else {
+        out.push(`<tr>${cells.map((c) => `<td>${fmtInline(c)}</td>`).join("")}</tr>`);
+      }
+      return;
+    }
+    closeTable();
+
+    if (t.startsWith("### ")) {
+      closeList();
+      out.push(`<h3>${fmtInline(t.slice(4))}</h3>`);
+    } else if (t.startsWith("## ")) {
+      closeList();
+      out.push(`<h2>${fmtInline(t.slice(3))}</h2>`);
+    } else if (t.startsWith("# ")) {
+      closeList();
+      out.push(`<h1>${fmtInline(t.slice(2))}</h1>`);
+    } else if (t.startsWith("> ")) {
+      closeList();
+      out.push(`<blockquote>${fmtInline(t.slice(2))}</blockquote>`);
+    } else if (t.startsWith("- ") || /^\d+\.\s/.test(t)) {
+      if (!inList) {
+        out.push("<ul>");
+        inList = true;
+      }
+      const content = t.startsWith("- ") ? t.slice(2) : t.replace(/^\d+\.\s+/, "");
+      out.push(`<li>${fmtInline(content)}</li>`);
+    } else {
+      closeList();
+      out.push(`<p style="margin:6px 0;">${fmtInline(t)}</p>`);
+    }
+  });
+  closeList();
+  closeTable();
+  return out.join("");
+}
+
+async function loadSystemOverview() {
+  try {
+    const res = await fetch("/api/center/system/overview");
+    if (!res.ok) return;
+    const d = await res.json();
+    centerState.systemData = d;
+
+    // 1. APIs & Quotas
+    const apis = d.apis || {};
+    const nq = (apis.naver && apis.naver.quota) || {};
+    const ytq = ((apis.youtube && apis.youtube.quota) || {}).buckets || {};
+    const ytRem = ytq.daily_default ? `${Number(ytq.daily_default.remaining).toLocaleString()} / ${Number(ytq.daily_default.limit).toLocaleString()}` : "확인 중";
+    const apiGrid = document.getElementById("systemApisGrid");
+    if (apiGrid) {
+      apiGrid.innerHTML = `
+        <div class="card">
+          <div class="card-title"><span>네이버 검색·광고 API</span><span class="badge ${apis.naver?.openApiConfigured ? "badge-GREEN" : "badge-WARN"}">${apis.naver?.openApiConfigured ? "연결됨" : "미설정"}</span></div>
+          <div style="font-size:14px;">검색광고: <strong>${apis.naver?.searchAdConfigured ? "정상" : "미설정"}</strong></div>
+          <div class="text-muted">오늘 사용: ${Number(nq.dayUsed || 0).toLocaleString()} / ${Number(nq.dayLimit || 25000).toLocaleString()}회</div>
+        </div>
+        <div class="card">
+          <div class="card-title"><span>유튜브 API (태평양시간 기준)</span><span class="badge ${apis.youtube?.dataApiConfigured ? "badge-GREEN" : "badge-WARN"}">${apis.youtube?.dataApiConfigured ? "연결됨" : "미설정"}</span></div>
+          <div style="font-size:14px;">OAuth 인증: <strong>${apis.youtube?.oauthTokenPresent ? "완료" : apis.youtube?.oauthClientPresent ? "키 파일 준비됨" : "미설정"}</strong></div>
+          <div class="text-muted">일일 잔여 한도: ${escapeHtml(ytRem)}</div>
+        </div>
+        <div class="card">
+          <div class="card-title"><span>메타 인스타그램 (${escapeHtml(apis.meta?.apiVersion || "v26.0")})</span><span class="badge ${apis.meta?.graphApiConfigured ? "badge-GREEN" : "badge-WARN"}">${apis.meta?.graphApiConfigured ? "연결됨" : "토큰 대기"}</span></div>
+          <div style="font-size:14px;">비즈니스 ID: <strong>${apis.meta?.igBusinessIdConfigured ? "등록됨" : "미등록"}</strong></div>
+          <div class="text-muted">미연결 시 Meta CSV 업로드 지원</div>
+        </div>
+        <div class="card">
+          <div class="card-title"><span>제미나이 AI API</span><span class="badge ${apis.gemini?.apiKeyConfigured ? "badge-GREEN" : "badge-WHITE"}">${apis.gemini?.apiKeyConfigured ? "연결됨" : "선택 설정"}</span></div>
+          <div style="font-size:14px;">로컬 한글 형태소 엔진: <strong>정상 작동</strong></div>
+          <div class="text-muted">외부 AI 키 없이도 100% 로컬 검사</div>
+        </div>
+      `;
+    }
+
+    // 2. Scheduler
+    const sched = d.scheduler || {};
+    const sb = document.getElementById("sysSchedulerBadge");
+    if (sb) {
+      sb.className = `badge ${sched.running ? "badge-GREEN" : "badge-WARN"}`;
+      sb.textContent = sched.running ? "🟢 자동 실행 중" : "중지됨";
+    }
+    const sjTbody = document.getElementById("sysSchedulerJobsTbody");
+    if (sjTbody) {
+      const jobs = sched.jobs || [];
+      if (!jobs.length) {
+        setEmptyTableRow(sjTbody, 2, "등록된 예약 작업이 없습니다.");
+      } else {
+        const jobKr = {
+          ig_story_6h_snapshot: "인스타 스토리 6시간 자동 저장",
+          sns_weekly_channel_snapshot: "주간 유튜브·인스타 점수 자동 기록",
+          sns_token_expiry_check: "SNS 토큰 만료 10일 전 알림 점검",
+        };
+        sjTbody.innerHTML = jobs
+          .map(
+            (j) => `
+            <tr>
+              <td><strong>${escapeHtml(jobKr[j.id] || j.name)}</strong></td>
+              <td class="text-muted">${escapeHtml((j.nextRunTime || "-").replace("T", " ").slice(0, 19))}</td>
+            </tr>
+          `
+          )
+          .join("");
+      }
+    }
+
+    // 3. Backups
+    const bks = d.backups || {};
+    const bb = document.getElementById("sysBackupCountBadge");
+    if (bb) bb.textContent = `${Number(bks.count || 0)} / ${Number(bks.retentionLimit || 14)}개`;
+    const bkTbody = document.getElementById("sysBackupsTbody");
+    if (bkTbody) {
+      const items = bks.items || [];
+      if (!items.length) {
+        setEmptyTableRow(bkTbody, 3, "아직 백업 파일이 없습니다. 상단 [지금 DB 무중단 백업]을 눌러 생성하세요.");
+      } else {
+        bkTbody.innerHTML = items
+          .map(
+            (b) => `
+            <tr>
+              <td><code style="font-size:12px;word-break:break-all;">${escapeHtml(b.filename)}</code></td>
+              <td style="white-space:nowrap;">${Number(b.sizeKb || 0).toLocaleString()} KB</td>
+              <td class="text-muted" style="white-space:nowrap;font-size:12px;">${escapeHtml(b.createdAt)}</td>
+            </tr>
+          `
+          )
+          .join("");
+      }
+    }
+
+    // 4. Built-in Staff Guide Viewer
+    const gv = document.getElementById("staffGuideViewer");
+    if (gv) {
+      gv.innerHTML = d.staffGuideMarkdown
+        ? renderSafeMarkdownGuide(d.staffGuideMarkdown)
+        : "<p class='text-muted'>직원 실무 퀵 가이드 문서를 찾을 수 없습니다.</p>";
+    }
+  } catch (e) {
+    console.error("System overview load error:", e);
+  }
+}
+
+async function runSystemBackupNow() {
+  const btn = document.getElementById("btnRunDbBackup");
+  const banner = document.getElementById("systemActionBanner");
+  if (btn) btn.disabled = true;
+  try {
+    const res = await fetch("/api/system/backup", { method: "POST" });
+    const d = await res.json();
+    if (banner) {
+      banner.style.display = "block";
+      if (res.ok && d.ok) {
+        setPlainAlert(
+          banner,
+          `🟢 데이터베이스 무중단 백업 완료: ${d.filename} (보관 중 ${Number(d.retainedCount || 0)}개)`,
+          "alert alert-green"
+        );
+      } else {
+        setPlainAlert(banner, `✖ 백업 실패: ${d.detail || "오류"}`, "alert alert-red");
+      }
+    }
+    await loadSystemOverview();
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+
+// ---------- BOOT CONTROL CENTER ----------
+switchMenu("menu-home");
+loadPortalHub(false);

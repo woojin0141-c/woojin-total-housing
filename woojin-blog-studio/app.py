@@ -54,6 +54,7 @@ from core.security import (
 )
 from core.sync_service import sync_homepage_corpus, sync_naver_blog_rss
 from jobs.sns_scheduler import start_sns_scheduler, stop_sns_scheduler
+from routers.control_center_router import router as control_center_router
 from routers.sns_router import router as sns_router
 
 load_dotenv(os.path.join(STUDIO_DIR, ".env"), override=False)
@@ -229,13 +230,13 @@ class ExportExcelRequest(BaseModel):
 def create_app() -> FastAPI:
     studio_env = (os.getenv("STUDIO_ENV") or "development").strip().lower()
     is_prod = studio_env == "production"
-    port = int(os.getenv("STUDIO_PORT", "8765"))
+    port = int(os.getenv("STUDIO_PORT", "8766"))
     lan_ip = get_lan_ip()
     ts_ip = get_tailscale_ip()
 
     application = FastAPI(
-        title="우진토탈하우징 블로그 스튜디오 v2",
-        version="2.0.1",
+        title="우진토탈하우징 통합관리센터",
+        version="4.0.0",
         lifespan=lifespan,
         docs_url=None if is_prod else "/docs",
         redoc_url=None if is_prod else "/redoc",
@@ -276,6 +277,7 @@ def create_app() -> FastAPI:
 
     application.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
     application.include_router(sns_router)
+    application.include_router(control_center_router)
 
     # --- Routes ---
     @application.get("/")
@@ -295,7 +297,8 @@ def create_app() -> FastAPI:
         return {
             "ok": True,
             "app": "woojin-blog-studio",
-            "version": "2.0.1",
+            "appTitle": "우진토탈하우징 통합관리센터",
+            "version": "4.0.0",
             "env": (os.getenv("STUDIO_ENV") or "development").strip().lower(),
             "sqliteJournalMode": str(journal_mode).upper(),
             "defusedxml": bool(getattr(openpyxl, "DEFUSEDXML", False)),
@@ -305,7 +308,7 @@ def create_app() -> FastAPI:
         }
 
     @application.get("/api/health")
-    def health():
+    def health(request: Request):
         az = _get_analyzer()
         conn = get_conn()
         try:
@@ -319,7 +322,7 @@ def create_app() -> FastAPI:
         finally:
             conn.close()
         cfg = get_api_config()
-        cur_port = int(os.getenv("STUDIO_PORT", "8765"))
+        cur_port = request.url.port or int(os.getenv("STUDIO_PORT", "8766"))
         cur_lan_ip = get_lan_ip()
         cur_ts_ip = get_tailscale_ip()
         lan_url = f"http://{cur_lan_ip}:{cur_port}"
@@ -327,7 +330,8 @@ def create_app() -> FastAPI:
         return {
             "ok": True,
             "app": "woojin-blog-studio",
-            "version": "2.0.1",
+            "appTitle": "우진토탈하우징 통합관리센터",
+            "version": "4.0.0",
             "lanIp": cur_lan_ip,
             "lanUrl": lan_url,
             "tailscaleIp": cur_ts_ip,
@@ -798,12 +802,12 @@ app = create_app()
 
 if __name__ == "__main__":
     host = os.getenv("STUDIO_HOST", "0.0.0.0")
-    port = int(os.getenv("STUDIO_PORT", "8765"))
+    port = int(os.getenv("STUDIO_PORT", "8766"))
     lan_ip = get_lan_ip()
     ts_ip = get_tailscale_ip()
-    print(f"[woojin-blog-studio v2.0.1] Local:     http://localhost:{port}")
-    print(f"[woojin-blog-studio v2.0.1] LAN:       http://{lan_ip}:{port}")
+    print(f"[우진토탈하우징 통합관리센터 v4.0] Local:     http://localhost:{port}")
+    print(f"[우진토탈하우징 통합관리센터 v4.0] LAN:       http://{lan_ip}:{port}")
     if ts_ip:
-        print(f"[woojin-blog-studio v2.0.1] Tailscale: http://{ts_ip}:{port}")
+        print(f"[우진토탈하우징 통합관리센터 v4.0] Tailscale: http://{ts_ip}:{port}")
     # Strictly single worker (--workers 1) for SQLite WAL concurrency safety
     uvicorn.run("app:app", host=host, port=port, workers=1, log_level="info")

@@ -298,9 +298,9 @@ function renderYoutubeTab() {
   const remBatch = buckets.batch_get_stats ? `${buckets.batch_get_stats.remaining.toLocaleString()}/${buckets.batch_get_stats.limit.toLocaleString()}` : "-";
 
   bar.innerHTML = `
-    <span class="badge ${ytSt.dataApiConfigured ? "badge-PASS" : "badge-WARN"}">YouTube API 키: ${ytSt.dataApiConfigured ? "연결됨" : "미설정"}</span>
-    <span class="badge ${ytSt.analyticsOAuthConfigured ? "badge-PASS" : "badge-WARN"}">Analytics OAuth: ${ytSt.analyticsOAuthConfigured ? "연결됨" : "미설정"}</span>
-    <span class="badge">PT(${escapeHtml(q.pacificDate || "America/Los_Angeles")}) 잔여 쿼터: 기본 ${escapeHtml(remDef)} · batchStats ${escapeHtml(remBatch)}</span>
+    <span class="badge ${ytSt.dataApiConfigured ? "badge-PASS" : "badge-WARN"}">유튜브 API 키: ${ytSt.dataApiConfigured ? "연결됨" : "미설정"}</span>
+    <span class="badge ${ytSt.analyticsOAuthConfigured ? "badge-PASS" : "badge-WARN"}">상세 분석 인증: ${ytSt.analyticsOAuthConfigured ? "연결됨" : "미설정"}</span>
+    <span class="badge">태평양시간(${escapeHtml(q.pacificDate || "PT")}) 잔여 사용량: 기본 ${escapeHtml(remDef)} · 통계 ${escapeHtml(remBatch)}</span>
     ${snsState.demoMode ? `<span class="badge badge-LOCK">샘플 미리보기 모드</span>` : ""}
   `;
 
@@ -328,13 +328,14 @@ function renderYoutubeTab() {
     gradeEl.textContent = `등급 ${g}`;
     gradeEl.className = `badge grade-${escapeHtml(g)}`;
   }
+  const tierKr = { NANO: "초기 성장기", MICRO: "성장기", MID: "중견 채널", MACRO: "대형 채널" };
   const tierEl = document.getElementById("ytKpiTier");
-  if (tierEl) tierEl.textContent = ov ? `티어 ${ov.subscriberTier} · 총 ${m.totalVideos || 0}편` : "-";
+  if (tierEl) tierEl.textContent = ov ? `${tierKr[ov.subscriberTier] || ov.subscriberTier} · 총 ${m.totalVideos || 0}편` : "-";
 
   const deltaEl = document.getElementById("ytKpiDelta");
   if (deltaEl) {
     if (ov && typeof ov.twoWeekDelta === "number") {
-      deltaEl.textContent = `${ov.twoWeekDelta >= 0 ? "+" : ""}${ov.twoWeekDelta}p`;
+      deltaEl.textContent = `${ov.twoWeekDelta >= 0 ? "+" : ""}${ov.twoWeekDelta}점`;
     } else {
       deltaEl.textContent = "축적 중";
     }
@@ -343,7 +344,7 @@ function renderYoutubeTab() {
   if (cohortEl && ov && ov.cohorts) {
     const preC = (ov.cohorts.PRE_20260824 && ov.cohorts.PRE_20260824.count) || 0;
     const postC = (ov.cohorts.POST_20260824 && ov.cohorts.POST_20260824.count) || 0;
-    cohortEl.textContent = `PRE ${preC}편 / POST ${postC}편 (2026-08-24)`;
+    cohortEl.textContent = `기준 이전 ${preC}편 / 이후 ${postC}편 (2026-08-24)`;
   }
 
   const hookEl = document.getElementById("ytKpiHook");
@@ -408,15 +409,16 @@ function renderYoutubeContentsTable() {
       const tagLbl = tag === "GREEN" ? "🟢 효자" : tag === "RED" ? "🔴 저조" : "🟡 보완";
       const hasHpLink = String(v.caption || "").includes("woojin-total-housing.pages.dev");
       const hpWarn = hasHpLink ? "" : `<span class="badge badge-RED" style="margin-left:4px;">홈페이지 링크 누락</span>`;
-      const ctypeLbl = v.content_type === "YT_SHORTS" ? "SHORTS" : "LONG";
+      const ctypeLbl = v.content_type === "YT_SHORTS" ? "쇼츠" : "롱폼";
       const cohortCls = v.cohort === "PRE_20260824" ? "badge-WHITE" : "badge-PASS";
+      const cohortKr = v.cohort === "PRE_20260824" ? "기준 이전" : v.cohort === "POST_20260824" ? "최신 기준" : "일반";
       const mappedSlug = v.mappedProjectSlug || v.project_slug || "";
       return `
         <tr>
           <td><span class="badge badge-${escapeHtml(tag)}">${escapeHtml(tagLbl)}</span></td>
           <td>
             <span class="badge">${escapeHtml(ctypeLbl)}</span>
-            <div class="mt-12" style="margin-top:4px;"><span class="badge ${cohortCls}">${escapeHtml(v.cohort || "N/A")}</span></div>
+            <div class="mt-12" style="margin-top:4px;"><span class="badge ${cohortCls}">${escapeHtml(cohortKr)}</span></div>
           </td>
           <td>
             <div style="font-weight:600;">${escapeHtml(v.title || v.content_id)}</div>
@@ -424,11 +426,11 @@ function renderYoutubeContentsTable() {
           </td>
           <td>
             <div><strong>${Number(v.views || 0).toLocaleString()}</strong></div>
-            <div class="text-muted">참여 ${v.engaged_views != null ? Number(v.engaged_views).toLocaleString() : "-"}</div>
+            <div class="text-muted">실질 ${v.engaged_views != null ? Number(v.engaged_views).toLocaleString() : "-"}</div>
           </td>
           <td>
-            <div>VTR ${v.avg_view_pct != null ? v.avg_view_pct + "%" : "-"}</div>
-            <div class="text-muted">CTR ${v.ctr_pct != null ? v.ctr_pct + "%" : "-"}</div>
+            <div>시청률 ${v.avg_view_pct != null ? v.avg_view_pct + "%" : "-"}</div>
+            <div class="text-muted">클릭률 ${v.ctr_pct != null ? v.ctr_pct + "%" : "-"}</div>
           </td>
           <td>
             <select class="proj-map-select" onchange="onManualProjectMappingChange('YOUTUBE', '${escapeHtml(v.content_id)}', this)">
@@ -588,9 +590,9 @@ function renderInstagramTab() {
   const sampleEl = document.getElementById("igKpiSampleMeta");
   if (sampleEl) {
     if (ov && ov.sampleInsufficient) {
-      sampleEl.textContent = "N/A (팔로워 100명 미만 표본 부족)";
+      sampleEl.textContent = "표본 부족 (팔로워 100명 미만)";
     } else {
-      sampleEl.textContent = `게시물 ${m.totalMedia || 0}건 · AQS ${m.aqs ? m.aqs.aqsScore : "-"}점`;
+      sampleEl.textContent = `게시물 ${m.totalMedia || 0}건 · 계정 진정성 ${m.aqs ? m.aqs.aqsScore : "-"}점`;
     }
   }
 
@@ -621,7 +623,7 @@ function renderInstagramTab() {
   const rewEl = document.getElementById("igKpiRewatch");
   if (rewEl) rewEl.textContent = m.medianRewatchFactor != null ? `${m.medianRewatchFactor}x` : "-";
   const werEl = document.getElementById("igKpiWer");
-  if (werEl) werEl.textContent = `가중 WER 중앙값: ${m.medianWerPct != null ? m.medianWerPct + "%" : "-"}`;
+  if (werEl) werEl.textContent = `저장·공유 참여율 중앙값: ${m.medianWerPct != null ? m.medianWerPct + "%" : "-"}`;
 
   // Conversion taps breakdown (call / directions / reservation)
   const convTotals = m.conversionTotals || {};
@@ -652,7 +654,7 @@ function renderInstagramTab() {
       radarSeries.push({ label: c.displayName || c.handle, values: c.scores || [0, 0, 0, 0, 0] });
     });
   }
-  renderRadarChart("igRadarBox", "igRadarLegend", ["가중WER", "릴스흡입", "비팔로워·AQS", "비즈니스전환", "2026위생"], radarSeries);
+  renderRadarChart("igRadarBox", "igRadarLegend", ["저장·공유", "릴스 흡입", "비팔로워 확산", "상담 전환", "태그·오타 위생"], radarSeries);
 
   renderInstagramContentsTable();
   renderCompetitorTables();
@@ -694,13 +696,14 @@ function renderInstagramContentsTable() {
       const finBadge = m.is_finalized ? `<span class="badge badge-PASS">확정</span>` : `<span class="badge badge-WARN">48h 지연중</span>`;
       const srTxt = m.reels_skip_rate != null ? `${m.reels_skip_rate}%` : "-";
       const srCls = m.reels_skip_rate != null ? (m.reels_skip_rate >= 65 ? "badge-RED" : m.reels_skip_rate <= 45 ? "badge-GREEN" : "badge-WARN") : "";
+      const igTypeKr = { IG_REELS: "릴스", IG_CAROUSEL: "슬라이드", IG_FEED: "사진 피드", IG_STORY: "스토리" };
       const mappedSlug = m.mappedProjectSlug || m.project_slug || "";
 
       return `
         <tr>
           <td><span class="badge badge-${escapeHtml(tag)}">${escapeHtml(tagLbl)}</span></td>
           <td>
-            <span class="badge">${escapeHtml(m.content_type || "IG")}</span>
+            <span class="badge">${escapeHtml(igTypeKr[m.content_type] || m.content_type || "인스타")}</span>
             <div style="margin-top:4px;">${finBadge}</div>
           </td>
           <td>
@@ -716,8 +719,8 @@ function renderInstagramContentsTable() {
             <div class="text-muted">저장 ${Number(m.saved || 0)} · 공유 ${Number(m.shares || 0)} · 리포스트 ${Number(m.reposts || 0)}</div>
           </td>
           <td>
-            <div>${srCls ? `<span class="badge ${srCls}">스킵 ${escapeHtml(srTxt)}</span>` : "스킵 -"}</div>
-            <div class="text-muted">WER ${m.wer_pct != null ? m.wer_pct + "%" : "-"}</div>
+            <div>${srCls ? `<span class="badge ${srCls}">이탈 ${escapeHtml(srTxt)}</span>` : "이탈 -"}</div>
+            <div class="text-muted">참여율 ${m.wer_pct != null ? m.wer_pct + "%" : "-"}</div>
           </td>
           <td>
             <select class="proj-map-select" onchange="onManualProjectMappingChange('INSTAGRAM', '${escapeHtml(m.content_id)}', this)">
@@ -753,19 +756,34 @@ async function runIgCaptionCheck() {
     body: JSON.stringify({ caption, content_type: contentType }),
   });
   const d = await res.json();
-  const vCls = d.verdictCode === "PASS" ? "alert-green" : d.verdictCode === "WARN" ? "alert-yellow" : "alert-red";
+  const vCode = d.verdictCode === "PASS" ? "PASS" : d.verdictCode === "WARN" ? "WARN" : "FAIL";
+  const vBadgeText = vCode === "PASS" ? "🟢 바로 발행" : vCode === "WARN" ? "🟡 1~2곳 보완" : "🔴 발행 보류";
+  const rxLine =
+    vCode === "PASS"
+      ? "1줄 처방: 해시태그 5개 이하·오타 0건 통과! 이대로 바로 올리시면 됩니다."
+      : (d.warnings || []).length
+      ? `1줄 처방: [${d.warnings[0].category}] 문제를 수정하고 해시태그를 5개 이하로 줄인 뒤 발행하세요.`
+      : (d.suggestions || []).length
+      ? `1줄 처방: ${d.suggestions[0]}`
+      : "1줄 처방: 아래 보완 항목 1~2곳만 다듬은 뒤 발행하세요.";
 
   const warnsHtml = (d.warnings || []).length
     ? d.warnings
         .map((w) => `<div class="alert alert-red" style="margin-bottom:8px;"><strong>[${escapeHtml(w.category)}]</strong> ${escapeHtml(w.detail)}</div>`)
         .join("")
-    : `<div class="alert alert-green" style="margin-bottom:8px;">✔ 5태그 상한·오타·구 동래점 문구 위반 0건!</div>`;
+    : `<div class="alert alert-green" style="margin-bottom:8px;">✔ 5태그 상한·우진 7대 오타·구 동래점 문구 위반 0건!</div>`;
 
   const recTags = (d.recommendedHashtags || []).map((t) => `#${t}`).join(" ");
   box.innerHTML = `
-    <div class="alert ${vCls}">
-      <strong>진단 점수: ${Number(d.score || 0)}점 — ${escapeHtml(d.verdict)}</strong><br/>
-      해시태그: <strong>${Number(d.hashtagCount || 0)} / ${Number(d.maxHashtags || 5)}개</strong> · 첫 줄 ${Number(d.firstLineLength || 0)}자 · CTA ${d.hasCta ? "포함" : "누락"}
+    <div class="verdict-banner ${vCode}">
+      <div class="verdict-headline">
+        <span>${vBadgeText}</span>
+        <span>${Number(d.score || 0)} / 100점</span>
+      </div>
+      <div class="verdict-rx">${escapeHtml(rxLine)}</div>
+    </div>
+    <div class="text-muted mb-12">
+      해시태그: <strong>${Number(d.hashtagCount || 0)} / ${Number(d.maxHashtags || 5)}개</strong> · 첫 줄 ${Number(d.firstLineLength || 0)}자 · 문의 안내 ${d.hasCta ? "포함됨" : "추가 추천"}
     </div>
     ${warnsHtml}
     <div class="card-title">추천 5태그 조합</div>
@@ -928,11 +946,12 @@ async function loadRoiMatrix() {
     if (el) el.textContent = txt;
   };
   setT("roiKpiProjects", `${Number(d.projectCount || 0)}건`);
-  setT("roiKpiSource", `동적 연동 (${d.projectSource || "local_repo"}) · 신규 자동 반영`);
+  const srcLabel = d.projectSource === "local_repo" ? "공식 홈페이지 자동 연동" : d.projectSource || "공식 홈페이지 연동";
+  setT("roiKpiSource", `${srcLabel} · 신규 사례 자동 반영`);
   setT("roiKpiBlog", `${s.blogWIndex || 0}점`);
   setT("roiKpiBlogMap", `블로그 연결 현장 ${Number(s.mappedBlogCount || 0)}건`);
   setT("roiKpiYt", `${s.youtubeWYtIndex || 0}점`);
-  setT("roiKpiYtEng", `매핑 ${Number(s.mappedYoutubeCount || 0)}건 · 참여조회 ${Number(s.totalEngagedViews || 0).toLocaleString()}`);
+  setT("roiKpiYtEng", `연결 ${Number(s.mappedYoutubeCount || 0)}건 · 실질 시청 ${Number(s.totalEngagedViews || 0).toLocaleString()}`);
   setT("roiKpiIg", `${s.instagramWIgIndex || 0}점`);
   setT(
     "roiKpiInq",
@@ -967,8 +986,9 @@ function renderRoiTable() {
       const b = r.blog || {};
       const y = r.youtube || {};
       const ig = r.instagram || {};
+      const blogGradeKr = { GREEN: "인기글", YELLOW: "보완", RED: "주의", WHITE: "대기" }[b.gradeCode] || "연결";
       const blogCell = b.logNo
-        ? `<span class="badge badge-${escapeHtml(b.gradeCode || "WHITE")}">${escapeHtml(b.gradeCode || "연결")}</span> <strong>${escapeHtml(b.logNo)}</strong><div class="text-muted">블로그탭: ${escapeHtml(b.blogTabRank || "-")} · W ${Number(b.wIndex || 0)}점</div>`
+        ? `<span class="badge badge-${escapeHtml(b.gradeCode || "WHITE")}">${escapeHtml(blogGradeKr)}</span> <strong>${escapeHtml(b.logNo)}</strong><div class="text-muted">블로그 순위: ${escapeHtml(b.blogTabRank || "-")} · ${Number(b.wIndex || 0)}점</div>`
         : `<span class="text-muted">미연결</span>`;
       const ytCell = y.videoCount
         ? `<strong>${Number(y.engagedViews || 0).toLocaleString()}</strong><div class="text-muted">${Number(y.videoCount)}편 · 조회 ${Number(y.views || 0).toLocaleString()}</div>`

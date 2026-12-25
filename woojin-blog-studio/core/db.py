@@ -377,6 +377,20 @@ def init_schema(conn):
         PRIMARY KEY (platform, content_id)
     );
 
+    CREATE TABLE IF NOT EXISTS geo_ai_citations (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        query_text TEXT UNIQUE NOT NULL,
+        category TEXT DEFAULT '핵심 검색어',
+        perplexity_status TEXT DEFAULT '미확인',
+        chatgpt_status TEXT DEFAULT '미확인',
+        gemini_status TEXT DEFAULT '미확인',
+        claude_status TEXT DEFAULT '미확인',
+        naver_ai_status TEXT DEFAULT '미확인',
+        last_checked_at TEXT DEFAULT '',
+        memo TEXT DEFAULT '',
+        updated_at TEXT NOT NULL
+    );
+
     CREATE INDEX IF NOT EXISTS idx_sns_contents_account ON sns_contents(account_id, published_at);
     CREATE INDEX IF NOT EXISTS idx_sns_metrics_content ON sns_content_metrics(content_pk, captured_at);
     CREATE INDEX IF NOT EXISTS idx_sns_audit_platform ON sns_api_audit_logs(platform, created_at);
@@ -412,6 +426,30 @@ def init_schema(conn):
         """,
         ("INSTAGRAM", "@insil_van", "", "우진인테리어디자인 인실반", now_iso, now_iso),
     )
+
+    # Idempotently seed 10 core AI search queries for GEO citation tracking
+    seed_geo_queries = [
+        ("부산 사상구 아파트 리모델링 추천 업체", "지역·주거"),
+        ("부산 현대 보닥필름 도소매 매장 m단위 컷팅", "건자재·총판"),
+        ("명지국제신도시 아파트 인테리어 잘하는 곳", "지역·주거"),
+        ("부산 공공기관 관공서 인테리어 수의계약 여성기업", "관공서·B2G"),
+        ("부산 600각 포세린 조적욕조 욕실 리모델링", "욕실·특화"),
+        ("부산 무몰딩 9mm 문선 히든도어 인테리어", "마감·특화"),
+        ("울산 다운2 우미린 신축 입주 인테리어", "울산·입주"),
+        ("부산 구축 아파트 1등급 샤시 창호 단열 리모델링", "구축·창호"),
+        ("부산 상가 오피스 학원 방염 준불연 인테리어", "상업·방염"),
+        ("부산건축자재판매단지 쇼룸 인테리어 상담", "쇼룸·브랜드"),
+    ]
+    if cur.execute("SELECT COUNT(*) FROM geo_ai_citations").fetchone()[0] == 0:
+        for q_text, q_cat in seed_geo_queries:
+            cur.execute(
+                """
+                INSERT OR IGNORE INTO geo_ai_citations
+                (query_text, category, perplexity_status, chatgpt_status, gemini_status, claude_status, naver_ai_status, last_checked_at, memo, updated_at)
+                VALUES (?, ?, '미확인', '미확인', '미확인', '미확인', '미확인', '', '', ?)
+                """,
+                (q_text, q_cat, now_iso),
+            )
     conn.commit()
 
 
