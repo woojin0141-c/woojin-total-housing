@@ -120,3 +120,77 @@ def test_mapping_three_principles_isolated_db(tmp_path):
     # Second project MUST NOT reuse 100000003 -> remains unlinked
     assert projects[2]["blogLogNo"] == ""
     assert projects[2]["blogPost"] is None
+
+
+def test_series_part2_and_part3_owned_pool_blocked_from_other_projects(tmp_path):
+    """
+    Regression guard: ALL Naver blog logNos (1편·2편·3편) referenced inside a project's markdown
+    are registered into that project's ownership pool and NEVER auto-assigned to another site
+    (e.g. 명지대방노블랜드 2편 224436257941 must never attach to 일광비스타동원).
+    """
+    # 1) Live 39-project check: 명지대방노블랜드 owns both 224434303236 (1편) & 224436257941 (2편)
+    res = load_homepage_projects()
+    by_slug = {p["slug"]: p for p in res["projects"]}
+    daebang = by_slug["busan-gangseo-myeongji-daebang-34py-bathroom"]
+    ilgwang = by_slug["busan-gijang-ilgwang-vista-dongwon-remodeling"]
+
+    assert "224434303236" in daebang["ownedBlogLogNos"]
+    assert "224436257941" in daebang["ownedBlogLogNos"]
+    assert ilgwang["blogLogNo"] not in {"224434303236", "224436257941"}
+    # Also verify NO other project in the entire 39+ catalog uses ANY secondary series logNo from another project
+    for slug, proj in by_slug.items():
+        lno = proj.get("blogLogNo")
+        if not lno:
+            continue
+        for other_slug, other_proj in by_slug.items():
+            if other_slug == slug:
+                continue
+            assert lno not in (other_proj.get("explicitBlogLogNos") or []), (
+                f"{slug}가 {other_slug}의 명시적 연작 logNo({lno})를 침범함"
+            )
+
+    # 2) Isolated synthetic 1·2·3편 series pool test
+    db_path = str(tmp_path / "series_pool_test.db")
+    conn = get_conn(db_path)
+    init_schema(conn)
+    conn.close()
+
+    with write_tx(db_path) as conn:
+        conn.execute(
+            """
+            INSERT INTO posts (log_no, title, grade_code, is_locked, kw_blog_tab_rank, internal_dup_max_pct, internal_dup_match_log_no)
+            VALUES
+            ('200000001', '명지대방노블랜드 34평 욕실 1편', 'GREEN', 1, '1위', 0.0, ''),
+            ('200000002', '명지대방노블랜드 34평 일광비스타동원 비교 2편', 'YELLOW', 0, '8위', 0.0, ''),
+            ('200000003', '명지대방노블랜드 34평 마무리 3편', 'WHITE', 0, '미검증', 0.0, '')
+            """
+        )
+
+    projects = [
+        {
+            "slug": "site-daebang-series",
+            "siteName": "명지대방노블랜드",
+            "folderName": "명지대방노블랜드",
+            "title": "명지대방노블랜드 34평",
+            "location": "부산 강서구",
+            "explicitBlogLogNos": ["200000001", "200000002", "200000003"],
+        },
+        {
+            "slug": "site-ilgwang-other",
+            "siteName": "일광비스타동원",
+            "folderName": "일광비스타동원",
+            "title": "일광비스타동원 34평",
+            "location": "부산 기장군",
+            "explicitBlogLogNos": [],
+        },
+    ]
+
+    _assign_blog_posts_to_projects(projects, db_path=db_path)
+
+    # Site 1 picks GREEN 1편 and owns all 3 series logNos
+    assert projects[0]["blogLogNo"] == "200000001"
+    assert set(projects[0]["ownedBlogLogNos"]) == {"200000001", "200000002", "200000003"}
+    # Even though 200000002's title mentions '일광비스타동원', it is reserved in site 1's series pool -> site 2 MUST stay unlinked!
+    assert projects[1]["blogLogNo"] == ""
+    assert projects[1]["blogPost"] is None
+

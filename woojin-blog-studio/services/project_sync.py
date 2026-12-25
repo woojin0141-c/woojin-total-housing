@@ -242,14 +242,27 @@ def _assign_blog_posts_to_projects(projects: List[Dict[str, Any]], db_path: Opti
         return cands
 
     claimed_lognos: set = set()
-    # Reserve all explicit logNos (and their twins) so Pass 2 never steals a multi-part post from another project
+    # Pre-register EVERY project's full markdown URL pool (1편·2편·3편 + duplicate twins)
+    # before Pass 1 & Pass 2 so no series post can ever be auto-assigned to another site.
     reserved_explicit_owner: Dict[str, str] = {}
     for p in projects:
         p["blogLogNo"] = ""
         p["blogPost"] = None
         p["blogMatchMethod"] = "unlinked"
+        pool: List[str] = []
         for lno in p.get("explicitBlogLogNos") or []:
-            reserved_explicit_owner.setdefault(lno, p["slug"])
+            s_lno = str(lno).strip()
+            if not s_lno:
+                continue
+            if s_lno not in pool:
+                pool.append(s_lno)
+            reserved_explicit_owner.setdefault(s_lno, p["slug"])
+            for twin in _expand_green_twins(s_lno):
+                tno = str(twin["log_no"])
+                if tno not in pool:
+                    pool.append(tno)
+                reserved_explicit_owner.setdefault(tno, p["slug"])
+        p["ownedBlogLogNos"] = pool
 
     # --- PASS 1: Explicit Markdown URLs with GREEN Original Promotion (Principles 1 & 2) ---
     for p in projects:
@@ -258,12 +271,20 @@ def _assign_blog_posts_to_projects(projects: List[Dict[str, Any]], db_path: Opti
             continue
         candidate_posts: List[Dict[str, Any]] = []
         seen_c = set()
-        for lno in exp_list:
-            for cand in _expand_green_twins(lno):
-                cno = str(cand["log_no"])
-                if cno not in seen_c and cno not in claimed_lognos:
-                    seen_c.add(cno)
-                    candidate_posts.append(cand)
+        for lno in p.get("ownedBlogLogNos") or exp_list:
+            cand = blog_by_no.get(str(lno))
+            if not cand:
+                continue
+            cno = str(cand["log_no"])
+            owner = reserved_explicit_owner.get(cno)
+            if owner and owner != p["slug"]:
+                continue
+            if cno not in seen_c and cno not in claimed_lognos:
+                seen_c.add(cno)
+                candidate_posts.append(cand)
+        # Always lock the entire explicit series pool (1·2·3편) into claimed_lognos
+        for pool_lno in p.get("ownedBlogLogNos") or exp_list:
+            claimed_lognos.add(str(pool_lno))
         if not candidate_posts:
             continue
         candidate_posts.sort(key=lambda x: _blog_post_priority_key(x, private_lognos), reverse=True)
@@ -273,9 +294,6 @@ def _assign_blog_posts_to_projects(projects: List[Dict[str, Any]], db_path: Opti
         p["blogPost"] = chosen
         p["blogMatchMethod"] = "explicit_green_promoted" if cno != exp_list[0] else "explicit_url"
         claimed_lognos.add(cno)
-        # Also mark twins of claimed RED/private duplicate as claimed so another project cannot grab the RED copy
-        for orig_lno in exp_list:
-            claimed_lognos.add(orig_lno)
 
     # --- PASS 2: Strict 1:1 Auto-Matching on Distinctive Site/Facility Tokens (Principles 2 & 3) ---
     candidate_edges: List[Tuple[float, tuple, int, Dict[str, Any]]] = []
@@ -324,14 +342,19 @@ def _assign_blog_posts_to_projects(projects: List[Dict[str, Any]], db_path: Opti
         lno = str(post["log_no"])
         if p["blogLogNo"] or lno in claimed_lognos:
             continue
-        # If this auto-matched post has a better unclaimed GREEN twin, promote it
-        twins = [t for t in _expand_green_twins(lno) if str(t["log_no"]) not in claimed_lognos]
+        # If this auto-matched post has a better unclaimed GREEN twin (not owned by another project's explicit pool), promote it
+        twins = [
+            t for t in _expand_green_twins(lno)
+            if str(t["log_no"]) not in claimed_lognos
+            and reserved_explicit_owner.get(str(t["log_no"]), p["slug"]) == p["slug"]
+        ]
         twins.sort(key=lambda x: _blog_post_priority_key(x, private_lognos), reverse=True)
         chosen = twins[0] if twins else post
         cno = str(chosen["log_no"])
         p["blogLogNo"] = cno
         p["blogPost"] = chosen
         p["blogMatchMethod"] = "auto_unique"
+        p["ownedBlogLogNos"] = list(dict.fromkeys((p.get("ownedBlogLogNos") or []) + [cno]))
         claimed_lognos.add(cno)
         claimed_lognos.add(lno)
 
