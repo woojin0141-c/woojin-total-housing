@@ -53,6 +53,8 @@ from core.security import (
     verify_studio_access_token,
 )
 from core.sync_service import sync_homepage_corpus, sync_naver_blog_rss
+from jobs.sns_scheduler import start_sns_scheduler, stop_sns_scheduler
+from routers.sns_router import router as sns_router
 
 load_dotenv(os.path.join(STUDIO_DIR, ".env"), override=False)
 logger = logging.getLogger("woojin-blog-studio")
@@ -121,7 +123,11 @@ def _get_analyzer() -> BlogStudioAnalyzer:
 @asynccontextmanager
 async def lifespan(app_instance: FastAPI):
     await anyio.to_thread.run_sync(_startup_initialize)
-    yield
+    start_sns_scheduler()
+    try:
+        yield
+    finally:
+        stop_sns_scheduler()
 
 
 # --- Pydantic Models ---
@@ -269,6 +275,7 @@ def create_app() -> FastAPI:
         return response
 
     application.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
+    application.include_router(sns_router)
 
     # --- Routes ---
     @application.get("/")

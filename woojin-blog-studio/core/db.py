@@ -271,6 +271,105 @@ def init_schema(conn):
         created_at TEXT NOT NULL,
         expires_at INTEGER NOT NULL
     );
+
+    CREATE TABLE IF NOT EXISTS sns_accounts (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        platform TEXT NOT NULL,
+        handle TEXT NOT NULL,
+        external_id TEXT DEFAULT '',
+        display_name TEXT DEFAULT '',
+        is_own INTEGER DEFAULT 0,
+        is_active INTEGER DEFAULT 1,
+        token_status TEXT DEFAULT 'UNCONFIGURED',
+        token_expires_at TEXT DEFAULT '',
+        metadata_json TEXT DEFAULT '{}',
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL,
+        UNIQUE(platform, handle)
+    );
+
+    CREATE TABLE IF NOT EXISTS sns_account_snapshots (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        account_id INTEGER NOT NULL,
+        snapshot_date TEXT NOT NULL,
+        followers_count INTEGER,
+        following_count INTEGER,
+        media_count INTEGER DEFAULT 0,
+        total_views INTEGER DEFAULT 0,
+        w_index REAL DEFAULT 0,
+        grade TEXT DEFAULT '',
+        sub_scores_json TEXT DEFAULT '{}',
+        raw_metrics_json TEXT DEFAULT '{}',
+        created_at TEXT NOT NULL,
+        FOREIGN KEY(account_id) REFERENCES sns_accounts(id) ON DELETE CASCADE,
+        UNIQUE(account_id, snapshot_date)
+    );
+
+    CREATE TABLE IF NOT EXISTS sns_contents (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        account_id INTEGER NOT NULL,
+        platform TEXT NOT NULL,
+        content_id TEXT NOT NULL,
+        content_type TEXT NOT NULL,
+        title TEXT DEFAULT '',
+        caption TEXT DEFAULT '',
+        permalink TEXT DEFAULT '',
+        thumbnail_url TEXT DEFAULT '',
+        media_url TEXT DEFAULT '',
+        duration_sec INTEGER DEFAULT 0,
+        published_at TEXT DEFAULT '',
+        cohort TEXT DEFAULT 'N/A',
+        hashtags_json TEXT DEFAULT '[]',
+        is_finalized INTEGER DEFAULT 0,
+        health_tag TEXT DEFAULT 'YELLOW',
+        extra_json TEXT DEFAULT '{}',
+        updated_at TEXT NOT NULL,
+        FOREIGN KEY(account_id) REFERENCES sns_accounts(id) ON DELETE CASCADE,
+        UNIQUE(platform, content_id)
+    );
+
+    CREATE TABLE IF NOT EXISTS sns_content_metrics (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        content_pk INTEGER NOT NULL,
+        captured_at TEXT NOT NULL,
+        views INTEGER,
+        engaged_views INTEGER,
+        reach INTEGER,
+        likes INTEGER,
+        comments INTEGER,
+        saved INTEGER,
+        shares INTEGER,
+        reposts INTEGER,
+        avg_view_pct REAL,
+        avg_watch_time_sec REAL,
+        video_view_total_time_sec REAL,
+        ctr_pct REAL,
+        reels_skip_rate REAL,
+        profile_links_taps INTEGER,
+        follows_gained INTEGER,
+        link_clicks INTEGER,
+        inquiry_comment_count INTEGER DEFAULT 0,
+        is_finalized INTEGER DEFAULT 0,
+        raw_json TEXT DEFAULT '{}',
+        FOREIGN KEY(content_pk) REFERENCES sns_contents(id) ON DELETE CASCADE
+    );
+
+    CREATE TABLE IF NOT EXISTS sns_api_audit_logs (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        platform TEXT NOT NULL,
+        endpoint TEXT NOT NULL,
+        quota_bucket TEXT DEFAULT '',
+        quota_cost INTEGER DEFAULT 0,
+        status_code INTEGER DEFAULT 0,
+        ok INTEGER DEFAULT 1,
+        error_code TEXT DEFAULT '',
+        detail TEXT DEFAULT '',
+        created_at TEXT NOT NULL
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_sns_contents_account ON sns_contents(account_id, published_at);
+    CREATE INDEX IF NOT EXISTS idx_sns_metrics_content ON sns_content_metrics(content_pk, captured_at);
+    CREATE INDEX IF NOT EXISTS idx_sns_audit_platform ON sns_api_audit_logs(platform, created_at);
     """)
     # Safe column migration for existing v1 studio.db edit_logs
     existing_cols = {r[1] for r in cur.execute("PRAGMA table_info(edit_logs)").fetchall()}
@@ -283,6 +382,25 @@ def init_schema(conn):
     ]:
         if col not in existing_cols:
             cur.execute(f"ALTER TABLE edit_logs ADD COLUMN {col} {col_def}")
+
+    # Idempotently seed own SNS accounts: YouTube @인실반, Instagram @insil_van
+    now_iso = datetime.now(KST).isoformat()
+    cur.execute(
+        """
+        INSERT OR IGNORE INTO sns_accounts
+        (platform, handle, external_id, display_name, is_own, is_active, token_status, token_expires_at, metadata_json, created_at, updated_at)
+        VALUES (?, ?, ?, ?, 1, 1, 'UNCONFIGURED', '', '{}', ?, ?)
+        """,
+        ("YOUTUBE", "@인실반", "", "우진토탈하우징 인실반", now_iso, now_iso),
+    )
+    cur.execute(
+        """
+        INSERT OR IGNORE INTO sns_accounts
+        (platform, handle, external_id, display_name, is_own, is_active, token_status, token_expires_at, metadata_json, created_at, updated_at)
+        VALUES (?, ?, ?, ?, 1, 1, 'UNCONFIGURED', '', '{}', ?, ?)
+        """,
+        ("INSTAGRAM", "@insil_van", "", "우진인테리어디자인 인실반", now_iso, now_iso),
+    )
     conn.commit()
 
 

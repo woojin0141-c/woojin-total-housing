@@ -1,0 +1,185 @@
+{
+  "version": "2.0",
+  "youtube": {
+    "api_endpoint_priority": [
+      "channels.list(forHandle)",
+      "playlistItems.list",
+      "videos.batchGetStats",
+      "videos.list"
+    ],
+    "forbidden_endpoints": [
+      "search.list"
+    ],
+    "quota_reset_timezone": "America/Los_Angeles",
+    "daily_quotas": {
+      "daily_default": 10000,
+      "batch_get_stats": 10000,
+      "videos_insert": 100
+    },
+    "cohort_cutoff_date": "2026-08-24",
+    "cohorts": {
+      "pre": "PRE_20260824",
+      "post": "POST_20260824"
+    },
+    "shorts_max_duration_sec": 180,
+    "subscriber_tiers": {
+      "NANO": {
+        "min": 0,
+        "max": 999,
+        "ctr_baseline_pct": 5.5,
+        "vtr_long_baseline_pct": 38.0,
+        "vtr_shorts_baseline_pct": 65.0,
+        "view_sub_ratio_target": 0.45
+      },
+      "MICRO": {
+        "min": 1000,
+        "max": 9999,
+        "ctr_baseline_pct": 5.0,
+        "vtr_long_baseline_pct": 40.0,
+        "vtr_shorts_baseline_pct": 68.0,
+        "view_sub_ratio_target": 0.30
+      },
+      "MID": {
+        "min": 10000,
+        "max": 99999,
+        "ctr_baseline_pct": 4.5,
+        "vtr_long_baseline_pct": 42.0,
+        "vtr_shorts_baseline_pct": 70.0,
+        "view_sub_ratio_target": 0.20
+      },
+      "MACRO": {
+        "min": 100000,
+        "max": null,
+        "ctr_baseline_pct": 4.0,
+        "vtr_long_baseline_pct": 44.0,
+        "vtr_shorts_baseline_pct": 72.0,
+        "view_sub_ratio_target": 0.12
+      }
+    },
+    "weights": {
+      "effective_views_activity": 25,
+      "high_engagement_inquiry": 20,
+      "hook_packaging": 25,
+      "publishing_vitality": 15,
+      "seo_conversion": 15
+    },
+    "competitor_public_max_points": 75,
+    "grades": {
+      "S": 88,
+      "A": 76,
+      "B": 62,
+      "C": 48,
+      "D": 0
+    },
+    "seo_checks": {
+      "homepage_domain": "woojin-total-housing.pages.dev",
+      "phone": "051-311-0141",
+      "typos": [
+        "실링펜",
+        "아메리칸스텐다드",
+        "펜트리",
+        "동래점"
+      ]
+    }
+  },
+  "instagram": {
+    "graph_api_version": "v26.0",
+    "graph_base_url": "https://graph.facebook.com",
+    "allowed_metrics": [
+      "views",
+      "reach",
+      "reels_skip_rate",
+      "ig_reels_avg_watch_time",
+      "ig_reels_video_view_total_time",
+      "likes",
+      "comments",
+      "saved",
+      "shares",
+      "reposts",
+      "total_interactions",
+      "profile_links_taps",
+      "follows_and_unfollows",
+      "accounts_engaged",
+      "active_follower_count",
+      "link_clicks"
+    ],
+    "forbidden_metrics": [
+      "impressions",
+      "plays",
+      "reel_replays",
+      "video_views",
+      "profile_views",
+      "website_clicks",
+      "email_contacts",
+      "phone_call_clicks",
+      "get_directions_clicks",
+      "carousel_album_engagement",
+      "carousel_album_saved"
+    ],
+    "skip_rate_thresholds": {
+      "excellent_max": 45.0,
+      "good_max": 60.0,
+      "warn_min": 65.0
+    },
+    "max_hashtags": 5,
+    "stabilization_days": 3,
+    "usage_backoff_threshold_pct": 75.0,
+    "min_followers_for_insights": 100,
+    "weights": {
+      "wer": 30,
+      "reels_hook_rewatch": 25,
+      "non_follower_aqs": 20,
+      "business_conversion": 15,
+      "hygiene_seo_2026": 10
+    },
+    "wer_weights": {
+      "saved": 6.0,
+      "shares": 8.0,
+      "reposts": 6.0,
+      "comments": 3.0,
+      "likes": 1.0
+    },
+    "grades": {
+      "S": 88,
+      "A": 76,
+      "B": 62,
+      "C": 48,
+      "D": 0
+    },
+    "typos_and_banned": [
+      "실링펜",
+      "아메리칸스텐다드",
+      "펜트리",
+      "동래점 쇼룸",
+      "동래점"
+    ]
+  },
+  "comment_intent": {
+    "inquiry_keywords": [
+      "견적",
+      "비용",
+      "가격",
+      "평수",
+      "평형",
+      "자재",
+      "보닥",
+      "리바트",
+      "디아망",
+      "시공",
+      "어디",
+      "연락",
+      "쇼룸",
+      "부산",
+      "명지",
+      "울산",
+      "김해",
+      "창원"
+    ]
+  },
+  "scheduler": {
+    "story_snapshot_hours": 6,
+    "weekly_snapshot_day_of_week": "mon",
+    "weekly_snapshot_hour": 9,
+    "token_expiry_warn_days": 10
+  }
+}

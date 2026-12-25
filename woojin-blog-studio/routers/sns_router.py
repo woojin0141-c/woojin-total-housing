@@ -1,0 +1,336 @@
+from datetime import datetime
+from typing import Any, Dict, List, Optional
+
+import anyio
+from fastapi import APIRouter, File, Form, HTTPException, Query, UploadFile
+from pydantic import BaseModel
+
+from collectors.instagram_collector import (
+    InstagramCollector,
+    import_meta_business_csv,
+)
+from collectors.sns_config import KST, load_sns_config
+from collectors.youtube_collector import (
+    YouTubeCollector,
+    get_youtube_quota_status,
+    import_youtube_studio_csv,
+)
+from core.db import compute_w_index, get_conn, write_tx
+from engines.comment_intent_kiwi import classify_inquiry_comments
+from engines.instagram_w_index import (
+    check_instagram_caption,
+    compute_instagram_overview_from_db,
+)
+from engines.youtube_w_index import compute_youtube_overview_from_db
+from jobs.sns_scheduler import get_scheduler_status, job_check_token_expiry
+
+router = APIRouter(prefix="/api/sns", tags=["sns"])
+
+MAX_CSV_BYTES = 10 * 1024 * 1024  # 10MB guard
+
+
+class YouTubeSyncRequest(BaseModel):
+    handle: Optional[str] = "@인실반"
+    max_videos: int = 50
+
+
+class InstagramSyncRequest(BaseModel):
+    handle: Optional[str] = "@insil_van"
+    limit: int = 30
+
+
+class InstagramCaptionCheckRequest(BaseModel):
+    caption: str
+    content_type: Optional[str] = "IG_REELS"
+    comments: Optional[List[str]] = None
+
+
+class CompetitorCreateRequest(BaseModel):
+    platform: str  # YOUTUBE | INSTAGRAM
+    handle: str
+    display_name: Optional[str] = ""
+    external_id: Optional[str] = ""
+
+
+class CompetitorUpdateRequest(BaseModel):
+    display_name: Optional[str] = None
+    external_id: Optional[str] = None
+    is_active: Optional[bool] = None
+
+
+@router.get("/status")
+def sns_status():
+    cfg = load_sns_config()
+    yt_col = YouTubeCollector(config=cfg)
+    ig_col = InstagramCollector(config=cfg)
+    # Refresh any token expiry flags read-safe
+    job_check_token_expiry()
+
+    conn = get_conn()
+    try:
+        accounts = [
+            dict(r)
+            for r in conn.execute(
+                "SELECT id, platform, handle, display_name, external_id, is_own, is_active, token_status, token_expires_at, updated_at FROM sns_accounts ORDER BY is_own DESC, platform ASC, id ASC"
+            ).fetchall()
+        ]
+        recent_audits = [
+            dict(r)
+            for r in conn.execute(
+                "SELECT platform, endpoint, quota_bucket, quota_cost, status_code, ok, error_code, created_at FROM sns_api_audit_logs ORDER BY id DESC LIMIT 15"
+            ).fetchall()
+        ]
+    finally:
+        conn.close()
+
+    return {
+        "ok": True,
+        "configVersion": cfg.get("version", "2.0"),
+        "youtube": {
+            **yt_col.is_configured(),
+            "quota": get_youtube_quota_status(config=cfg),
+            "cohortCutoffDate": cfg["youtube"]["cohort_cutoff_date"],
+            "shortsMaxDurationSec": cfg["youtube"]["shorts_max_duration_sec"],
+            "forbiddenEndpoints": cfg["youtube"]["forbidden_endpoints"],
+        },
+        "instagram": {
+            **ig_col.is_configured(),
+            "maxHashtags": cfg["instagram"]["max_hashtags"],
+            "skipRateThresholds": cfg["instagram"]["skip_rate_thresholds"],
+            "forbiddenMetricsCount": len(cfg["instagram"]["forbidden_metrics"]),
+        },
+        "accounts": accounts,
+        "scheduler": get_scheduler_status(),
+        "recentAuditLogs": recent_audits,
+    }
+
+
+@router.get("/yt/overview")
+def youtube_overview(handle: str = Query("@인실반")):
+    res = compute_youtube_overview_from_db(handle=handle)
+    if not res.get("ok"):
+        raise HTTPException(status_code=404, detail=res.get("message", "YouTube 계정을 찾을 수 없습니다."))
+    return res
+
+
+@router.post("/yt/sync")
+def youtube_sync(req: YouTubeSyncRequest = YouTubeSyncRequest()):
+    collector = YouTubeCollector()
+    return collector.sync_account(handle=req.handle or "@인실반", max_videos=req.max_videos)
+
+
+@router.post("/yt/import-csv")
+async def youtube_import_csv(
+    file: UploadFile = File(...),
+    handle: str = Form("@인실반"),
+    followers_count: Optional[int] = Form(None),
+):
+    raw = await file.read()
+    if not raw:
+        raise HTTPException(status_code=400, detail="빈 CSV 파일입니다.")
+    if len(raw) > MAX_CSV_BYTES:
+        raise HTTPException(status_code=400, detail="CSV 파일 크기가 10MB 제한을 초과했습니다.")
+    try:
+        res = await anyio.to_thread.run_sync(import_youtube_studio_csv, raw, handle, followers_count)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    overview = await anyio.to_thread.run_sync(compute_youtube_overview_from_db, handle)
+    return {**res, "overview": overview}
+
+
+@router.get("/ig/overview")
+def instagram_overview(handle: str = Query("@insil_van")):
+    res = compute_instagram_overview_from_db(handle=handle)
+    if not res.get("ok"):
+        raise HTTPException(status_code=404, detail=res.get("message", "Instagram 계정을 찾을 수 없습니다."))
+    return res
+
+
+@router.post("/ig/sync")
+def instagram_sync(req: InstagramSyncRequest = InstagramSyncRequest()):
+    collector = InstagramCollector()
+    return collector.sync_own_account(handle=req.handle or "@insil_van", limit=req.limit)
+
+
+@router.post("/ig/import-csv")
+async def instagram_import_csv(
+    file: UploadFile = File(...),
+    handle: str = Form("@insil_van"),
+    followers_count: Optional[int] = Form(None),
+):
+    raw = await file.read()
+    if not raw:
+        raise HTTPException(status_code=400, detail="빈 CSV 파일입니다.")
+    if len(raw) > MAX_CSV_BYTES:
+        raise HTTPException(status_code=400, detail="CSV 파일 크기가 10MB 제한을 초과했습니다.")
+    try:
+        res = await anyio.to_thread.run_sync(import_meta_business_csv, raw, handle, followers_count)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    overview = await anyio.to_thread.run_sync(compute_instagram_overview_from_db, handle)
+    return {**res, "overview": overview}
+
+
+@router.post("/ig/check-caption")
+def instagram_check_caption(req: InstagramCaptionCheckRequest):
+    result = check_instagram_caption(
+        caption=req.caption,
+        content_type=req.content_type or "IG_REELS",
+    )
+    if req.comments is not None:
+        result["commentIntent"] = classify_inquiry_comments(req.comments)
+    return result
+
+
+# --- Competitors CRUD ---
+@router.get("/competitors")
+def list_competitors(platform: Optional[str] = Query(None)):
+    conn = get_conn()
+    try:
+        sql = "SELECT * FROM sns_accounts WHERE is_own = 0"
+        params: List[Any] = []
+        if platform and platform.upper() in ("YOUTUBE", "INSTAGRAM"):
+            sql += " AND platform = ?"
+            params.append(platform.upper())
+        sql += " ORDER BY platform ASC, id DESC"
+        rows = [dict(r) for r in conn.execute(sql, params).fetchall()]
+    finally:
+        conn.close()
+    return {"ok": True, "total": len(rows), "items": rows}
+
+
+@router.post("/competitors")
+def create_competitor(req: CompetitorCreateRequest):
+    plat = (req.platform or "").strip().upper()
+    if plat not in ("YOUTUBE", "INSTAGRAM"):
+        raise HTTPException(status_code=400, detail="platform은 'YOUTUBE' 또는 'INSTAGRAM'만 허용됩니다.")
+    handle = (req.handle or "").strip()
+    if not handle:
+        raise HTTPException(status_code=400, detail="handle을 입력하세요.")
+    if not handle.startswith("@"):
+        handle = "@" + handle
+    now_iso = datetime.now(KST).isoformat()
+
+    with write_tx() as conn:
+        existing = conn.execute(
+            "SELECT id, is_own FROM sns_accounts WHERE platform=? AND handle=?",
+            (plat, handle),
+        ).fetchone()
+        if existing:
+            raise HTTPException(status_code=409, detail=f"이미 등록된 계정입니다: {plat} {handle}")
+        cur = conn.execute(
+            """
+            INSERT INTO sns_accounts
+            (platform, handle, external_id, display_name, is_own, is_active, token_status, created_at, updated_at)
+            VALUES (?, ?, ?, ?, 0, 1, 'OK', ?, ?)
+            """,
+            (plat, handle, (req.external_id or "").strip(), (req.display_name or handle).strip(), now_iso, now_iso),
+        )
+        new_id = cur.lastrowid
+        row = dict(conn.execute("SELECT * FROM sns_accounts WHERE id=?", (new_id,)).fetchone())
+    return {"ok": True, "item": row}
+
+
+@router.patch("/competitors/{competitor_id}")
+def update_competitor(competitor_id: int, req: CompetitorUpdateRequest):
+    with write_tx() as conn:
+        row = conn.execute("SELECT * FROM sns_accounts WHERE id=?", (competitor_id,)).fetchone()
+        if not row:
+            raise HTTPException(status_code=404, detail="경쟁사 계정을 찾을 수 없습니다.")
+        if row["is_own"]:
+            raise HTTPException(status_code=400, detail="자사 계정은 경쟁사 API로 수정할 수 없습니다.")
+        updates: Dict[str, Any] = {}
+        if req.display_name is not None:
+            updates["display_name"] = req.display_name.strip()
+        if req.external_id is not None:
+            updates["external_id"] = req.external_id.strip()
+        if req.is_active is not None:
+            updates["is_active"] = 1 if req.is_active else 0
+        if updates:
+            updates["updated_at"] = datetime.now(KST).isoformat()
+            set_sql = ", ".join(f"{k}=?" for k in updates)
+            conn.execute(f"UPDATE sns_accounts SET {set_sql} WHERE id=?", (*updates.values(), competitor_id))
+        updated = dict(conn.execute("SELECT * FROM sns_accounts WHERE id=?", (competitor_id,)).fetchone())
+    return {"ok": True, "item": updated}
+
+
+@router.delete("/competitors/{competitor_id}")
+def delete_competitor(competitor_id: int):
+    with write_tx() as conn:
+        row = conn.execute("SELECT id, is_own FROM sns_accounts WHERE id=?", (competitor_id,)).fetchone()
+        if not row:
+            raise HTTPException(status_code=404, detail="경쟁사 계정을 찾을 수 없습니다.")
+        if row["is_own"]:
+            raise HTTPException(status_code=400, detail="자사 계정은 삭제할 수 없습니다.")
+        conn.execute("DELETE FROM sns_accounts WHERE id=?", (competitor_id,))
+    return {"ok": True, "deletedId": competitor_id}
+
+
+@router.get("/cross-channel")
+def cross_channel_overview():
+    conn = get_conn()
+    try:
+        blog_dash = compute_w_index(conn)
+        competitors_cnt = conn.execute("SELECT COUNT(*) FROM sns_accounts WHERE is_own = 0 AND is_active = 1").fetchone()[0]
+    finally:
+        conn.close()
+
+    yt_ov = compute_youtube_overview_from_db("@인실반")
+    ig_ov = compute_instagram_overview_from_db("@insil_van")
+
+    blog_score = float(blog_dash.get("wIndex", 0.0))
+    yt_score = float(yt_ov.get("wYtIndex", 0.0)) if yt_ov.get("ok") else 0.0
+    ig_score = float(ig_ov.get("wIgIndex", 0.0)) if ig_ov.get("ok") else 0.0
+
+    # Composite omnichannel score (Blog 45% + YouTube 30% + Instagram 25% when SNS data exists)
+    active_weights = [(blog_score, 0.45)]
+    if yt_ov.get("ok") and yt_ov["metrics"]["totalVideos"] > 0:
+        active_weights.append((yt_score, 0.30))
+    if ig_ov.get("ok") and ig_ov["metrics"]["totalMedia"] > 0:
+        active_weights.append((ig_score, 0.25))
+
+    w_sum = sum(w for _, w in active_weights)
+    composite_index = round(sum(s * w for s, w in active_weights) / w_sum, 1) if w_sum > 0 else 0.0
+
+    alerts: List[Dict[str, str]] = []
+    if ig_ov.get("ok"):
+        if ig_ov["account"]["tokenStatus"] in ("REAUTH_REQUIRED", "EXPIRING_SOON"):
+            alerts.append({"channel": "INSTAGRAM", "level": "HIGH", "message": f"Instagram 토큰 상태: {ig_ov['account']['tokenStatus']}"})
+        if ig_ov["metrics"]["hashtagExceededCount"] > 0:
+            alerts.append({"channel": "INSTAGRAM", "level": "MEDIUM", "message": f"해시태그 5개 초과 게시물 {ig_ov['metrics']['hashtagExceededCount']}건 감지"})
+        if ig_ov["metrics"]["skipRateWarnings"]:
+            alerts.append({"channel": "INSTAGRAM", "level": "HIGH", "message": f"릴스 스킵률 65% 이상 경고 {len(ig_ov['metrics']['skipRateWarnings'])}건"})
+    if yt_ov.get("ok") and yt_ov["seoAudit"]["typoCount"] > 0:
+        alerts.append({"channel": "YOUTUBE", "level": "MEDIUM", "message": f"YouTube 제목/설명 오타 {yt_ov['seoAudit']['typoCount']}건 감지"})
+
+    return {
+        "ok": True,
+        "compositeIndex": composite_index,
+        "activeCompetitorsCount": competitors_cnt,
+        "channels": {
+            "naverBlog": {
+                "handle": "woojin0141",
+                "wIndex": blog_score,
+                "totalPosts": blog_dash["breakdown"]["totalPosts"],
+                "lockedCount": blog_dash["breakdown"]["lockedCount"],
+                "subScores": blog_dash["subScores"],
+            },
+            "youtube": {
+                "handle": "@인실반",
+                "wYtIndex": yt_score,
+                "grade": yt_ov.get("grade", "D") if yt_ov.get("ok") else "N/A",
+                "totalVideos": yt_ov["metrics"]["totalVideos"] if yt_ov.get("ok") else 0,
+                "subscriberTier": yt_ov.get("subscriberTier", "NANO") if yt_ov.get("ok") else "NANO",
+                "tokenStatus": yt_ov["account"]["tokenStatus"] if yt_ov.get("ok") else "UNCONFIGURED",
+            },
+            "instagram": {
+                "handle": "@insil_van",
+                "wIgIndex": ig_score,
+                "grade": ig_ov.get("grade", "D") if ig_ov.get("ok") else "N/A",
+                "totalMedia": ig_ov["metrics"]["totalMedia"] if ig_ov.get("ok") else 0,
+                "sampleInsufficient": ig_ov.get("sampleInsufficient", False) if ig_ov.get("ok") else False,
+                "tokenStatus": ig_ov["account"]["tokenStatus"] if ig_ov.get("ok") else "UNCONFIGURED",
+            },
+        },
+        "alerts": alerts,
+    }
