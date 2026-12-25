@@ -54,6 +54,7 @@ from core.security import (
 )
 from core.sync_service import sync_homepage_corpus, sync_naver_blog_rss
 from jobs.sns_scheduler import start_sns_scheduler, stop_sns_scheduler
+from routers.ai_hybrid_router import router as ai_hybrid_router
 from routers.control_center_router import router as control_center_router
 from routers.sns_router import router as sns_router
 
@@ -278,6 +279,7 @@ def create_app() -> FastAPI:
     application.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
     application.include_router(sns_router)
     application.include_router(control_center_router)
+    application.include_router(ai_hybrid_router)
 
     # --- Routes ---
     @application.get("/")

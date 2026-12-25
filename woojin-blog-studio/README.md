@@ -42,3 +42,10 @@ cd woojin-total-housing\woojin-blog-studio
 | `META_GRAPH_ACCESS_TOKEN`, `META_IG_BUSINESS_ID` | Instagram Graph API `v26.0` 자사 인사이트 및 Business Discovery 경쟁사 조회 |
 | `WOOJIN_HOMEPAGE_REPO_PATH` | 공식 홈페이지 로컬 경로 (미지정 시 상위 저장소 자동 탐색, 미발견 시 `llms-full.txt` 폴백) |
 | `STUDIO_ACCESS_TOKEN`, `STUDIO_ENV` | 사내 LAN/Tailscale 상태 변경 요청 토큰 인증 및 `production` 모드 `/docs` 비활성화 |
+| `GEMINI_API_KEY`, `GEMINI_MODEL` | Gemini 하이브리드 AI 도우미 (`google-genai` SDK, 기본 `gemini-helium`, 미설정 시 로컬 자동 교정 폴백) |
+
+---
+
+## 4. 사내 표준 MCP 서버 (`woojin-mcp-server`)
+
+Antigravity · Claude Desktop · Cursor 등 외부 AI 에이전트가 통합관리센터의 최신 데이터를 읽기 전용 MCP(`stdio`) 도구 5종(`get_company_status`, `check_content_quality`, `get_project_roi_matrix`, `list_geo_citation_targets`, `export_notebooklm_digest`)으로 조회할 수 있습니다. 10초 등록 JSON 설정은 [`mcp_server/README_MCP.md`](mcp_server/README_MCP.md)를 참고하세요.

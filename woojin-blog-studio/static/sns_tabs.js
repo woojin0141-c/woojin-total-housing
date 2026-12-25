@@ -932,6 +932,9 @@ function setRoiFilter(code, btn) {
   document.querySelectorAll("[data-roi-filter]").forEach((b) => b.classList.remove("active"));
   if (btn) btn.classList.add("active");
   renderRoiTable();
+  if (typeof populateAiRoiProjectSelect === "function") {
+    populateAiRoiProjectSelect(d.rows || []);
+  }
 }
 
 async function loadRoiMatrix() {
@@ -959,6 +962,9 @@ async function loadRoiMatrix() {
   );
 
   renderRoiTable();
+  if (typeof populateAiRoiProjectSelect === "function") {
+    populateAiRoiProjectSelect(d.rows || []);
+  }
 }
 
 function renderRoiTable() {
@@ -1008,7 +1014,12 @@ function renderRoiTable() {
           <td>${ytCell}</td>
           <td>${igCell}</td>
           <td><strong>${Number(r.totalInquiryComments || 0)}건</strong></td>
-          <td><span class="badge ${covCls}">${Number(r.channelsCovered || 0)} / 3 채널</span></td>
+          <td>
+            <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+              <span class="badge ${covCls}">${Number(r.channelsCovered || 0)} / 3 채널</span>
+              <button type="button" class="btn btn-sm btn-ai no-print" style="min-height:30px;padding:3px 8px;font-size:12px;" onclick="quickRunRoiHybridForSlug('${escapeHtml(r.slug)}')">✨ 제안</button>
+            </div>
+          </td>
         </tr>
       `;
     })

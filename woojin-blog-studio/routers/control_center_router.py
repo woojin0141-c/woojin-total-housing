@@ -33,6 +33,7 @@ from core.rate_limiter import default_limiter
 from engines.instagram_w_index import compute_instagram_overview_from_db
 from engines.youtube_w_index import compute_youtube_overview_from_db
 from jobs.sns_scheduler import get_scheduler_status
+from services.gemini_hybrid import get_ai_hybrid_status
 from services.project_sync import build_3channel_roi_matrix, load_homepage_projects
 
 router = APIRouter(prefix="/api/center", tags=["control-center"])
@@ -736,6 +737,8 @@ def get_system_overview():
             },
             "gemini": {
                 "apiKeyConfigured": gemini_configured,
+                "model": get_ai_hybrid_status().get("model", "gemini-helium"),
+                "mcpToolsCount": 5,
             },
         },
         "staffGuideMarkdown": guide_md,

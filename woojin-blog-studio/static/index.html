@@ -481,6 +481,7 @@
                     <button class="btn btn-sm" onclick="loadSampleDraft()">예시 글 넣어보기</button>
                     <button class="btn btn-sm" onclick="saveServerDraft(true)">임시저장(직원공유)</button>
                     <button class="btn btn-sm" onclick="printCurrentView(true)">검사표 인쇄</button>
+                    <button id="btnBlogAiHybrid" class="btn btn-ai btn-sm" onclick="runBlogAiHybridPolish()">✨ Gemini 하이브리드 제안</button>
                     <button class="btn btn-primary btn-sm" onclick="runDraftAnalyze()">검사하기 (1초)</button>
                   </div>
                 </div>
@@ -529,21 +530,27 @@
                     </div>
                     <div class="flex-between">
                       <span id="analyzerCorpusNote" class="text-muted">기존 블로그 글 + 공식 홈페이지와 겹침 여부 자동 비교</span>
-                      <button class="btn btn-primary" onclick="runDraftAnalyze()">검사하기</button>
+                      <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                        <button class="btn btn-ai" onclick="runBlogAiHybridPolish()">✨ Gemini 하이브리드 제안</button>
+                        <button class="btn btn-primary" onclick="runDraftAnalyze()">검사하기</button>
+                      </div>
                     </div>
                   </div>
 
-                  <div id="draftResultPane">
-                    <div class="card card-surface">
-                      <div class="card-title">신호등 검사 결과 나오는 곳</div>
-                      <p class="text-muted">왼쪽에 제목과 본문을 넣고 <strong>[검사하기]</strong>를 누르면 <strong>🟢 바로 발행 / 🟡 1~2곳 보완 / 🔴 발행 보류</strong> 판정과 1줄 행동 처방을 바로 알려드립니다.</p>
-                      <ul class="help-step-list" style="margin-top:10px;">
-                        <li>우진 7대 오타·예전 동래점 문구 등 <strong>꼭 고쳐야 할 실수</strong></li>
-                        <li>우리 옛날 글·공식 홈페이지와 <strong>비슷해서 겹치는 부분</strong></li>
-                        <li>AI가 쓴 것처럼 어색한 말투 여부</li>
-                        <li><strong>바로 복사해서 네이버에 붙일 완성본</strong> (연락처 + 해시태그 자동 완성)</li>
-                      </ul>
+                  <div>
+                    <div id="draftResultPane">
+                      <div class="card card-surface">
+                        <div class="card-title">신호등 검사 결과 나오는 곳</div>
+                        <p class="text-muted">왼쪽에 제목과 본문을 넣고 <strong>[검사하기]</strong>를 누르면 <strong>🟢 바로 발행 / 🟡 1~2곳 보완 / 🔴 발행 보류</strong> 판정과 1줄 행동 처방을 바로 알려드립니다.</p>
+                        <ul class="help-step-list" style="margin-top:10px;">
+                          <li>우진 7대 오타·예전 동래점 문구 등 <strong>꼭 고쳐야 할 실수</strong></li>
+                          <li>우리 옛날 글·공식 홈페이지와 <strong>비슷해서 겹치는 부분</strong></li>
+                          <li>AI가 쓴 것처럼 어색한 말투 여부</li>
+                          <li><strong>바로 복사해서 네이버에 붙일 완성본</strong> (연락처 + 해시태그 자동 완성)</li>
+                        </ul>
+                      </div>
                     </div>
+                    <div id="blogAiHybridBox" class="mt-12" style="display:none;"></div>
                   </div>
                 </div>
               </section>
@@ -793,6 +800,7 @@
                     <span>✨ 발행 전 인스타 글(캡션) · 5태그 상한 · 우진 7대 오타 1분 검사기</span>
                     <div class="no-print" style="display:flex; gap:6px; flex-wrap:wrap;">
                       <button class="btn btn-sm" onclick="loadSampleIgCaption()">오타·6태그 예시 넣기</button>
+                      <button id="btnIgAiHybrid" class="btn btn-ai btn-sm" onclick="runIgAiHybridPolish()">✨ Gemini 하이브리드 제안</button>
                       <button class="btn btn-primary btn-sm" onclick="runIgCaptionCheck()">캡션 즉시 검사</button>
                     </div>
                   </div>
@@ -812,6 +820,7 @@
                       <div class="alert">왼쪽에 인스타 글 초안을 넣고 <strong>[캡션 즉시 검사]</strong>를 누르면 <strong>🟢 바로 발행 / 🟡 1~2곳 보완 / 🔴 발행 보류</strong> 신호등과 1줄 처방이 표시됩니다.</div>
                     </div>
                   </div>
+                  <div id="igAiHybridBox" class="mt-12" style="display:none;"></div>
                 </div>
 
                 <div class="grid grid-4 mb-12">
@@ -935,6 +944,22 @@
                   </div>
                 </div>
 
+                <!-- Gemini Hybrid Content Studio for 39+ Projects -->
+                <div id="roiAiHybridCard" class="card card-surface card-strong mb-12 no-print">
+                  <div class="card-title">
+                    <span>✨ Gemini 하이브리드 제안 · 현장별 쇼츠/릴스 3안 &amp; AI 검색(GEO) 팩트 생성기</span>
+                    <span id="aiHybridModeBadge" class="badge">로컬 1차 + Gemini 선택 호출</span>
+                  </div>
+                  <div class="grid ai-roi-controls">
+                    <select id="aiRoiProjectSelect">
+                      <option value="">공식 홈페이지 시공 사례 선택 (39건+)...</option>
+                    </select>
+                    <button id="btnRoiAiHooks" class="btn btn-ai btn-sm" onclick="runRoiAiHooks()">✨ Gemini 하이브리드 제안 (쇼츠·릴스 3안)</button>
+                    <button id="btnRoiAiGeo" class="btn btn-sm" onclick="runRoiAiGeoBrief()">🤖 AI 검색(GEO) 3줄 요약 &amp; FAQ</button>
+                  </div>
+                  <div id="roiAiHybridResultBox" class="mt-12" style="display:none;"></div>
+                </div>
+
                 <div class="toolbar no-print">
                   <button class="pill-btn active" data-roi-filter="ALL" onclick="setRoiFilter('ALL', this)">전체 현장</button>
                   <button class="pill-btn" data-roi-filter="MULTI" onclick="setRoiFilter('MULTI', this)">2채널 이상 확장 완료</button>
@@ -953,7 +978,7 @@
                         <th>유튜브 실질 시청수</th>
                         <th>인스타 도달 · 저장 · 공유</th>
                         <th>문의 댓글</th>
-                        <th>채널 확장</th>
+                        <th>채널 확장 / AI 기획</th>
                       </tr>
                     </thead>
                     <tbody id="roiMatrixTbody">

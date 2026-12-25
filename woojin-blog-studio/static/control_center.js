@@ -724,9 +724,9 @@ async function loadSystemOverview() {
           <div class="text-muted">미연결 시 Meta CSV 업로드 지원</div>
         </div>
         <div class="card">
-          <div class="card-title"><span>제미나이 AI API</span><span class="badge ${apis.gemini?.apiKeyConfigured ? "badge-GREEN" : "badge-WHITE"}">${apis.gemini?.apiKeyConfigured ? "연결됨" : "선택 설정"}</span></div>
-          <div style="font-size:14px;">로컬 한글 형태소 엔진: <strong>정상 작동</strong></div>
-          <div class="text-muted">외부 AI 키 없이도 100% 로컬 검사</div>
+          <div class="card-title"><span>제미나이 AI · 사내 MCP</span><span class="badge ${apis.gemini?.apiKeyConfigured ? "badge-GREEN" : "badge-WHITE"}">${apis.gemini?.apiKeyConfigured ? "하이브리드 활성" : "로컬 폴백"}</span></div>
+          <div style="font-size:14px;">모델: <strong>${escapeHtml(apis.gemini?.model || "gemini-helium")}</strong> · MCP <strong>5도구</strong></div>
+          <div class="text-muted">버튼 클릭 시에만 호출 · 키 미설정 시 로컬 자동 교정</div>
         </div>
       `;
     }
@@ -823,6 +823,369 @@ async function runSystemBackupNow() {
   }
 }
 
+// ---------- GEMINI HYBRID AI ASSISTANT (v4.0 Stage 3) ----------
+const aiHybridState = {
+  lastBlogPolish: null,
+  lastIgPolish: null,
+  lastGeoMarkdown: "",
+  lastHooksCopyText: "",
+};
+
+async function loadAiHybridStatusBadge() {
+  const badge = document.getElementById("aiHybridModeBadge");
+  if (!badge) return;
+  try {
+    const res = await fetch("/api/ai/status");
+    if (!res.ok) return;
+    const d = await res.json();
+    if (d.hybridReady) {
+      badge.className = "badge badge-GREEN";
+      badge.textContent = `✨ Gemini 연결됨 (${d.model})`;
+    } else {
+      badge.className = "badge badge-WARN";
+      badge.textContent = "로컬 1차 모드 (GEMINI_API_KEY 선택)";
+    }
+  } catch (_) {}
+}
+
+function populateAiRoiProjectSelect(rows) {
+  const sel = document.getElementById("aiRoiProjectSelect");
+  if (!sel) return;
+  const prev = sel.value;
+  const list = Array.isArray(rows) ? rows : [];
+  sel.innerHTML =
+    `<option value="">공식 홈페이지 시공 사례 선택 (${list.length}건)...</option>` +
+    list
+      .map((r) => {
+        const ytTag = r.youtube && r.youtube.videoCount > 0 ? "유튜브O" : "쇼츠 미제작";
+        const label = `${r.siteName} (${r.location || "-"} · ${r.area || "-"}) [${ytTag}]`;
+        return `<option value="${escapeHtml(r.slug)}">${escapeHtml(label)}</option>`;
+      })
+      .join("");
+  if (prev) sel.value = prev;
+  else if (list.length) {
+    const preferred = list.find((r) => r.blog && r.blog.gradeCode === "GREEN" && (!r.youtube || r.youtube.videoCount === 0));
+    sel.value = (preferred || list[0]).slug;
+  }
+}
+
+async function runBlogAiHybridPolish() {
+  const f = typeof readDraftFields === "function" ? readDraftFields() : { title: "", body: "" };
+  const box = document.getElementById("blogAiHybridBox");
+  const btn = document.getElementById("btnBlogAiHybrid");
+  if (!box) return;
+  if (!(f.body || "").trim()) {
+    box.style.display = "block";
+    setPlainAlert(box, "먼저 왼쪽 입력란에 블로그 본문을 붙여넣어 주세요.", "alert alert-yellow");
+    return;
+  }
+  box.style.display = "block";
+  setPlainAlert(box, "1차 로컬 검사(7대 오타·유사도·말투) + Gemini 하이브리드 교정 제안을 생성 중입니다...", "alert");
+  if (btn) btn.disabled = true;
+  try {
+    const res = await fetch("/api/ai/polish", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        channel: "blog",
+        title: f.title || "",
+        body: f.body || "",
+        target_keyword: f.target_keyword || "",
+        image_count: f.image_count || 28,
+        editing_log_no: f.editing_log_no || "",
+      }),
+    });
+    const d = await res.json();
+    if (!res.ok || !d.ok) {
+      setPlainAlert(box, d.detail || "하이브리드 제안 생성에 실패했습니다.", "alert alert-red");
+      return;
+    }
+    aiHybridState.lastBlogPolish = d.result;
+    const r = d.result || {};
+    const modeBadge = d.aiUsed
+      ? `<span class="badge badge-GREEN">✨ Gemini (${escapeHtml(d.model)})</span>`
+      : `<span class="badge badge-WARN">로컬 자동 보정</span>`;
+    const changesHtml = (r.changeSummary || []).map((c) => `<li>${escapeHtml(c)}</li>`).join("");
+    const tagsStr = (r.recommendedHashtags || []).map((t) => `#${t}`).join(" ");
+    box.innerHTML = `
+      <div class="card card-strong ai-hybrid-card">
+        <div class="card-title">
+          <span>✨ 블로그 스마트 다듬기 제안</span>
+          <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+            ${modeBadge}
+            <button type="button" class="btn btn-sm" onclick="copyAiBlogPolished()">교정본 복사</button>
+            <button type="button" class="btn btn-primary btn-sm" onclick="applyAiBlogPolished()">에디터에 적용</button>
+          </div>
+        </div>
+        <div class="alert ${d.aiUsed ? "alert-green" : "alert-yellow"}" style="margin-bottom:10px;">${escapeHtml(d.notice || "")}</div>
+        <div class="text-muted mb-12"><strong>문체 유지 메모:</strong> ${escapeHtml(r.preservedToneNotes || "-")} · 잔여 7대 오타: <strong>${(d.remainingTypos || []).length}건</strong></div>
+        <div style="font-weight:700; margin-bottom:4px;">교정 제목</div>
+        <div class="code-block" style="padding:8px 10px; margin-bottom:8px; background:#f8f7f4; border:1px solid #e5e3dd;">${escapeHtml(r.polishedTitle || "")}</div>
+        <div style="font-weight:700; margin-bottom:4px;">핵심 수정 내역</div>
+        <ul class="help-step-list mb-12">${changesHtml}</ul>
+        <div style="font-weight:700; margin-bottom:4px;">교정 본문 미리보기</div>
+        <pre class="code-block" style="max-height:240px; overflow-y:auto;">${escapeHtml(r.polishedBody || "")}</pre>
+        ${tagsStr ? `<div class="text-muted mt-12"><strong>추천 태그:</strong> ${escapeHtml(tagsStr)}</div>` : ""}
+      </div>
+    `;
+  } catch (e) {
+    setPlainAlert(box, `하이브리드 제안 오류: ${e.message}`, "alert alert-red");
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+
+function applyAiBlogPolished() {
+  const p = aiHybridState.lastBlogPolish;
+  if (!p) return;
+  if (p.polishedTitle) document.getElementById("draftTitle").value = p.polishedTitle;
+  if (p.polishedBody) document.getElementById("draftBody").value = p.polishedBody;
+  if (typeof onDraftInputChanged === "function") onDraftInputChanged();
+  if (typeof runDraftAnalyze === "function") runDraftAnalyze();
+  showGlobalBanner("✔ 하이브리드 교정안을 블로그 에디터에 적용하고 1초 재검사를 완료했습니다.", "green");
+}
+
+function copyAiBlogPolished() {
+  const p = aiHybridState.lastBlogPolish;
+  if (!p) return;
+  const full = `${p.polishedTitle || ""}\n\n${p.polishedBody || ""}`.trim();
+  copyTextSafe(full, "블로그 교정본(제목+본문)이 복사되었습니다.");
+}
+
+async function runIgAiHybridPolish() {
+  const caption = (document.getElementById("igCaptionInput")?.value || "").trim();
+  const box = document.getElementById("igAiHybridBox");
+  const btn = document.getElementById("btnIgAiHybrid");
+  if (!box) return;
+  if (!caption) {
+    box.style.display = "block";
+    setPlainAlert(box, "먼저 왼쪽 입력란에 인스타그램 캡션을 입력해 주세요.", "alert alert-yellow");
+    return;
+  }
+  box.style.display = "block";
+  setPlainAlert(box, "1차 5태그·7대 오타 검사 + Gemini 하이브리드 인스타 다듬기를 실행 중입니다...", "alert");
+  if (btn) btn.disabled = true;
+  try {
+    const res = await fetch("/api/ai/polish", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ channel: "instagram", title: "", body: caption }),
+    });
+    const d = await res.json();
+    if (!res.ok || !d.ok) {
+      setPlainAlert(box, d.detail || "인스타 하이브리드 제안 생성에 실패했습니다.", "alert alert-red");
+      return;
+    }
+    aiHybridState.lastIgPolish = d.result;
+    const r = d.result || {};
+    const tags = (r.recommendedHashtags || []).slice(0, 5).map((t) => `#${t}`).join(" ");
+    const modeBadge = d.aiUsed
+      ? `<span class="badge badge-GREEN">✨ Gemini (${escapeHtml(d.model)})</span>`
+      : `<span class="badge badge-WARN">로컬 자동 보정</span>`;
+    box.innerHTML = `
+      <div class="card ai-hybrid-card">
+        <div class="card-title">
+          <span>✨ 인스타 캡션 스마트 다듬기 (5태그 상한 준수)</span>
+          <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+            ${modeBadge}
+            <button type="button" class="btn btn-sm" onclick="copyAiIgPolished()">캡션 복사</button>
+            <button type="button" class="btn btn-primary btn-sm" onclick="applyAiIgPolished()">캡션에 적용</button>
+          </div>
+        </div>
+        <div class="alert ${d.aiUsed ? "alert-green" : "alert-yellow"}" style="margin-bottom:8px;">${escapeHtml(d.notice || "")}</div>
+        <ul class="help-step-list mb-12">${(r.changeSummary || []).map((c) => `<li>${escapeHtml(c)}</li>`).join("")}</ul>
+        <pre class="code-block" style="max-height:200px; overflow-y:auto;">${escapeHtml(r.polishedBody || "")}</pre>
+        <div class="text-muted mt-12"><strong>추천 5태그:</strong> ${escapeHtml(tags || "-")}</div>
+      </div>
+    `;
+  } catch (e) {
+    setPlainAlert(box, `인스타 하이브리드 오류: ${e.message}`, "alert alert-red");
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+
+function applyAiIgPolished() {
+  const p = aiHybridState.lastIgPolish;
+  if (!p) return;
+  const ta = document.getElementById("igCaptionInput");
+  if (ta) {
+    const tags = (p.recommendedHashtags || []).slice(0, 5).map((t) => `#${t}`).join(" ");
+    const body = (p.polishedBody || "").trim();
+    ta.value = body.includes("#") || !tags ? body : `${body}\n\n${tags}`;
+  }
+  if (typeof runIgCaptionCheck === "function") runIgCaptionCheck();
+  showGlobalBanner("✔ 하이브리드 교정안을 인스타 캡션에 적용하고 즉시 재검사했습니다.", "green");
+}
+
+function copyAiIgPolished() {
+  const p = aiHybridState.lastIgPolish;
+  if (!p) return;
+  copyTextSafe(p.polishedBody || "", "인스타 교정 캡션이 복사되었습니다.");
+}
+
+function quickRunRoiHybridForSlug(slug) {
+  const sel = document.getElementById("aiRoiProjectSelect");
+  if (sel) sel.value = slug;
+  const card = document.getElementById("roiAiHybridCard");
+  if (card) card.scrollIntoView({ behavior: "smooth", block: "start" });
+  runRoiAiHooks();
+}
+
+async function runRoiAiHooks() {
+  const slug = (document.getElementById("aiRoiProjectSelect")?.value || "").trim();
+  const box = document.getElementById("roiAiHybridResultBox");
+  const btn = document.getElementById("btnRoiAiHooks");
+  if (!box) return;
+  if (!slug) {
+    box.style.display = "block";
+    setPlainAlert(box, "먼저 공식 홈페이지 시공 사례를 1곳 선택해 주세요.", "alert alert-yellow");
+    return;
+  }
+  box.style.display = "block";
+  setPlainAlert(box, "선택한 실제 시공 사례 데이터를 바탕으로 부산·경남 실수요자 타깃 쇼츠/릴스 3안을 생성 중입니다...", "alert");
+  if (btn) btn.disabled = true;
+  try {
+    const res = await fetch("/api/ai/hooks", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ project_slug: slug, platform: "both" }),
+    });
+    const d = await res.json();
+    if (!res.ok || !d.ok) {
+      setPlainAlert(box, d.detail || "쇼츠/릴스 3안 생성 실패", "alert alert-red");
+      return;
+    }
+    const r = d.result || {};
+    const opts = r.options || [];
+    const copyLines = [
+      `[${r.siteSummary || slug}]`,
+      ...opts.map(
+        (o, idx) =>
+          `\n=== ${idx + 1}안 (${o.angle}) ===\n제목: ${o.title}\n초반 3초: ${o.hook_3sec}\n전개: ${(o.body_outline || []).join(" / ")}\nCTA: ${o.cta}`
+      ),
+      `\n[공식 설명란 전환 블록]\n${r.conversionFooter || ""}`,
+      `\n해시태그: ${(r.hashtags || []).map((t) => "#" + t).join(" ")}`,
+    ];
+    aiHybridState.lastHooksCopyText = copyLines.join("\n");
+
+    const modeBadge = d.aiUsed
+      ? `<span class="badge badge-GREEN">✨ Gemini (${escapeHtml(d.model)})</span>`
+      : `<span class="badge badge-WARN">로컬 현장 템플릿</span>`;
+    box.innerHTML = `
+      <div class="alert ${d.aiUsed ? "alert-green" : "alert-yellow"}" style="margin-bottom:10px;">
+        <div class="flex-between">
+          <span>${escapeHtml(d.notice || "")}</span>
+          <div style="display:flex; gap:6px; align-items:center;">
+            ${modeBadge}
+            <button type="button" class="btn btn-sm" onclick="copyTextSafe(aiHybridState.lastHooksCopyText, '쇼츠·릴스 3안과 공식 전환 블록이 복사되었습니다.')">전체 3안 복사</button>
+          </div>
+        </div>
+      </div>
+      <div class="text-muted mb-12"><strong>선택 현장:</strong> ${escapeHtml(r.siteSummary || "")}</div>
+      <div class="grid grid-3 mb-12">
+        ${opts
+          .map(
+            (o, i) => `
+          <div class="card">
+            <div class="flex-between mb-12">
+              <span class="badge badge-LOCK">${i + 1}안 · ${escapeHtml(o.angle)}</span>
+              <span class="text-muted">${(o.title || "").length}자</span>
+            </div>
+            <div style="font-weight:700; font-size:15px; margin-bottom:8px;">${escapeHtml(o.title)}</div>
+            <div style="background:#f8f7f4; border:1px solid #e5e3dd; padding:8px 10px; font-size:13.5px; margin-bottom:8px;">
+              <strong>초반 3초 훅:</strong> ${escapeHtml(o.hook_3sec)}
+            </div>
+            <ul class="help-step-list" style="margin-bottom:8px;">
+              ${(o.body_outline || []).map((b) => `<li>${escapeHtml(b)}</li>`).join("")}
+            </ul>
+            <div class="text-muted"><strong>전환 CTA:</strong> ${escapeHtml(o.cta)}</div>
+          </div>
+        `
+          )
+          .join("")}
+      </div>
+      <div class="card-title">설명란 고정 전환 블록 &amp; 추천 5태그</div>
+      <pre class="code-block">${escapeHtml((r.conversionFooter || "") + "\n\n" + (r.hashtags || []).map((t) => "#" + t).join(" "))}</pre>
+    `;
+  } catch (e) {
+    setPlainAlert(box, `쇼츠/릴스 생성 오류: ${e.message}`, "alert alert-red");
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+
+async function runRoiAiGeoBrief() {
+  const slug = (document.getElementById("aiRoiProjectSelect")?.value || "").trim();
+  const box = document.getElementById("roiAiHybridResultBox");
+  const btn = document.getElementById("btnRoiAiGeo");
+  if (!box) return;
+  if (!slug) {
+    box.style.display = "block";
+    setPlainAlert(box, "먼저 AI 검색 팩트 블록을 생성할 시공 사례를 선택해 주세요.", "alert alert-yellow");
+    return;
+  }
+  box.style.display = "block";
+  setPlainAlert(box, "AI 검색(퍼플렉시티·ChatGPT·제미나이·클로드·네이버 AI) 인용용 3줄 요약 및 FAQ를 생성 중입니다...", "alert");
+  if (btn) btn.disabled = true;
+  try {
+    const res = await fetch("/api/ai/geo-brief", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ project_slug: slug }),
+    });
+    const d = await res.json();
+    if (!res.ok || !d.ok) {
+      setPlainAlert(box, d.detail || "GEO 팩트 블록 생성 실패", "alert alert-red");
+      return;
+    }
+    const r = d.result || {};
+    aiHybridState.lastGeoMarkdown = r.citationMarkdown || "";
+    const modeBadge = d.aiUsed
+      ? `<span class="badge badge-GREEN">✨ Gemini (${escapeHtml(d.model)})</span>`
+      : `<span class="badge badge-WARN">로컬 NAP 팩트 생성</span>`;
+    box.innerHTML = `
+      <div class="alert ${d.aiUsed ? "alert-green" : "alert-yellow"}" style="margin-bottom:10px;">
+        <div class="flex-between">
+          <span>${escapeHtml(d.notice || "")}</span>
+          <div style="display:flex; gap:6px; align-items:center;">
+            ${modeBadge}
+            <button type="button" class="btn btn-sm" onclick="copyTextSafe(aiHybridState.lastGeoMarkdown, 'AI 검색 인용용 마크다운 팩트 블록이 복사되었습니다.')">마크다운 복사</button>
+          </div>
+        </div>
+      </div>
+      <div class="grid grid-2">
+        <div class="card">
+          <div class="card-title">Answer-First 3줄 핵심 요약</div>
+          <ul class="help-step-list">${(r.answerFirstSummary || []).map((ln) => `<li>${escapeHtml(ln)}</li>`).join("")}</ul>
+          <div class="card-title mt-12">검증 팩트</div>
+          <ul class="help-step-list">${(r.factBullets || []).map((fb) => `<li>${escapeHtml(fb)}</li>`).join("")}</ul>
+        </div>
+        <div class="card">
+          <div class="card-title">AI 인용 최적화 FAQ (${(r.faqs || []).length}건)</div>
+          ${(r.faqs || [])
+            .map(
+              (f) => `
+            <div style="border-bottom:1px solid #e5e3dd; padding:8px 0;">
+              <div style="font-weight:700; margin-bottom:4px;">Q. ${escapeHtml(f.question)}</div>
+              <div style="font-size:13.5px; color:#3d3c38;">A. ${escapeHtml(f.answer)}</div>
+            </div>
+          `
+            )
+            .join("")}
+        </div>
+      </div>
+      <div class="card-title mt-12">바로 붙여넣기용 마크다운</div>
+      <pre class="code-block" style="max-height:220px; overflow-y:auto;">${escapeHtml(r.citationMarkdown || "")}</pre>
+    `;
+  } catch (e) {
+    setPlainAlert(box, `GEO 팩트 블록 생성 오류: ${e.message}`, "alert alert-red");
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+
 // ---------- BOOT CONTROL CENTER ----------
 switchMenu("menu-home");
 loadPortalHub(false);
+loadAiHybridStatusBadge();
