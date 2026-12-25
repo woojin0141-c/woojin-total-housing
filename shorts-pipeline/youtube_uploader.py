@@ -42,6 +42,7 @@ from sns_safety_guard import (
     check_caption_variation_and_ymyl,
     compute_safe_youtube_publish_at,
     enforce_hashtag_hygiene,
+    ensure_youtube_conversion_footer,
     handle_youtube_api_error,
     inspect_video_media_safety,
     load_safety_state,
@@ -200,10 +201,11 @@ def build_youtube_insert_body(
         "selfDeclaredMadeForKids": False,
         "containsSyntheticMedia": bool(contains_synthetic_media),
     }
+    final_description = ensure_youtube_conversion_footer(description)
     return {
         "snippet": {
             "title": title[:98],
-            "description": description,
+            "description": final_description,
             "tags": [t.lstrip("#") for t in tags][:15],
             "categoryId": "26",  # Howto & Style
             "defaultLanguage": "ko",
@@ -258,6 +260,7 @@ def upload_video(
         max_tags=5,
         require_shorts_tag=True,
     )
+    clean_desc = ensure_youtube_conversion_footer(clean_desc)
     check_caption_variation_and_ymyl(
         f"{title}\n{clean_desc}",
         kept_tags,

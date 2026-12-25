@@ -1381,9 +1381,11 @@ def render_daily_short(
     print(f"  [Zero-Jitter 검수] ok={jitter_audit['ok']} | max_osc={jitter_audit['max_osc']} (기준 <= {jitter_audit['threshold_osc']})")
 
     # Enforce SNS Safety Rules v2026.12 hashtag hygiene (<= 5 hashtags max, including #shorts)
-    from sns_safety_guard import enforce_hashtag_hygiene
+    # and always append the mandatory Woojin homepage UTM reservation / phone / hours conversion block.
+    from sns_safety_guard import enforce_hashtag_hygiene, ensure_youtube_conversion_footer
     raw_desc = plan.get("yt_description", project["summary"])
     clean_desc, kept_hashtags = enforce_hashtag_hygiene(raw_desc, platform="youtube", max_tags=5, require_shorts_tag=True)
+    clean_desc = ensure_youtube_conversion_footer(clean_desc)
     plan["yt_description"] = clean_desc
 
     # Save copy-paste metadata + cut-by-cut photo-script audit log

@@ -396,6 +396,40 @@ class TestSNSSafetyRules(unittest.TestCase):
         self.assertGreater(len(seen_format_combos), 3, "Random studio formats should vary across runs")
         self.assertGreater(len(seen_site_combos), 5, "Random studio sites should vary across runs")
 
+    # ------------------------------------------------------------------
+    # 9. Mandatory YouTube Conversion Block (UTM Link, Phone, Address, Hours)
+    # ------------------------------------------------------------------
+    def test_09_youtube_conversion_footer_always_present_and_safe(self) -> None:
+        raw = "명지 34평 욕실 조적욕조 리모델링 전후 비교! #부산인테리어 #욕실리모델링 #보닥필름 #우진토탈하우징 #초과1 #초과2"
+        clean_desc, kept = guard.enforce_hashtag_hygiene(raw, platform="youtube", max_tags=5, require_shorts_tag=True)
+        with_footer = guard.ensure_youtube_conversion_footer(clean_desc)
+
+        # Must preserve URL #reservation fragment and NOT count it as a hashtag
+        self.assertIn("https://woojin-total-housing.pages.dev/?utm_source=youtube&utm_medium=shorts#reservation", with_footer)
+        self.assertIn("051-311-0141", with_footer)
+        self.assertIn("부산 사상구 강변대로 570, D동 7호", with_footer)
+        self.assertIn("평일 08:30~18:00 / 토 08:30~16:00", with_footer)
+        self.assertLessEqual(len(guard.extract_hashtags(with_footer)), 5)
+        self.assertNotIn("#reservation", guard.extract_hashtags(with_footer))
+
+        # Re-running enforce_hashtag_hygiene + ensure_youtube_conversion_footer must be idempotent & keep #reservation intact
+        clean2, kept2 = guard.enforce_hashtag_hygiene(with_footer, platform="youtube", max_tags=5, require_shorts_tag=True)
+        with_footer2 = guard.ensure_youtube_conversion_footer(clean2)
+        self.assertEqual(with_footer2.count("https://woojin-total-housing.pages.dev/?utm_source=youtube&utm_medium=shorts#reservation"), 1)
+        self.assertLessEqual(len(kept2), 5)
+
+        # build_youtube_insert_body automatically embeds the mandatory conversion block
+        body = yt_up.build_youtube_insert_body(
+            title="테스트 쇼츠 제목 #shorts",
+            description="짧은 현장 소개",
+            tags=["shorts", "부산인테리어"],
+            publish_at_iso="2026-12-26T09:17:00Z",
+        )
+        desc_out = body["snippet"]["description"]
+        self.assertIn("https://woojin-total-housing.pages.dev/?utm_source=youtube&utm_medium=shorts#reservation", desc_out)
+        self.assertIn("051-311-0141", desc_out)
+        self.assertIn("평일 08:30~18:00 / 토 08:30~16:00", desc_out)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

@@ -417,8 +417,43 @@ def record_instagram_publish_success(
 # ---------------------------------------------------------------------------
 # 3. Content, Metadata, AI Disclosure & Media Hygiene Validators (Section 3)
 # ---------------------------------------------------------------------------
+YOUTUBE_CONVERSION_URL = "https://woojin-total-housing.pages.dev/?utm_source=youtube&utm_medium=shorts#reservation"
+YOUTUBE_CONVERSION_FOOTER_BLOCK = (
+    "---\n"
+    "▶ 무료 견적 · 2층 쇼룸 상담 예약\n"
+    f"{YOUTUBE_CONVERSION_URL}\n"
+    "▶ 대표전화 (부산·경남·울산 시공 & 1층 건자재 도소매): 051-311-0141\n"
+    "▶ 위치: 부산 사상구 강변대로 570, D동 7호 (평일 08:30~18:00 / 토 08:30~16:00)\n"
+    "---"
+)
+
+
 def extract_hashtags(text: str) -> list[str]:
-    return [f"#{m.group(1)}" for m in re.finditer(r"#([가-힣a-zA-Z0-9_]+)", text or "")]
+    """Extract standalone hashtags only (never URL anchors like '...#reservation')."""
+    return [f"#{m.group(1)}" for m in re.finditer(r"(?<!\S)#([가-힣a-zA-Z0-9_]+)", text or "")]
+
+
+def ensure_youtube_conversion_footer(description: str) -> str:
+    """
+    Idempotently guarantee the mandatory Woojin conversion block (homepage UTM reservation URL,
+    phone 051-311-0141, address & business hours) is included in every newly generated/uploaded
+    YouTube Shorts description without duplicating it.
+    """
+    raw = (description or "").strip()
+    has_url = YOUTUBE_CONVERSION_URL in raw
+    has_phone = "051-311-0141" in raw
+    has_hours = "평일 08:30~18:00 / 토 08:30~16:00" in raw
+    if has_url and has_phone and has_hours:
+        return raw
+
+    # Insert conversion block cleanly above any trailing standalone hashtag line
+    lines = raw.splitlines()
+    tail_tags: list[str] = []
+    while lines and re.fullmatch(r"(?:\s*#[가-힣a-zA-Z0-9_]+)+\s*", lines[-1]):
+        tail_tags.insert(0, lines.pop().strip())
+    body = "\n".join(lines).strip()
+    parts = [p for p in (body, YOUTUBE_CONVERSION_FOOTER_BLOCK, "\n".join(tail_tags).strip()) if p]
+    return "\n\n".join(parts)
 
 
 def enforce_hashtag_hygiene(
@@ -430,7 +465,7 @@ def enforce_hashtag_hygiene(
 ) -> tuple[str, list[str]]:
     """
     Enforce <= 5 hashtags (3~5 target), deduplicate, and ensure clean caption text
-    without exceeding the hard 5-hashtag cap.
+    without exceeding the hard 5-hashtag cap or corrupting URL #fragments (e.g. #reservation).
     """
     seen: set[str] = set()
     kept: list[str] = []
@@ -447,8 +482,9 @@ def enforce_hashtag_hygiene(
         seen.add(low)
         kept.append(t)
 
-    # Strip old hashtag tail block and re-attach sanitized <= max_tags line cleanly
-    body_no_tags = re.sub(r"(?:\s*#[가-힣a-zA-Z0-9_]+)+", "", text or "").strip()
+    # Strip standalone hashtags only (never URL anchors like ?utm_medium=shorts#reservation)
+    body_no_tags = re.sub(r"(?:(?<=\s)|^)(?:#[가-힣a-zA-Z0-9_]+)(?=\s|$)", "", text or "")
+    body_no_tags = re.sub(r"[ \t]+\n", "\n", body_no_tags).strip()
     body_no_tags = re.sub(r"\n{3,}", "\n\n", body_no_tags)
     tag_line = " ".join(kept)
     cleaned = f"{body_no_tags}\n\n{tag_line}".strip() if tag_line else body_no_tags
