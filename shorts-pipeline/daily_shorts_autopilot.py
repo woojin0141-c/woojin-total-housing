@@ -783,6 +783,14 @@ def generate_plan_with_gemini(project: dict[str, Any], fmt: str, n_cuts: int) ->
     raise RuntimeError("Gemini 기획 생성 실패")
 
 
+PACE_FACTORS: dict[str, float] = {
+    "slow_luxury": 0.90,
+    "standard": 1.00,
+    "snappy": 1.12,
+    "turbo": 1.22,
+}
+
+
 def render_daily_short(
     project: dict[str, Any],
     fmt: str,
@@ -794,8 +802,12 @@ def render_daily_short(
     preset_plan: dict[str, Any] | None = None,
     cloner: QwenVoiceCloner | None = None,
     single_pass: bool = True,
+    video_pace: str = "standard",
+    voice_emotion: str = "auto",
 ) -> dict[str, Any]:
     """Render 1 complete ready-to-upload Short in the winning format with strict photo-to-script semantic binding."""
+    pace_factor = PACE_FACTORS.get(video_pace, 1.00)
+    emotion_arg = None if (not voice_emotion or voice_emotion == "auto") else voice_emotion
     out_dir.mkdir(parents=True, exist_ok=True)
     imgs = [Path(p) for p in project["images"]]
     catalog = project.get("photo_catalog") or []
@@ -884,8 +896,9 @@ def render_daily_short(
                 ovl = make_hometour_overlay(tmp / f"o_{i:02d}.png", is_opening=(i == 0), chapter_label=ch, subtitle_place=f"WOOJIN · {area_short}")
                 c_mp4 = tmp / f"c_{i:02d}.mp4"
                 staged = stage_file_ascii(Path(p_meta["path"]), tmp, f"img_{i}")
-                render_ken_burns_clip(staged, c_mp4, 3.3, motion="zoom_in" if i % 2 == 0 else "zoom_out", work_dir=tmp, header_png=ovl)
-                rendered.append((c_mp4, 3.3))
+                ht_dur = round(3.3 / pace_factor, 2)
+                render_ken_burns_clip(staged, c_mp4, ht_dur, motion="zoom_in" if i % 2 == 0 else "zoom_out", work_dir=tmp, header_png=ovl)
+                rendered.append((c_mp4, ht_dur))
             merged = tmp / "merged.mp4"
             total_dur = xfade_concat(rendered, merged, fade_sec=0.50)
             bgm_wav = synth_luxury_hotel_bgm(tmp / "bgm.wav", total_dur + 1.5)
@@ -929,8 +942,12 @@ def render_daily_short(
                 scenes.append({"id": f"s{i:02d}", "img": Path(p_meta["path"]), "photo_meta": p_meta, "voice": c.get("voice", c.get("sub", "")), **c})
 
             if voice_engine == "gemini":
-                print(f"  [Voice Engine] Gemini 3.8 Flash TTS ({gemini_voice or 'Kore'}) 고속 합성 중...")
-                vmap = synth_gemini_tts_voices(scenes, tmp, fmt=fmt, voice_name=gemini_voice, lead_pad_sec=0.04, tail_pad_sec=0.10)
+                print(f"  [Voice Engine] Gemini 3.8 Flash TTS ({gemini_voice or 'Kore'} | 감정={voice_emotion} | 속도={video_pace} {pace_factor:.2f}x) 고속 합성 중...")
+                vmap = synth_gemini_tts_voices(
+                    scenes, tmp, fmt=fmt, voice_name=gemini_voice,
+                    lead_pad_sec=0.04, tail_pad_sec=0.10,
+                    emotion=emotion_arg, speed_factor=pace_factor,
+                )
             else:
                 active_cloner = cloner or QwenVoiceCloner()
                 print(f"  [Voice Engine] Qwen3-TTS 원패스 화자 고정 ({voice_prof}) 합성 중...")
@@ -1083,8 +1100,12 @@ def render_daily_short(
                 )
                 scenes.append({"id": f"s{i:02d}", "img": Path(p_meta["path"]), "photo_meta": p_meta, "voice": c.get("voice", c.get("sub", "")), **c})
             if voice_engine == "gemini":
-                print(f"  [Voice Engine] Gemini 3.8 Flash TTS ({gemini_voice or 'Kore'}) 고속 합성 중...")
-                vmap = synth_gemini_tts_voices(scenes, tmp, fmt=fmt, voice_name=gemini_voice, lead_pad_sec=0.06, tail_pad_sec=0.16)
+                print(f"  [Voice Engine] Gemini 3.8 Flash TTS ({gemini_voice or 'Kore'} | 감정={voice_emotion} | 속도={video_pace} {pace_factor:.2f}x) 고속 합성 중...")
+                vmap = synth_gemini_tts_voices(
+                    scenes, tmp, fmt=fmt, voice_name=gemini_voice,
+                    lead_pad_sec=0.06, tail_pad_sec=0.16,
+                    emotion=emotion_arg, speed_factor=pace_factor,
+                )
             else:
                 active_cloner = cloner or QwenVoiceCloner()
                 if single_pass:
@@ -1298,6 +1319,8 @@ def main() -> None:
     parser.add_argument("--process-ig-queue", action="store_true", help="교차 시차(+2~4h)가 도래한 인스타 릴스 예약 큐 처리")
     parser.add_argument("--format", default=None, choices=ALL_AUTOPILOT_FORMATS, help="특정 포맷 강제 지정 (예: before_after_split_reveal)")
     parser.add_argument("--slug", default=None, help="특정 현장 slug 강제 지정 (예: busan-sasang-lucky-jurye-28py-remodeling)")
+    parser.add_argument("--video-pace", default="standard", choices=list(PACE_FACTORS.keys()), help="영상 속도/호흡 템포 (slow_luxury / standard / snappy / turbo)")
+    parser.add_argument("--voice-emotion", default="auto", help="목소리 감정/말투 (auto / calm_expert / bright_vlog / empathy_advice / punchy_hook / luxury_architect / warm_family)")
     args = parser.parse_args()
 
     from sns_safety_guard import (
@@ -1413,6 +1436,8 @@ def main() -> None:
                 file_suffix=slot["file_suffix"],
                 cloner=shared_cloner if slot["voice_engine"] == "qwen" else None,
                 single_pass=True,
+                video_pace=args.video_pace,
+                voice_emotion=args.voice_emotion,
             )
             res["date"] = today
             res["voice_label"] = slot["voice_label"]

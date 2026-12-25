@@ -1,6 +1,6 @@
 r"""
-우진토탈하우징(@인실반) 원클릭 숏츠 제작 스튜디오 (Web GUI + 자동 실행 런처)
-=============================================================================
+우진토탈하우징(@인실반) 원클릭 숏츠 제작 스튜디오 (Web GUI + SNS Safety Rules v2026.12 준수)
+================================================================================================
 실행 방법:
   shorts-pipeline\쇼츠_스튜디오_실행.bat
   또는:
@@ -8,10 +8,11 @@ r"""
 
 기능:
   1. 소재/포맷 선택 (1~9번 + 자재 룩북 = 총 10종, 채널 적합도 자동 안내)
-  2. 목소리 선택 (Gemini 3.8 Kore/Charon/Aoede/Fenrir, 대표님 ceo_main, 인실반 시그니처, 무음/ASMR)
+  2. 목소리 + 목소리 감정/말투 선택 (Gemini 3.8 Kore/Charon/Aoede, 대표님 ceo_main, 인실반 시그니처 + 7대 감정 톤)
   3. 콘텐츠 소스 선택 (실제 39개 우진 현장 포트폴리오 / 히로움 블로그 공감 주제·URL / 3D 시공 단면 주제)
-  4. 영상 엔진 선택 (Blender+Omni 하이브리드 / 순수 Cycles 3D / 현장+나노바나나 AI / 현장 실사 무흔들림)
-  5. 원클릭 [안티 요청문 복사] + [로컬 자동 생산 즉시 실행] + [실시간 진행 로그 확인]
+  4. 영상 엔진 + 영상 속도/호흡 템포(0.90x~1.22x) + 안전 업로드 방식 선택
+  5. SNS Automation Safety Rules (v2026.12) 실시간 상태 카드 (공식 API 전용 · 비공개 6~24h 예약 · ±7~23분 지터 ·
+     새벽 01~05시 차단 · 인스타 +2~4h 교차 시차 · 해시태그 ≤5개 · Circuit Breaker 실시간 표시)
 """
 from __future__ import annotations
 
@@ -31,13 +32,25 @@ from urllib.parse import urlparse
 
 HERE = Path(__file__).resolve().parent
 REPO_ROOT = HERE.parent
+if str(HERE) not in sys.path:
+    sys.path.insert(0, str(HERE))
+
+from sns_safety_guard import (
+    DEFAULT_STATE_PATH,
+    KST,
+    YT_VIDEOS_INSERT_DAILY_BUCKET,
+    compute_safe_instagram_cross_time,
+    compute_safe_youtube_publish_at,
+    load_safety_state,
+)
+
 PROJECTS_MD_DIR = REPO_ROOT / "src" / "content" / "projects"
 PUBLIC_IMG_DIR = REPO_ROOT / "public" / "images" / "projects"
 JOBS_DIR = HERE / "output" / "_studio_jobs"
 JOBS_DIR.mkdir(parents=True, exist_ok=True)
 
 # ---------------------------------------------------------------------------
-# Catalog Data (Live-scanned Projects + 10 Official Formats + Voices + Engines)
+# Catalog Data (10 Formats + Voices + Emotions + Paces + Engines + Topics)
 # ---------------------------------------------------------------------------
 FORMATS_CATALOG: list[dict[str, Any]] = [
     {
@@ -48,6 +61,8 @@ FORMATS_CATALOG: list[dict[str, Any]] = [
         "ig_ok": True,
         "duration": "30~40초",
         "default_voice": "qwen:insil_van_sig",
+        "default_emotion": "bright_vlog",
+        "default_pace": "snappy",
         "default_engine": "site_zero_jitter",
         "default_source": "site",
         "autopilot_supported": True,
@@ -62,6 +77,8 @@ FORMATS_CATALOG: list[dict[str, Any]] = [
         "ig_ok": False,
         "duration": "40~55초",
         "default_voice": "gemini:Charon",
+        "default_emotion": "calm_expert",
+        "default_pace": "standard",
         "default_engine": "site_zero_jitter",
         "default_source": "site",
         "autopilot_supported": False,
@@ -76,6 +93,8 @@ FORMATS_CATALOG: list[dict[str, Any]] = [
         "ig_ok": False,
         "duration": "22~30초",
         "default_voice": "qwen:ceo_main",
+        "default_emotion": "punchy_hook",
+        "default_pace": "snappy",
         "default_engine": "site_zero_jitter",
         "default_source": "site",
         "autopilot_supported": True,
@@ -90,6 +109,8 @@ FORMATS_CATALOG: list[dict[str, Any]] = [
         "ig_ok": False,
         "duration": "25~35초",
         "default_voice": "gemini:Kore",
+        "default_emotion": "bright_vlog",
+        "default_pace": "turbo",
         "default_engine": "site_zero_jitter",
         "default_source": "site",
         "autopilot_supported": True,
@@ -104,6 +125,8 @@ FORMATS_CATALOG: list[dict[str, Any]] = [
         "ig_ok": True,
         "duration": "24~28초",
         "default_voice": "none:bgm",
+        "default_emotion": "luxury_architect",
+        "default_pace": "slow_luxury",
         "default_engine": "site_zero_jitter",
         "default_source": "site",
         "autopilot_supported": True,
@@ -118,6 +141,8 @@ FORMATS_CATALOG: list[dict[str, Any]] = [
         "ig_ok": True,
         "duration": "15~18초",
         "default_voice": "none:bgm",
+        "default_emotion": "auto",
+        "default_pace": "snappy",
         "default_engine": "nano_ai_hybrid",
         "default_source": "site",
         "autopilot_supported": False,
@@ -132,6 +157,8 @@ FORMATS_CATALOG: list[dict[str, Any]] = [
         "ig_ok": False,
         "duration": "22~26초",
         "default_voice": "gemini:Kore",
+        "default_emotion": "punchy_hook",
+        "default_pace": "snappy",
         "default_engine": "site_zero_jitter",
         "default_source": "site",
         "autopilot_supported": True,
@@ -146,6 +173,8 @@ FORMATS_CATALOG: list[dict[str, Any]] = [
         "ig_ok": False,
         "duration": "32~45초",
         "default_voice": "gemini:Kore",
+        "default_emotion": "empathy_advice",
+        "default_pace": "standard",
         "default_engine": "nano_ai_hybrid",
         "default_source": "hiroom",
         "autopilot_supported": True,
@@ -160,6 +189,8 @@ FORMATS_CATALOG: list[dict[str, Any]] = [
         "ig_ok": True,
         "duration": "24초 (12초×2)",
         "default_voice": "gemini:Charon",
+        "default_emotion": "luxury_architect",
+        "default_pace": "standard",
         "default_engine": "blender_omni_hybrid",
         "default_source": "detail3d",
         "autopilot_supported": False,
@@ -174,6 +205,8 @@ FORMATS_CATALOG: list[dict[str, Any]] = [
         "ig_ok": False,
         "duration": "12~14초",
         "default_voice": "none:bgm",
+        "default_emotion": "auto",
+        "default_pace": "turbo",
         "default_engine": "site_zero_jitter",
         "default_source": "site",
         "autopilot_supported": True,
@@ -192,8 +225,25 @@ VOICES_CATALOG: list[dict[str, str]] = [
     {"id": "none:bgm", "name": "무음성 (전용 BGM / 물리 ASMR 전용)", "tag": "5·6번·룩북용", "engine": "none", "voice": ""},
 ]
 
+EMOTIONS_CATALOG: list[dict[str, str]] = [
+    {"id": "auto", "name": "🎯 포맷 맞춤 자동 감정", "desc": "선택한 스타일의 기본 최적 감정 톤 자동 적용"},
+    {"id": "calm_expert", "name": "🏛️ 차분·신뢰 전문가", "desc": "또렷한 발음과 안정적인 전문가 브리핑 톤"},
+    {"id": "bright_vlog", "name": "✨ 밝고 통통 브이로그", "desc": "활기차고 친근하게 말을 거는 인실반 감성"},
+    {"id": "empathy_advice", "name": "💬 현실 조언·소비자 공감", "desc": "후회 포인트에 공감하며 실전 해법을 전하는 히로움 톤"},
+    {"id": "punchy_hook", "name": "🔥 강렬·호기심 훅 (썰)", "desc": "숫자·반전 포인트를 힘 있게 강조해 이탈 방지"},
+    {"id": "luxury_architect", "name": "🖤 럭셔리·절제 건축가", "desc": "과장 없이 묵직하고 세련된 하이엔드 3D 해설 톤"},
+    {"id": "warm_family", "name": "🤍 따뜻·안심 상담 톤", "desc": "부모님 집·가족 리모델링에 어울리는 다정한 신뢰감"},
+]
+
+PACES_CATALOG: list[dict[str, str]] = [
+    {"id": "slow_luxury", "name": "🐢 느리고 고급스럽게 (0.90×)", "desc": "여유로운 롱테이크·프리미엄 공간 감상·차분한 3D"},
+    {"id": "standard", "name": "⚖️ 표준 안정 템포 (1.00×)", "desc": "가장 듣기 편한 균형 잡힌 기본 쇼츠 호흡"},
+    {"id": "snappy", "name": "⚡ 빠르고 경쾌하게 (1.12×)", "desc": "시청 이탈률을 줄이는 속도감 있는 쇼츠·릴스 호흡"},
+    {"id": "turbo", "name": "🚀 초고속 숏폼 호흡 (1.22×)", "desc": "속사포 리스트·체크리스트·짧은 반전 극대화"},
+]
+
 ENGINES_CATALOG: list[dict[str, str]] = [
-    {"id": "blender_omni_hybrid", "name": "Blender 3D 물리 뼈대 + Gemini Omni V2V 초실사 (공식 표준)", "cost": "약 ₩2~4천/편 · 최고 퀄리티"},
+    {"id": "blender_omni_hybrid", "name": "Blender 3D 물리 뼈대 + Gemini Omni V2V 초실사 (공식 표준)", "cost": "최고 퀄리티 · 5대 무결함 법칙 적용"},
     {"id": "blender_cycles_only", "name": "Blender 5.3.1 순수 Cycles OPTIX 3D (로컬 GPU)", "cost": "API 비용 0원 · 수학적 정밀"},
     {"id": "nano_ai_hybrid", "name": "우리 현장 사진 + 나노바나나 AI 비교 컷 하이브리드", "cost": "히로움형·비포애프터 최적"},
     {"id": "site_zero_jitter", "name": "현장 실사 초고화질 무흔들림 (2× SSAA Bicubic + -bf 0)", "cost": "비용 0원 · 2분 고속 자동생산"},
@@ -246,8 +296,41 @@ def scan_projects() -> list[dict[str, Any]]:
     return items
 
 
+def build_safety_snapshot() -> dict[str, Any]:
+    """Live SNS Automation Safety Rules v2026.12 status from canonical sns_safety_guard."""
+    st = load_safety_state(DEFAULT_STATE_PATH)
+    now_kst = dt.datetime.now(KST)
+    yt_next = compute_safe_youtube_publish_at(slot_index=0, now_kst=now_kst)
+    ig_next = compute_safe_instagram_cross_time(yt_next)
+    yt = st.get("youtube", {})
+    ig = st.get("instagram", {})
+    ready = ig.get("account_ready") or {}
+    ig_ready_ok = bool(ready.get("professional_account") and ready.get("two_fa_enabled") and int(ready.get("manual_warmup_days", 0)) >= 14)
+    return {
+        "version": "v2026.12",
+        "policy_mode": "공식 API 전용 (YouTube Data API v3 · Instagram Graph API) / 브라우저 RPA 영구 차단",
+        "youtube": {
+            "status": yt.get("status", "active"),
+            "pause_reason": yt.get("pause_reason", ""),
+            "maturity": yt.get("channel_maturity", "stable"),
+            "pt_inserts": int(yt.get("pt_videos_insert_count", 0)),
+            "pt_insert_cap": YT_VIDEOS_INSERT_DAILY_BUCKET,
+            "pt_units": int(yt.get("pt_units_used", 0)),
+            "next_safe_publish_kst": yt_next.strftime("%Y-%m-%d %H:%M KST"),
+        },
+        "instagram": {
+            "status": ig.get("status", "active"),
+            "pause_reason": ig.get("pause_reason", ""),
+            "account_ready_ok": ig_ready_ok,
+            "warmup_days": int(ready.get("manual_warmup_days", 0)),
+            "next_cross_publish_kst": ig_next.strftime("%Y-%m-%d %H:%M KST"),
+            "max_hashtags": 5,
+        },
+    }
+
+
 # ---------------------------------------------------------------------------
-# Background Job Runner (Executes daily_shorts_autopilot.py cleanly)
+# Background Job Runner (100% SNS Automation Safety Rules v2026.12 Compliant!)
 # ---------------------------------------------------------------------------
 JOBS_LOCK = threading.Lock()
 ACTIVE_JOBS: dict[str, dict[str, Any]] = {}
@@ -258,10 +341,11 @@ def start_production_job(payload: dict[str, Any]) -> dict[str, Any]:
     job_file = JOBS_DIR / f"{job_id}.json"
     fmt_id = payload.get("format_id", "hiroom_empathy_story")
     voice_spec = payload.get("voice_id", "gemini:Kore")
+    voice_emotion = payload.get("emotion_id", "auto")
+    video_pace = payload.get("pace_id", "standard")
     source_mode = payload.get("source_mode", "site")
     site_slug = payload.get("site_slug", "")
     upload_mode = payload.get("upload_mode", "preview_only")
-    prompt_text = payload.get("prompt_text", "")
 
     job_record: dict[str, Any] = {
         "job_id": job_id,
@@ -280,8 +364,9 @@ def start_production_job(payload: dict[str, Any]) -> dict[str, Any]:
         job_record["status"] = "ticket_saved"
         job_record["logs"].append(
             f"[작업 티켓 저장 완료] {job_file}\n"
-            "※ 3D 신규 단면·히로움 블로그 신규 크롤링/AI 비교 컷·2번/6번 전용 빌드는 "
-            "오른쪽 [요청문 복사] 버튼을 눌러 안티그래비티 채팅에 붙여넣으시면 바로 심층 제작이 시작됩니다!"
+            "※ 3D 신규 단면·히로움 블로그 신규 크롤링/AI 비교 컷·2번/6번 전용 빌드는\n"
+            "오른쪽 [📋 안티 요청문 복사] 버튼을 눌러 채팅창에 붙여넣으시면\n"
+            "SNS 안전 운영 규칙(v2026.12) + 속도/감정 설정 그대로 즉시 제작됩니다!"
         )
         job_file.write_text(json.dumps(job_record, ensure_ascii=False, indent=2), encoding="utf-8")
         with JOBS_LOCK:
@@ -296,6 +381,8 @@ def start_production_job(payload: dict[str, Any]) -> dict[str, Any]:
         "--count", "1",
         "--format", fmt_id,
         "--slug", site_slug,
+        "--video-pace", video_pace,
+        "--voice-emotion", voice_emotion,
     ]
     if v_engine == "gemini":
         cmd += ["--voice-engine", "gemini", "--gemini-voice", v_name or "Kore"]
@@ -303,12 +390,13 @@ def start_production_job(payload: dict[str, Any]) -> dict[str, Any]:
         cmd += ["--voice-engine", "qwen", "--voice-profile", v_name or "ceo_main"]
     else:
         cmd += ["--voice-engine", "auto"]
-    if upload_mode in ("youtube_only", "youtube_and_instagram"):
+    if upload_mode in ("youtube_safe_schedule", "youtube_then_ig_staggered"):
+        # Strictly Official API ONLY (Rule v2026.12 Section 1: zero RPA!)
         cmd += ["--auto-upload", "--upload-engine", "api"]
 
     job_record["command"] = " ".join(cmd)
     job_record["status"] = "running"
-    job_record["logs"].append(f"[자동 생산 시작] {' '.join(cmd)}")
+    job_record["logs"].append(f"[SNS 안전 규칙 v2026.12 준수 자동 생산 시작]\n{' '.join(cmd)}")
     with JOBS_LOCK:
         ACTIVE_JOBS[job_id] = job_record
 
@@ -350,7 +438,7 @@ STUDIO_HTML = r"""<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>우진토탈하우징 숏츠 제작 스튜디오</title>
+<title>우진토탈하우징 숏츠 제작 스튜디오 (v2026.12 안전 운영 적용)</title>
 <style>
   :root {
     --bg: #0f1115;
@@ -362,6 +450,7 @@ STUDIO_HTML = r"""<!doctype html>
     --accent-soft: rgba(229,147,72,.16);
     --green: #3ecf8e;
     --blue: #58a6ff;
+    --red: #f87171;
     --text: #f3f4f6;
     --muted: #9aa3b2;
   }
@@ -371,7 +460,7 @@ STUDIO_HTML = r"""<!doctype html>
     background: var(--bg); color: var(--text); line-height: 1.5;
   }
   header {
-    padding: 20px 28px; border-bottom: 1px solid var(--border);
+    padding: 18px 26px; border-bottom: 1px solid var(--border);
     background: linear-gradient(135deg, #161922 0%, #1d1a17 100%);
     display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;
   }
@@ -383,6 +472,7 @@ STUDIO_HTML = r"""<!doctype html>
   }
   .pill.green { background: rgba(62,207,142,.15); color: var(--green); }
   .pill.blue { background: rgba(88,166,255,.15); color: var(--blue); }
+  .pill.red { background: rgba(248,113,113,.16); color: var(--red); }
   .tabs { display: flex; gap: 8px; }
   .tab-btn {
     border: 1px solid var(--border); background: var(--card); color: var(--text);
@@ -390,8 +480,8 @@ STUDIO_HTML = r"""<!doctype html>
   }
   .tab-btn.active { background: var(--accent); color: #111; border-color: var(--accent); }
 
-  main { max-width: 1420px; margin: 0 auto; padding: 22px 24px 48px; }
-  .grid-main { display: grid; grid-template-columns: 1.45fr 1fr; gap: 22px; align-items: start; }
+  main { max-width: 1460px; margin: 0 auto; padding: 20px 24px 48px; }
+  .grid-main { display: grid; grid-template-columns: 1.48fr 1fr; gap: 22px; align-items: start; }
   @media (max-width: 1020px) { .grid-main { grid-template-columns: 1fr; } }
 
   .section {
@@ -399,7 +489,7 @@ STUDIO_HTML = r"""<!doctype html>
     padding: 18px 20px; margin-bottom: 18px;
   }
   .section-head {
-    display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px;
+    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-bottom: 13px;
   }
   .step-num {
     display: inline-flex; align-items: center; justify-content: center;
@@ -407,39 +497,41 @@ STUDIO_HTML = r"""<!doctype html>
     font-weight: 800; font-size: 13px; margin-right: 8px;
   }
   .section h2 { margin: 0; font-size: 16px; display: flex; align-items: center; }
+  .subhead { font-size: 13px; font-weight: 800; color: var(--accent); margin: 16px 0 9px; }
 
-  .card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(235px, 1fr)); gap: 10px; }
+  .card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(225px, 1fr)); gap: 9px; }
+  .card-grid.compact { grid-template-columns: repeat(auto-fill, minmax(195px, 1fr)); }
   .card {
     background: var(--card); border: 1.5px solid var(--border); border-radius: 12px;
-    padding: 12px 14px; cursor: pointer; transition: .15s ease;
+    padding: 11px 13px; cursor: pointer; transition: .15s ease;
   }
   .card:hover { background: var(--card-hover); border-color: #465066; }
-  .card.selected { border-color: var(--accent); background: rgba(229,147,72,.11); box-shadow: 0 0 0 1px var(--accent); }
-  .card-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 5px; }
-  .card-title { font-weight: 800; font-size: 14px; }
-  .card-desc { font-size: 12px; color: var(--muted); }
+  .card.selected { border-color: var(--accent); background: rgba(229,147,72,.12); box-shadow: 0 0 0 1px var(--accent); }
+  .card-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 4px; }
+  .card-title { font-weight: 800; font-size: 13.5px; }
+  .card-desc { font-size: 11.8px; color: var(--muted); }
 
   .source-tabs { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
   .src-tab {
-    padding: 7px 14px; border-radius: 10px; border: 1px solid var(--border);
-    background: var(--card); color: var(--muted); cursor: pointer; font-weight: 700; font-size: 13px;
+    padding: 7px 13px; border-radius: 10px; border: 1px solid var(--border);
+    background: var(--card); color: var(--muted); cursor: pointer; font-weight: 700; font-size: 12.5px;
   }
   .src-tab.active { background: #293142; color: var(--text); border-color: var(--blue); }
 
-  select, input[type="text"], textarea {
+  select, input[type="text"] {
     width: 100%; background: #101319; color: var(--text); border: 1px solid var(--border);
     border-radius: 10px; padding: 10px 12px; font-size: 13px; font-family: inherit;
   }
-  select:focus, input:focus, textarea:focus { outline: none; border-color: var(--accent); }
+  select:focus, input:focus { outline: none; border-color: var(--accent); }
   label { display: block; font-size: 12px; color: var(--muted); margin: 10px 0 5px; font-weight: 700; }
 
-  .sticky-panel { position: sticky; top: 18px; }
+  .sticky-panel { position: sticky; top: 16px; }
   .prompt-box {
     background: #0c0e13; border: 1px solid var(--border); border-radius: 12px;
-    padding: 14px; font-family: Consolas, "Malgun Gothic", monospace; font-size: 13px;
-    white-space: pre-wrap; color: #f6e7d8; min-height: 220px; line-height: 1.6;
+    padding: 13px; font-family: Consolas, "Malgun Gothic", monospace; font-size: 12.6px;
+    white-space: pre-wrap; color: #f6e7d8; min-height: 230px; line-height: 1.58;
   }
-  .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
+  .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
   .btn {
     border: none; border-radius: 11px; padding: 12px 14px; font-weight: 800; font-size: 14px;
     cursor: pointer; transition: .15s;
@@ -448,12 +540,20 @@ STUDIO_HTML = r"""<!doctype html>
   .btn-primary:hover { filter: brightness(1.08); }
   .btn-run { background: var(--green); color: #0b1610; }
   .btn-run:hover { filter: brightness(1.06); }
-  .btn-sub { background: var(--card); color: var(--text); border: 1px solid var(--border); }
+
+  .safety-card {
+    background: #12171e; border: 1px solid #263447; border-radius: 14px;
+    padding: 14px 16px; margin-bottom: 14px; font-size: 12.5px;
+  }
+  .safety-row { display: flex; justify-content: space-between; align-items: center; padding: 4px 0; border-bottom: 1px dashed #232b38; }
+  .safety-row:last-child { border-bottom: none; }
+  .safety-k { color: var(--muted); }
+  .safety-v { font-weight: 700; color: var(--text); text-align: right; }
 
   .log-box {
-    margin-top: 14px; background: #0a0c10; border: 1px solid var(--border); border-radius: 10px;
+    margin-top: 12px; background: #0a0c10; border: 1px solid var(--border); border-radius: 10px;
     padding: 10px 12px; font-family: Consolas, monospace; font-size: 12px; color: #a7f3d0;
-    max-height: 210px; overflow-y: auto; white-space: pre-wrap; display: none;
+    max-height: 200px; overflow-y: auto; white-space: pre-wrap; display: none;
   }
 
   table { width: 100%; border-collapse: collapse; font-size: 13px; }
@@ -474,35 +574,36 @@ STUDIO_HTML = r"""<!doctype html>
   <div>
     <h1>🎬 우진토탈하우징 <span>숏츠 제작 스튜디오</span></h1>
     <div style="font-size:12px;color:var(--muted);margin-top:2px;">
-      소재 선택 → 목소리 선택 → 현장/히로움/3D 선택 → 영상 방식 선택 → 원클릭 요청·자동 생산
+      소재 → 목소리·감정 → 현장/히로움/3D → 영상 속도·방식 → 🛡️ SNS 안전 운영 규칙(v2026.12) 자동 적용
     </div>
   </div>
   <div class="tabs">
     <button class="tab-btn active" onclick="switchView('builder', this)">🎛️ 숏츠 맞춤 제작기</button>
-    <button class="tab-btn" onclick="switchView('matrix', this)">📊 전체 10대 포맷 한눈에 표</button>
+    <button class="tab-btn" onclick="switchView('matrix', this)">📊 전체 10대 포맷 표</button>
   </div>
 </header>
 
 <main>
-  <!-- VIEW 1: BUILDER -->
   <div id="view-builder" class="grid-main">
     <div>
       <!-- STEP 1: FORMAT -->
       <div class="section">
         <div class="section-head">
           <h2><span class="step-num">1</span> 소재 · 포맷 스타일 선택 (10종)</h2>
-          <span class="pill">클릭 시 추천 목소리·엔진 자동 세팅</span>
+          <span class="pill">클릭 시 추천 목소리·감정·속도 자동 세팅</span>
         </div>
         <div id="format-grid" class="card-grid"></div>
       </div>
 
-      <!-- STEP 2: VOICE -->
+      <!-- STEP 2: VOICE + EMOTION -->
       <div class="section">
         <div class="section-head">
-          <h2><span class="step-num">2</span> 목소리 · 내레이션 선택</h2>
-          <span class="pill blue">원패스 화자 고정 지원</span>
+          <h2><span class="step-num">2</span> 목소리 &amp; 감정 · 말투 선택</h2>
+          <span class="pill blue">원패스 화자 고정 · 감정 프롬프트 연동</span>
         </div>
         <div id="voice-grid" class="card-grid"></div>
+        <div class="subhead">🎭 목소리 감정 · 말투 톤 선택</div>
+        <div id="emotion-grid" class="card-grid compact"></div>
       </div>
 
       <!-- STEP 3: SOURCE -->
@@ -538,29 +639,44 @@ STUDIO_HTML = r"""<!doctype html>
         </div>
 
         <label>추가 요청사항 / 강조 포인트 (선택)</label>
-        <input type="text" id="extra-note" placeholder="예: 현대리바트 정품 AS 강조, 25초 이내로 빠르게, 인스타 감성으로..." oninput="updatePrompt()">
+        <input type="text" id="extra-note" placeholder="예: 현대리바트 정품 AS 강조, 자막 크게, 3D 피스 체결 디테일 강화..." oninput="updatePrompt()">
       </div>
 
-      <!-- STEP 4: ENGINE & UPLOAD -->
+      <!-- STEP 4: VIDEO ENGINE + PACE + SAFE UPLOAD -->
       <div class="section">
         <div class="section-head">
-          <h2><span class="step-num">4</span> 영상 렌더링 방식 & 업로드 채널 선택</h2>
+          <h2><span class="step-num">4</span> 영상 렌더링 방식 · 영상 속도 · 안전 업로드 선택</h2>
         </div>
         <div id="engine-grid" class="card-grid"></div>
-        <label style="margin-top:14px;">발행 방식</label>
+        <div class="subhead">⏱️ 영상 속도 · 편집 호흡 템포 선택</div>
+        <div id="pace-grid" class="card-grid compact"></div>
+        <div class="subhead">🛡️ 업로드 방식 (SNS 안전 운영 규칙 v2026.12 강제 준수)</div>
         <div class="source-tabs" style="margin-bottom:0;">
           <button class="src-tab active" data-up="preview_only" onclick="setUploadMode('preview_only')">👀 영상 먼저 확인 후 업로드</button>
-          <button class="src-tab" data-up="youtube_only" onclick="setUploadMode('youtube_only')">▶️ 유튜브 공식 API 비공개 예약 (6~24h 지터)</button>
-          <button class="src-tab" data-up="youtube_and_instagram" onclick="setUploadMode('youtube_and_instagram')">🚀 유튜브 공식 API + 인스타 시차 예약 (+2~4h)</button>
+          <button class="src-tab" data-up="youtube_safe_schedule" onclick="setUploadMode('youtube_safe_schedule')">🛡️ 유튜브 공식 API 비공개 검수 예약 (6~24h 지터)</button>
+          <button class="src-tab" data-up="youtube_then_ig_staggered" onclick="setUploadMode('youtube_then_ig_staggered')">🛡️ 유튜브 예약 → 인스타 +2~4h 교차 시차 발행</button>
         </div>
       </div>
     </div>
 
-    <!-- RIGHT STICKY PREVIEW & RUNNER -->
+    <!-- RIGHT STICKY PREVIEW & SAFETY GUARD -->
     <div class="sticky-panel">
+      <div class="safety-card">
+        <div class="section-head" style="margin-bottom:8px;">
+          <strong style="font-size:13.5px;">🛡️ SNS 안전 운영 규칙 (v2026.12) 실시간 가드</strong>
+          <span id="safety-badge" class="pill green">정상 가동</span>
+        </div>
+        <div class="safety-row"><span class="safety-k">업로드 경로</span><span class="safety-v" style="color:var(--green);">공식 API 전용 (브라우저 RPA 차단)</span></div>
+        <div class="safety-row"><span class="safety-k">유튜브 다음 안전 예약</span><span id="sf-yt-next" class="safety-v">계산 중...</span></div>
+        <div class="safety-row"><span class="safety-k">유튜브 일일 버킷(PT)</span><span id="sf-yt-quota" class="safety-v">-</span></div>
+        <div class="safety-row"><span class="safety-k">인스타 교차 시차 (+2~4h)</span><span id="sf-ig-next" class="safety-v">계산 중...</span></div>
+        <div class="safety-row"><span class="safety-k">인스타 해시태그·AI 고지</span><span class="safety-v">최대 5개 엄격 제한 · AI 라벨 ON</span></div>
+        <div class="safety-row"><span class="safety-k">인스타 워밍업·2FA 게이트</span><span id="sf-ig-ready" class="safety-v">-</span></div>
+      </div>
+
       <div class="section">
         <div class="section-head">
-          <h2>⚡ 내 선택 요약 & 원클릭 실행</h2>
+          <h2>⚡ 내 선택 요약 &amp; 원클릭 실행</h2>
           <span id="channel-badge" class="pill green">유튜브 + 인스타</span>
         </div>
         <div id="prompt-preview" class="prompt-box"></div>
@@ -568,9 +684,9 @@ STUDIO_HTML = r"""<!doctype html>
           <button class="btn btn-primary" onclick="copyPrompt()">📋 안티 요청문 복사</button>
           <button class="btn btn-run" onclick="runNow()">🚀 바로 자동 생산 실행</button>
         </div>
-        <div style="font-size:12px;color:var(--muted);margin-top:10px;">
-          • <b>[안티 요청문 복사]</b>: 복사 후 안티그래비티 채팅창에 붙여넣으면 3D·히로움 AI 컷 포함 모든 포맷을 즉시 제작합니다.<br>
-          • <b>[바로 자동 생산 실행]</b>: 현장 실사 기반 자동화 포맷(1·3·4·5·7·8번·룩북)을 이 PC에서 즉시 렌더링합니다.
+        <div style="font-size:11.8px;color:var(--muted);margin-top:10px;">
+          • <b>[안티 요청문 복사]</b>: 복사 후 채팅창에 붙여넣으면 <b>선택한 속도·감정 + 안전 규칙 v2026.12</b> 그대로 제작합니다.<br>
+          • <b>[바로 자동 생산 실행]</b>: 현장 실사 포맷을 선택한 속도·감정으로 즉시 렌더링하며, 자동 업로드 시 공식 API 비공개 검수 예약만 수행합니다.
         </div>
         <div id="job-log" class="log-box"></div>
       </div>
@@ -587,7 +703,7 @@ STUDIO_HTML = r"""<!doctype html>
       <table>
         <thead>
           <tr>
-            <th>번호</th><th>포맷명</th><th>배포 채널</th><th>길이</th><th>기본 목소리</th><th>영상 엔진</th><th>핵심 특징 & 추천 용도</th>
+            <th>번호</th><th>포맷명</th><th>배포 채널</th><th>길이</th><th>기본 목소리·감정</th><th>기본 속도·엔진</th><th>핵심 특징 &amp; 추천 용도</th>
           </tr>
         </thead>
         <tbody id="matrix-body"></tbody>
@@ -600,9 +716,12 @@ STUDIO_HTML = r"""<!doctype html>
 
 <script>
 let DATA = null;
+let SAFETY = null;
 const STATE = {
   format_id: 'formatB_3d_hybrid',
   voice_id: 'gemini:Charon',
+  emotion_id: 'luxury_architect',
+  pace_id: 'standard',
   source_mode: 'detail3d',
   site_slug: '',
   hiroom_id: 'bathroom_regret',
@@ -613,11 +732,29 @@ const STATE = {
 let pollTimer = null;
 
 async function init() {
-  const res = await fetch('/api/catalog');
-  DATA = await res.json();
+  const [catRes, sfRes] = await Promise.all([fetch('/api/catalog'), fetch('/api/safety')]);
+  DATA = await catRes.json();
+  SAFETY = await sfRes.json();
   if (DATA.projects.length) STATE.site_slug = DATA.projects[0].slug;
   document.getElementById('site-count').textContent = DATA.projects.length;
+  renderSafety();
   renderAll();
+}
+
+function renderSafety() {
+  if (!SAFETY) return;
+  const yt = SAFETY.youtube;
+  const ig = SAFETY.instagram;
+  const badge = document.getElementById('safety-badge');
+  const blocked = yt.status !== 'active' || ig.status !== 'active';
+  badge.textContent = blocked ? `주의 (${yt.status}/${ig.status})` : '정상 가동 (v2026.12)';
+  badge.className = 'pill ' + (blocked ? 'red' : 'green');
+  document.getElementById('sf-yt-next').textContent = yt.next_safe_publish_kst;
+  document.getElementById('sf-yt-quota').textContent = `${yt.pt_inserts} / ${yt.pt_insert_cap}회 (${yt.pt_units}u)`;
+  document.getElementById('sf-ig-next').textContent = ig.next_cross_publish_kst;
+  document.getElementById('sf-ig-ready').textContent = ig.account_ready_ok
+    ? `충족 (${ig.warmup_days}일 워밍업)`
+    : `사전 확인 필요 (현재 ${ig.warmup_days}일/14일)`;
 }
 
 function showToast(msg) {
@@ -639,6 +776,8 @@ function selectFormat(id) {
   if (!f) return;
   STATE.format_id = f.id;
   STATE.voice_id = f.default_voice;
+  STATE.emotion_id = f.default_emotion || 'auto';
+  STATE.pace_id = f.default_pace || 'standard';
   STATE.engine_id = f.default_engine;
   STATE.source_mode = f.default_source;
   renderAll();
@@ -683,9 +822,7 @@ function renderSites() {
 }
 
 function renderAll() {
-  // Formats
-  const fg = document.getElementById('format-grid');
-  fg.innerHTML = DATA.formats.map(f => `
+  document.getElementById('format-grid').innerHTML = DATA.formats.map(f => `
     <div class="card ${STATE.format_id === f.id ? 'selected' : ''}" onclick="selectFormat('${f.id}')">
       <div class="card-top">
         <span class="card-title">${f.num} ${f.name}</span>
@@ -695,42 +832,53 @@ function renderAll() {
     </div>
   `).join('');
 
-  // Voices
-  const vg = document.getElementById('voice-grid');
-  vg.innerHTML = DATA.voices.map(v => `
+  document.getElementById('voice-grid').innerHTML = DATA.voices.map(v => `
     <div class="card ${STATE.voice_id === v.id ? 'selected' : ''}" onclick="STATE.voice_id='${v.id}';renderAll();">
       <div class="card-top"><span class="card-title">${v.name}</span></div>
       <div class="card-desc">${v.tag}</div>
     </div>
   `).join('');
 
-  // Engines
-  const eg = document.getElementById('engine-grid');
-  eg.innerHTML = DATA.engines.map(e => `
+  document.getElementById('emotion-grid').innerHTML = DATA.emotions.map(em => `
+    <div class="card ${STATE.emotion_id === em.id ? 'selected' : ''}" onclick="STATE.emotion_id='${em.id}';renderAll();">
+      <div class="card-top"><span class="card-title">${em.name}</span></div>
+      <div class="card-desc">${em.desc}</div>
+    </div>
+  `).join('');
+
+  document.getElementById('engine-grid').innerHTML = DATA.engines.map(e => `
     <div class="card ${STATE.engine_id === e.id ? 'selected' : ''}" onclick="STATE.engine_id='${e.id}';renderAll();">
       <div class="card-top"><span class="card-title">${e.name}</span></div>
       <div class="card-desc">${e.cost}</div>
     </div>
   `).join('');
 
-  // Hiroom & 3D dropdowns
-  const hs = document.getElementById('hiroom-select');
-  hs.innerHTML = DATA.hiroom_topics.map(h => `<option value="${h.id}" ${h.id===STATE.hiroom_id?'selected':''}>${h.title} — ${h.angle}</option>`).join('');
-  const ds = document.getElementById('detail3d-select');
-  ds.innerHTML = DATA.detail3d_topics.map(d => `<option value="${d.id}" ${d.id===STATE.detail3d_id?'selected':''}>${d.title} (${d.status})</option>`).join('');
+  document.getElementById('pace-grid').innerHTML = DATA.paces.map(pc => `
+    <div class="card ${STATE.pace_id === pc.id ? 'selected' : ''}" onclick="STATE.pace_id='${pc.id}';renderAll();">
+      <div class="card-top"><span class="card-title">${pc.name}</span></div>
+      <div class="card-desc">${pc.desc}</div>
+    </div>
+  `).join('');
 
-  // Matrix table
-  const mb = document.getElementById('matrix-body');
-  mb.innerHTML = DATA.formats.map(f => {
+  document.getElementById('hiroom-select').innerHTML = DATA.hiroom_topics.map(h =>
+    `<option value="${h.id}" ${h.id===STATE.hiroom_id?'selected':''}>${h.title} — ${h.angle}</option>`
+  ).join('');
+  document.getElementById('detail3d-select').innerHTML = DATA.detail3d_topics.map(d =>
+    `<option value="${d.id}" ${d.id===STATE.detail3d_id?'selected':''}>${d.title} (${d.status})</option>`
+  ).join('');
+
+  document.getElementById('matrix-body').innerHTML = DATA.formats.map(f => {
     const v = DATA.voices.find(x => x.id === f.default_voice);
+    const em = DATA.emotions.find(x => x.id === f.default_emotion);
+    const pc = DATA.paces.find(x => x.id === f.default_pace);
     const e = DATA.engines.find(x => x.id === f.default_engine);
     return `<tr style="cursor:pointer" onclick="selectFormat('${f.id}');switchView('builder', document.querySelector('.tab-btn'));">
       <td><b>${f.num}</b></td>
       <td><b>${f.name}</b><br><span style="color:var(--muted);font-size:11px;">${f.id}</span></td>
       <td><span class="pill ${f.ig_ok ? 'green' : 'blue'}">${f.badge}</span></td>
       <td>${f.duration}</td>
-      <td>${v ? v.name : f.default_voice}</td>
-      <td>${e ? e.name : f.default_engine}</td>
+      <td>${v ? v.name : f.default_voice}<br><span style="color:var(--muted);font-size:11px;">${em ? em.name : ''}</span></td>
+      <td>${pc ? pc.name : ''}<br><span style="color:var(--muted);font-size:11px;">${e ? e.name : ''}</span></td>
       <td>${f.summary}<br><span style="color:var(--accent);font-size:12px;">추천: ${f.best_for}</span></td>
     </tr>`;
   }).join('');
@@ -742,6 +890,8 @@ function renderAll() {
 function buildPromptText() {
   const f = DATA.formats.find(x => x.id === STATE.format_id) || DATA.formats[0];
   const v = DATA.voices.find(x => x.id === STATE.voice_id) || DATA.voices[0];
+  const em = DATA.emotions.find(x => x.id === STATE.emotion_id) || DATA.emotions[0];
+  const pc = DATA.paces.find(x => x.id === STATE.pace_id) || DATA.paces[1];
   const e = DATA.engines.find(x => x.id === STATE.engine_id) || DATA.engines[0];
   const selSite = document.getElementById('site-select').value || STATE.site_slug;
   STATE.site_slug = selSite;
@@ -768,9 +918,9 @@ function buildPromptText() {
   }
 
   const upMap = {
-    preview_only: '영상 먼저 제작·미리보기 확인 후 업로드',
-    youtube_only: '제작 후 유튜브 쇼츠(@인실반) 즉시 공개 + 고정댓글 등록',
-    youtube_and_instagram: '제작 후 유튜브 쇼츠 + 인스타그램 릴스(@insil_van) 동시 업로드',
+    preview_only: '영상 먼저 제작·미리보기 확인 후 안전 업로드 진행',
+    youtube_safe_schedule: `공식 YouTube Data API v3 비공개 검수 예약 (6~24시간 뒤 · ±7~23분 지터 · 새벽 차단 · AI 고지)`,
+    youtube_then_ig_staggered: `유튜브 공식 API 예약 → 인스타 Graph API +2~4시간 교차 시차 발행 (해시태그 ≤5개 · 1·5·6·9번 전용)`,
   };
 
   const badge = document.getElementById('channel-badge');
@@ -781,13 +931,16 @@ function buildPromptText() {
     `[우진토탈하우징 숏츠 제작 요청]`,
     `1. 포맷/소재: ${f.num} ${f.name} (${f.id})`,
     `2. 목소리: ${v.name}`,
-    `3. 콘텐츠 소스: ${srcDesc}`,
-    `4. 영상 방식: ${e.name}`,
-    `5. 업로드 방식: ${upMap[STATE.upload_mode]}`,
+    `3. 목소리 감정/말투: ${em.name} (${em.id})`,
+    `4. 영상 속도/호흡: ${pc.name} (${pc.id})`,
+    `5. 콘텐츠 소스: ${srcDesc}`,
+    `6. 영상 방식: ${e.name}`,
+    `7. 안전 업로드(v2026.12): ${upMap[STATE.upload_mode]}`,
   ];
   if (f.id === 'formatB_3d_hybrid') {
-    lines.push(`6. 필수 준수: 3대 브랜드 조건 잠금 + 3D_HYBRID_RENDER_MASTER_GUIDE 5대 무결함 법칙 적용`);
+    lines.push(`8. 3D 필수 준수: 3대 브랜드 조건 잠금 + 3D_HYBRID_RENDER_MASTER_GUIDE 5대 무결함 법칙 적용`);
   }
+  lines.push(`🛡️ 안전 운영 규칙: SNS Automation Safety Rules v2026.12 적용 (공식 API 전용 · RPA 금지 · AI 고지 · Circuit Breaker)`);
   if (extra) lines.push(`※ 추가 요청: ${extra}`);
   return lines.join('\n');
 }
@@ -827,7 +980,7 @@ async function runNow() {
   const job = await res.json();
   logBox.textContent = job.logs.join('\n');
   if (job.status === 'running') {
-    showToast('자동 생산이 시작되었습니다!');
+    showToast('SNS 안전 규칙 준수 자동 생산이 시작되었습니다!');
     if (pollTimer) clearInterval(pollTimer);
     pollTimer = setInterval(async () => {
       const jr = await fetch('/api/job/' + job.job_id);
@@ -853,7 +1006,7 @@ init();
 
 class StudioHandler(BaseHTTPRequestHandler):
     def log_message(self, format: str, *args: Any) -> None:
-        return  # Keep terminal clean
+        return
 
     def _send_json(self, obj: Any, status: int = 200) -> None:
         raw = json.dumps(obj, ensure_ascii=False).encode("utf-8")
@@ -876,11 +1029,15 @@ class StudioHandler(BaseHTTPRequestHandler):
             self._send_json({
                 "formats": FORMATS_CATALOG,
                 "voices": VOICES_CATALOG,
+                "emotions": EMOTIONS_CATALOG,
+                "paces": PACES_CATALOG,
                 "engines": ENGINES_CATALOG,
                 "hiroom_topics": HIROOM_TOPICS,
                 "detail3d_topics": DETAIL_3D_TOPICS,
                 "projects": scan_projects(),
             })
+        elif path == "/api/safety":
+            self._send_json(build_safety_snapshot())
         elif path.startswith("/api/job/"):
             jid = path.split("/")[-1]
             with JOBS_LOCK:
@@ -905,14 +1062,14 @@ class StudioHandler(BaseHTTPRequestHandler):
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="우진토탈하우징 원클릭 숏츠 제작 스튜디오 웹 GUI")
+    parser = argparse.ArgumentParser(description="우진토탈하우징 원클릭 숏츠 제작 스튜디오 웹 GUI (v2026.12 안전 운영)")
     parser.add_argument("--port", type=int, default=8765)
     parser.add_argument("--no-browser", action="store_true")
     args = parser.parse_args()
 
     url = f"http://127.0.0.1:{args.port}/"
     server = ThreadingHTTPServer(("127.0.0.1", args.port), StudioHandler)
-    print(f"=== 우진토탈하우징 숏츠 제작 스튜디오 실행 중: {url} ===", flush=True)
+    print(f"=== 우진토탈하우징 숏츠 제작 스튜디오 (SNS 안전 규칙 v2026.12 적용) 실행 중: {url} ===", flush=True)
     if not args.no_browser:
         threading.Timer(0.6, lambda: webbrowser.open(url)).start()
     try:

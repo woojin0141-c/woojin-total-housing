@@ -50,3 +50,11 @@
 3. **안티 드리프트 무광 도장**: 얼룩 유발 키워드(`limewash`, `mottled`) 금지 → 균일 무광 에그쉘 도장 프롬프트 + 미세 알베도 앵커로 엔딩 질감 튐 0%.
 4. **자막 비중첩 하드 가드**: 모든 3D 빌더에 `prev_end + 0.05 <= next_start` 자동 검증 필수.
 5. **무인 CGI 도구 프레이밍**: 손잡이 화면 테두리 걸침 차단으로 AI 사람 손 오생성 0%.
+
+## 8. 안전 운영 규칙 (SNS Automation Safety Rules v2026.12 — 최우선 영구 규칙)
+- 원문 규칙: `.agents/rules/sns-upload-safety.md` / 강제 가드 모듈: `sns_safety_guard.py`
+- **공식 API 전용**: 유튜브는 `YouTube Data API v3`, 인스타그램은 `Instagram Graph API`만 사용 (브라우저 RPA·CDP 자동화 영구 금지).
+- **비공개 검수 예약 & 지터**: 유튜브는 반드시 `private` + `publishAt`(**6~24시간 뒤**, `±7~23분` 랜덤 지터, 정각 `:00` 및 새벽 `01:00~05:00` 차단, `containsSyntheticMedia=true`).
+- **교차 시차 & 해시태그 위생**: 유튜브·인스타 동시 발행 금지(**+2~4시간 시차**), 인스타는 60초 이하·해시태그 **최대 3~5개**·AI 라벨 고지·14일 워밍업/2FA 게이트 준수.
+- **Circuit Breaker**: 할당량 초과·스팸 의심·노출 0건 조기 경보 시 즉시 일시정지/Kill Switch 발동.
+- **스튜디오 제어**: `shorts_studio_app.py`에서 **영상 속도(0.90×~1.22×) · 목소리 감정 7종** 선택 및 실시간 안전 운영 대시보드(`/api/safety`) 확인 가능.

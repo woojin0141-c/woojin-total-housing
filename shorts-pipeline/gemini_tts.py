@@ -200,6 +200,29 @@ def _clean_line(raw: str) -> str:
     return txt.replace("현대리바트", "현대 리바트").replace("터닝도어", "터닝 도어").replace("안전손잡이", "안전 손잡이")
 
 
+VOICE_EMOTION_GUIDES: dict[str, str] = {
+    "calm_expert": "Deliver with a poised, calm, trustworthy interior specialist tone — steady articulation, confident and reassuring.",
+    "bright_vlog": "Deliver with bright, energetic, cheerful Korean vlog enthusiasm — friendly conversational warmth and upbeat smile.",
+    "empathy_advice": "Deliver with honest, empathetic real-world advisor warmth — gently highlighting relatable regrets and practical solutions.",
+    "punchy_hook": "Deliver with dramatic curiosity, crisp punchy emphasis on key numbers and plot twists — high-retention storytelling energy.",
+    "luxury_architect": "Deliver with restrained, minimal, gallery-grade architectural refinement — calm, hushed luxury poise, zero hype.",
+    "warm_family": "Deliver with warm, sincere, caring tone suitable for parents and family home remodeling consultations.",
+}
+
+
+def _apply_pace_if_needed(wav_path: Path, speed_factor: float) -> float:
+    if abs(speed_factor - 1.0) < 0.02:
+        return probe_media_info(wav_path)["duration"]
+    clamped = max(0.75, min(1.35, float(speed_factor)))
+    tmp_p = wav_path.with_name(wav_path.stem + "_pace.wav")
+    run_ffmpeg(
+        ["-i", str(wav_path), "-af", f"atempo={clamped:.3f}", "-ar", "48000", "-ac", "2", "-c:a", "pcm_s16le", str(tmp_p)],
+        desc=f"pace_{wav_path.stem}",
+    )
+    tmp_p.replace(wav_path)
+    return probe_media_info(wav_path)["duration"]
+
+
 def synth_gemini_tts_voices(
     scenes: list[dict[str, Any]],
     audio_dir: Path,
@@ -207,6 +230,8 @@ def synth_gemini_tts_voices(
     voice_name: str | None = None,
     lead_pad_sec: float = 0.06,
     tail_pad_sec: float = 0.16,
+    emotion: str | None = None,
+    speed_factor: float = 1.0,
 ) -> dict[str, tuple[Path, float]]:
     """
     Synthesize all scenes with Gemini 3.8 Flash TTS using ONE continuous single-pass call
@@ -220,6 +245,8 @@ def synth_gemini_tts_voices(
 
     voice = voice_name or os.getenv("GEMINI_TTS_VOICE_ID") or ("Puck" if fmt == "fast_list_tips" else "Kore")
     style = STYLE_PRESETS.get(fmt, STYLE_PRESETS["viral_story_letterbox"])
+    if emotion and emotion in VOICE_EMOTION_GUIDES:
+        style = f"{style} {VOICE_EMOTION_GUIDES[emotion]}"
     audio_dir.mkdir(parents=True, exist_ok=True)
 
     spoken_lines = [_clean_line(sc.get("voice", sc.get("sub", ""))) for sc in scenes]
@@ -264,6 +291,7 @@ def synth_gemini_tts_voices(
                     )
                     dur = _polish_scene_wav(seg_raw, out_wav, lead_pad_sec, tail_pad_sec, desc=f"g38_polish_{sid}")
                     seg_raw.unlink(missing_ok=True)
+                    dur = _apply_pace_if_needed(out_wav, speed_factor)
                     f0 = _estimate_median_f0(out_wav)
                     f0_log.append(f"{sid}={f0:.0f}Hz({dur:.1f}s)")
                     out[sid] = (out_wav, dur)
@@ -308,6 +336,7 @@ def synth_gemini_tts_voices(
             ref_f0 = best_f0
         dur = _polish_scene_wav(raw_wav, out_wav, lead_pad_sec, tail_pad_sec, desc=f"g38_voice_{sid}")
         raw_wav.unlink(missing_ok=True)
+        dur = _apply_pace_if_needed(out_wav, speed_factor)
         print(f"  [Gemini TTS 개별 고정] {sid}: {best_f0:.0f}Hz ({dur:.1f}s)")
         out[sid] = (out_wav, dur)
 
