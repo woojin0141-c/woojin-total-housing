@@ -118,7 +118,9 @@ export const GET: APIRoute = async () => {
 
   const socialLines = [
     company.social.naverBlog.url ? `- 네이버 블로그: ${company.social.naverBlog.url}` : null,
-    company.social.youtube.url ? `- 유튜브 (인테리어실무반): ${company.social.youtube.url}` : null,
+    company.social.youtube.url
+      ? `- 유튜브 (인테리어실무반): ${company.social.youtube.url} (고유 ID: ${company.social.youtube.channelUrl || 'https://www.youtube.com/channel/UCf65LLL4mbrToK67peWgi2g'})`
+      : null,
     company.social.instagram.url ? `- 인스타그램: ${company.social.instagram.url}` : null,
   ]
     .filter(Boolean)
@@ -160,11 +162,11 @@ ${areaSections}
 
 ${guideSections}
 
-## 4. 상담 및 시공 프로세스 (6단계)
+## 5. 상담 및 시공 프로세스 (6단계)
 
 ${processLines}
 
-## 5. 취급 주요 브랜드 (${(company.brandPartners || []).length}개사) 및 건자재 스펙 표
+## 6. 취급 주요 브랜드 (${(company.brandPartners || []).length}개사) 및 건자재 스펙 표
 
 | 브랜드 | 분류 | 구분 | 주요 취급 품목 |
 | --- | --- | --- | --- |
@@ -176,15 +178,15 @@ ${brandLines}
 | --- | --- | --- |
 ${materialsLines}
 
-## 6. 시공 사례 포트폴리오 전체 상세 (${projects.length}건)
+## 7. 시공 사례 포트폴리오 전체 상세 (${projects.length}건)
 
 ${projectSections}
 
-## 7. 자주 묻는 질문 전체 (FAQ ${company.faqs.length}건)
+## 8. 자주 묻는 질문 전체 (FAQ ${company.faqs.length}건)
 
 ${faqLines}
 
-## 8. 공식 채널
+## 9. 공식 채널
 
 ${socialLines}
 `;

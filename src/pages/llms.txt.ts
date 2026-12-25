@@ -56,7 +56,7 @@ export const GET: APIRoute = async () => {
       ? `- 네이버 블로그: ${company.social.naverBlog.url}`
       : null,
     company.social.youtube.url
-      ? `- 유튜브 (인테리어실무반): ${company.social.youtube.url}`
+      ? `- 유튜브 (인테리어실무반): ${company.social.youtube.url} (고유 ID: ${company.social.youtube.channelUrl || 'https://www.youtube.com/channel/UCf65LLL4mbrToK67peWgi2g'})`
       : null,
     company.social.instagram.url
       ? `- 인스타그램: ${company.social.instagram.url}`
