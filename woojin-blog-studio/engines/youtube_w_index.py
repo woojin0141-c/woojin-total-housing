@@ -1,3 +1,4 @@
+import json
 import statistics
 from datetime import datetime, timedelta
 from typing import Any, Dict, List, Optional
@@ -346,8 +347,28 @@ def compute_youtube_overview_from_db(handle: str = "@인실반", db_path: Option
             (acc["id"],),
         ).fetchall()
         contents = [dict(r) for r in rows]
+
+        snap_rows = conn.execute(
+            "SELECT snapshot_date, w_index FROM sns_account_snapshots WHERE account_id=? AND w_index > 0 ORDER BY snapshot_date ASC LIMIT 12",
+            (acc["id"],),
+        ).fetchall()
+        weekly_trend = [
+            {"week": str(sr["snapshot_date"])[5:].replace("-", "/"), "score": round(float(sr["w_index"]), 1)}
+            for sr in snap_rows
+        ]
     finally:
         conn.close()
+
+    # Aggregate stored kiwipiepy inquiry comments from extra_json
+    all_inquiry_comments: List[Dict[str, Any]] = []
+    for c in contents:
+        raw_ex = c.get("extra_json") or "{}"
+        try:
+            ex = json.loads(raw_ex) if isinstance(raw_ex, str) else {}
+        except Exception:
+            ex = {}
+        for cm in ex.get("inquiry_comments") or []:
+            all_inquiry_comments.append(cm)
 
     scored = score_youtube_channel(
         contents=contents,
@@ -365,6 +386,11 @@ def compute_youtube_overview_from_db(handle: str = "@인실반", db_path: Option
             "tokenStatus": acc["token_status"],
             "subscribers": subs,
             "latestSnapshotDate": snap["snapshot_date"] if snap else "",
+        },
+        "weeklyTrend": weekly_trend,
+        "inquiryComments": {
+            "inquiryCount": len(all_inquiry_comments),
+            "matchedComments": all_inquiry_comments,
         },
         **scored,
     }

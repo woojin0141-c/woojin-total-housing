@@ -9,7 +9,8 @@ from typing import Any, Callable, Dict, Iterable, List, Optional, Tuple
 import httpx
 
 from collectors.sns_config import KST, get_pacific_date_str, load_sns_config
-from core.db import get_conn, write_tx
+from core.db import STUDIO_DIR, get_conn, write_tx
+from engines.comment_intent_kiwi import classify_inquiry_comments
 
 YOUTUBE_DATA_BASE = "https://www.googleapis.com/youtube/v3"
 YOUTUBE_ANALYTICS_BASE = "https://youtubeanalytics.googleapis.com/v2/reports"
@@ -307,12 +308,18 @@ class YouTubeCollector:
         self.config = config or load_sns_config()
         self._http_client = http_client
 
+    def _resolved_oauth_secret_path(self) -> str:
+        raw = self.oauth_client_secret_path
+        if not raw:
+            return ""
+        return raw if os.path.isabs(raw) else os.path.join(STUDIO_DIR, raw)
+
     def is_configured(self) -> Dict[str, bool]:
+        sec_path = self._resolved_oauth_secret_path()
         return {
             "dataApiConfigured": bool(self.api_key),
-            "analyticsOAuthConfigured": bool(
-                self.oauth_token or (self.oauth_client_secret_path and os.path.exists(self.oauth_client_secret_path))
-            ),
+            "analyticsOAuthConfigured": bool(self.oauth_token),
+            "oauthClientSecretPresent": bool(sec_path and os.path.exists(sec_path)),
         }
 
     def _get(
@@ -446,6 +453,43 @@ class YouTubeCollector:
             )
             items.extend(data.get("items") or [])
         return items
+
+    def fetch_video_comments(self, video_id: str, max_results: int = 50) -> List[Dict[str, str]]:
+        """Fetch public top-level comments for a video via commentThreads.list (1 quota unit)."""
+        if not self.api_key or not video_id:
+            return []
+        try:
+            data = self._get(
+                "commentThreads.list",
+                f"{YOUTUBE_DATA_BASE}/commentThreads",
+                params={
+                    "part": "snippet",
+                    "videoId": video_id,
+                    "maxResults": min(100, max(1, int(max_results))),
+                    "textFormat": "plainText",
+                    "order": "relevance",
+                    "key": self.api_key,
+                },
+                quota_bucket="daily_default",
+                quota_cost=1,
+            )
+        except Exception:
+            # Comments disabled or unavailable on a specific video
+            return []
+
+        out: List[Dict[str, str]] = []
+        for item in data.get("items") or []:
+            top = ((item.get("snippet") or {}).get("topLevelComment") or {}).get("snippet") or {}
+            txt = str(top.get("textDisplay") or top.get("textOriginal") or "").strip()
+            if txt:
+                out.append({
+                    "id": str(item.get("id") or ""),
+                    "author": str(top.get("authorDisplayName") or "시청자"),
+                    "text": txt,
+                    "publishedAt": str(top.get("publishedAt") or ""),
+                    "videoId": video_id,
+                })
+        return out
 
     def fetch_analytics_video_metrics(self, start_date: str, end_date: str) -> Dict[str, dict]:
         """
@@ -581,6 +625,106 @@ class YouTubeCollector:
         total_views = _to_int(stats.get("viewCount")) or 0
         video_cnt = _to_int(stats.get("videoCount")) or len(videos)
 
+        # Read existing cached classifications BEFORE network calls (no open write lock!)
+        existing_types: Dict[str, str] = {}
+        conn_ro = get_conn(self.db_path)
+        try:
+            acc_ro = conn_ro.execute(
+                "SELECT id FROM sns_accounts WHERE platform='YOUTUBE' AND handle=?",
+                (handle,),
+            ).fetchone()
+            if acc_ro:
+                existing_types = {
+                    r["content_id"]: r["content_type"]
+                    for r in conn_ro.execute(
+                        "SELECT content_id, content_type FROM sns_contents WHERE platform='YOUTUBE' AND account_id=?",
+                        (acc_ro["id"],),
+                    ).fetchall()
+                }
+        finally:
+            conn_ro.close()
+
+        # Perform ALL network calls (Shorts HEAD fallback & commentThreads.list) & Kiwi classification
+        # strictly OUTSIDE `write_tx` so SQLite BEGIN IMMEDIATE lock is never held during I/O.
+        prepared_videos: List[Dict[str, Any]] = []
+        total_comments_fetched = 0
+        total_inquiry_comments = 0
+        for v in videos:
+            vid = v["id"]
+            v_snip = v.get("snippet") or {}
+            v_cd = v.get("contentDetails") or {}
+            v_st = batch_stats.get(vid) or v.get("statistics") or {}
+            dur_sec = parse_iso8601_duration(v_cd.get("duration", "0"))
+            pub_at = _normalize_date_str(v_snip.get("publishedAt", ""))
+            cohort = classify_youtube_cohort(pub_at, self.config)
+
+            if vid in existing_types and dur_sec <= 180:
+                ctype, csrc = existing_types[vid], "db_cache"
+            else:
+                ctype, csrc = classify_youtube_content_type(
+                    vid, dur_sec, uush_video_ids=uush_ids, config=self.config
+                )
+
+            desc = v_snip.get("description") or ""
+            tags = re.findall(r"#([0-9A-Za-z가-힣_]+)", desc)
+            thumb = ((v_snip.get("thumbnails") or {}).get("high") or {}).get("url") or ""
+            permalink = f"https://www.youtube.com/shorts/{vid}" if ctype == "YT_SHORTS" else f"https://www.youtube.com/watch?v={vid}"
+
+            an = analytics_map.get(vid, {})
+            ctr_info = ctr_map.get(vid, {})
+            views_val = an.get("views") if an.get("views") is not None else _to_int(v_st.get("viewCount"))
+            likes_val = _to_int(v_st.get("likeCount"))  # None if hidden
+            comments_val = _to_int(v_st.get("commentCount"))
+
+            vid_comments: List[Dict[str, str]] = []
+            inq_res: Dict[str, Any] = {"inquiryCount": 0, "matchedComments": []}
+            if comments_val and comments_val > 0:
+                vid_comments = self.fetch_video_comments(vid, max_results=50)
+                total_comments_fetched += len(vid_comments)
+                if vid_comments:
+                    inq_res = classify_inquiry_comments(vid_comments, config=self.config)
+                    total_inquiry_comments += int(inq_res.get("inquiryCount") or 0)
+
+            extra_payload = {
+                "shorts_classification_source": csrc,
+                "fetched_comments_count": len(vid_comments),
+                "inquiry_comments": [
+                    {
+                        "id": m.get("id", ""),
+                        "author": m.get("author", ""),
+                        "text": m.get("text", ""),
+                        "matchedKeywords": m.get("matchedKeywords", []),
+                        "confidence": m.get("confidence", "MEDIUM"),
+                        "videoId": vid,
+                        "videoTitle": v_snip.get("title") or "",
+                    }
+                    for m in (inq_res.get("matchedComments") or [])
+                ],
+            }
+            prepared_videos.append({
+                "vid": vid,
+                "ctype": ctype,
+                "title": v_snip.get("title") or "",
+                "desc": desc,
+                "permalink": permalink,
+                "thumb": thumb,
+                "dur_sec": dur_sec,
+                "pub_at": pub_at,
+                "cohort": cohort,
+                "tags": tags,
+                "extra_payload": extra_payload,
+                "views_val": views_val,
+                "engaged_views": an.get("engaged_views"),
+                "likes_val": likes_val,
+                "comments_val": comments_val,
+                "avg_view_pct": an.get("avg_view_pct"),
+                "ctr_pct": ctr_info.get("ctr_pct"),
+                "follows_gained": an.get("follows_gained"),
+                "inquiry_count": int(inq_res.get("inquiryCount") or 0),
+                "raw_metrics": {"stats": v_st, "analytics": an, "reporting": ctr_info},
+            })
+
+        # Fast atomic SQLite persistence (pure DB writes, zero I/O inside transaction)
         with write_tx(self.db_path) as conn:
             acc = conn.execute(
                 "SELECT id, is_own FROM sns_accounts WHERE platform='YOUTUBE' AND handle=?",
@@ -607,37 +751,8 @@ class YouTubeCollector:
                 )
                 account_id = cur.lastrowid
 
-            # Cache existing classifications so we don't repeat HEAD calls unnecessarily
-            existing_types = {
-                r["content_id"]: r["content_type"]
-                for r in conn.execute(
-                    "SELECT content_id, content_type FROM sns_contents WHERE platform='YOUTUBE' AND account_id=?",
-                    (account_id,),
-                ).fetchall()
-            }
-
             synced_count = 0
-            for v in videos:
-                vid = v["id"]
-                v_snip = v.get("snippet") or {}
-                v_cd = v.get("contentDetails") or {}
-                v_st = batch_stats.get(vid) or v.get("statistics") or {}
-                dur_sec = parse_iso8601_duration(v_cd.get("duration", "0"))
-                pub_at = _normalize_date_str(v_snip.get("publishedAt", ""))
-                cohort = classify_youtube_cohort(pub_at, self.config)
-
-                if vid in existing_types and dur_sec <= 180:
-                    ctype, csrc = existing_types[vid], "db_cache"
-                else:
-                    ctype, csrc = classify_youtube_content_type(
-                        vid, dur_sec, uush_video_ids=uush_ids, config=self.config
-                    )
-
-                desc = v_snip.get("description") or ""
-                tags = re.findall(r"#([0-9A-Za-z가-힣_]+)", desc)
-                thumb = ((v_snip.get("thumbnails") or {}).get("high") or {}).get("url") or ""
-                permalink = f"https://www.youtube.com/shorts/{vid}" if ctype == "YT_SHORTS" else f"https://www.youtube.com/watch?v={vid}"
-
+            for pv in prepared_videos:
                 conn.execute(
                     """
                     INSERT INTO sns_contents
@@ -659,49 +774,44 @@ class YouTubeCollector:
                     """,
                     (
                         account_id,
-                        vid,
-                        ctype,
-                        v_snip.get("title") or "",
-                        desc,
-                        permalink,
-                        thumb,
-                        dur_sec,
-                        pub_at,
-                        cohort,
-                        json.dumps(tags, ensure_ascii=False),
-                        json.dumps({"shorts_classification_source": csrc}, ensure_ascii=False),
+                        pv["vid"],
+                        pv["ctype"],
+                        pv["title"],
+                        pv["desc"],
+                        pv["permalink"],
+                        pv["thumb"],
+                        pv["dur_sec"],
+                        pv["pub_at"],
+                        pv["cohort"],
+                        json.dumps(pv["tags"], ensure_ascii=False),
+                        json.dumps(pv["extra_payload"], ensure_ascii=False),
                         now_iso,
                     ),
                 )
                 cpk = conn.execute(
                     "SELECT id FROM sns_contents WHERE platform='YOUTUBE' AND content_id=?",
-                    (vid,),
+                    (pv["vid"],),
                 ).fetchone()["id"]
-
-                an = analytics_map.get(vid, {})
-                ctr_info = ctr_map.get(vid, {})
-                views_val = an.get("views") if an.get("views") is not None else _to_int(v_st.get("viewCount"))
-                likes_val = _to_int(v_st.get("likeCount"))  # None if hidden
-                comments_val = _to_int(v_st.get("commentCount"))
 
                 conn.execute(
                     """
                     INSERT INTO sns_content_metrics
                     (content_pk, captured_at, views, engaged_views, likes, comments, avg_view_pct,
-                     ctr_pct, follows_gained, is_finalized, raw_json)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?)
+                     ctr_pct, follows_gained, inquiry_comment_count, is_finalized, raw_json)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?)
                     """,
                     (
                         cpk,
                         now_iso,
-                        views_val,
-                        an.get("engaged_views"),
-                        likes_val,
-                        comments_val,
-                        an.get("avg_view_pct"),
-                        ctr_info.get("ctr_pct"),
-                        an.get("follows_gained"),
-                        json.dumps({"stats": v_st, "analytics": an, "reporting": ctr_info}, ensure_ascii=False),
+                        pv["views_val"],
+                        pv["engaged_views"],
+                        pv["likes_val"],
+                        pv["comments_val"],
+                        pv["avg_view_pct"],
+                        pv["ctr_pct"],
+                        pv["follows_gained"],
+                        pv["inquiry_count"],
+                        json.dumps(pv["raw_metrics"], ensure_ascii=False),
                     ),
                 )
                 synced_count += 1
@@ -720,13 +830,41 @@ class YouTubeCollector:
                 (account_id, now_kst.strftime("%Y-%m-%d"), subs, video_cnt, total_views, now_iso),
             )
 
+        # Compute & persist W-YT Index v2.0 score onto today's snapshot
+        from engines.youtube_w_index import compute_youtube_overview_from_db
+
+        yt_ov = compute_youtube_overview_from_db(handle=handle, db_path=self.db_path)
+        if yt_ov.get("ok"):
+            with write_tx(self.db_path) as conn:
+                conn.execute(
+                    """
+                    UPDATE sns_account_snapshots
+                    SET w_index=?, grade=?, sub_scores_json=?
+                    WHERE account_id=? AND snapshot_date=?
+                    """,
+                    (
+                        yt_ov["wYtIndex"],
+                        yt_ov["grade"],
+                        json.dumps(yt_ov["subScores"], ensure_ascii=False),
+                        account_id,
+                        now_kst.strftime("%Y-%m-%d"),
+                    ),
+                )
+
         return {
             "ok": True,
             "mode": "api",
             "handle": handle,
             "channelId": channel_id,
+            "channelTitle": snippet.get("title") or handle,
             "subscribers": subs,
+            "totalChannelViews": total_views,
+            "totalChannelVideos": video_cnt,
             "syncedVideos": synced_count,
+            "fetchedComments": total_comments_fetched,
+            "inquiryCommentsDetected": total_inquiry_comments,
+            "wYtIndex": yt_ov.get("wYtIndex") if yt_ov.get("ok") else None,
+            "grade": yt_ov.get("grade") if yt_ov.get("ok") else None,
             "analyticsConnected": bool(self.oauth_token),
         }
 
