@@ -364,6 +364,38 @@ class TestSNSSafetyRules(unittest.TestCase):
         self.assertEqual(fake_sess.create_data["is_ai_generated"], "true")
         self.assertLessEqual(len(res_ig["hashtags"]), 5)
 
+    # ------------------------------------------------------------------
+    # 8. Studio Random 3-Pack: Distinct 3 Sites x Distinct 3 Formats
+    # ------------------------------------------------------------------
+    def test_08_studio_random_three_distinct_sites_and_formats(self) -> None:
+        import daily_shorts_autopilot as ap
+        import shorts_studio_app as studio
+
+        seen_format_combos: set[tuple[str, ...]] = set()
+        seen_site_combos: set[tuple[str, ...]] = set()
+        for seed in range(1, 21):
+            rng = random.Random(seed)
+            slots = ap.pick_studio_random_slots(count=3, produced=[], voice_engine="auto", rng=rng)
+            self.assertEqual(len(slots), 3)
+            fmts = [s["format"] for s in slots]
+            self.assertEqual(len(set(fmts)), 3, f"Formats must be 3 distinct: {fmts}")
+            seen_format_combos.add(tuple(sorted(fmts)))
+
+            used_slugs: set[str] = set()
+            for s in slots:
+                proj = ap.pick_next_project(s["format"], produced=[], exclude_slugs=used_slugs, randomized=True, rng=rng)
+                used_slugs.add(proj["slug"])
+            self.assertEqual(len(used_slugs), 3, f"Sites must be 3 distinct: {used_slugs}")
+            seen_site_combos.add(tuple(sorted(used_slugs)))
+
+            pack = studio.preview_random_pack(count=3, rng=rng)
+            self.assertEqual(len(pack), 3)
+            self.assertEqual(len({x["format_id"] for x in pack}), 3)
+            self.assertEqual(len({x["site_slug"] for x in pack}), 3)
+
+        self.assertGreater(len(seen_format_combos), 3, "Random studio formats should vary across runs")
+        self.assertGreater(len(seen_site_combos), 5, "Random studio sites should vary across runs")
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

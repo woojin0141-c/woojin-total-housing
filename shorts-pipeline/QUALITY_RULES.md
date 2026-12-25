@@ -2,12 +2,11 @@
 
 대표님 피드백을 반영해 지속적으로 고도화하고 확정된 숏폼 자동 생성 파이프라인의 영구 품질 기준입니다.
 
-## 1. 일일 자동 생성 편성 규칙 (매일 오전 9시 · 하루 3편 · 다양한 포맷)
-- 기본 실행 명령: `daily_shorts_autopilot.py --mode full --count 3 --voice-engine auto`
-- 매일 **서로 다른 3개 현장 × 서로 다른 3개 포맷**으로 총 **3편**을 자동 생성한다.
-  - **슬롯 1 (음성형 · B안)**: 실시간 반응 상위 음성 포맷 × **Gemini 3.8 Flash TTS (`Kore`, 원패스 화자 고정)**
-  - **슬롯 2 (음성형 · C-1안)**: 타 음성 포맷 순환 × **대표님 실제 목소리 (`ceo_main`, 로컬 GPU Qwen3-TTS 원패스 화자 고정)**
-  - **슬롯 3 (비주얼/다양성 확장)**: `material_lookbook`(12초 어반 재즈 자재 모음) · `luxury_hometour`(무자막 홈투어) · 잔여 음성 포맷 순환 배치
+## 1. 일일 자동 생성 편성 규칙 (제1 최우선: 안전 운영 규칙 v2026.12 · 매일 09:13 · 스튜디오 랜덤 3편)
+- **제1 최우선 규칙**: 모든 생성·예약·업로드는 `.agents/rules/sns-upload-safety.md`(**SNS Automation Safety Rules v2026.12**)을 예외 없이 최우선 준수한다.
+- 기본 실행 명령: `daily_shorts_autopilot.py --mode full --count 3 --selection-mode studio_random --voice-engine auto --auto-upload --upload-engine api`
+- 매일 **숏츠 제작 스튜디오(`shorts_studio_app.py`)**의 자동 생산 가능 7대 포맷 풀에서 **서로 다른 3개 현장 × 서로 다른 3개 포맷**을 랜덤으로 추첨해 총 **3편**을 자동 생성한다. (스튜디오 Web GUI에서도 `[🚀 랜덤 3편 자동 생산]` 원클릭 실행 가능)
+- 각 포맷에 스튜디오 최적 감정·속도 및 듀얼 음성(B안 Gemini 3.8 + C-1안 대표님 목소리 `ceo_main` / 비주얼 포맷은 전용 BGM)이 자동 매칭된다.
 - 8대 오토파일럿 포맷 풀: `viral_story_letterbox`(3번 썰·레터박스), `kinetic_whip_cinema`(7번 키네틱 휩팬 시네마), `hiroom_empathy_story`(8번 히로움형 소비자 공감·문제제기 스토리), `formatB_3d_hybrid`(9번 3D 시공 단면 하이브리드), `fast_list_tips`(4번 초고속 꿀템 리스트), `insilvan_vlog`(1번 인실반 브이로그), `material_lookbook`(자재 룩북), `luxury_hometour`(5번 무자막 홈투어).
 - **플랫폼별 업로드 분배 & 안전 운영 규칙 (`SNS Automation Safety Rules v2026.12`, `.agents/rules/sns-upload-safety.md`)**:
   - **공식 API 전용 (브라우저 RPA 영구 금지)**: 유튜브는 공식 `YouTube Data API v3` (`videos.insert`), 인스타그램은 공식 `Instagram Graph API` (`media_publish`)만 사용한다. (Playwright/Selenium/CDP/비밀번호 로그인 금지)

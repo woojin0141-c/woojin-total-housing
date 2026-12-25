@@ -19,6 +19,7 @@ from __future__ import annotations
 import argparse
 import datetime as dt
 import json
+import random
 import re
 import subprocess
 import sys
@@ -334,6 +335,110 @@ def build_safety_snapshot() -> dict[str, Any]:
 # ---------------------------------------------------------------------------
 JOBS_LOCK = threading.Lock()
 ACTIVE_JOBS: dict[str, dict[str, Any]] = {}
+
+
+def preview_random_pack(count: int = 3, rng: random.Random | None = None) -> list[dict[str, Any]]:
+    """
+    숏츠 제작 스튜디오 랜덤 3편 조합 미리보기:
+    - 스튜디오 자동 생산 가능 7대 포맷 중 서로 다른 3개 포맷 랜덤 선택
+    - 실제 포트폴리오 현장 중 서로 다른 3개 현장 랜덤 선택
+    """
+    r = rng or random.SystemRandom()
+    auto_fmts = [f for f in FORMATS_CATALOG if f.get("autopilot_supported")]
+    projects = [p for p in scan_projects() if p.get("photo_count", 0) >= 3] or scan_projects()
+    n = max(1, min(count, len(auto_fmts), len(projects)))
+    picked_fmts = r.sample(auto_fmts, n)
+    picked_projs = r.sample(projects, n)
+    voice_by_id = {v["id"]: v for v in VOICES_CATALOG}
+    em_by_id = {e["id"]: e for e in EMOTIONS_CATALOG}
+    pc_by_id = {p["id"]: p for p in PACES_CATALOG}
+    pack: list[dict[str, Any]] = []
+    for idx, (f, p) in enumerate(zip(picked_fmts, picked_projs), 1):
+        v = voice_by_id.get(f["default_voice"], VOICES_CATALOG[0])
+        em = em_by_id.get(f.get("default_emotion", "auto"), EMOTIONS_CATALOG[0])
+        pc = pc_by_id.get(f.get("default_pace", "standard"), PACES_CATALOG[1])
+        pack.append({
+            "slot": idx,
+            "format_id": f["id"],
+            "format_num": f["num"],
+            "format_name": f["name"],
+            "badge": f["badge"],
+            "site_slug": p["slug"],
+            "site_title": p["title"],
+            "site_location": p.get("location") or "부산",
+            "site_area": p.get("area") or "",
+            "voice_name": v["name"],
+            "emotion_name": em["name"],
+            "pace_name": pc["name"],
+        })
+    return pack
+
+
+def start_random_batch_job(payload: dict[str, Any]) -> dict[str, Any]:
+    """
+    숏츠 제작 스튜디오에서 서로 다른 3개 현장 × 3개 포맷 랜덤 3편 일괄 자동 생산 실행.
+    제1 최우선 규칙: SNS Automation Safety Rules v2026.12 (공식 API 전용 · RPA 영구 금지) 강제 적용.
+    """
+    job_id = dt.datetime.now().strftime("batch_%Y%m%d_%H%M%S")
+    job_file = JOBS_DIR / f"{job_id}.json"
+    count = max(1, min(3, int(payload.get("count", 3))))
+    upload_mode = payload.get("upload_mode", "preview_only")
+
+    cmd = [
+        sys.executable,
+        str(HERE / "daily_shorts_autopilot.py"),
+        "--mode", "full",
+        "--count", str(count),
+        "--selection-mode", "studio_random",
+        "--voice-engine", "auto",
+    ]
+    if upload_mode in ("youtube_safe_schedule", "youtube_then_ig_staggered"):
+        cmd += ["--auto-upload", "--upload-engine", "api"]
+
+    job_record: dict[str, Any] = {
+        "job_id": job_id,
+        "created_at": dt.datetime.now().isoformat(timespec="seconds"),
+        "status": "running",
+        "payload": payload,
+        "command": " ".join(cmd),
+        "logs": [
+            "[#1 최우선 규칙] SNS Automation Safety Rules v2026.12 준수",
+            f"[스튜디오 랜덤 {count}편 자동 생산 시작 (서로 다른 {count}개 현장 × {count}개 포맷)]",
+            " ".join(cmd),
+        ],
+    }
+    job_file.write_text(json.dumps(job_record, ensure_ascii=False, indent=2), encoding="utf-8")
+    with JOBS_LOCK:
+        ACTIVE_JOBS[job_id] = job_record
+
+    def _worker() -> None:
+        try:
+            proc = subprocess.Popen(
+                cmd,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.STDOUT,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+                cwd=str(REPO_ROOT),
+            )
+            assert proc.stdout is not None
+            for line in proc.stdout:
+                with JOBS_LOCK:
+                    ACTIVE_JOBS[job_id]["logs"].append(line.rstrip())
+                    ACTIVE_JOBS[job_id]["logs"] = ACTIVE_JOBS[job_id]["logs"][-160:]
+            rc = proc.wait()
+            with JOBS_LOCK:
+                ACTIVE_JOBS[job_id]["status"] = "done" if rc == 0 else "failed"
+                ACTIVE_JOBS[job_id]["logs"].append(f"[랜덤 {count}편 생산 완료] exit_code={rc}")
+                job_file.write_text(json.dumps(ACTIVE_JOBS[job_id], ensure_ascii=False, indent=2), encoding="utf-8")
+        except Exception as e:
+            with JOBS_LOCK:
+                ACTIVE_JOBS[job_id]["status"] = "failed"
+                ACTIVE_JOBS[job_id]["logs"].append(f"[오류] {e}")
+
+    threading.Thread(target=_worker, daemon=True).start()
+    return job_record
 
 
 def start_production_job(payload: dict[str, Any]) -> dict[str, Any]:
@@ -663,7 +768,7 @@ STUDIO_HTML = r"""<!doctype html>
     <div class="sticky-panel">
       <div class="safety-card">
         <div class="section-head" style="margin-bottom:8px;">
-          <strong style="font-size:13.5px;">🛡️ SNS 안전 운영 규칙 (v2026.12) 실시간 가드</strong>
+          <strong style="font-size:13.5px;">🛡️ [제1 최우선 규칙] SNS 안전 운영 규칙 (v2026.12)</strong>
           <span id="safety-badge" class="pill green">정상 가동</span>
         </div>
         <div class="safety-row"><span class="safety-k">업로드 경로</span><span class="safety-v" style="color:var(--green);">공식 API 전용 (브라우저 RPA 차단)</span></div>
@@ -672,6 +777,18 @@ STUDIO_HTML = r"""<!doctype html>
         <div class="safety-row"><span class="safety-k">인스타 교차 시차 (+2~4h)</span><span id="sf-ig-next" class="safety-v">계산 중...</span></div>
         <div class="safety-row"><span class="safety-k">인스타 해시태그·AI 고지</span><span class="safety-v">최대 5개 엄격 제한 · AI 라벨 ON</span></div>
         <div class="safety-row"><span class="safety-k">인스타 워밍업·2FA 게이트</span><span id="sf-ig-ready" class="safety-v">-</span></div>
+      </div>
+
+      <div class="section" style="border-color:#3a2f1d;background:#1a1815;">
+        <div class="section-head" style="margin-bottom:10px;">
+          <h2>🎲 오늘의 랜덤 3편 자동 생성</h2>
+          <span class="pill">서로 다른 3현장 × 3포맷</span>
+        </div>
+        <div id="random-pack-list" style="font-size:12px;color:var(--muted);line-height:1.65;margin-bottom:10px;">랜덤 조합 불러오는 중...</div>
+        <div class="btn-row" style="margin-top:6px;">
+          <button class="btn" style="background:#262933;color:var(--text);border:1px solid var(--border);" onclick="loadRandomPack()">🔀 3편 다시 뽑기</button>
+          <button class="btn btn-run" onclick="runRandomBatch()">🚀 랜덤 3편 자동 생산</button>
+        </div>
       </div>
 
       <div class="section">
@@ -739,6 +856,43 @@ async function init() {
   document.getElementById('site-count').textContent = DATA.projects.length;
   renderSafety();
   renderAll();
+  loadRandomPack();
+}
+
+async function loadRandomPack() {
+  const res = await fetch('/api/random-pack');
+  const pack = await res.json();
+  document.getElementById('random-pack-list').innerHTML = pack.map(s =>
+    `<div style="padding:5px 0;border-bottom:1px dashed #2e2a22;">` +
+    `<b style="color:var(--accent);">#${s.slot} ${s.format_num} ${s.format_name}</b> ` +
+    `<span class="pill blue" style="font-size:10px;padding:1px 6px;">${s.badge}</span><br>` +
+    `🏠 ${s.site_title} <span style="color:#8b93a7;">(${s.voice_name} · ${s.pace_name})</span></div>`
+  ).join('');
+}
+
+async function runRandomBatch() {
+  const logBox = document.getElementById('job-log');
+  logBox.style.display = 'block';
+  logBox.textContent = '랜덤 3편 자동 생산(서로 다른 3개 현장 × 3개 포맷) 요청 중...';
+  const res = await fetch('/api/run-random-batch', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({count: 3, upload_mode: STATE.upload_mode}),
+  });
+  const job = await res.json();
+  logBox.textContent = job.logs.join('\n');
+  showToast('스튜디오 랜덤 3편 자동 생산이 시작되었습니다!');
+  if (pollTimer) clearInterval(pollTimer);
+  pollTimer = setInterval(async () => {
+    const jr = await fetch('/api/job/' + job.job_id);
+    const jd = await jr.json();
+    logBox.textContent = jd.logs.join('\n');
+    logBox.scrollTop = logBox.scrollHeight;
+    if (jd.status !== 'running') {
+      clearInterval(pollTimer);
+      showToast(jd.status === 'done' ? '랜덤 3편 자동 생산 완료!' : '실행 종료 — 로그 확인');
+    }
+  }, 2000);
 }
 
 function renderSafety() {
@@ -1038,6 +1192,8 @@ class StudioHandler(BaseHTTPRequestHandler):
             })
         elif path == "/api/safety":
             self._send_json(build_safety_snapshot())
+        elif path == "/api/random-pack":
+            self._send_json(preview_random_pack(count=3))
         elif path.startswith("/api/job/"):
             jid = path.split("/")[-1]
             with JOBS_LOCK:
@@ -1056,6 +1212,12 @@ class StudioHandler(BaseHTTPRequestHandler):
             body = self.rfile.read(n).decode("utf-8", errors="replace")
             payload = json.loads(body) if body else {}
             job = start_production_job(payload)
+            self._send_json(job)
+        elif path == "/api/run-random-batch":
+            n = int(self.headers.get("Content-Length", "0"))
+            body = self.rfile.read(n).decode("utf-8", errors="replace")
+            payload = json.loads(body) if body else {}
+            job = start_random_batch_job(payload)
             self._send_json(job)
         else:
             self.send_error(HTTPStatus.NOT_FOUND)

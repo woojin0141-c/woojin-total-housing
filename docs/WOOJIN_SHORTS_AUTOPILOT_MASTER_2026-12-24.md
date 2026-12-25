@@ -14,8 +14,9 @@
 
 ## 1. 일일 자동 생성 운영 규격 (확정)
 
+- **제1 최우선 규칙**: `.agents/rules/sns-upload-safety.md`(**SNS Automation Safety Rules v2026.12**) — 모든 생성·스케줄·자동 업로드에서 예외 없이 1순위 강제 준수.
 - **실행 주기**: 매일 오전 `09:13` (`Asia/Seoul`, 정각 `:00` 회피) — 노트북 PC(`GTX 1660 Ti`) 자동 스케줄 실행 (사무실 PC는 중복 방지 비활성화)
-- **생성 편수**: **하루 3편** (`--mode full --count 3 --voice-engine auto --auto-upload --upload-engine api`)
+- **생성 편수 및 선정 방식**: **하루 3편 · 숏츠 제작 스튜디오 랜덤 추첨** (`--mode full --count 3 --selection-mode studio_random --voice-engine auto --auto-upload --upload-engine api`) — 매 실행마다 **서로 다른 3개 현장 × 서로 다른 3개 스튜디오 포맷**을 랜덤 생성 (스튜디오 Web GUI에서도 `[🚀 랜덤 3편 자동 생산]` 지원)
 - **플랫폼별 업로드 분배 & 안전 규칙 (SNS Automation Safety Rules v2026.12 확정)**:
   - **공식 API 전용 (브라우저 RPA 영구 금지)**: Playwright/Selenium/CDP 원격 제어 및 비밀번호 로그인 영구 차단.
   - **유튜브 쇼츠 (`@인실반`)**: **전체 포맷 100% 공식 `YouTube Data API v3` 업로드** (`privacyStatus='private'` + `publishAt` 6~24시간 뒤 지터 예약, `hasPaidProductPlacement=False`, `containsSyntheticMedia=True`, 해시태그 3~5개 엄격 제한, PT 자정 할당량 & Circuit Breaker 적용)

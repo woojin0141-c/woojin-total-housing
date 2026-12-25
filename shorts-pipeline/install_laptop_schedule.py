@@ -49,13 +49,12 @@ def main() -> None:
     sidecar_json = sidecar_dir / "sidecar.json"
 
     py_cmd = str(py_exe)
-    run_cmd = f'"{py_cmd}" -u "{script_path}" --mode full --count 3 --voice-engine auto --auto-upload --upload-engine api'
+    run_cmd = f'"{py_cmd}" -u "{script_path}" --mode full --count 3 --selection-mode studio_random --voice-engine auto --auto-upload --upload-engine api'
     prompt = (
+        f"PRIORITY #1 RULE: Enforce SNS Automation Safety Rules v2026.12 (.agents/rules/sns-upload-safety.md) without exception. "
         f"Run `{run_cmd}` to collect live views, likes, and comments from @인실반 YouTube Shorts, "
-        f"generate 3 fresh Shorts in 3 diverse formats (B안 Gemini 3.8 Kore single-pass + C-1안 CEO voice ceo_main single-pass + visual format) "
-        f"from 3 distinct unused projects into {reports_dir}\\YYYY-MM-DD\\, and schedule-upload them ONLY via official APIs "
-        f"(YouTube Data API v3 private + 6~24h jittered publishAt + Instagram Graph API +2~4h cross-offset queue; zero browser RPA) "
-        f"under SNS Automation Safety Rules v2026.12. "
+        f"randomly pick 3 distinct unused projects x 3 distinct Shorts Studio formats (`studio_random`) into {reports_dir}\\YYYY-MM-DD\\, "
+        f"and schedule-upload them ONLY via official APIs (YouTube Data API v3 private + 6~24h jittered publishAt + Instagram Graph API +2~4h cross-offset queue; zero browser RPA). "
         f"Then read today's {reports_dir}\\YYYY-MM-DD\\daily_report.md and report a concise Korean summary with clickable file:// links and YouTube upload links."
     )
 

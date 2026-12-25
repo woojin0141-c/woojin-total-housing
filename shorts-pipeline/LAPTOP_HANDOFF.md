@@ -6,7 +6,7 @@
 
 | PC | 자동 쇼츠 스케줄 | 역할 |
 | :--- | :---: | :--- |
-| **노트북 PC (메인 오토파일럿)** | **Windows 작업 스케줄러 `WoojinDailyShortsAutopilot` 매일 `09:13` 활성** *(정각 `:00` 회피 · Antigravity Automations는 DISABLED 유지)* | 매일 09:13 3편 자동 생성(B안 Gemini 3.8 + C-1안 대표님 목소리 + 비주얼) → 공식 YouTube Data API v3 비공개 예약(`6~24h` 지터, 새벽 제외) + 공식 Instagram Graph API 교차 시차 큐(`+2~4h`, 1·5·6·9번 선별) + Google Drive 미러링 |
+| **노트북 PC (메인 오토파일럿)** | **Windows 작업 스케줄러 `WoojinDailyShortsAutopilot` 매일 `09:13` 활성** *(정각 `:00` 회피 · Antigravity Automations는 DISABLED 유지)* | **[제1 최우선] 안전 운영 규칙 v2026.12** 준수 하에 매일 09:13 **숏츠 제작 스튜디오 랜덤 3편(서로 다른 3개 현장 × 3개 포맷)** 자동 생성 → 공식 YouTube Data API v3 비공개 예약(`6~24h` 지터) + 공식 Instagram Graph API 교차 시차 큐(`+2~4h`, 1·5·6·9번 선별) + Google Drive 미러링 |
 | **사무실 PC (작업·검수용)** | **모두 비활성화 (DISABLED)** | 홈페이지·계약 포털 작업, 수동 숏폼 제작·검수 (Drive 미러링된 일일 리포트 및 영상 바로 확인 가능) |
 
 ## 2. 사무실 PC 접속 시 1클릭 최신화 & 중복 방지 실행

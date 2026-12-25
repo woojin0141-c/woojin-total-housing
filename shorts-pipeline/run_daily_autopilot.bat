@@ -18,7 +18,7 @@ echo [START] %DATE% %TIME% WoojinDailyShortsAutopilot (Official API Only / v2026
 echo ======================================================== >> "%LOG_FILE%"
 
 cd /d "%REPO_DIR%"
-"%PY_EXE%" -u "%SCRIPT%" --mode full --count 3 --voice-engine auto --auto-upload --upload-engine api >> "%LOG_FILE%" 2>&1
+"%PY_EXE%" -u "%SCRIPT%" --mode full --count 3 --selection-mode studio_random --voice-engine auto --auto-upload --upload-engine api >> "%LOG_FILE%" 2>&1
 set "EXIT_CODE=%ERRORLEVEL%"
 
 echo [END] %DATE% %TIME% EXIT_CODE=%EXIT_CODE% >> "%LOG_FILE%"

@@ -16,6 +16,7 @@ import argparse
 import datetime as dt
 import json
 import os
+import random
 import re
 import shutil
 import subprocess
@@ -463,13 +464,120 @@ def parse_project_md(md_path: Path) -> dict[str, Any] | None:
 VOICE_FORMATS = ["viral_story_letterbox", "hiroom_empathy_story", "kinetic_whip_cinema", "fast_list_tips", "insilvan_vlog"]
 VISUAL_FORMATS = ["material_lookbook", "luxury_hometour"]
 SPECIAL_3D_FORMATS = ["formatB_3d_hybrid"]
+STUDIO_RANDOM_FORMATS = VOICE_FORMATS + VISUAL_FORMATS  # 숏츠 제작 스튜디오 자동 생산 가능 7대 포맷 풀
 ALL_AUTOPILOT_FORMATS = VOICE_FORMATS + VISUAL_FORMATS + SPECIAL_3D_FORMATS
+
+STUDIO_FORMAT_DEFAULTS: dict[str, dict[str, str]] = {
+    "insilvan_vlog": {"emotion": "bright_vlog", "pace": "snappy"},
+    "viral_story_letterbox": {"emotion": "punchy_hook", "pace": "snappy"},
+    "fast_list_tips": {"emotion": "bright_vlog", "pace": "turbo"},
+    "luxury_hometour": {"emotion": "luxury_architect", "pace": "slow_luxury"},
+    "kinetic_whip_cinema": {"emotion": "punchy_hook", "pace": "snappy"},
+    "hiroom_empathy_story": {"emotion": "empathy_advice", "pace": "standard"},
+    "material_lookbook": {"emotion": "auto", "pace": "turbo"},
+}
 # 대표님 확정 채널 분배 규칙: 유튜브는 전체 포맷 업로드, 인스타그램은 1·5·6·9번(3D 하이브리드) 스타일만 선별 업로드
 INSTAGRAM_ALLOWED_FORMATS = {"insilvan_vlog", "luxury_hometour", "before_after_detail_loop", "formatB_3d_hybrid"}
 
 
 def channel_targets_label(fmt: str) -> str:
     return "유튜브 쇼츠 + 인스타그램 릴스 (1·5·6·9번 허용)" if fmt in INSTAGRAM_ALLOWED_FORMATS else "유튜브 쇼츠 전용 (인스타 제외)"
+
+
+def pick_studio_random_slots(
+    count: int,
+    produced: list[dict[str, Any]],
+    voice_engine: str = "auto",
+    gemini_voice: str | None = None,
+    voice_profile: str | None = None,
+    rng: random.Random | None = None,
+) -> list[dict[str, Any]]:
+    """
+    숏츠 제작 스튜디오 랜덤 3편 슬롯 추출기 (대표님 확정 규칙):
+    - 스튜디오 자동 생산 가능 7대 포맷 풀(`STUDIO_RANDOM_FORMATS`)에서
+      매 실행마다 **서로 다른 3개 포맷**을 진성 랜덤으로 중복 없이 추출
+    - 직전 회차에 사용된 포맷은 후순위로 두고 신선한 포맷을 우선 랜덤 셔플
+    - 각 포맷에 스튜디오 최적 감정·속도 및 듀얼 음성(B안 Gemini 3.8 + C-1안 대표님 목소리) 자동 페어링
+    """
+    r = rng or random.SystemRandom()
+    n = max(1, min(count, len(STUDIO_RANDOM_FORMATS)))
+    recent_fmts = {p.get("format") for p in produced[-3:] if p.get("format")}
+    fresh_fmts = [f for f in STUDIO_RANDOM_FORMATS if f not in recent_fmts]
+    older_fmts = [f for f in STUDIO_RANDOM_FORMATS if f in recent_fmts]
+    r.shuffle(fresh_fmts)
+    r.shuffle(older_fmts)
+    pool = fresh_fmts + older_fmts
+    chosen_formats = pool[:n]
+    r.shuffle(chosen_formats)
+
+    slots: list[dict[str, Any]] = []
+    voice_turn = 0
+    for fmt in chosen_formats:
+        fdef = STUDIO_FORMAT_DEFAULTS.get(fmt, {"emotion": "auto", "pace": "standard"})
+        if fmt in VISUAL_FORMATS:
+            slots.append({
+                "format": fmt,
+                "voice_engine": "none",
+                "gemini_voice": None,
+                "voice_profile": None,
+                "voice_label": "무음성·전용 BGM",
+                "file_suffix": "",
+                "video_pace": fdef["pace"],
+                "voice_emotion": fdef["emotion"],
+            })
+            continue
+
+        if voice_engine == "gemini":
+            gv = gemini_voice or "Kore"
+            slots.append({
+                "format": fmt,
+                "voice_engine": "gemini",
+                "gemini_voice": gv,
+                "voice_profile": None,
+                "voice_label": f"B안 Gemini 3.8 ({gv})",
+                "file_suffix": "_B안_gemini38",
+                "video_pace": fdef["pace"],
+                "voice_emotion": fdef["emotion"],
+            })
+        elif voice_engine == "qwen":
+            prof = voice_profile or "ceo_main"
+            slots.append({
+                "format": fmt,
+                "voice_engine": "qwen",
+                "gemini_voice": None,
+                "voice_profile": prof,
+                "voice_label": f"C-1안 대표님 목소리 ({prof})" if prof == "ceo_main" else f"로컬 음성 ({prof})",
+                "file_suffix": "_C-1안_대표님음성" if prof == "ceo_main" else f"_{prof}",
+                "video_pace": fdef["pace"],
+                "voice_emotion": fdef["emotion"],
+            })
+        else:
+            if voice_turn % 2 == 0:
+                gv = gemini_voice or r.choice(["Kore", "Kore", "Charon", "Aoede"])
+                slots.append({
+                    "format": fmt,
+                    "voice_engine": "gemini",
+                    "gemini_voice": gv,
+                    "voice_profile": None,
+                    "voice_label": f"B안 Gemini 3.8 ({gv})",
+                    "file_suffix": "_B안_gemini38",
+                    "video_pace": fdef["pace"],
+                    "voice_emotion": fdef["emotion"],
+                })
+            else:
+                prof = voice_profile or "ceo_main"
+                slots.append({
+                    "format": fmt,
+                    "voice_engine": "qwen",
+                    "gemini_voice": None,
+                    "voice_profile": prof,
+                    "voice_label": f"C-1안 대표님 목소리 ({prof})",
+                    "file_suffix": "_C-1안_대표님음성",
+                    "video_pace": fdef["pace"],
+                    "voice_emotion": fdef["emotion"],
+                })
+            voice_turn += 1
+    return slots
 
 
 def pick_daily_slots(
@@ -586,8 +694,12 @@ def pick_next_project(
     winning_format: str,
     produced: list[dict[str, Any]],
     exclude_slugs: set[str] | None = None,
+    *,
+    randomized: bool = True,
+    rng: random.Random | None = None,
 ) -> dict[str, Any]:
     excl = exclude_slugs or set()
+    r = rng or random.SystemRandom()
     done_pairs = {(p.get("slug"), p.get("format")) for p in produced}
     done_slugs = {p.get("slug") for p in produced} | excl
     # Pre-seed already manually uploaded sites so daily autopilot explores fresh projects first!
@@ -603,18 +715,24 @@ def pick_next_project(
         if proj:
             candidates.append(proj)
 
-    # Priority 1: never-used site (and not in recently manually done) with most photos
+    # Priority 1: never-used site (and not in recently manually done)
     fresh = [c for c in candidates if c["slug"] not in done_slugs and c["slug"] not in already_featured_recently]
     if fresh:
+        if randomized:
+            return r.choice(fresh)
         fresh.sort(key=lambda c: (c["completedDate"], len(c["images"])), reverse=True)
         return fresh[0]
     # Priority 2: any site not used today and not yet paired with winning_format
     unpaired = [c for c in candidates if c["slug"] not in excl and (c["slug"], winning_format) not in done_pairs]
     if unpaired:
+        if randomized:
+            return r.choice(unpaired)
         unpaired.sort(key=lambda c: len(c["images"]), reverse=True)
         return unpaired[0]
     avail = [c for c in candidates if c["slug"] not in excl]
-    return avail[0] if avail else candidates[0]
+    if avail:
+        return r.choice(avail) if randomized else avail[0]
+    return candidates[0]
 
 
 def verify_and_bind_cut_photos(
@@ -1319,8 +1437,14 @@ def main() -> None:
     parser.add_argument("--process-ig-queue", action="store_true", help="교차 시차(+2~4h)가 도래한 인스타 릴스 예약 큐 처리")
     parser.add_argument("--format", default=None, choices=ALL_AUTOPILOT_FORMATS, help="특정 포맷 강제 지정 (예: before_after_split_reveal)")
     parser.add_argument("--slug", default=None, help="특정 현장 slug 강제 지정 (예: busan-sasang-lucky-jurye-28py-remodeling)")
-    parser.add_argument("--video-pace", default="standard", choices=list(PACE_FACTORS.keys()), help="영상 속도/호흡 템포 (slow_luxury / standard / snappy / turbo)")
-    parser.add_argument("--voice-emotion", default="auto", help="목소리 감정/말투 (auto / calm_expert / bright_vlog / empathy_advice / punchy_hook / luxury_architect / warm_family)")
+    parser.add_argument(
+        "--selection-mode",
+        choices=["studio_random", "ranking"],
+        default="studio_random",
+        help="3편 선정 방식 (기본 studio_random=숏츠 제작 스튜디오 랜덤 서로 다른 3개 현장 × 3개 포맷, ranking=유튜브 1위 순환)",
+    )
+    parser.add_argument("--video-pace", default=None, choices=list(PACE_FACTORS.keys()), help="영상 속도/호흡 템포 (생략 시 포맷 기본값 자동 적용)")
+    parser.add_argument("--voice-emotion", default=None, help="목소리 감정/말투 (생략 시 포맷 기본값 자동 적용)")
     args = parser.parse_args()
 
     from sns_safety_guard import (
@@ -1399,14 +1523,25 @@ def main() -> None:
     produced = json.loads(PRODUCED_PATH.read_text(encoding="utf-8")) if PRODUCED_PATH.exists() else []
     generated_items = []
     if args.mode == "full":
-        daily_slots = pick_daily_slots(
-            fmt_ranking,
-            count=max(1, args.count),
-            produced=produced,
-            voice_engine=args.voice_engine,
-            gemini_voice=args.gemini_voice,
-            voice_profile=args.voice_profile,
-        )
+        print("[#1 최우선 규칙] SNS Automation Safety Rules v2026.12 적용 (공식 API 전용 · 비공개 6~24h 지터 예약 · Circuit Breaker)")
+        if args.selection_mode == "studio_random":
+            daily_slots = pick_studio_random_slots(
+                count=max(1, args.count),
+                produced=produced,
+                voice_engine=args.voice_engine,
+                gemini_voice=args.gemini_voice if args.voice_engine == "gemini" else None,
+                voice_profile=args.voice_profile,
+            )
+            print(f"[스튜디오 랜덤 3편 모드] 서로 다른 {len(daily_slots)}개 현장 × {len(daily_slots)}개 포맷 랜덤 추첨 완료")
+        else:
+            daily_slots = pick_daily_slots(
+                fmt_ranking,
+                count=max(1, args.count),
+                produced=produced,
+                voice_engine=args.voice_engine,
+                gemini_voice=args.gemini_voice,
+                voice_profile=args.voice_profile,
+            )
         used_today_slugs: set[str] = set()
         shared_cloner: QwenVoiceCloner | None = None
         for idx, slot in enumerate(daily_slots):
@@ -1417,11 +1552,18 @@ def main() -> None:
                 if not proj:
                     raise FileNotFoundError(f"지정된 현장 프로젝트가 없습니다: {md_p}")
             else:
-                proj = pick_next_project(use_fmt, produced, exclude_slugs=used_today_slugs)
+                proj = pick_next_project(
+                    use_fmt,
+                    produced,
+                    exclude_slugs=used_today_slugs,
+                    randomized=(args.selection_mode == "studio_random"),
+                )
             used_today_slugs.add(proj["slug"])
+            slot_pace = args.video_pace or slot.get("video_pace") or "standard"
+            slot_emotion = args.voice_emotion or slot.get("voice_emotion") or "auto"
             print(
                 f"[3/3] 자동 생성 ({idx+1}/{len(daily_slots)}): "
-                f"[{proj['slug']}] × [{use_fmt}] × [{slot['voice_label']}] 렌더링 중..."
+                f"[{proj['slug']}] × [{use_fmt}] × [{slot['voice_label']}] (속도={slot_pace}, 감정={slot_emotion}) 렌더링 중..."
             )
             if slot["voice_engine"] == "qwen" and shared_cloner is None:
                 shared_cloner = QwenVoiceCloner()
@@ -1436,8 +1578,8 @@ def main() -> None:
                 file_suffix=slot["file_suffix"],
                 cloner=shared_cloner if slot["voice_engine"] == "qwen" else None,
                 single_pass=True,
-                video_pace=args.video_pace,
-                voice_emotion=args.voice_emotion,
+                video_pace=slot_pace,
+                voice_emotion=slot_emotion,
             )
             res["date"] = today
             res["voice_label"] = slot["voice_label"]
