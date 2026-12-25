@@ -3,14 +3,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>우진 블로그 스튜디오 v2 — 쉬운 블로그 관리·글검사</title>
+  <title>우진 블로그·SNS 스튜디오 v3 — 3채널 지수·현장 ROI</title>
   <link rel="stylesheet" href="/static/style.css" />
 </head>
 <body>
   <header class="topbar">
     <div class="brand">
-      <span class="brand-title">우진 블로그 스튜디오</span>
-      <span class="brand-sub">v2.0</span>
+      <span class="brand-title">우진 블로그·SNS 스튜디오</span>
+      <span class="brand-sub">v3.0</span>
     </div>
     <nav class="nav-tabs">
       <button class="nav-tab active" data-tab="tab1">01 건강점수</button>
@@ -18,6 +18,9 @@
       <button class="nav-tab" data-tab="tab3">03 글쓰기 검사</button>
       <button class="nav-tab" data-tab="tab4">04 키워드·일정표</button>
       <button class="nav-tab" data-tab="tab5">05 공유·업데이트</button>
+      <button class="nav-tab" data-tab="tab6">06 유튜브 지수</button>
+      <button class="nav-tab" data-tab="tab7">07 인스타 지수</button>
+      <button class="nav-tab" data-tab="tab8">08 3채널·현장ROI</button>
     </nav>
     <div style="display:flex; align-items:center; gap:6px; flex-shrink:0;">
       <div id="healthPill" class="status-pill">불러오는 중...</div>
@@ -459,6 +462,318 @@
             </div>
           </div>
         </section>
+
+        <!-- ==================== TAB 6: YOUTUBE W-YT INDEX ==================== -->
+        <section id="tab6" class="tab-panel">
+          <div class="section-header">
+            <div>
+              <h1 class="section-title">📺 유튜브 지수 (W-YT Index · @인실반)</h1>
+              <p class="section-desc">2026-08-24 코호트 분리, 3분 쇼츠 판별, 참여조회수(engagedViews) 및 경쟁 채널 5대 영역 비교를 한눈에 진단합니다.</p>
+            </div>
+            <div class="no-print" style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+              <button id="btnYtDemoToggle" class="btn btn-sm" onclick="toggleSnsDemoMode()">샘플 미리보기: OFF</button>
+              <button class="btn btn-sm" onclick="document.getElementById('ytCsvInput').click()">Studio CSV 업로드</button>
+              <button class="btn btn-primary btn-sm" onclick="syncYoutubeNow()">지금 동기화</button>
+              <input id="ytCsvInput" type="file" accept=".csv" style="display:none" />
+            </div>
+          </div>
+
+          <div id="ytStatusBar" class="sns-status-bar mb-12"></div>
+          <div id="ytApiGuideBanner" class="alert alert-yellow" style="display:none;"></div>
+          <div id="ytActionBanner" class="alert" style="display:none;"></div>
+
+          <div class="grid grid-4 mb-12">
+            <div class="card card-surface">
+              <div class="card-title"><span>W-YT Index 종합점수</span><span id="ytGradeBadge" class="badge">-</span></div>
+              <div id="ytKpiScore" class="kpi-num">--</div>
+              <div id="ytKpiTier" class="kpi-meta">구독자 티어 확인 중...</div>
+            </div>
+            <div class="card">
+              <div class="card-title">2주 전 대비 증감</div>
+              <div id="ytKpiDelta" class="kpi-num">--</div>
+              <div id="ytKpiCohortSplit" class="kpi-meta">2026-08-24 기준 코호트 분리</div>
+            </div>
+            <div class="card">
+              <div class="card-title">Hook Efficiency (참여율)</div>
+              <div id="ytKpiHook" class="kpi-num">--</div>
+              <div class="kpi-meta">engagedViews ÷ views 중앙값</div>
+            </div>
+            <div class="card">
+              <div class="card-title">쇼츠 vs 롱폼 중앙값 VTR</div>
+              <div id="ytKpiVtr" class="kpi-num" style="font-size:21px;">--</div>
+              <div id="ytKpiCtr" class="kpi-meta">노출 클릭률(CTR) -</div>
+            </div>
+          </div>
+
+          <div class="grid grid-2 mb-12">
+            <div class="card">
+              <div class="card-title"><span>5대 영역 레이더 비교 (@인실반 vs 경쟁 채널)</span><span class="text-muted">공개비교 75→100점 정규화</span></div>
+              <div id="ytRadarBox" class="radar-box"></div>
+              <div id="ytRadarLegend" class="radar-legend"></div>
+            </div>
+            <div class="card">
+              <div class="card-title"><span>주간 W-YT Index 추세 &amp; Studio CSV 업로드</span><span class="text-muted">API 미연동 시 즉시 대체</span></div>
+              <div id="ytTrendBox" class="chart-box"></div>
+              <div id="ytCsvDropzone" class="dropzone mt-12 no-print" style="padding:14px;">
+                <div style="font-weight:700; font-size:12.5px;">YouTube Studio CSV를 여기로 끌어다 놓거나 클릭하세요</div>
+                <div class="text-muted">콘텐츠 표 내보내기(.csv) 자동 파싱 · 합계 행 자동 제외</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card mb-12">
+            <div class="card-title">
+              <span>최근 30편 콘텐츠 정밀 진단 &amp; 홈페이지 현장 매핑</span>
+              <span id="ytVideoCountLbl" class="text-muted">0편</span>
+            </div>
+            <div class="toolbar no-print">
+              <button class="pill-btn active" data-yt-filter="ALL" onclick="setYtContentFilter('ALL', this)">전체</button>
+              <button class="pill-btn" data-yt-filter="GREEN" onclick="setYtContentFilter('GREEN', this)">🟢 효자</button>
+              <button class="pill-btn" data-yt-filter="YELLOW" onclick="setYtContentFilter('YELLOW', this)">🟡 썸네일·후킹 보완</button>
+              <button class="pill-btn" data-yt-filter="RED" onclick="setYtContentFilter('RED', this)">🔴 저조</button>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>상태</th>
+                    <th>구분 / 코호트</th>
+                    <th>영상 제목 &amp; SEO 경고</th>
+                    <th>조회 / 참여조회</th>
+                    <th>VTR / CTR</th>
+                    <th>홈페이지 현장 매핑</th>
+                  </tr>
+                </thead>
+                <tbody id="ytContentsTbody">
+                  <tr><td colspan="6" class="text-muted">데이터를 불러오는 중입니다...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="grid grid-2">
+            <div class="card">
+              <div class="card-title"><span>kiwipiepy 문의 댓글 모아보기 (견적·자재·쇼룸 질문)</span><span id="ytInquiryCountBadge" class="badge">0건</span></div>
+              <div id="ytInquiryList" class="mb-12"></div>
+              <details class="no-print">
+                <summary style="cursor:pointer; font-size:12px; font-weight:700; color:#615f5a; margin-bottom:6px;">댓글 직접 붙여넣어 문의 의도 분류하기</summary>
+                <textarea id="ytCommentTestInput" rows="3" placeholder="유튜브 댓글을 한 줄에 하나씩 붙여넣으세요...&#10;예: 명지 34평 전체 리모델링 견적 비용이 얼마나 될까요?"></textarea>
+                <button class="btn btn-sm mt-12" onclick="runManualCommentClassify()">kiwipiepy 문의 댓글 분류</button>
+              </details>
+            </div>
+            <div class="card card-surface">
+              <div class="card-title"><span>경쟁 유튜브 채널 핸들 관리 (3~5곳 권장)</span><span id="ytCompCountLbl" class="text-muted">0곳</span></div>
+              <div class="grid mb-12 no-print" style="grid-template-columns: 1fr 1fr auto; gap:8px;">
+                <input id="ytCompHandleInput" type="text" placeholder="핸들 (예: @busan_interior)" />
+                <input id="ytCompNameInput" type="text" placeholder="표시 이름 (선택)" />
+                <button class="btn btn-primary btn-sm" onclick="addCompetitor('YOUTUBE')">+ 추가</button>
+              </div>
+              <div class="table-wrap">
+                <table>
+                  <thead><tr><th>핸들</th><th>채널명</th><th>상태</th><th class="no-print">삭제</th></tr></thead>
+                  <tbody id="ytCompetitorsTbody">
+                    <tr><td colspan="4" class="text-muted">등록된 경쟁 채널이 없습니다.</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== TAB 7: INSTAGRAM W-IG INDEX ==================== -->
+        <section id="tab7" class="tab-panel">
+          <div class="section-header">
+            <div>
+              <h1 class="section-title">📸 인스타 지수 (W-IG Index · @insil_van)</h1>
+              <p class="section-desc">Meta Graph API v26.0 기준 가중 WER(저장 6x·공유 8x·리포스트 6x), 릴스 3초 스킵률 신호등, 5태그 캡션 사전진단을 제공합니다.</p>
+            </div>
+            <div class="no-print" style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+              <button id="btnIgDemoToggle" class="btn btn-sm" onclick="toggleSnsDemoMode()">샘플 미리보기: OFF</button>
+              <button class="btn btn-sm" onclick="document.getElementById('igCsvInput').click()">Meta CSV 업로드</button>
+              <button class="btn btn-primary btn-sm" onclick="syncInstagramNow()">지금 동기화</button>
+              <input id="igCsvInput" type="file" accept=".csv" style="display:none" />
+            </div>
+          </div>
+
+          <div id="igStatusBar" class="sns-status-bar mb-12"></div>
+          <div id="igApiGuideBanner" class="alert alert-yellow" style="display:none;"></div>
+          <div id="igActionBanner" class="alert" style="display:none;"></div>
+
+          <div class="grid grid-4 mb-12">
+            <div class="card card-surface">
+              <div class="card-title"><span>W-IG Index 종합점수</span><span id="igGradeBadge" class="badge">-</span></div>
+              <div id="igKpiScore" class="kpi-num">--</div>
+              <div id="igKpiSampleMeta" class="kpi-meta">팔로워·표본 확인 중...</div>
+            </div>
+            <div class="card">
+              <div class="card-title"><span>릴스 3초 스킵률 신호등</span><span id="igSkipLightBadge" class="badge">-</span></div>
+              <div id="igKpiSkipRate" class="kpi-num">--</div>
+              <div class="kpi-meta">45% 미만 녹색 · 65% 초과 적색 경고</div>
+            </div>
+            <div class="card">
+              <div class="card-title">반복 시청 계수 (Views/Reach)</div>
+              <div id="igKpiRewatch" class="kpi-num">--</div>
+              <div id="igKpiWer" class="kpi-meta">가중 WER -</div>
+            </div>
+            <div class="card">
+              <div class="card-title">전환 클릭 (profile_links_taps)</div>
+              <div id="igKpiTaps" class="kpi-num">--</div>
+              <div id="igKpiTapsBreak" class="kpi-meta">전화 · 길찾기 · 예약 분해</div>
+            </div>
+          </div>
+
+          <div class="grid grid-2 mb-12">
+            <div class="card">
+              <div class="card-title"><span>5대 영역 레이더 &amp; Business Discovery 경쟁 비교</span><span class="text-muted">릴스 조회수·공개 ER</span></div>
+              <div id="igRadarBox" class="radar-box"></div>
+              <div id="igRadarLegend" class="radar-legend"></div>
+            </div>
+            <div class="card card-surface">
+              <div class="card-title"><span>경쟁 인스타 계정 비교 &amp; Meta CSV 업로드</span><span id="igCompCountLbl" class="text-muted">0곳</span></div>
+              <div class="grid mb-12 no-print" style="grid-template-columns: 1fr 1fr auto; gap:8px;">
+                <input id="igCompHandleInput" type="text" placeholder="핸들 (예: @busan_interior)" />
+                <input id="igCompNameInput" type="text" placeholder="표시 이름 (선택)" />
+                <button class="btn btn-primary btn-sm" onclick="addCompetitor('INSTAGRAM')">+ 추가</button>
+              </div>
+              <div class="table-wrap mb-12">
+                <table>
+                  <thead><tr><th>계정</th><th>릴스 평균 조회</th><th>공개 ER</th><th class="no-print">삭제</th></tr></thead>
+                  <tbody id="igCompetitorsTbody">
+                    <tr><td colspan="4" class="text-muted">등록된 경쟁 계정이 없습니다.</td></tr>
+                  </tbody>
+                </table>
+              </div>
+              <div id="igCsvDropzone" class="dropzone no-print" style="padding:12px;">
+                <div style="font-weight:700; font-size:12.5px;">Meta Business Suite CSV를 끌어다 놓거나 클릭하세요</div>
+                <div class="text-muted">좋아요 숨김(None) 및 48시간(T+3) 확정 자동 구분</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card mb-12">
+            <div class="card-title">
+              <span>게시물별 정밀 진단표 (숨김·표본부족 구분 &amp; 현장 매핑)</span>
+              <span id="igMediaCountLbl" class="text-muted">0건</span>
+            </div>
+            <div class="toolbar no-print">
+              <button class="pill-btn active" data-ig-filter="ALL" onclick="setIgContentFilter('ALL', this)">전체</button>
+              <button class="pill-btn" data-ig-filter="GREEN" onclick="setIgContentFilter('GREEN', this)">🟢 우수</button>
+              <button class="pill-btn" data-ig-filter="YELLOW" onclick="setIgContentFilter('YELLOW', this)">🟡 보완</button>
+              <button class="pill-btn" data-ig-filter="RED" onclick="setIgContentFilter('RED', this)">🔴 경고</button>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>상태</th>
+                    <th>유형 / 확정</th>
+                    <th>캡션 요약 &amp; 태그·경고</th>
+                    <th>조회 / 도달</th>
+                    <th>좋아요 / 저장·공유·리포스트</th>
+                    <th>스킵률 / WER</th>
+                    <th>홈페이지 현장 매핑</th>
+                  </tr>
+                </thead>
+                <tbody id="igContentsTbody">
+                  <tr><td colspan="7" class="text-muted">데이터를 불러오는 중입니다...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Pre-publish IG Caption, 5-tag & Typo Checker -->
+          <div class="card card-surface">
+            <div class="card-title">
+              <span>발행 전 인스타 캡션 · 5태그 상한 · 우진 오타 사전 진단기</span>
+              <div class="no-print" style="display:flex; gap:6px;">
+                <button class="btn btn-sm" onclick="loadSampleIgCaption()">오타·6태그 예시 넣기</button>
+                <button class="btn btn-primary btn-sm" onclick="runIgCaptionCheck()">캡션 즉시 진단</button>
+              </div>
+            </div>
+            <div class="grid grid-editor">
+              <div>
+                <div class="flex-between mb-12">
+                  <label class="field-label" style="margin:0;">인스타 캡션 초안 (해시태그 최대 5개 엄수)</label>
+                  <select id="igCaptionType" class="status-select">
+                    <option value="IG_REELS">릴스 (IG_REELS)</option>
+                    <option value="IG_CAROUSEL">슬라이드 (IG_CAROUSEL)</option>
+                    <option value="IG_FEED">피드 (IG_FEED)</option>
+                  </select>
+                </div>
+                <textarea id="igCaptionInput" rows="7" placeholder="발행 전 인스타 캡션과 #해시태그를 붙여넣으세요...&#10;해시태그 5개 초과, 실링펜/아메리칸스텐다드/펜트리 오타, 구 동래점 쇼룸 문구를 즉시 차단합니다."></textarea>
+              </div>
+              <div id="igCaptionResultBox">
+                <div class="alert">왼쪽에 캡션 초안을 입력하고 <strong>[캡션 즉시 진단]</strong>을 누르면 2026 5태그 상한·오타·지역/자재 키워드 진단 결과가 표시됩니다.</div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== TAB 8: 3-CHANNEL ROI MATRIX ==================== -->
+        <section id="tab8" class="tab-panel">
+          <div class="section-header">
+            <div>
+              <h1 class="section-title">📊 3채널 통합 &amp; 현장 ROI 매트릭스</h1>
+              <p id="roiSubtitle" class="section-desc">공식 홈페이지(woojin-total-housing) 전체 시공 사례를 동적 로드해 네이버 블로그 · 유튜브 · 인스타그램 성과를 현장별로 연결합니다.</p>
+            </div>
+            <div class="no-print" style="display:flex; gap:6px; flex-wrap:wrap;">
+              <button id="btnRoiDemoToggle" class="btn btn-sm" onclick="toggleSnsDemoMode()">샘플 미리보기: OFF</button>
+              <button class="btn btn-sm" onclick="exportWeeklyRoiExcel()">주간 통합 리포트 Excel 내보내기</button>
+              <button class="btn btn-sm" onclick="exportNotebooklmMd()">NotebookLM 백업용 Markdown 내보내기</button>
+              <button class="btn btn-primary btn-sm" onclick="loadRoiMatrix()">새로고침</button>
+            </div>
+          </div>
+
+          <div class="grid grid-4 mb-12">
+            <div class="card card-surface">
+              <div class="card-title">동적 연동 홈페이지 현장</div>
+              <div id="roiKpiProjects" class="kpi-num">--</div>
+              <div id="roiKpiSource" class="kpi-meta">src/content/projects 자동 스캔</div>
+            </div>
+            <div class="card">
+              <div class="card-title">네이버 블로그 (woojin0141)</div>
+              <div id="roiKpiBlog" class="kpi-num">--</div>
+              <div id="roiKpiBlogMap" class="kpi-meta">블로그 매핑 현장 -</div>
+            </div>
+            <div class="card">
+              <div class="card-title">유튜브 (@인실반)</div>
+              <div id="roiKpiYt" class="kpi-num">--</div>
+              <div id="roiKpiYtEng" class="kpi-meta">참여조회수(engagedViews) -</div>
+            </div>
+            <div class="card">
+              <div class="card-title">인스타 (@insil_van) · 문의 댓글</div>
+              <div id="roiKpiIg" class="kpi-num">--</div>
+              <div id="roiKpiInq" class="kpi-meta">도달·저장·공유 / 문의 댓글 -</div>
+            </div>
+          </div>
+
+          <div class="toolbar no-print">
+            <button class="pill-btn active" data-roi-filter="ALL" onclick="setRoiFilter('ALL', this)">전체 현장</button>
+            <button class="pill-btn" data-roi-filter="MULTI" onclick="setRoiFilter('MULTI', this)">2채널 이상 확장 완료</button>
+            <button class="pill-btn" data-roi-filter="NEED_SNS" onclick="setRoiFilter('NEED_SNS', this)">영상·릴스 미확장(제작 추천)</button>
+            <div style="flex:1; min-width:200px;">
+              <input id="roiSearchInput" type="text" placeholder="현장명, 지역, 평형, 슬러그로 검색..." oninput="renderRoiTable()" />
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>현장명 (지역 · 평형)</th>
+                  <th>블로그 W-Index · 순위</th>
+                  <th>유튜브 engagedViews</th>
+                  <th>인스타 도달 · 저장 · 공유</th>
+                  <th>문의 댓글</th>
+                  <th>채널 커버</th>
+                </tr>
+              </thead>
+              <tbody id="roiMatrixTbody">
+                <tr><td colspan="6" class="text-muted">홈페이지 시공 사례를 불러오는 중입니다...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
       </div>
 
       <!-- ==================== RIGHT-SIDE INTERACTIVE HELP SIDEBAR ==================== -->
@@ -529,5 +844,6 @@
   </div>
 
   <script src="/static/app.js"></script>
+  <script src="/static/sns_tabs.js"></script>
 </body>
 </html>

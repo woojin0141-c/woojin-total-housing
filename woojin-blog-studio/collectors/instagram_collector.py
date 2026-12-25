@@ -269,8 +269,16 @@ class InstagramCollector:
         http_client: Optional[httpx.Client] = None,
         sleep_fn=None,
     ):
-        self.access_token = (access_token if access_token is not None else os.getenv("IG_ACCESS_TOKEN", "")).strip()
-        self.ig_user_id = (ig_user_id if ig_user_id is not None else os.getenv("IG_USER_ID", "")).strip()
+        self.access_token = (
+            access_token
+            if access_token is not None
+            else (os.getenv("META_GRAPH_ACCESS_TOKEN") or os.getenv("IG_ACCESS_TOKEN") or "")
+        ).strip()
+        self.ig_user_id = (
+            ig_user_id
+            if ig_user_id is not None
+            else (os.getenv("META_IG_BUSINESS_ID") or os.getenv("IG_USER_ID") or "")
+        ).strip()
         self.db_path = db_path
         self.config = config or load_sns_config()
         self._http_client = http_client

@@ -302,6 +302,7 @@ class YouTubeCollector:
     ):
         self.api_key = (api_key if api_key is not None else os.getenv("YOUTUBE_API_KEY", "")).strip()
         self.oauth_token = (oauth_token if oauth_token is not None else os.getenv("YOUTUBE_OAUTH_TOKEN", "")).strip()
+        self.oauth_client_secret_path = (os.getenv("YOUTUBE_OAUTH_CLIENT_SECRET_PATH") or "").strip()
         self.db_path = db_path
         self.config = config or load_sns_config()
         self._http_client = http_client
@@ -309,7 +310,9 @@ class YouTubeCollector:
     def is_configured(self) -> Dict[str, bool]:
         return {
             "dataApiConfigured": bool(self.api_key),
-            "analyticsOAuthConfigured": bool(self.oauth_token),
+            "analyticsOAuthConfigured": bool(
+                self.oauth_token or (self.oauth_client_secret_path and os.path.exists(self.oauth_client_secret_path))
+            ),
         }
 
     def _get(

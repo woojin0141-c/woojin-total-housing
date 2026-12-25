@@ -1,0 +1,1056 @@
+// ============================================================================
+// woojin-blog-studio v3.0 — Tabs 6 (YouTube), 7 (Instagram), 8 (3-Channel ROI)
+// Strict XSS policy: all dynamic text via escapeHtml() or DOM textContent.
+// ============================================================================
+
+const snsState = {
+  demoMode: false,
+  status: null,
+  projects: [],
+  projectsSource: "",
+  ytOverview: null,
+  igOverview: null,
+  demoPayload: null,
+  competitors: [],
+  roiMatrix: null,
+  ytFilter: "ALL",
+  igFilter: "ALL",
+  roiFilter: "ALL",
+  loadedOnce: false,
+};
+
+// Register right-side interactive Help Guides for Tabs 6, 7, 8
+if (typeof HELP_GUIDES !== "undefined") {
+  HELP_GUIDES.tab6 = {
+    title: "06 유튜브 지수 · 쉬운 설명서",
+    cards: [
+      {
+        id: "h6-score",
+        title: "W-YT Index 5대 영역이란?",
+        html: `
+          <p><strong>• 실질조회·활성도(25점):</strong> 구독자 대비 조회수와 참여조회수 효율을 봅니다.</p>
+          <p><strong>• 고관여·문의참여(20점):</strong> 좋아요·댓글 및 <code>kiwipiepy</code> 견적·자재 문의 댓글 비중을 봅니다.</p>
+          <p><strong>• 초반흡입·패키징(25점):</strong> 클릭률(CTR), 쇼츠/롱폼 분리 재생률(VTR), <code>engagedViews÷views</code>를 평가합니다.</p>
+          <p><strong>• 발행활력(15점)·SEO전환(15점):</strong> 최근 90일 업로드 꾸준함과 홈페이지·대표전화(051-311-0141) 표기를 점검합니다.</p>
+        `,
+      },
+      {
+        id: "h6-cohort",
+        title: "2026-08-24 코호트 & 3분 쇼츠 기준",
+        html: `
+          <p>유튜브 쇼츠 집계 정책 변화 기준일(<code>2026-08-24</code>) 전후를 자동 분리하고, 61~180초 영상도 <code>UUSH</code> 재생목록과 <code>HEAD</code> 검사로 쇼츠/롱폼을 정확히 구분합니다.</p>
+        `,
+      },
+      {
+        id: "h6-csv",
+        title: "API 키가 아직 없어도 쓸 수 있나요?",
+        html: `
+          <p>네! YouTube Studio에서 <strong>콘텐츠 표 CSV</strong>를 내려받아 드래그&amp;드롭하거나 <strong>[샘플 미리보기]</strong>로 바로 대시보드를 확인할 수 있습니다.</p>
+        `,
+      },
+    ],
+  };
+  HELP_GUIDES.tab7 = {
+    title: "07 인스타 지수 · 쉬운 설명서",
+    cards: [
+      {
+        id: "h7-skip",
+        title: "릴스 3초 스킵률 신호등",
+        html: `
+          <p><strong>🟢 45% 미만:</strong> 초반 3초 후킹 최상 (알고리즘 추천 유리)</p>
+          <p><strong>🟡 45~65%:</strong> 양호~주의 구간 (첫 컷 자막·비포애프터 전환 강화)</p>
+          <p><strong>🔴 65% 초과:</strong> 경고 — 오프닝 3초 화면/카피를 즉시 교체하세요.</p>
+        `,
+      },
+      {
+        id: "h7-tag",
+        title: "2026 해시태그 5개 상한 & 오타 진단",
+        html: `
+          <p>인스타그램은 해시태그를 <strong>최대 5개</strong>까지만 권장합니다. 발행 전 하단 진단기에 캡션을 넣으면 5개 초과·우진 오타(<code>실링펜</code>·<code>아메리칸스텐다드</code>·<code>펜트리</code>)·구 <code>동래점 쇼룸</code> 문구를 즉시 차단합니다.</p>
+        `,
+      },
+      {
+        id: "h7-hide",
+        title: "좋아요 숨김 & 팔로워 100명 미만 표기",
+        html: `
+          <p>좋아요를 숨긴 게시물은 0이 아닌 <strong>숨김</strong>으로 표기해 불이익을 방지하며, 팔로워 100명 미만 계정의 빈 인사이트는 <strong>N/A(표본 부족)</strong>으로 구분 표시합니다.</p>
+        `,
+      },
+    ],
+  };
+  HELP_GUIDES.tab8 = {
+    title: "08 3채널·현장ROI · 쉬운 설명서",
+    cards: [
+      {
+        id: "h8-auto",
+        title: "홈페이지 시공 사례 자동 연동",
+        html: `
+          <p>공식 홈페이지(<code>woojin-total-housing</code>)의 전체 시공 사례(현재 39건+, 신규 추가 시 자동 반영)를 실시간으로 읽어 블로그·유튜브·인스타 성과를 현장 단위로 묶어 보여줍니다.</p>
+        `,
+      },
+      {
+        id: "h8-export",
+        title: "주간 엑셀 & NotebookLM 백업",
+        html: `
+          <p><strong>• 주간 통합 리포트 Excel:</strong> 수식 인젝션 방어가 적용된 보고용 엑셀 파일로 내려받습니다.</p>
+          <p><strong>• NotebookLM 백업용 Markdown:</strong> 우진토탈하우징 NotebookLM에 바로 업로드해 AI 회의·전략 자료로 쓸 수 있습니다.</p>
+        `,
+      },
+    ],
+  };
+}
+
+// ---------- PURE-SVG RADAR & LINE CHARTS (ZERO EXTERNAL CDN) ----------
+function renderRadarChart(containerId, legendId, axes, seriesList) {
+  const box = document.getElementById(containerId);
+  const leg = document.getElementById(legendId);
+  if (!box) return;
+  if (!seriesList || !seriesList.length) {
+    box.textContent = "비교할 데이터가 없습니다.";
+    if (leg) leg.textContent = "";
+    return;
+  }
+
+  const size = 270;
+  const cx = size / 2;
+  const cy = size / 2;
+  const radius = 92;
+  const n = axes.length;
+  const colors = ["#181818", "#166534", "#b45309", "#2563eb", "#7c3aed", "#991b1b"];
+
+  const pt = (idx, pct) => {
+    const angle = (-Math.PI / 2) + (idx * 2 * Math.PI) / n;
+    const r = (Math.max(0, Math.min(100, Number(pct) || 0)) / 100) * radius;
+    return [cx + r * Math.cos(angle), cy + r * Math.sin(angle)];
+  };
+
+  let gridSvg = "";
+  [25, 50, 75, 100].forEach((lvl) => {
+    const pts = axes.map((_, i) => pt(i, lvl).map((v) => v.toFixed(1)).join(",")).join(" ");
+    gridSvg += `<polygon points="${pts}" fill="none" stroke="#e3e1da" stroke-width="1"/>`;
+  });
+  axes.forEach((label, i) => {
+    const [x2, y2] = pt(i, 100);
+    const [lx, ly] = pt(i, 121);
+    gridSvg += `<line x1="${cx}" y1="${cy}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="#e3e1da" stroke-width="1"/>`;
+    gridSvg += `<text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="middle" dominant-baseline="middle" font-size="10.5" font-weight="600" fill="#181818">${escapeHtml(label)}</text>`;
+  });
+
+  let polySvg = "";
+  seriesList.forEach((s, idx) => {
+    const col = colors[idx % colors.length];
+    const isOwn = idx === 0;
+    const pts = axes.map((_, i) => pt(i, (s.values || [])[i] || 0).map((v) => v.toFixed(1)).join(",")).join(" ");
+    polySvg += `<polygon points="${pts}" fill="${col}" fill-opacity="${isOwn ? "0.18" : "0.06"}" stroke="${col}" stroke-width="${isOwn ? "2.2" : "1.3"}" stroke-dasharray="${isOwn ? "" : "4 2"}"/>`;
+  });
+
+  box.innerHTML = `<svg class="radar-svg" viewBox="0 0 ${size} ${size}" role="img" aria-label="5대 영역 레이더 차트">${gridSvg}${polySvg}</svg>`;
+
+  if (leg) {
+    leg.innerHTML = seriesList
+      .map((s, idx) => {
+        const col = colors[idx % colors.length];
+        return `<span class="radar-legend-item"><span class="radar-swatch" style="background:${col};"></span>${escapeHtml(s.label)}</span>`;
+      })
+      .join("");
+  }
+}
+
+function renderTrendLineChart(containerId, points) {
+  const box = document.getElementById(containerId);
+  if (!box) return;
+  if (!points || !points.length) {
+    box.textContent = "";
+    const p = document.createElement("div");
+    p.className = "text-muted";
+    p.style.padding = "22px 0";
+    p.textContent = "주간 스냅샷이 쌓이거나 샘플 미리보기를 켜면 W-YT 추세선이 표시됩니다.";
+    box.appendChild(p);
+    return;
+  }
+  const W = 460;
+  const H = 155;
+  const padL = 28, padR = 18, padT = 18, padB = 28;
+  const step = points.length > 1 ? (W - padL - padR) / (points.length - 1) : 0;
+
+  const coords = points.map((p, i) => {
+    const x = points.length > 1 ? padL + i * step : W / 2;
+    const val = Math.max(0, Math.min(100, Number(p.score) || 0));
+    const y = padT + ((100 - val) / 100) * (H - padT - padB);
+    return { x, y, val, label: String(p.week || "") };
+  });
+
+  const poly = coords.map((c) => `${c.x.toFixed(1)},${c.y.toFixed(1)}`).join(" ");
+  let dots = "";
+  coords.forEach((c) => {
+    dots += `<circle cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="3.5" fill="#181818"/>`;
+    dots += `<text x="${c.x.toFixed(1)}" y="${(c.y - 8).toFixed(1)}" text-anchor="middle" font-size="10" font-weight="700" fill="#181818">${c.val}</text>`;
+    dots += `<text x="${c.x.toFixed(1)}" y="${H - 8}" text-anchor="middle" font-size="10" fill="#615f5a">${escapeHtml(c.label)}</text>`;
+  });
+
+  box.innerHTML = `<svg class="chart-svg" style="height:155px;" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMinYMid meet">
+    <line x1="${padL}" y1="${H - padB}" x2="${W - padR}" y2="${H - padB}" stroke="#e3e1da" stroke-width="1"/>
+    <polyline points="${poly}" fill="none" stroke="#181818" stroke-width="2"/>
+    ${dots}
+  </svg>`;
+}
+
+// ---------- SHARED DEMO TOGGLE & DATA LOADER ----------
+function updateDemoToggleButtons() {
+  const lbl = `샘플 미리보기: ${snsState.demoMode ? "ON" : "OFF"}`;
+  ["btnYtDemoToggle", "btnIgDemoToggle", "btnRoiDemoToggle"].forEach((id) => {
+    const btn = document.getElementById(id);
+    if (btn) {
+      btn.textContent = lbl;
+      btn.classList.toggle("btn-primary", snsState.demoMode);
+    }
+  });
+}
+
+async function toggleSnsDemoMode() {
+  snsState.demoMode = !snsState.demoMode;
+  updateDemoToggleButtons();
+  await refreshAllSnsTabs();
+}
+
+async function refreshAllSnsTabs() {
+  try {
+    const [statusRes, projRes, compRes] = await Promise.all([
+      fetch("/api/sns/status"),
+      fetch("/api/sns/projects"),
+      fetch("/api/sns/competitors"),
+    ]);
+    if (statusRes.ok) snsState.status = await statusRes.json();
+    if (projRes.ok) {
+      const pj = await projRes.json();
+      snsState.projects = pj.projects || [];
+      snsState.projectsSource = pj.source || "";
+    }
+    if (compRes.ok) {
+      const cj = await compRes.json();
+      snsState.competitors = cj.items || [];
+    }
+
+    if (snsState.demoMode) {
+      const demoRes = await fetch("/api/sns/demo-preview");
+      if (demoRes.ok) snsState.demoPayload = await demoRes.json();
+    } else {
+      const [ytRes, igRes] = await Promise.all([
+        fetch("/api/sns/yt/overview"),
+        fetch("/api/sns/ig/overview"),
+      ]);
+      if (ytRes.ok) snsState.ytOverview = await ytRes.json();
+      if (igRes.ok) snsState.igOverview = await igRes.json();
+    }
+
+    await loadRoiMatrix();
+    renderYoutubeTab();
+    renderInstagramTab();
+    snsState.loadedOnce = true;
+  } catch (err) {
+    console.error("SNS tabs load error:", err);
+  }
+}
+
+function buildProjectOptionsHtml(selectedSlug) {
+  const opts = [`<option value="">(미매핑 — 자동/수동 선택)</option>`];
+  (snsState.projects || []).forEach((p) => {
+    const sel = p.slug === selectedSlug ? "selected" : "";
+    opts.push(`<option value="${escapeHtml(p.slug)}" ${sel}>${escapeHtml(p.siteName)} (${escapeHtml(p.location || p.slug)})</option>`);
+  });
+  return opts.join("");
+}
+
+async function onManualProjectMappingChange(platform, contentId, selectEl) {
+  const slug = selectEl.value;
+  try {
+    const res = await fetch("/api/sns/content-mapping", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ platform, content_id: contentId, project_slug: slug }),
+    });
+    if (res.ok) {
+      await loadRoiMatrix();
+    }
+  } catch (e) {
+    alert("현장 매핑 저장 중 오류가 발생했습니다: " + e.message);
+  }
+}
+
+// ---------- TAB 6: YOUTUBE W-YT INDEX ----------
+function setYtContentFilter(filterCode, btn) {
+  snsState.ytFilter = filterCode;
+  document.querySelectorAll("[data-yt-filter]").forEach((b) => b.classList.remove("active"));
+  if (btn) btn.classList.add("active");
+  renderYoutubeContentsTable();
+}
+
+function renderYoutubeTab() {
+  const st = snsState.status;
+  const bar = document.getElementById("ytStatusBar");
+  const guide = document.getElementById("ytApiGuideBanner");
+  if (!bar) return;
+
+  const ytSt = (st && st.youtube) || {};
+  const q = ytSt.quota || {};
+  const buckets = q.buckets || {};
+  const remDef = buckets.daily_default ? `${buckets.daily_default.remaining.toLocaleString()}/${buckets.daily_default.limit.toLocaleString()}` : "-";
+  const remBatch = buckets.batch_get_stats ? `${buckets.batch_get_stats.remaining.toLocaleString()}/${buckets.batch_get_stats.limit.toLocaleString()}` : "-";
+
+  bar.innerHTML = `
+    <span class="badge ${ytSt.dataApiConfigured ? "badge-PASS" : "badge-WARN"}">YouTube API 키: ${ytSt.dataApiConfigured ? "연결됨" : "미설정"}</span>
+    <span class="badge ${ytSt.analyticsOAuthConfigured ? "badge-PASS" : "badge-WARN"}">Analytics OAuth: ${ytSt.analyticsOAuthConfigured ? "연결됨" : "미설정"}</span>
+    <span class="badge">PT(${escapeHtml(q.pacificDate || "America/Los_Angeles")}) 잔여 쿼터: 기본 ${escapeHtml(remDef)} · batchStats ${escapeHtml(remBatch)}</span>
+    ${snsState.demoMode ? `<span class="badge badge-LOCK">샘플 미리보기 모드</span>` : ""}
+  `;
+
+  if (!ytSt.dataApiConfigured && !snsState.demoMode) {
+    guide.style.display = "block";
+    guide.innerHTML = `
+      <strong>YouTube API 키가 아직 .env에 설정되지 않았습니다.</strong>
+      ① <code>woojin-blog-studio/.env</code>에 <code>YOUTUBE_API_KEY</code>를 입력하거나,
+      ② <strong>[Studio CSV 업로드]</strong>로 YouTube Studio 내보내기 파일을 올리거나,
+      ③ 우측 상단 <strong>[샘플 미리보기]</strong> 버튼으로 전체 화면을 먼저 체험해 보세요.
+    `;
+  } else {
+    guide.style.display = "none";
+  }
+
+  const ov = snsState.demoMode && snsState.demoPayload ? snsState.demoPayload.youtube : snsState.ytOverview;
+  const m = (ov && ov.metrics) || {};
+  const ss = (ov && ov.subScores) || {};
+
+  const scoreEl = document.getElementById("ytKpiScore");
+  const gradeEl = document.getElementById("ytGradeBadge");
+  if (scoreEl) scoreEl.textContent = ov ? `${ov.wYtIndex}점` : "--";
+  if (gradeEl) {
+    const g = (ov && ov.grade) || "-";
+    gradeEl.textContent = `등급 ${g}`;
+    gradeEl.className = `badge grade-${escapeHtml(g)}`;
+  }
+  const tierEl = document.getElementById("ytKpiTier");
+  if (tierEl) tierEl.textContent = ov ? `티어 ${ov.subscriberTier} · 총 ${m.totalVideos || 0}편` : "-";
+
+  const deltaEl = document.getElementById("ytKpiDelta");
+  if (deltaEl) {
+    if (ov && typeof ov.twoWeekDelta === "number") {
+      deltaEl.textContent = `${ov.twoWeekDelta >= 0 ? "+" : ""}${ov.twoWeekDelta}p`;
+    } else {
+      deltaEl.textContent = "축적 중";
+    }
+  }
+  const cohortEl = document.getElementById("ytKpiCohortSplit");
+  if (cohortEl && ov && ov.cohorts) {
+    const preC = (ov.cohorts.PRE_20260824 && ov.cohorts.PRE_20260824.count) || 0;
+    const postC = (ov.cohorts.POST_20260824 && ov.cohorts.POST_20260824.count) || 0;
+    cohortEl.textContent = `PRE ${preC}편 / POST ${postC}편 (2026-08-24)`;
+  }
+
+  const hookEl = document.getElementById("ytKpiHook");
+  if (hookEl) hookEl.textContent = m.hookEfficiencyPct != null ? `${m.hookEfficiencyPct}%` : "미수집";
+
+  const vtrEl = document.getElementById("ytKpiVtr");
+  if (vtrEl) {
+    const sV = m.shortsMedianVtrPct != null ? `${m.shortsMedianVtrPct}%` : "-";
+    const lV = m.longMedianVtrPct != null ? `${m.longMedianVtrPct}%` : "-";
+    vtrEl.textContent = `쇼츠 ${sV} / 롱폼 ${lV}`;
+  }
+  const ctrEl = document.getElementById("ytKpiCtr");
+  if (ctrEl) ctrEl.textContent = `노출 클릭률(CTR) 중앙값: ${m.medianCtrPct != null ? m.medianCtrPct + "%" : "미수집"}`;
+
+  // 5-Area Radar Chart
+  const ownVals = [
+    (ss.effectiveViewsActivity && ss.effectiveViewsActivity.pct) || 0,
+    (ss.highEngagementInquiry && ss.highEngagementInquiry.pct) || 0,
+    (ss.hookPackaging && ss.hookPackaging.pct != null ? ss.hookPackaging.pct : 0),
+    (ss.publishingVitality && ss.publishingVitality.pct) || 0,
+    (ss.seoConversion && ss.seoConversion.pct) || 0,
+  ];
+  const radarSeries = [{ label: "@인실반 (자사)", values: ownVals }];
+  if (ov && Array.isArray(ov.competitorComparison)) {
+    ov.competitorComparison.slice(0, 5).forEach((c) => {
+      radarSeries.push({ label: c.displayName || c.handle, values: c.scores || [0, 0, 0, 0, 0] });
+    });
+  }
+  renderRadarChart("ytRadarBox", "ytRadarLegend", ["실질조회", "문의참여", "초반흡입", "발행활력", "SEO전환"], radarSeries);
+
+  // Weekly Trend Line
+  renderTrendLineChart("ytTrendBox", (ov && ov.weeklyTrend) || []);
+
+  // Table, Inquiry Comments & Competitors
+  renderYoutubeContentsTable();
+  renderYtInquiryComments((ov && ov.inquiryComments) || null);
+  renderCompetitorTables();
+}
+
+function renderYoutubeContentsTable() {
+  const tbody = document.getElementById("ytContentsTbody");
+  const cntLbl = document.getElementById("ytVideoCountLbl");
+  if (!tbody) return;
+
+  const roiYt = (snsState.roiMatrix && snsState.roiMatrix.youtubeContents) || [];
+  const ov = snsState.demoMode && snsState.demoPayload ? snsState.demoPayload.youtube : snsState.ytOverview;
+  const items = roiYt.length ? roiYt : ((ov && ov.contents) || []);
+
+  const filtered = items
+    .filter((x) => snsState.ytFilter === "ALL" || x.health_tag === snsState.ytFilter)
+    .slice(0, 30);
+
+  if (cntLbl) cntLbl.textContent = `${filtered.length}편 (전체 ${items.length}편)`;
+  if (!filtered.length) {
+    setEmptyTableRow(tbody, 6, "표시할 유튜브 영상이 없습니다. [Studio CSV 업로드] 또는 [샘플 미리보기]를 사용해 보세요.");
+    return;
+  }
+
+  tbody.innerHTML = filtered
+    .map((v) => {
+      const tag = v.health_tag || "YELLOW";
+      const tagLbl = tag === "GREEN" ? "🟢 효자" : tag === "RED" ? "🔴 저조" : "🟡 보완";
+      const hasHpLink = String(v.caption || "").includes("woojin-total-housing.pages.dev");
+      const hpWarn = hasHpLink ? "" : `<span class="badge badge-RED" style="margin-left:4px;">홈페이지 링크 누락</span>`;
+      const ctypeLbl = v.content_type === "YT_SHORTS" ? "SHORTS" : "LONG";
+      const cohortCls = v.cohort === "PRE_20260824" ? "badge-WHITE" : "badge-PASS";
+      const mappedSlug = v.mappedProjectSlug || v.project_slug || "";
+      return `
+        <tr>
+          <td><span class="badge badge-${escapeHtml(tag)}">${escapeHtml(tagLbl)}</span></td>
+          <td>
+            <span class="badge">${escapeHtml(ctypeLbl)}</span>
+            <div class="mt-12" style="margin-top:4px;"><span class="badge ${cohortCls}">${escapeHtml(v.cohort || "N/A")}</span></div>
+          </td>
+          <td>
+            <div style="font-weight:600;">${escapeHtml(v.title || v.content_id)}</div>
+            <div class="text-muted">${escapeHtml(v.published_at || "-")} ${hpWarn}</div>
+          </td>
+          <td>
+            <div><strong>${Number(v.views || 0).toLocaleString()}</strong></div>
+            <div class="text-muted">참여 ${v.engaged_views != null ? Number(v.engaged_views).toLocaleString() : "-"}</div>
+          </td>
+          <td>
+            <div>VTR ${v.avg_view_pct != null ? v.avg_view_pct + "%" : "-"}</div>
+            <div class="text-muted">CTR ${v.ctr_pct != null ? v.ctr_pct + "%" : "-"}</div>
+          </td>
+          <td>
+            <select class="proj-map-select" onchange="onManualProjectMappingChange('YOUTUBE', '${escapeHtml(v.content_id)}', this)">
+              ${buildProjectOptionsHtml(mappedSlug)}
+            </select>
+          </td>
+        </tr>
+      `;
+    })
+    .join("");
+}
+
+function renderYtInquiryComments(data) {
+  const box = document.getElementById("ytInquiryList");
+  const badge = document.getElementById("ytInquiryCountBadge");
+  if (!box) return;
+  const matched = (data && data.matchedComments) || [];
+  if (badge) badge.textContent = `${matched.length}건`;
+  if (!matched.length) {
+    setPlainAlert(box, "감지된 견적·자재 문의 댓글이 없습니다. 아래에서 댓글을 붙여넣거나 샘플 미리보기를 켜서 확인해 보세요.", "alert");
+    return;
+  }
+  box.innerHTML = matched
+    .map((m) => `
+      <div class="inquiry-item">
+        <div class="flex-between" style="margin-bottom:4px;">
+          <strong>${escapeHtml(m.author || "시청자")}</strong>
+          <span class="badge ${m.confidence === "HIGH" ? "badge-GREEN" : "badge-WARN"}">${escapeHtml(m.confidence)}</span>
+        </div>
+        <div>${escapeHtml(m.text)}</div>
+        <div class="chip-list" style="margin-top:6px;">
+          ${(m.matchedKeywords || []).map((k) => `<span class="chip chip-good">${escapeHtml(k)}</span>`).join("")}
+        </div>
+      </div>
+    `)
+    .join("");
+}
+
+async function runManualCommentClassify() {
+  const raw = (document.getElementById("ytCommentTestInput").value || "").trim();
+  const lines = raw.split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
+  if (!lines.length) {
+    alert("분류할 댓글을 한 줄 이상 입력하세요.");
+    return;
+  }
+  const res = await fetch("/api/sns/comments/classify", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ comments: lines }),
+  });
+  if (res.ok) {
+    const data = await res.json();
+    renderYtInquiryComments(data);
+  }
+}
+
+async function syncYoutubeNow() {
+  const banner = document.getElementById("ytActionBanner");
+  banner.style.display = "block";
+  setPlainAlert(banner, "YouTube 채널(@인실반) 동기화 중...", "alert");
+  const res = await fetch("/api/sns/yt/sync", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ handle: "@인실반" }),
+  });
+  const d = await res.json();
+  setPlainAlert(
+    banner,
+    d.ok ? `✔ YouTube 동기화 완료 (${Number(d.syncedVideos || 0)}편 갱신)` : `안내: ${d.message || "API 키 미설정"}`,
+    d.ok ? "alert alert-green" : "alert alert-yellow"
+  );
+  await refreshAllSnsTabs();
+}
+
+async function uploadYoutubeCsv(file) {
+  const banner = document.getElementById("ytActionBanner");
+  banner.style.display = "block";
+  setPlainAlert(banner, `YouTube Studio CSV(${file.name})를 분석·저장 중입니다...`, "alert");
+  const form = new FormData();
+  form.append("file", file);
+  form.append("handle", "@인실반");
+  const res = await fetch("/api/sns/yt/import-csv", { method: "POST", body: form });
+  const d = await res.json();
+  if (res.ok && d.ok) {
+    snsState.demoMode = false;
+    updateDemoToggleButtons();
+    setPlainAlert(
+      banner,
+      `✔ Studio CSV ${Number(d.importedCount || 0)}편 저장 완료 (PRE ${Number(d.preCohortCount || 0)}편 / POST ${Number(d.postCohortCount || 0)}편)`,
+      "alert alert-green"
+    );
+    await refreshAllSnsTabs();
+  } else {
+    setPlainAlert(banner, `✖ CSV 업로드 실패: ${d.detail || "형식을 확인하세요."}`, "alert alert-red");
+  }
+}
+
+// ---------- TAB 7: INSTAGRAM W-IG INDEX ----------
+function setIgContentFilter(filterCode, btn) {
+  snsState.igFilter = filterCode;
+  document.querySelectorAll("[data-ig-filter]").forEach((b) => b.classList.remove("active"));
+  if (btn) btn.classList.add("active");
+  renderInstagramContentsTable();
+}
+
+function tokenStatusUi(status) {
+  const map = {
+    OK: { label: "정상", cls: "badge-PASS" },
+    EXPIRING_SOON: { label: "만료 임박 (10일 이내)", cls: "badge-WARN" },
+    REAUTH_REQUIRED: { label: "재인증 필요 (Error 190/460)", cls: "badge-FAIL" },
+    UNCONFIGURED: { label: "미설정 (CSV/샘플 모드)", cls: "badge-WHITE" },
+  };
+  return map[status] || { label: status || "미설정", cls: "badge-WHITE" };
+}
+
+function renderInstagramTab() {
+  const st = snsState.status;
+  const bar = document.getElementById("igStatusBar");
+  const guide = document.getElementById("igApiGuideBanner");
+  if (!bar) return;
+
+  const igSt = (st && st.instagram) || {};
+  const ownIg = ((st && st.accounts) || []).find((a) => a.platform === "INSTAGRAM" && a.is_own) || {};
+  const tokUi = tokenStatusUi(ownIg.token_status);
+
+  bar.innerHTML = `
+    <span class="badge ${tokUi.cls}">Meta Graph 토큰: ${escapeHtml(tokUi.label)}</span>
+    <span class="badge">Graph API ${escapeHtml(igSt.graphApiVersion || "v26.0")}</span>
+    <span class="badge">폐지 메트릭 ${Number(igSt.forbiddenMetricsCount || 11)}종 자동 차단</span>
+    <span class="badge">해시태그 상한 ${Number(igSt.maxHashtags || 5)}개</span>
+    ${snsState.demoMode ? `<span class="badge badge-LOCK">샘플 미리보기 모드</span>` : ""}
+  `;
+
+  if (!igSt.graphApiConfigured && !snsState.demoMode) {
+    guide.style.display = "block";
+    guide.innerHTML = `
+      <strong>Meta Graph API 토큰이 아직 .env에 설정되지 않았습니다.</strong>
+      ① <code>woojin-blog-studio/.env</code>에 <code>META_GRAPH_ACCESS_TOKEN</code>과 <code>META_IG_BUSINESS_ID</code>를 입력하거나,
+      ② <strong>[Meta CSV 업로드]</strong> 또는 <strong>[샘플 미리보기]</strong>로 바로 진단 화면을 확인하세요.
+    `;
+  } else {
+    guide.style.display = "none";
+  }
+
+  const ov = snsState.demoMode && snsState.demoPayload ? snsState.demoPayload.instagram : snsState.igOverview;
+  const m = (ov && ov.metrics) || {};
+  const ss = (ov && ov.subScores) || {};
+
+  const scoreEl = document.getElementById("igKpiScore");
+  const gradeEl = document.getElementById("igGradeBadge");
+  if (scoreEl) scoreEl.textContent = ov ? `${ov.wIgIndex}점` : "--";
+  if (gradeEl) {
+    const g = (ov && ov.grade) || "-";
+    gradeEl.textContent = `등급 ${g}`;
+    gradeEl.className = `badge grade-${escapeHtml(g)}`;
+  }
+  const sampleEl = document.getElementById("igKpiSampleMeta");
+  if (sampleEl) {
+    if (ov && ov.sampleInsufficient) {
+      sampleEl.textContent = "N/A (팔로워 100명 미만 표본 부족)";
+    } else {
+      sampleEl.textContent = `게시물 ${m.totalMedia || 0}건 · AQS ${m.aqs ? m.aqs.aqsScore : "-"}점`;
+    }
+  }
+
+  // Skip-rate traffic light (<45% green, 45~65% yellow, >65% red)
+  const skipEl = document.getElementById("igKpiSkipRate");
+  const skipBadge = document.getElementById("igSkipLightBadge");
+  if (skipEl && skipBadge) {
+    const sr = m.medianSkipRatePct;
+    if (sr == null) {
+      skipEl.textContent = "미수집";
+      skipBadge.textContent = "데이터 없음";
+      skipBadge.className = "badge badge-WHITE";
+    } else {
+      skipEl.textContent = `${sr}%`;
+      if (sr < 45) {
+        skipBadge.textContent = "🟢 최상 (<45%)";
+        skipBadge.className = "badge badge-GREEN";
+      } else if (sr <= 65) {
+        skipBadge.textContent = "🟡 보통 (45~65%)";
+        skipBadge.className = "badge badge-WARN";
+      } else {
+        skipBadge.textContent = "🔴 경고 (>65%)";
+        skipBadge.className = "badge badge-RED";
+      }
+    }
+  }
+
+  const rewEl = document.getElementById("igKpiRewatch");
+  if (rewEl) rewEl.textContent = m.medianRewatchFactor != null ? `${m.medianRewatchFactor}x` : "-";
+  const werEl = document.getElementById("igKpiWer");
+  if (werEl) werEl.textContent = `가중 WER 중앙값: ${m.medianWerPct != null ? m.medianWerPct + "%" : "-"}`;
+
+  // Conversion taps breakdown (call / directions / reservation)
+  const convTotals = m.conversionTotals || {};
+  const breakdown = (ov && ov.conversionBreakdown) || null;
+  const totalTaps = breakdown ? breakdown.totalProfileLinksTaps : Number(convTotals.profileLinksTaps || 0);
+  const tapsEl = document.getElementById("igKpiTaps");
+  const tapsBreakEl = document.getElementById("igKpiTapsBreak");
+  if (tapsEl) tapsEl.textContent = `${totalTaps.toLocaleString()}회`;
+  if (tapsBreakEl) {
+    if (breakdown) {
+      tapsBreakEl.textContent = `전화 ${breakdown.callTaps} · 길찾기 ${breakdown.directionsTaps} · 예약 ${breakdown.reservationTaps}`;
+    } else {
+      tapsBreakEl.textContent = `팔로우 +${Number(convTotals.followsGained || 0)} · 스토리 클릭 ${Number(convTotals.storyLinkClicks || 0)}`;
+    }
+  }
+
+  // 5-Area Radar Chart
+  const ownVals = [
+    (ss.wer && ss.wer.pct) || 0,
+    (ss.reelsHookRewatch && ss.reelsHookRewatch.pct) || 0,
+    (ss.nonFollowerAqs && ss.nonFollowerAqs.pct) || 0,
+    (ss.businessConversion && ss.businessConversion.pct) || 0,
+    (ss.hygieneSeo2026 && ss.hygieneSeo2026.pct) || 0,
+  ];
+  const radarSeries = [{ label: "@insil_van (자사)", values: ownVals }];
+  if (ov && Array.isArray(ov.competitorComparison)) {
+    ov.competitorComparison.slice(0, 5).forEach((c) => {
+      radarSeries.push({ label: c.displayName || c.handle, values: c.scores || [0, 0, 0, 0, 0] });
+    });
+  }
+  renderRadarChart("igRadarBox", "igRadarLegend", ["가중WER", "릴스흡입", "비팔로워·AQS", "비즈니스전환", "2026위생"], radarSeries);
+
+  renderInstagramContentsTable();
+  renderCompetitorTables();
+}
+
+function renderInstagramContentsTable() {
+  const tbody = document.getElementById("igContentsTbody");
+  const cntLbl = document.getElementById("igMediaCountLbl");
+  if (!tbody) return;
+
+  const roiIg = (snsState.roiMatrix && snsState.roiMatrix.instagramContents) || [];
+  const ov = snsState.demoMode && snsState.demoPayload ? snsState.demoPayload.instagram : snsState.igOverview;
+  const items = roiIg.length ? roiIg : ((ov && ov.contents) || []);
+  const sampleInsuff = Boolean(ov && ov.sampleInsufficient);
+
+  const filtered = items
+    .filter((x) => snsState.igFilter === "ALL" || x.health_tag === snsState.igFilter)
+    .slice(0, 30);
+
+  if (cntLbl) cntLbl.textContent = `${filtered.length}건 (전체 ${items.length}건)`;
+  if (!filtered.length) {
+    setEmptyTableRow(tbody, 7, "표시할 인스타 게시물이 없습니다. [Meta CSV 업로드] 또는 [샘플 미리보기]를 사용해 보세요.");
+    return;
+  }
+
+  tbody.innerHTML = filtered
+    .map((m) => {
+      const tag = m.health_tag || "YELLOW";
+      const tagLbl = tag === "GREEN" ? "🟢 우수" : tag === "RED" ? "🔴 경고" : "🟡 보완";
+      const likesCell = m.likes == null
+        ? `<span class="badge badge-WHITE">숨김</span>`
+        : `${Number(m.likes).toLocaleString()}`;
+      const reachCell = sampleInsuff && m.reach == null
+        ? `<span class="badge badge-WHITE">N/A (표본 부족)</span>`
+        : `${m.reach != null ? Number(m.reach).toLocaleString() : "-"}`;
+      const tagWarn = m.hashtag_warning
+        ? `<span class="badge badge-RED" style="margin-left:4px;">태그 ${Number(m.hashtag_count || 0)}개 (5개 초과)</span>`
+        : "";
+      const finBadge = m.is_finalized ? `<span class="badge badge-PASS">확정</span>` : `<span class="badge badge-WARN">48h 지연중</span>`;
+      const srTxt = m.reels_skip_rate != null ? `${m.reels_skip_rate}%` : "-";
+      const srCls = m.reels_skip_rate != null ? (m.reels_skip_rate >= 65 ? "badge-RED" : m.reels_skip_rate <= 45 ? "badge-GREEN" : "badge-WARN") : "";
+      const mappedSlug = m.mappedProjectSlug || m.project_slug || "";
+
+      return `
+        <tr>
+          <td><span class="badge badge-${escapeHtml(tag)}">${escapeHtml(tagLbl)}</span></td>
+          <td>
+            <span class="badge">${escapeHtml(m.content_type || "IG")}</span>
+            <div style="margin-top:4px;">${finBadge}</div>
+          </td>
+          <td>
+            <div style="font-weight:600;">${escapeHtml((m.title || m.caption || m.content_id).slice(0, 48))}</div>
+            <div class="text-muted">${escapeHtml(m.published_at || "-")} ${tagWarn}</div>
+          </td>
+          <td>
+            <div>조회 ${m.views != null ? Number(m.views).toLocaleString() : "-"}</div>
+            <div class="text-muted">도달 ${reachCell}</div>
+          </td>
+          <td>
+            <div>좋아요 ${likesCell}</div>
+            <div class="text-muted">저장 ${Number(m.saved || 0)} · 공유 ${Number(m.shares || 0)} · 리포스트 ${Number(m.reposts || 0)}</div>
+          </td>
+          <td>
+            <div>${srCls ? `<span class="badge ${srCls}">스킵 ${escapeHtml(srTxt)}</span>` : "스킵 -"}</div>
+            <div class="text-muted">WER ${m.wer_pct != null ? m.wer_pct + "%" : "-"}</div>
+          </td>
+          <td>
+            <select class="proj-map-select" onchange="onManualProjectMappingChange('INSTAGRAM', '${escapeHtml(m.content_id)}', this)">
+              ${buildProjectOptionsHtml(mappedSlug)}
+            </select>
+          </td>
+        </tr>
+      `;
+    })
+    .join("");
+}
+
+function loadSampleIgCaption() {
+  const ta = document.getElementById("igCaptionInput");
+  if (ta) {
+    ta.value =
+      "부산 사상구 32평 거실 실링펜과 펜트리 시공 완료했습니다! 동래점 쇼룸에도 많이 방문해 주세요.\n#부산인테리어 #사상구리모델링 #보닥필름 #무몰딩인테리어 #우진토탈하우징 #초과태그6";
+  }
+  runIgCaptionCheck();
+}
+
+async function runIgCaptionCheck() {
+  const caption = (document.getElementById("igCaptionInput").value || "").trim();
+  const contentType = document.getElementById("igCaptionType").value || "IG_REELS";
+  const box = document.getElementById("igCaptionResultBox");
+  if (!caption) {
+    setPlainAlert(box, "진단할 인스타 캡션을 입력해 주세요.", "alert alert-yellow");
+    return;
+  }
+  const res = await fetch("/api/sns/ig/check-caption", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ caption, content_type: contentType }),
+  });
+  const d = await res.json();
+  const vCls = d.verdictCode === "PASS" ? "alert-green" : d.verdictCode === "WARN" ? "alert-yellow" : "alert-red";
+
+  const warnsHtml = (d.warnings || []).length
+    ? d.warnings
+        .map((w) => `<div class="alert alert-red" style="margin-bottom:8px;"><strong>[${escapeHtml(w.category)}]</strong> ${escapeHtml(w.detail)}</div>`)
+        .join("")
+    : `<div class="alert alert-green" style="margin-bottom:8px;">✔ 5태그 상한·오타·구 동래점 문구 위반 0건!</div>`;
+
+  const recTags = (d.recommendedHashtags || []).map((t) => `#${t}`).join(" ");
+  box.innerHTML = `
+    <div class="alert ${vCls}">
+      <strong>진단 점수: ${Number(d.score || 0)}점 — ${escapeHtml(d.verdict)}</strong><br/>
+      해시태그: <strong>${Number(d.hashtagCount || 0)} / ${Number(d.maxHashtags || 5)}개</strong> · 첫 줄 ${Number(d.firstLineLength || 0)}자 · CTA ${d.hasCta ? "포함" : "누락"}
+    </div>
+    ${warnsHtml}
+    <div class="card-title">추천 5태그 조합</div>
+    <pre class="code-block">${escapeHtml(recTags || "해시태그 3~5개를 추가하세요.")}</pre>
+    <div class="card-title mt-12">개선 제안</div>
+    <ul class="help-step-list">
+      ${(d.suggestions || []).map((s) => `<li>${escapeHtml(s)}</li>`).join("")}
+    </ul>
+  `;
+}
+
+async function syncInstagramNow() {
+  const banner = document.getElementById("igActionBanner");
+  banner.style.display = "block";
+  setPlainAlert(banner, "Instagram 계정(@insil_van) 동기화 중...", "alert");
+  const res = await fetch("/api/sns/ig/sync", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ handle: "@insil_van" }),
+  });
+  const d = await res.json();
+  setPlainAlert(
+    banner,
+    d.ok ? `✔ Instagram 동기화 완료 (${Number(d.syncedMedia || 0)}건 갱신)` : `안내: ${d.message || "토큰 미설정"}`,
+    d.ok ? "alert alert-green" : "alert alert-yellow"
+  );
+  await refreshAllSnsTabs();
+}
+
+async function uploadInstagramCsv(file) {
+  const banner = document.getElementById("igActionBanner");
+  banner.style.display = "block";
+  setPlainAlert(banner, `Meta Business Suite CSV(${file.name})를 분석·저장 중입니다...`, "alert");
+  const form = new FormData();
+  form.append("file", file);
+  form.append("handle", "@insil_van");
+  const res = await fetch("/api/sns/ig/import-csv", { method: "POST", body: form });
+  const d = await res.json();
+  if (res.ok && d.ok) {
+    snsState.demoMode = false;
+    updateDemoToggleButtons();
+    setPlainAlert(
+      banner,
+      `✔ Meta CSV ${Number(d.importedCount || 0)}건 저장 완료 (T+3 확정 ${Number(d.finalizedCount || 0)}건)`,
+      "alert alert-green"
+    );
+    await refreshAllSnsTabs();
+  } else {
+    setPlainAlert(banner, `✖ CSV 업로드 실패: ${d.detail || "형식을 확인하세요."}`, "alert alert-red");
+  }
+}
+
+// ---------- COMPETITORS CRUD (TABS 6 & 7) ----------
+function renderCompetitorTables() {
+  const ytComps = (snsState.competitors || []).filter((c) => c.platform === "YOUTUBE");
+  const igComps = (snsState.competitors || []).filter((c) => c.platform === "INSTAGRAM");
+
+  const ytLbl = document.getElementById("ytCompCountLbl");
+  const ytTbody = document.getElementById("ytCompetitorsTbody");
+  if (ytLbl) ytLbl.textContent = `${ytComps.length}곳`;
+  if (ytTbody) {
+    if (!ytComps.length) {
+      setEmptyTableRow(ytTbody, 4, "등록된 경쟁 유튜브 채널이 없습니다. 위에서 핸들을 추가하세요.");
+    } else {
+      ytTbody.innerHTML = ytComps
+        .map((c) => `
+          <tr>
+            <td><strong>${escapeHtml(c.handle)}</strong></td>
+            <td>${escapeHtml(c.display_name || "-")}</td>
+            <td><span class="badge badge-PASS">추적 중</span></td>
+            <td class="no-print"><button class="btn btn-sm btn-ghost" onclick="deleteCompetitor(${Number(c.id)})">삭제</button></td>
+          </tr>
+        `)
+        .join("");
+    }
+  }
+
+  const igLbl = document.getElementById("igCompCountLbl");
+  const igTbody = document.getElementById("igCompetitorsTbody");
+  const demoIgComps = snsState.demoMode && snsState.demoPayload ? snsState.demoPayload.instagram.competitorComparison || [] : [];
+  if (igLbl) igLbl.textContent = `${igComps.length || demoIgComps.length}곳`;
+  if (igTbody) {
+    if (igComps.length) {
+      igTbody.innerHTML = igComps
+        .map((c) => `
+          <tr>
+            <td><strong>${escapeHtml(c.handle)}</strong><div class="text-muted">${escapeHtml(c.display_name || "")}</div></td>
+            <td>Business Discovery</td>
+            <td>-</td>
+            <td class="no-print"><button class="btn btn-sm btn-ghost" onclick="deleteCompetitor(${Number(c.id)})">삭제</button></td>
+          </tr>
+        `)
+        .join("");
+    } else if (demoIgComps.length) {
+      igTbody.innerHTML = demoIgComps
+        .map((c) => `
+          <tr>
+            <td><strong>${escapeHtml(c.handle)}</strong><div class="text-muted">${escapeHtml(c.displayName)}</div></td>
+            <td>${Number(c.avgReelsViews || 0).toLocaleString()}회</td>
+            <td>${Number(c.publicErPct || 0)}%</td>
+            <td class="no-print"><span class="badge">샘플</span></td>
+          </tr>
+        `)
+        .join("");
+    } else {
+      setEmptyTableRow(igTbody, 4, "등록된 경쟁 인스타 계정이 없습니다. 위에서 핸들을 추가하세요.");
+    }
+  }
+}
+
+async function addCompetitor(platform) {
+  const hId = platform === "YOUTUBE" ? "ytCompHandleInput" : "igCompHandleInput";
+  const nId = platform === "YOUTUBE" ? "ytCompNameInput" : "igCompNameInput";
+  const handle = (document.getElementById(hId).value || "").trim();
+  const displayName = (document.getElementById(nId).value || "").trim();
+  if (!handle) {
+    alert("경쟁 계정 핸들(예: @busan_interior)을 입력하세요.");
+    return;
+  }
+  const res = await fetch("/api/sns/competitors", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ platform, handle, display_name: displayName }),
+  });
+  const d = await res.json();
+  if (!res.ok) {
+    alert(d.detail || "경쟁 계정 추가 실패");
+    return;
+  }
+  document.getElementById(hId).value = "";
+  document.getElementById(nId).value = "";
+  await refreshAllSnsTabs();
+}
+
+async function deleteCompetitor(id) {
+  if (!confirm("이 경쟁 계정을 목록에서 삭제할까요?")) return;
+  const res = await fetch(`/api/sns/competitors/${id}`, { method: "DELETE" });
+  if (res.ok) {
+    await refreshAllSnsTabs();
+  }
+}
+
+// ---------- TAB 8: 3-CHANNEL INTEGRATED ROI MATRIX ----------
+function setRoiFilter(code, btn) {
+  snsState.roiFilter = code;
+  document.querySelectorAll("[data-roi-filter]").forEach((b) => b.classList.remove("active"));
+  if (btn) btn.classList.add("active");
+  renderRoiTable();
+}
+
+async function loadRoiMatrix() {
+  const res = await fetch(`/api/sns/roi-matrix?demo=${snsState.demoMode ? "true" : "false"}`);
+  if (!res.ok) return;
+  const d = await res.json();
+  snsState.roiMatrix = d;
+
+  const s = d.summary || {};
+  const setT = (id, txt) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = txt;
+  };
+  setT("roiKpiProjects", `${Number(d.projectCount || 0)}건`);
+  setT("roiKpiSource", `동적 연동 (${d.projectSource || "local_repo"}) · 신규 자동 반영`);
+  setT("roiKpiBlog", `${s.blogWIndex || 0}점`);
+  setT("roiKpiBlogMap", `블로그 연결 현장 ${Number(s.mappedBlogCount || 0)}건`);
+  setT("roiKpiYt", `${s.youtubeWYtIndex || 0}점`);
+  setT("roiKpiYtEng", `매핑 ${Number(s.mappedYoutubeCount || 0)}건 · 참여조회 ${Number(s.totalEngagedViews || 0).toLocaleString()}`);
+  setT("roiKpiIg", `${s.instagramWIgIndex || 0}점`);
+  setT(
+    "roiKpiInq",
+    `도달 ${Number(s.totalIgReach || 0).toLocaleString()} · 저장 ${Number(s.totalIgSaved || 0)} · 문의댓글 ${Number(s.totalInquiryComments || 0)}건`
+  );
+
+  renderRoiTable();
+}
+
+function renderRoiTable() {
+  const tbody = document.getElementById("roiMatrixTbody");
+  if (!tbody || !snsState.roiMatrix) return;
+
+  const q = (document.getElementById("roiSearchInput")?.value || "").trim().toLowerCase();
+  const rows = (snsState.roiMatrix.rows || []).filter((r) => {
+    if (snsState.roiFilter === "MULTI" && r.channelsCovered < 2) return false;
+    if (snsState.roiFilter === "NEED_SNS" && (r.youtube.videoCount > 0 || r.instagram.mediaCount > 0)) return false;
+    if (q) {
+      const hay = `${r.siteName} ${r.title} ${r.location} ${r.area} ${r.slug}`.toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+
+  if (!rows.length) {
+    setEmptyTableRow(tbody, 6, "조건에 맞는 현장 시공 사례가 없습니다.");
+    return;
+  }
+
+  tbody.innerHTML = rows
+    .map((r) => {
+      const b = r.blog || {};
+      const y = r.youtube || {};
+      const ig = r.instagram || {};
+      const blogCell = b.logNo
+        ? `<span class="badge badge-${escapeHtml(b.gradeCode || "WHITE")}">${escapeHtml(b.gradeCode || "연결")}</span> <strong>${escapeHtml(b.logNo)}</strong><div class="text-muted">블로그탭: ${escapeHtml(b.blogTabRank || "-")} · W ${Number(b.wIndex || 0)}점</div>`
+        : `<span class="text-muted">미연결</span>`;
+      const ytCell = y.videoCount
+        ? `<strong>${Number(y.engagedViews || 0).toLocaleString()}</strong><div class="text-muted">${Number(y.videoCount)}편 · 조회 ${Number(y.views || 0).toLocaleString()}</div>`
+        : `<span class="text-muted">미제작</span>`;
+      const igCell = ig.mediaCount
+        ? `도달 <strong>${Number(ig.reach || 0).toLocaleString()}</strong><div class="text-muted">저장 ${Number(ig.saved || 0)} · 공유 ${Number(ig.shares || 0)}</div>`
+        : `<span class="text-muted">미제작</span>`;
+      const covCls = r.channelsCovered >= 3 ? "badge-GREEN" : r.channelsCovered === 2 ? "badge-WARN" : "badge-WHITE";
+
+      return `
+        <tr>
+          <td>
+            <div style="font-weight:700;"><a href="${safeUrl(r.homepageUrl)}" target="_blank" rel="noopener noreferrer" style="color:inherit;">${escapeHtml(r.siteName)}</a></div>
+            <div class="text-muted">${escapeHtml(r.location || "-")} · ${escapeHtml(r.area || "-")} · ${escapeHtml(r.completedDate || "-")}</div>
+          </td>
+          <td>${blogCell}</td>
+          <td>${ytCell}</td>
+          <td>${igCell}</td>
+          <td><strong>${Number(r.totalInquiryComments || 0)}건</strong></td>
+          <td><span class="badge ${covCls}">${Number(r.channelsCovered || 0)} / 3 채널</span></td>
+        </tr>
+      `;
+    })
+    .join("");
+}
+
+function exportWeeklyRoiExcel() {
+  window.location.href = `/api/sns/export/weekly-excel?demo=${snsState.demoMode ? "true" : "false"}`;
+}
+
+function exportNotebooklmMd() {
+  window.location.href = `/api/sns/export/notebooklm-md?demo=${snsState.demoMode ? "true" : "false"}`;
+}
+
+// ---------- WIRE CSV DROPZONES & TAB SWITCH EVENTS ----------
+function initSnsTabsUi() {
+  // YouTube CSV input & dropzone
+  const ytInput = document.getElementById("ytCsvInput");
+  const ytDz = document.getElementById("ytCsvDropzone");
+  if (ytInput) {
+    ytInput.addEventListener("change", () => {
+      if (ytInput.files && ytInput.files[0]) uploadYoutubeCsv(ytInput.files[0]);
+      ytInput.value = "";
+    });
+  }
+  if (ytDz && ytInput) {
+    ytDz.addEventListener("click", () => ytInput.click());
+    ytDz.addEventListener("dragover", (e) => { e.preventDefault(); ytDz.classList.add("dragover"); });
+    ytDz.addEventListener("dragleave", () => ytDz.classList.remove("dragover"));
+    ytDz.addEventListener("drop", (e) => {
+      e.preventDefault(); ytDz.classList.remove("dragover");
+      if (e.dataTransfer.files && e.dataTransfer.files[0]) uploadYoutubeCsv(e.dataTransfer.files[0]);
+    });
+  }
+
+  // Instagram CSV input & dropzone
+  const igInput = document.getElementById("igCsvInput");
+  const igDz = document.getElementById("igCsvDropzone");
+  if (igInput) {
+    igInput.addEventListener("change", () => {
+      if (igInput.files && igInput.files[0]) uploadInstagramCsv(igInput.files[0]);
+      igInput.value = "";
+    });
+  }
+  if (igDz && igInput) {
+    igDz.addEventListener("click", () => igInput.click());
+    igDz.addEventListener("dragover", (e) => { e.preventDefault(); igDz.classList.add("dragover"); });
+    igDz.addEventListener("dragleave", () => igDz.classList.remove("dragover"));
+    igDz.addEventListener("drop", (e) => {
+      e.preventDefault(); igDz.classList.remove("dragover");
+      if (e.dataTransfer.files && e.dataTransfer.files[0]) uploadInstagramCsv(e.dataTransfer.files[0]);
+    });
+  }
+
+  // Refresh SNS data when user opens Tabs 6, 7, 8
+  document.querySelectorAll('.nav-tab[data-tab="tab6"], .nav-tab[data-tab="tab7"], .nav-tab[data-tab="tab8"]').forEach((btn) => {
+    btn.addEventListener("click", () => {
+      if (!snsState.loadedOnce) {
+        refreshAllSnsTabs();
+      }
+    });
+  });
+}
+
+initSnsTabsUi();

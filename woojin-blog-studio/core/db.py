@@ -367,9 +367,20 @@ def init_schema(conn):
         created_at TEXT NOT NULL
     );
 
+    CREATE TABLE IF NOT EXISTS sns_content_project_map (
+        platform TEXT NOT NULL,
+        content_id TEXT NOT NULL,
+        project_slug TEXT NOT NULL,
+        is_manual INTEGER DEFAULT 0,
+        match_score REAL DEFAULT 0,
+        updated_at TEXT NOT NULL,
+        PRIMARY KEY (platform, content_id)
+    );
+
     CREATE INDEX IF NOT EXISTS idx_sns_contents_account ON sns_contents(account_id, published_at);
     CREATE INDEX IF NOT EXISTS idx_sns_metrics_content ON sns_content_metrics(content_pk, captured_at);
     CREATE INDEX IF NOT EXISTS idx_sns_audit_platform ON sns_api_audit_logs(platform, created_at);
+    CREATE INDEX IF NOT EXISTS idx_sns_proj_map_slug ON sns_content_project_map(project_slug);
     """)
     # Safe column migration for existing v1 studio.db edit_logs
     existing_cols = {r[1] for r in cur.execute("PRAGMA table_info(edit_logs)").fetchall()}

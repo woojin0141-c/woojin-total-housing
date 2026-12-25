@@ -3,6 +3,7 @@ from typing import Any, Dict, List, Optional
 
 import anyio
 from fastapi import APIRouter, File, Form, HTTPException, Query, UploadFile
+from fastapi.responses import Response
 from pydantic import BaseModel
 
 from collectors.instagram_collector import (
@@ -23,6 +24,14 @@ from engines.instagram_w_index import (
 )
 from engines.youtube_w_index import compute_youtube_overview_from_db
 from jobs.sns_scheduler import get_scheduler_status, job_check_token_expiry
+from services.project_sync import (
+    build_3channel_roi_matrix,
+    build_demo_sns_payload,
+    export_notebooklm_markdown,
+    export_weekly_roi_excel,
+    load_homepage_projects,
+    save_manual_content_mapping,
+)
 
 router = APIRouter(prefix="/api/sns", tags=["sns"])
 
@@ -56,6 +65,16 @@ class CompetitorUpdateRequest(BaseModel):
     display_name: Optional[str] = None
     external_id: Optional[str] = None
     is_active: Optional[bool] = None
+
+
+class ContentProjectMapRequest(BaseModel):
+    platform: str  # YOUTUBE | INSTAGRAM
+    content_id: str
+    project_slug: str
+
+
+class CommentIntentRequest(BaseModel):
+    comments: List[str]
 
 
 @router.get("/status")
@@ -334,3 +353,63 @@ def cross_channel_overview():
         },
         "alerts": alerts,
     }
+
+
+# --- Dynamic Homepage Projects, Content Mapping, 3-Channel ROI & Exporters ---
+@router.get("/projects")
+def list_homepage_projects():
+    return load_homepage_projects()
+
+
+@router.post("/content-mapping")
+def map_content_to_project(req: ContentProjectMapRequest):
+    plat = (req.platform or "").strip().upper()
+    if plat not in ("YOUTUBE", "INSTAGRAM"):
+        raise HTTPException(status_code=400, detail="platform은 'YOUTUBE' 또는 'INSTAGRAM'만 허용됩니다.")
+    if not (req.content_id or "").strip():
+        raise HTTPException(status_code=400, detail="content_id를 입력하세요.")
+    return save_manual_content_mapping(plat, req.content_id, req.project_slug or "")
+
+
+@router.post("/comments/classify")
+def classify_comments_endpoint(req: CommentIntentRequest):
+    return {"ok": True, **classify_inquiry_comments(req.comments)}
+
+
+@router.get("/demo-preview")
+def sns_demo_preview():
+    proj_res = load_homepage_projects()
+    demo = build_demo_sns_payload(proj_res["projects"])
+    return {
+        "ok": True,
+        "projectCount": proj_res["count"],
+        "projectSource": proj_res["source"],
+        **demo,
+    }
+
+
+@router.get("/roi-matrix")
+def get_roi_matrix(demo: bool = Query(False)):
+    return build_3channel_roi_matrix(demo_mode=demo)
+
+
+@router.get("/export/weekly-excel")
+def download_weekly_roi_excel(demo: bool = Query(False)):
+    matrix = build_3channel_roi_matrix(demo_mode=demo)
+    xlsx_bytes = export_weekly_roi_excel(matrix)
+    return Response(
+        content=xlsx_bytes,
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={"Content-Disposition": "attachment; filename=woojin_3channel_weekly_report.xlsx"},
+    )
+
+
+@router.get("/export/notebooklm-md")
+def download_notebooklm_markdown(demo: bool = Query(False)):
+    matrix = build_3channel_roi_matrix(demo_mode=demo)
+    md_text = export_notebooklm_markdown(matrix)
+    return Response(
+        content=md_text.encode("utf-8"),
+        media_type="text/markdown; charset=utf-8",
+        headers={"Content-Disposition": "attachment; filename=woojin_3channel_notebooklm_backup.md"},
+    )
