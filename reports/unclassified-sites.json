@@ -1,27 +1,87 @@
 {
-  "updatedAt": "2026-12-22T02:39:25.046Z",
+  "updatedAt": "2026-12-25T22:16:37.856Z",
   "targetYear": 2026,
   "pendingPrFolderIds": [],
   "items": [
     {
-      "folderId": "1xIayfG8CRTpbNQpxQ4BNDe7uY1VIz2KF",
-      "folderName": "울산_천성리버타운",
-      "code": "BLOG_UNMATCHED",
-      "reason": "매칭되는 네이버 블로그 글 없음 (명확한 2026년 자료만 업로드 정책)",
+      "folderId": "1zehq-gmR7Sz9u69t4I0mpAi00gIdXqsv",
+      "folderName": "26.12 대연롯데캐슬레전드",
+      "code": "NO_IMAGES",
+      "reason": "지원 이미지(JPG/PNG/WEBP) 파일이 없음",
       "blogUrl": null,
       "blogPublishedDate": null,
-      "recommendedAction": "2026년 블로그 글이 있다면 link.txt, 블로그 없이 수동 등록할 현장은 info.txt 추가 후 재실행",
-      "checkedAt": "2026-12-22T02:39:25.046Z"
+      "recommendedAction": "시공 완료 원본 사진(JPG/PNG/WEBP) 업로드 후 재실행",
+      "checkedAt": "2026-12-25T22:16:37.856Z"
     },
     {
-      "folderId": "1JhurxYUw6Vt2KfKxn2h0BhE-4iSj9qpy",
-      "folderName": "시립미술관",
+      "folderId": "1fejJsFrXFnejcWlEfKbScII3XZGDzrqh",
+      "folderName": "26.04 가락타운3단지_고3 여학생",
+      "code": "INSUFFICIENT_PHOTOS",
+      "reason": "대표 커버로 적합한 시공 완료(after_best) 사진이 없음",
+      "blogUrl": "https://blog.naver.com/woojin0141/224279814907",
+      "blogPublishedDate": "2026-05-09",
+      "recommendedAction": "보호비닐·인물 없는 시공 완료 대표 사진 추가 후 재실행",
+      "checkedAt": "2026-12-25T22:16:37.856Z"
+    },
+    {
+      "folderId": "10g5krMkqtpXTCgzch4vuoDsf6eCCd7vZ",
+      "folderName": "25.11 더룸솔루션 정관해모로_여중학생방",
       "code": "BLOG_UNMATCHED",
       "reason": "매칭되는 네이버 블로그 글 없음 (명확한 2026년 자료만 업로드 정책)",
       "blogUrl": null,
       "blogPublishedDate": null,
       "recommendedAction": "2026년 블로그 글이 있다면 link.txt, 블로그 없이 수동 등록할 현장은 info.txt 추가 후 재실행",
-      "checkedAt": "2026-12-22T02:39:25.046Z"
+      "checkedAt": "2026-12-25T22:16:37.856Z"
+    },
+    {
+      "folderId": "10XFyza9Sw0qw0CE9Ly3VUX379h_tOPOL",
+      "folderName": "26.11울산서사우미린더시그니처 34평 여아방",
+      "code": "BLOG_UNMATCHED",
+      "reason": "매칭되는 네이버 블로그 글 없음 (명확한 2026년 자료만 업로드 정책)",
+      "blogUrl": null,
+      "blogPublishedDate": null,
+      "recommendedAction": "2026년 블로그 글이 있다면 link.txt, 블로그 없이 수동 등록할 현장은 info.txt 추가 후 재실행",
+      "checkedAt": "2026-12-25T22:16:37.856Z"
+    },
+    {
+      "folderId": "1KF7Xh-hjeKwPXL-i-g_ceXqiSVTZjRVR",
+      "folderName": "25.11더룸솔루션 정관해모로_남아방",
+      "code": "BLOG_UNMATCHED",
+      "reason": "매칭되는 네이버 블로그 글 없음 (명확한 2026년 자료만 업로드 정책)",
+      "blogUrl": null,
+      "blogPublishedDate": null,
+      "recommendedAction": "2026년 블로그 글이 있다면 link.txt, 블로그 없이 수동 등록할 현장은 info.txt 추가 후 재실행",
+      "checkedAt": "2026-12-25T22:16:37.856Z"
+    },
+    {
+      "folderId": "17Z97R9OpSD7ajBbEA4fgPAmTi1r9cmm0",
+      "folderName": "26.06 연산파크시티 34평_더룸",
+      "code": "INSUFFICIENT_PHOTOS",
+      "reason": "대표 커버로 적합한 시공 완료(after_best) 사진이 없음",
+      "blogUrl": "https://blog.naver.com/woojin0141/224450162605",
+      "blogPublishedDate": "2026-10-22",
+      "recommendedAction": "보호비닐·인물 없는 시공 완료 대표 사진 추가 후 재실행",
+      "checkedAt": "2026-12-25T22:16:37.856Z"
+    },
+    {
+      "folderId": "1NIQKnWEW8N6rlA-XwwbA82_U8tiyhe5b",
+      "folderName": "26.11장림지큐빌",
+      "code": "BLOG_UNMATCHED",
+      "reason": "매칭되는 네이버 블로그 글 없음 (명확한 2026년 자료만 업로드 정책)",
+      "blogUrl": null,
+      "blogPublishedDate": null,
+      "recommendedAction": "2026년 블로그 글이 있다면 link.txt, 블로그 없이 수동 등록할 현장은 info.txt 추가 후 재실행",
+      "checkedAt": "2026-12-25T22:16:37.856Z"
+    },
+    {
+      "folderId": "12vy21v2IeTxHQhXz0OoYJbBCG4ExP8Zx",
+      "folderName": "_shorts_handoff",
+      "code": "BLOG_UNMATCHED",
+      "reason": "매칭되는 네이버 블로그 글 없음 (명확한 2026년 자료만 업로드 정책)",
+      "blogUrl": null,
+      "blogPublishedDate": null,
+      "recommendedAction": "2026년 블로그 글이 있다면 link.txt, 블로그 없이 수동 등록할 현장은 info.txt 추가 후 재실행",
+      "checkedAt": "2026-12-25T22:16:37.856Z"
     },
     {
       "folderId": "1HAdXLT4yXY_yeIR19qcgLtDQaJ7PnOdC",
@@ -31,7 +91,7 @@
       "blogUrl": null,
       "blogPublishedDate": null,
       "recommendedAction": "2026년 블로그 글이 있다면 link.txt, 블로그 없이 수동 등록할 현장은 info.txt 추가 후 재실행",
-      "checkedAt": "2026-12-22T02:39:25.046Z"
+      "checkedAt": "2026-12-25T22:16:37.856Z"
     },
     {
       "folderId": "1g0qMJ3Ebuk5kPB0gT11AWiaACWLDLzHp",
@@ -41,7 +101,7 @@
       "blogUrl": null,
       "blogPublishedDate": null,
       "recommendedAction": "시공 완료 원본 사진(JPG/PNG/WEBP) 업로드 후 재실행",
-      "checkedAt": "2026-12-22T02:39:25.046Z"
+      "checkedAt": "2026-12-25T22:16:37.856Z"
     },
     {
       "folderId": "1q8ETcyiCZ02FsN7iEZmjB75aZTVwVICs",
@@ -51,7 +111,7 @@
       "blogUrl": null,
       "blogPublishedDate": null,
       "recommendedAction": "2026년 블로그 글이 있다면 link.txt, 블로그 없이 수동 등록할 현장은 info.txt 추가 후 재실행",
-      "checkedAt": "2026-12-22T02:39:25.046Z"
+      "checkedAt": "2026-12-25T22:16:37.856Z"
     },
     {
       "folderId": "1x7O2AO8FL7NnlxupTrm-9mkVP8_UX8mp",
@@ -61,7 +121,7 @@
       "blogUrl": null,
       "blogPublishedDate": null,
       "recommendedAction": "2026년 블로그 글이 있다면 link.txt, 블로그 없이 수동 등록할 현장은 info.txt 추가 후 재실행",
-      "checkedAt": "2026-12-22T02:39:25.046Z"
+      "checkedAt": "2026-12-25T22:16:37.856Z"
     },
     {
       "folderId": "1IZmhwTluGUgIAQcRwas-FIqiXzQ6KNuA",
@@ -71,7 +131,7 @@
       "blogUrl": null,
       "blogPublishedDate": null,
       "recommendedAction": "2026년 블로그 글이 있다면 link.txt, 블로그 없이 수동 등록할 현장은 info.txt 추가 후 재실행",
-      "checkedAt": "2026-12-22T02:39:25.046Z"
+      "checkedAt": "2026-12-25T22:16:37.856Z"
     },
     {
       "folderId": "17UcynSDnn5LoCMu8Dn6rjQkJPqJGk3ut",
@@ -81,27 +141,17 @@
       "blogUrl": null,
       "blogPublishedDate": null,
       "recommendedAction": "2026년 블로그 글이 있다면 link.txt, 블로그 없이 수동 등록할 현장은 info.txt 추가 후 재실행",
-      "checkedAt": "2026-12-22T02:39:25.046Z"
+      "checkedAt": "2026-12-25T22:16:37.856Z"
     },
     {
       "folderId": "1fMN-ghd8R0fq_NepJxg19pdqXVIIkUmJ",
-      "folderName": "가야센트레빌31",
+      "folderName": "24.10 가야센트레빌31평",
       "code": "BLOG_UNMATCHED",
       "reason": "매칭되는 네이버 블로그 글 없음 (명확한 2026년 자료만 업로드 정책)",
       "blogUrl": null,
       "blogPublishedDate": null,
       "recommendedAction": "2026년 블로그 글이 있다면 link.txt, 블로그 없이 수동 등록할 현장은 info.txt 추가 후 재실행",
-      "checkedAt": "2026-12-22T02:39:25.046Z"
-    },
-    {
-      "folderId": "1GTNstjZjfgdWCfFr7JUSsPJwAJgJFWCg",
-      "folderName": "거제도",
-      "code": "BLOG_UNMATCHED",
-      "reason": "매칭되는 네이버 블로그 글 없음 (명확한 2026년 자료만 업로드 정책)",
-      "blogUrl": null,
-      "blogPublishedDate": null,
-      "recommendedAction": "2026년 블로그 글이 있다면 link.txt, 블로그 없이 수동 등록할 현장은 info.txt 추가 후 재실행",
-      "checkedAt": "2026-12-22T02:39:25.046Z"
+      "checkedAt": "2026-12-25T22:16:37.856Z"
     },
     {
       "folderId": "1rfJjsjE4_CN9S8maQ6105XRo1Eka3mJQ",
@@ -111,7 +161,7 @@
       "blogUrl": null,
       "blogPublishedDate": null,
       "recommendedAction": "2026년 블로그 글이 있다면 link.txt, 블로그 없이 수동 등록할 현장은 info.txt 추가 후 재실행",
-      "checkedAt": "2026-12-22T02:39:25.046Z"
+      "checkedAt": "2026-12-25T22:16:37.856Z"
     },
     {
       "folderId": "1HY_WTYf2n9eRqZxSOCcGZfkhIjf5S3oO",
@@ -121,7 +171,7 @@
       "blogUrl": null,
       "blogPublishedDate": null,
       "recommendedAction": "2026년 블로그 글이 있다면 link.txt, 블로그 없이 수동 등록할 현장은 info.txt 추가 후 재실행",
-      "checkedAt": "2026-12-22T02:39:25.046Z"
+      "checkedAt": "2026-12-25T22:16:37.856Z"
     },
     {
       "folderId": "1M3aA-YqWRUiOVrCwgfjKiwpXjUdAilun",
@@ -131,37 +181,7 @@
       "blogUrl": null,
       "blogPublishedDate": null,
       "recommendedAction": "2026년 블로그 글이 있다면 link.txt, 블로그 없이 수동 등록할 현장은 info.txt 추가 후 재실행",
-      "checkedAt": "2026-12-22T02:39:25.046Z"
-    },
-    {
-      "folderId": "1W-GqsNPb2MbDYopjgTrQeltldlmwUC4p",
-      "folderName": "26.03.09 화명코오롱하늘채",
-      "code": "BLOG_UNMATCHED",
-      "reason": "매칭되는 네이버 블로그 글 없음 (명확한 2026년 자료만 업로드 정책)",
-      "blogUrl": null,
-      "blogPublishedDate": null,
-      "recommendedAction": "2026년 블로그 글이 있다면 link.txt, 블로그 없이 수동 등록할 현장은 info.txt 추가 후 재실행",
-      "checkedAt": "2026-12-22T02:39:25.046Z"
-    },
-    {
-      "folderId": "1j5jW44AcFGmDwjACO3Wxv5WI3pEL6vNa",
-      "folderName": "26.04 서면 이편한세상",
-      "code": "BLOG_UNMATCHED",
-      "reason": "매칭되는 네이버 블로그 글 없음 (명확한 2026년 자료만 업로드 정책)",
-      "blogUrl": null,
-      "blogPublishedDate": null,
-      "recommendedAction": "2026년 블로그 글이 있다면 link.txt, 블로그 없이 수동 등록할 현장은 info.txt 추가 후 재실행",
-      "checkedAt": "2026-12-22T02:39:25.046Z"
-    },
-    {
-      "folderId": "11xS0vU4tj5kA-8AdkdaMx8hP_j5xWwGr",
-      "folderName": "25.12 가야센트레빌",
-      "code": "BLOG_UNMATCHED",
-      "reason": "매칭되는 네이버 블로그 글 없음 (명확한 2026년 자료만 업로드 정책)",
-      "blogUrl": null,
-      "blogPublishedDate": null,
-      "recommendedAction": "2026년 블로그 글이 있다면 link.txt, 블로그 없이 수동 등록할 현장은 info.txt 추가 후 재실행",
-      "checkedAt": "2026-12-22T02:39:25.046Z"
+      "checkedAt": "2026-12-25T22:16:37.856Z"
     },
     {
       "folderId": "10cekCOh5v7YBe1SImXXUKBVAqcICTzsz",
@@ -171,37 +191,17 @@
       "blogUrl": null,
       "blogPublishedDate": null,
       "recommendedAction": "2026년 블로그 글이 있다면 link.txt, 블로그 없이 수동 등록할 현장은 info.txt 추가 후 재실행",
-      "checkedAt": "2026-12-22T02:39:25.046Z"
+      "checkedAt": "2026-12-25T22:16:37.856Z"
     },
     {
       "folderId": "1m3lYgtDiIlbhzAH7iFbrUv9ph_YzcFk_",
       "folderName": "26.02 명지엘크루",
-      "code": "SUSPECTED_MISCLASSIFICATION",
-      "reason": "사진 내 간판·현장명 불일치 의심: 현장명이 아파트가 아닌 회의실/사무공간(한국선급)으로 표기됨 / 사무공간/회의실 인테리어로 현장 범위 불일치",
+      "code": "INSUFFICIENT_PHOTOS",
+      "reason": "대표 커버로 적합한 시공 완료(after_best) 사진이 없음",
       "blogUrl": "https://blog.naver.com/woojin0141/224312836635",
       "blogPublishedDate": "2026-06-11",
-      "recommendedAction": "폴더명·실제 현장명(간판) 확인 및 사진 정리 후 수동 검수",
-      "checkedAt": "2026-12-22T02:39:25.046Z"
-    },
-    {
-      "folderId": "14pxQxI_FRuCTu57ERT_5xTbJq65JziCg",
-      "folderName": "26.01 반여선수촌48평",
-      "code": "BLOG_UNMATCHED",
-      "reason": "매칭되는 네이버 블로그 글 없음 (명확한 2026년 자료만 업로드 정책)",
-      "blogUrl": null,
-      "blogPublishedDate": null,
-      "recommendedAction": "2026년 블로그 글이 있다면 link.txt, 블로그 없이 수동 등록할 현장은 info.txt 추가 후 재실행",
-      "checkedAt": "2026-12-22T02:39:25.046Z"
-    },
-    {
-      "folderId": "1cqDgA4S9CaT0YmSnyPd9m2zkZIy-TeWg",
-      "folderName": "25.02 대연힐스테이트푸르지오",
-      "code": "BLOG_UNMATCHED",
-      "reason": "매칭되는 네이버 블로그 글 없음 (명확한 2026년 자료만 업로드 정책)",
-      "blogUrl": null,
-      "blogPublishedDate": null,
-      "recommendedAction": "2026년 블로그 글이 있다면 link.txt, 블로그 없이 수동 등록할 현장은 info.txt 추가 후 재실행",
-      "checkedAt": "2026-12-22T02:39:25.046Z"
+      "recommendedAction": "보호비닐·인물 없는 시공 완료 대표 사진 추가 후 재실행",
+      "checkedAt": "2026-12-25T22:16:37.856Z"
     },
     {
       "folderId": "1h5qeh9CiCNklouvBIsmB4a_80rC98Q7S",
@@ -211,37 +211,7 @@
       "blogUrl": null,
       "blogPublishedDate": null,
       "recommendedAction": "2026년 블로그 글이 있다면 link.txt, 블로그 없이 수동 등록할 현장은 info.txt 추가 후 재실행",
-      "checkedAt": "2026-12-22T02:39:25.046Z"
-    },
-    {
-      "folderId": "1APV9UrD6Em_0Fnx78USt0PwbSjubLiOC",
-      "folderName": "25.09 명지삼정그린코아",
-      "code": "BLOG_UNMATCHED",
-      "reason": "매칭되는 네이버 블로그 글 없음 (명확한 2026년 자료만 업로드 정책)",
-      "blogUrl": null,
-      "blogPublishedDate": null,
-      "recommendedAction": "2026년 블로그 글이 있다면 link.txt, 블로그 없이 수동 등록할 현장은 info.txt 추가 후 재실행",
-      "checkedAt": "2026-12-22T02:39:25.046Z"
-    },
-    {
-      "folderId": "1PC76FWsa0TKqcdoxObcceVwCqW58fpxo",
-      "folderName": "25.05 일광비스타동원",
-      "code": "BLOG_UNMATCHED",
-      "reason": "매칭되는 네이버 블로그 글 없음 (명확한 2026년 자료만 업로드 정책)",
-      "blogUrl": null,
-      "blogPublishedDate": null,
-      "recommendedAction": "2026년 블로그 글이 있다면 link.txt, 블로그 없이 수동 등록할 현장은 info.txt 추가 후 재실행",
-      "checkedAt": "2026-12-22T02:39:25.046Z"
-    },
-    {
-      "folderId": "1e61q3EfngtL1iEoIHJwE3xT65J4v38MK",
-      "folderName": "25.07 센텀sk 욕실2개소",
-      "code": "BLOG_UNMATCHED",
-      "reason": "매칭되는 네이버 블로그 글 없음 (명확한 2026년 자료만 업로드 정책)",
-      "blogUrl": null,
-      "blogPublishedDate": null,
-      "recommendedAction": "2026년 블로그 글이 있다면 link.txt, 블로그 없이 수동 등록할 현장은 info.txt 추가 후 재실행",
-      "checkedAt": "2026-12-22T02:39:25.046Z"
+      "checkedAt": "2026-12-25T22:16:37.856Z"
     },
     {
       "folderId": "1xlj6nfgL9LpUV6K2KIK4earGZrnJgkHb",
@@ -251,7 +221,7 @@
       "blogUrl": null,
       "blogPublishedDate": null,
       "recommendedAction": "2026년 블로그 글이 있다면 link.txt, 블로그 없이 수동 등록할 현장은 info.txt 추가 후 재실행",
-      "checkedAt": "2026-12-22T02:39:25.046Z"
+      "checkedAt": "2026-12-25T22:16:37.856Z"
     },
     {
       "folderId": "1jWhUdDrHWVcUYNdbYVKZUL2MoUwyuJMJ",
@@ -261,27 +231,7 @@
       "blogUrl": null,
       "blogPublishedDate": null,
       "recommendedAction": "2026년 블로그 글이 있다면 link.txt, 블로그 없이 수동 등록할 현장은 info.txt 추가 후 재실행",
-      "checkedAt": "2026-12-22T02:39:25.046Z"
-    },
-    {
-      "folderId": "1LUd_LEFWRh7FwhLTbleooJy8IB4kDJ-e",
-      "folderName": "25.05 명지 더샵퍼스트월드2단지",
-      "code": "BLOG_UNMATCHED",
-      "reason": "매칭되는 네이버 블로그 글 없음 (명확한 2026년 자료만 업로드 정책)",
-      "blogUrl": null,
-      "blogPublishedDate": null,
-      "recommendedAction": "2026년 블로그 글이 있다면 link.txt, 블로그 없이 수동 등록할 현장은 info.txt 추가 후 재실행",
-      "checkedAt": "2026-12-22T02:39:25.046Z"
-    },
-    {
-      "folderId": "1qWr35zJPPtfWR1bGhvPdbFlpT4rKQtud",
-      "folderName": "25.05럭키주례28py",
-      "code": "BLOG_UNMATCHED",
-      "reason": "매칭되는 네이버 블로그 글 없음 (명확한 2026년 자료만 업로드 정책)",
-      "blogUrl": null,
-      "blogPublishedDate": null,
-      "recommendedAction": "2026년 블로그 글이 있다면 link.txt, 블로그 없이 수동 등록할 현장은 info.txt 추가 후 재실행",
-      "checkedAt": "2026-12-22T02:39:25.046Z"
+      "checkedAt": "2026-12-25T22:16:37.856Z"
     },
     {
       "folderId": "1423ioDwxQc49hF5QeKQVnUr5CvF6WnSK",
@@ -291,7 +241,7 @@
       "blogUrl": null,
       "blogPublishedDate": null,
       "recommendedAction": "2026년 블로그 글이 있다면 link.txt, 블로그 없이 수동 등록할 현장은 info.txt 추가 후 재실행",
-      "checkedAt": "2026-12-22T02:39:25.046Z"
+      "checkedAt": "2026-12-25T22:16:37.856Z"
     },
     {
       "folderId": "1reVAERDTJHTDsHxz8dvO-BQYLnk5NIKJ",
@@ -301,7 +251,7 @@
       "blogUrl": null,
       "blogPublishedDate": null,
       "recommendedAction": "2026년 블로그 글이 있다면 link.txt, 블로그 없이 수동 등록할 현장은 info.txt 추가 후 재실행",
-      "checkedAt": "2026-12-22T02:39:25.046Z"
+      "checkedAt": "2026-12-25T22:16:37.856Z"
     },
     {
       "folderId": "1B0Sj3MUNfqoPY7cmwyJfX8NNUMsSZw3e",
@@ -311,7 +261,7 @@
       "blogUrl": null,
       "blogPublishedDate": null,
       "recommendedAction": "2026년 블로그 글이 있다면 link.txt, 블로그 없이 수동 등록할 현장은 info.txt 추가 후 재실행",
-      "checkedAt": "2026-12-22T02:39:25.046Z"
+      "checkedAt": "2026-12-25T22:16:37.856Z"
     },
     {
       "folderId": "1un_vMsJ6tRRGYI8XaWbXToe7pf0VT6tK",
@@ -321,7 +271,7 @@
       "blogUrl": null,
       "blogPublishedDate": null,
       "recommendedAction": "2026년 블로그 글이 있다면 link.txt, 블로그 없이 수동 등록할 현장은 info.txt 추가 후 재실행",
-      "checkedAt": "2026-12-22T02:39:25.046Z"
+      "checkedAt": "2026-12-25T22:16:37.856Z"
     },
     {
       "folderId": "1pjl3D4bnT_XZwAM397viyr-OEUB1mEym",
@@ -331,7 +281,7 @@
       "blogUrl": null,
       "blogPublishedDate": null,
       "recommendedAction": "2026년 블로그 글이 있다면 link.txt, 블로그 없이 수동 등록할 현장은 info.txt 추가 후 재실행",
-      "checkedAt": "2026-12-22T02:39:25.046Z"
+      "checkedAt": "2026-12-25T22:16:37.856Z"
     },
     {
       "folderId": "1cYOJDGRNcWQHBJdZC9p_BMqlaGXIStC1",
@@ -341,7 +291,7 @@
       "blogUrl": null,
       "blogPublishedDate": null,
       "recommendedAction": "2026년 블로그 글이 있다면 link.txt, 블로그 없이 수동 등록할 현장은 info.txt 추가 후 재실행",
-      "checkedAt": "2026-12-22T02:39:25.046Z"
+      "checkedAt": "2026-12-25T22:16:37.856Z"
     },
     {
       "folderId": "1fvXgGrxCSN5ii2IZ2nUS84my5SD8IT39",
@@ -351,7 +301,7 @@
       "blogUrl": null,
       "blogPublishedDate": null,
       "recommendedAction": "2026년 블로그 글이 있다면 link.txt, 블로그 없이 수동 등록할 현장은 info.txt 추가 후 재실행",
-      "checkedAt": "2026-12-22T02:39:25.046Z"
+      "checkedAt": "2026-12-25T22:16:37.856Z"
     },
     {
       "folderId": "1CLRIC0HXv-FU2gB47LEw6nt_BQJLsWXX",
@@ -361,7 +311,7 @@
       "blogUrl": null,
       "blogPublishedDate": null,
       "recommendedAction": "2026년 블로그 글이 있다면 link.txt, 블로그 없이 수동 등록할 현장은 info.txt 추가 후 재실행",
-      "checkedAt": "2026-12-22T02:39:25.046Z"
+      "checkedAt": "2026-12-25T22:16:37.856Z"
     },
     {
       "folderId": "1wrXMQ94IXk3_XSFceFyeDu7371SuTGZ7",
@@ -371,7 +321,7 @@
       "blogUrl": null,
       "blogPublishedDate": null,
       "recommendedAction": "2026년 블로그 글이 있다면 link.txt, 블로그 없이 수동 등록할 현장은 info.txt 추가 후 재실행",
-      "checkedAt": "2026-12-22T02:39:25.046Z"
+      "checkedAt": "2026-12-25T22:16:37.856Z"
     }
   ]
 }
