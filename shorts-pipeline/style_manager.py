@@ -29,7 +29,7 @@ HERE = Path(__file__).resolve().parent
 STYLES_DIR = HERE / "styles"
 ACTIVE_FILE = STYLES_DIR / "active_style.json"
 
-# 쉬운 번호(1~7) 및 한글 별명 매핑
+# 쉬운 번호(1~9) 및 한글 별명 매핑
 STYLE_ORDER = [
     ("1", "insilvan_vlog", "인실반 브이로그"),
     ("2", "magazine_editorial", "매거진 쇼룸"),
@@ -38,6 +38,8 @@ STYLE_ORDER = [
     ("5", "luxury_hometour_silent", "무자막 홈투어"),
     ("6", "before_after_detail_loop", "15초 비포애프터 루프"),
     ("7", "kinetic_whip_cinema", "키네틱 휩팬 시네마"),
+    ("8", "hiroom_empathy_story", "히로움형 소비자 공감 스토리"),
+    ("9", "formatB_3d_hybrid", "3D 시공 단면 하이브리드"),
 ]
 
 STYLE_ALIASES: dict[str, str] = {}
@@ -149,7 +151,7 @@ def create_custom_style(
 def print_style_list() -> None:
     default_id = get_default_style_id()
     num_map = {sid: (num, kor) for num, sid, kor in STYLE_ORDER}
-    print("=== 우진토탈하우징 6대 릴스/쇼츠 스타일 도감 ===\n")
+    print("=== 우진토탈하우징 9대 릴스/쇼츠 스타일 도감 ===\n")
     for sid in list_style_ids():
         st = load_style(sid)
         mark = " ★ [기본값]" if sid == default_id else ""

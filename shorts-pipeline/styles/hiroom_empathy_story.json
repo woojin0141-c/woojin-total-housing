@@ -1,0 +1,35 @@
+{
+  "id": "hiroom_empathy_story",
+  "number": 8,
+  "name": "히로움형 소비자 공감·문제제기",
+  "short_label": "8번. 히로움형 공감 스토리",
+  "description": "히로움 집(hellojvv) 벤치마크 — 소비자 실생활 후회/문제 제기 → 충격 반전 → 3~4단계 체크리스트 → 실전 해법·저장 유도형 스토리텔링 숏폼",
+  "category": "스토리·공감형 (유튜브 쇼츠 최적화)",
+  "channels": ["youtube"],
+  "video_engine": "nano_banana_and_site_hybrid",
+  "aspect_ratio": "9:16",
+  "duration_target_sec": "35~48초",
+  "structure": [
+    "1. 호기심·공감 훅 (0~4초): 실제 고객이 겪는 흔한 오해나 비용 손실 질문 던지기 (예: '필름 600만 원 썼는데 문 열면 10년 전 우리 집?!')",
+    "2. 현실 충격 반전 (4~12초): 겉만 멀쩡하고 속/디테일이 망가진 실제 사례 시각화 (현장사진 + 나노바나나 AI 비교 컷)",
+    "3. 3~4가지 핵심 원인·체크포인트 (12~34초): 소비자가 시공 전 미팅 때 바로 물어볼 수 있는 실전 체크리스트 단계별 제시",
+    "4. 실전 해법 & 저장·댓글 CTA (34~46초): 후회 없는 정품·정석 시공 기준 + 저장·댓글 유도 질문"
+  ],
+  "voice": {
+    "engine": "gemini",
+    "gemini_voice": "Kore",
+    "single_pass": true,
+    "speed": 1.0,
+    "tone_guide": "친근하면서도 현실 조언을 똑 부러지게 전하는 인테리어 실장 톤 (Gemini 3.8 Flash TTS Kore 또는 대표님 ceo_main 선택)"
+  },
+  "fonts": {
+    "subtitle": "fonts/GmarketSansTTFBold.ttf",
+    "cover_title": "fonts/GmarketSansTTFBold.ttf"
+  },
+  "audio": {
+    "bgm_style": "warm_story_lofi",
+    "sfx_style": "subtle_pop_and_whoosh"
+  },
+  "builder_script": "build_blog01_film600.py / daily_shorts_autopilot.py (--format hiroom_empathy_story)",
+  "reference_source": "https://m.blog.naver.com/hellojvv"
+}

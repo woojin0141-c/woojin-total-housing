@@ -1,0 +1,34 @@
+{
+  "id": "formatB_3d_hybrid",
+  "number": 9,
+  "name": "3D 시공 단면 하이브리드 (공식 표준)",
+  "short_label": "9번. 3D 하이브리드 시공 단면",
+  "description": "Blender 5.3.1 OPTIX 3D 물리 뼈대(축·단면 100% 고정) + Gemini Omni 1.2 Flash V2V 초실사 리렌더 + 물리 ASMR 하이엔드 시공 단면",
+  "category": "하이엔드 3D 기술력형 (유튜브 + 인스타 동시 최적화)",
+  "channels": ["youtube", "instagram"],
+  "video_engine": "blender_optix_plus_omni_v2v",
+  "aspect_ratio": "9:16",
+  "duration_target_sec": "24초 (12초 × 2파트)",
+  "brand_locked_rules": [
+    "좌측 상단: 박스 없는 자유 손글씨 필기체 (Gaegu-Bold.ttf, -2.4도 기울기 + 따뜻한 주황 브러시 밑줄)",
+    "우측 상단: 배경 100% 투명 공식 3캐릭터 로고 (logo_transparent.png) + 2배 크기 (500px)",
+    "엔딩/하단: 상호·전화번호·엔딩카드 공개 0% (음성에도 상호 미언급)"
+  ],
+  "render_quality_rules": "render3d/3D_HYBRID_RENDER_MASTER_GUIDE.md",
+  "voice": {
+    "engine": "gemini",
+    "gemini_voice": "Charon",
+    "single_pass": false,
+    "speed": 1.0,
+    "tone_guide": "차분하고 신뢰감 있는 하이엔드 건축가 남성 톤 (Charon) + 네이티브 물리 ASMR 믹스"
+  },
+  "fonts": {
+    "subtitle": "fonts/Gaegu-Bold.ttf",
+    "cover_title": "fonts/Gaegu-Bold.ttf"
+  },
+  "audio": {
+    "bgm_style": "native_omni_asmr",
+    "sfx_style": "physical_carpentry_asmr"
+  },
+  "builder_script": "build_ep02_hiddendoor_hybrid.py / render3d/blender_*.py"
+}

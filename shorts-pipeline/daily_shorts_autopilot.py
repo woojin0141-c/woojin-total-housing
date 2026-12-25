@@ -162,6 +162,8 @@ FORMAT_LABELS = {
     "fast_list_tips": "4번 초고속 꿀템 리스트 (파스텔 번호 배지·저장률 폭발)",
     "luxury_hometour": "5번 무자막 하이엔드 홈투어 (로파이 호텔 라운지·크로스페이드)",
     "kinetic_whip_cinema": "7번 키네틱 휩팬 시네마 (스피드램프 모션블러·124BPM 비트·박스 0%)",
+    "hiroom_empathy_story": "8번 히로움형 소비자 공감·문제제기 스토리 (훅→현실반전→3단계체크→해법)",
+    "formatB_3d_hybrid": "9번 3D 시공 단면 하이브리드 (Blender 5.3.1 OPTIX + Gemini Omni V2V 초실사)",
 }
 
 
@@ -173,6 +175,10 @@ def load_env() -> None:
 
 def classify_short_format(title: str, description: str, duration: float) -> str:
     txt = f"{title} {description}".lower()
+    if "벽 속" in txt or "히든도어" in txt or "마이너스 걸레받이" in txt or "3d" in txt:
+        return "formatB_3d_hybrid"
+    if "후회" in txt or "체크리스트" in txt or "문 열면" in txt or "호구" in txt or "절대" in txt:
+        return "hiroom_empathy_story"
     if "자재 모음" in txt or "캡처" in txt or duration <= 16.0:
         return "material_lookbook"
     if "꾸몄더니" in txt or "어느 쪽" in txt or "썰" in txt or "건설사 옵션" in txt:
@@ -454,15 +460,16 @@ def parse_project_md(md_path: Path) -> dict[str, Any] | None:
     }
 
 
-VOICE_FORMATS = ["viral_story_letterbox", "kinetic_whip_cinema", "fast_list_tips", "insilvan_vlog"]
+VOICE_FORMATS = ["viral_story_letterbox", "hiroom_empathy_story", "kinetic_whip_cinema", "fast_list_tips", "insilvan_vlog"]
 VISUAL_FORMATS = ["material_lookbook", "luxury_hometour"]
-ALL_AUTOPILOT_FORMATS = VOICE_FORMATS + VISUAL_FORMATS
-# 대표님 확정 채널 분배 규칙: 유튜브는 전체 포맷 업로드, 인스타그램은 1번·5번·6번 스타일만 선별 업로드
-INSTAGRAM_ALLOWED_FORMATS = {"insilvan_vlog", "luxury_hometour", "before_after_detail_loop"}
+SPECIAL_3D_FORMATS = ["formatB_3d_hybrid"]
+ALL_AUTOPILOT_FORMATS = VOICE_FORMATS + VISUAL_FORMATS + SPECIAL_3D_FORMATS
+# 대표님 확정 채널 분배 규칙: 유튜브는 전체 포맷 업로드, 인스타그램은 1·5·6·9번(3D 하이브리드) 스타일만 선별 업로드
+INSTAGRAM_ALLOWED_FORMATS = {"insilvan_vlog", "luxury_hometour", "before_after_detail_loop", "formatB_3d_hybrid"}
 
 
 def channel_targets_label(fmt: str) -> str:
-    return "유튜브 쇼츠 + 인스타그램 릴스 (1·5·6번 허용)" if fmt in INSTAGRAM_ALLOWED_FORMATS else "유튜브 쇼츠 전용 (인스타 제외)"
+    return "유튜브 쇼츠 + 인스타그램 릴스 (1·5·6·9번 허용)" if fmt in INSTAGRAM_ALLOWED_FORMATS else "유튜브 쇼츠 전용 (인스타 제외)"
 
 
 def pick_daily_slots(
@@ -700,8 +707,18 @@ def generate_plan_with_gemini(project: dict[str, Any], fmt: str, n_cuts: int) ->
         f"- {p['id']} | [{p['kind'].upper()} / {p['room_label']}] ({p['filename']}) {p['section']} — {p['alt']}"
         for p in catalog
     )
+    hiroom_extra = ""
+    if fmt == "hiroom_empathy_story":
+        hiroom_extra = """
+[히로움형 소비자 공감·문제제기 스토리텔링 전개 구조 (필수 적용)]
+- 컷 1 (공감 훅): 소비자가 인테리어 비용 쓰고 가장 많이 후회하거나 속기 쉬운 현실 문제 제기 (예: "겉만 새집처럼 바꿨는데 1년 만에 후회하는 이유?!")
+- 컷 2 (현실 반전): 실제로 놓치기 쉬운 시공 디테일·마감 함정 짚어주기
+- 컷 3~5 (3단계 체크포인트): 견적·미팅 단계에서 소비자가 반드시 확인해야 할 핵심 기준 3가지를 이 현장의 실제 정품 자재·시공 사례로 설명
+- 컷 6 (실전 해법 & 저장 유도): 실패 없는 정석 시공 기준 한 줄 정리 + "인테리어 앞두셨다면 저장해 두고 미팅 때 꼭 확인하세요!" 댓글 유도
+"""
     prompt = f"""당신은 우진토탈하우징(@인실반) 숏폼 총괄 PD입니다.
 아래 실제 시공 현장 정보와 **실제 보유 사진 목록**을 바탕으로 '{FORMAT_LABELS[fmt]}' 스타일의 숏폼 기획안(총 {n_cuts}컷)과 유튜브/인스타 복붙용 메타데이터를 순수 JSON으로 작성하세요.
+{hiroom_extra}
 
 [현장 정보]
 - 제목: {project['title']}
@@ -1138,6 +1155,8 @@ def render_daily_short(
                     )
                 elif fmt == "fast_list_tips":
                     make_style4_overlay(ovl_p, sc.get("badge", f"{i+1}. {sc.get('category', '')}"), sc.get("sub", ""))
+                elif fmt == "hiroom_empathy_story":
+                    make_style3_overlay(ovl_p, sc.get("sub", ""), site_tag=f"소비자 필독 체크 · {site_tag}", headline_line1=hl1, headline_line2=hl2)
                 elif fmt == "viral_story_letterbox":
                     make_style3_overlay(ovl_p, sc.get("sub", ""), site_tag=site_tag, headline_line1=hl1, headline_line2=hl2)
                 else:
@@ -1178,7 +1197,7 @@ def render_daily_short(
                         motion=mot,
                         fps=FPS,
                     )
-                elif fmt == "viral_story_letterbox":
+                elif fmt in ("viral_story_letterbox", "hiroom_empathy_story"):
                     render_subpixel_motion_clip(
                         src_img=staged,
                         out_mp4=c_mp4,
