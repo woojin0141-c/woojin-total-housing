@@ -20,11 +20,30 @@ REMOTE_LLMS_FULL_URL = "https://woojin-total-housing.pages.dev/llms-full.txt"
 MANUAL_PROJECTS_FALLBACK_PATH = os.path.join(DATA_DIR, "projects_fallback.json")
 
 GENERIC_PROJECT_TOKENS = {
-    "부산", "부산광역시", "경남", "울산", "광역시", "아파트", "리모델링", "인테리어", "시공",
-    "올수리", "전체", "부분", "주거", "상업", "관공서", "공공기관", "미니멀", "모던", "화이트",
-    "우드", "우진", "우진토탈하우징", "욕실", "주방", "거실", "도배", "필름", "보닥", "리바트",
-    "포세린", "마감", "후기", "사례", "구축", "신축", "입주", "맞춤", "가구", "평형", "평",
-    "강서구", "사상구", "사하구", "해운대구", "수영구", "동래구", "부산진구", "북구", "남구", "연제구", "기장군",
+    "부산", "부산광역시", "경남", "경상남도", "울산", "울산광역시", "광역시", "아파트", "리모델링", "인테리어", "시공",
+    "올수리", "올리모델링", "전체", "부분", "주거", "상업", "관공서", "공공기관", "공공", "문화시설", "공공문화시설",
+    "미니멀", "모던", "화이트", "아이보리", "다크", "그레이", "블랙", "우드", "내추럴", "우진", "우진토탈하우징",
+    "욕실", "화장실", "주방", "거실", "안방", "작은방", "학생방", "드레스룸", "서재", "공부방", "복도", "라운지",
+    "도배", "필름", "보닥", "보닥필름", "리바트", "현대리바트", "더룸", "솔루션", "포세린", "타일", "타일카펫", "방염필름",
+    "마감", "후기", "사례", "구축", "신축", "입주", "맞춤", "가구", "맞춤가구", "붙박이장", "침대", "책상", "냉장고장",
+    "평형", "평", "전용", "대형평수", "중대형", "부모님집", "주상복합", "타운하우스", "복층", "주택",
+    "무몰딩", "문선", "중문", "라인조명", "간접천장", "실링팬", "아트월", "아일랜드", "대면형", "아치", "니치",
+    "라운드", "블룸", "스톤", "체리", "몰딩", "철거", "전면", "호텔", "모루유리", "마그네틱", "포인트", "카운터",
+    "회의실", "강의실", "로비", "환경개선", "리폼", "조명", "바닥", "파티션", "조적", "욕조",
+    # Broad regions/districts — never sufficient by themselves to link a blog post to a different complex
+    "강서구", "사상구", "사하구", "해운대구", "수영구", "동래구", "부산진구", "북구", "남구", "연제구", "금정구", "기장군", "중구", "영도구",
+    "성산구", "울주군", "김해시", "창원시", "거제시", "양산시", "명지", "명지동", "하단", "하단동", "장림", "장림동", "엄궁", "엄궁동",
+    "신평", "신평동", "주례", "주례동", "가야", "가야동", "전포", "전포동", "서면", "범천동", "다대", "다대동", "정관", "정관읍",
+    "일광", "일광읍", "광안", "광안동", "안락", "안락동", "명륜", "명륜동", "반여", "반여동", "화명", "화명동", "좌동",
+    "대연", "대연동", "삼계", "삼계동", "센텀", "범서읍", "중앙동", "을숙도", "김해", "창원", "양산", "거제",
+}
+
+ENGLISH_GENERIC_TOKENS = {
+    "busan", "gyeongnam", "ulsan", "remodeling", "interior", "public", "bathroom", "kitchen",
+    "custom", "furniture", "office", "conference", "lecture", "room", "kids", "study", "full",
+    "gangseo", "sasang", "saha", "haeundae", "suyeong", "dongnae", "busanjingu", "bukgu", "namgu",
+    "geumjeong", "gijang", "gimhae", "changwon", "myeongji", "jangrim", "hadan", "eomgung", "umgung",
+    "daedae", "jeonggwan", "jwadong", "seomyeon", "jeonpo", "anlak", "myeongryun", "gaya", "daeyeon",
 }
 
 
@@ -63,28 +82,258 @@ def _extract_log_no_from_url(url: str) -> str:
     return m2.group(1) if m2 else ""
 
 
-def _extract_site_tokens(project: Dict[str, Any]) -> List[str]:
-    raw = " ".join([
-        str(project.get("title") or ""),
+def _extract_all_explicit_log_nos(raw_md: str, frontmatter_blog_url: str = "") -> List[str]:
+    """Extract all explicit Naver blog logNos from frontmatter blogUrl and markdown body."""
+    found: List[str] = []
+    first = _extract_log_no_from_url(frontmatter_blog_url)
+    if first:
+        found.append(first)
+    for m in re.finditer(r"blog\.naver\.com/woojin0141/(\d{9,15})", raw_md or ""):
+        lno = m.group(1)
+        if lno not in found:
+            found.append(lno)
+    for m in re.finditer(r"logNo=(\d{9,15})", raw_md or ""):
+        lno = m.group(1)
+        if lno not in found:
+            found.append(lno)
+    return found
+
+
+def _norm_title_key(title: str) -> str:
+    return re.sub(r"[^0-9A-Za-z가-힣]+", "", (title or "").lower())
+
+
+def _parse_rank_num(rank_str: str) -> int:
+    m = re.search(r"(\d+)\s*위", str(rank_str or ""))
+    if m and "20위밖" not in str(rank_str or ""):
+        return int(m.group(1))
+    return 999
+
+
+def _blog_post_priority_key(post: Dict[str, Any], private_lognos: set) -> tuple:
+    """
+    Priority ranker for Principle 2 (GREEN/locked original over RED/private duplicate):
+    1) Non-private over private (비공개 전환 제외)
+    2) GREEN grade first
+    3) is_locked=1 protection whitelist
+    4) Grade ordering: GREEN > YELLOW > WHITE > RED
+    5) Better numeric blog-tab rank (1위 > 2위 > ... > unranked)
+    6) Higher monthly views
+    """
+    lno = str(post.get("log_no") or "")
+    gcode = str(post.get("grade_code") or "WHITE").upper()
+    is_not_private = 0 if lno in private_lognos else 1
+    is_green = 1 if gcode == "GREEN" else 0
+    is_locked = 1 if int(post.get("is_locked") or 0) == 1 else 0
+    grade_rank = {"GREEN": 4, "YELLOW": 3, "WHITE": 2, "RED": 1}.get(gcode, 0)
+    neg_rank = -_parse_rank_num(post.get("kw_blog_tab_rank") or "")
+    views = int(post.get("monthly_views_latest") or 0)
+    return (is_not_private, is_green, is_locked, grade_rank, neg_rank, views)
+
+
+def _extract_site_tokens(project: Dict[str, Any], site_name_only: bool = False) -> List[str]:
+    """
+    Extract distinctive complex/facility/site tokens.
+    When `site_name_only=True` (used for Pass 2 blog auto-matching), extracts tokens strictly
+    from `siteName` and `folderName` so marketing adjectives in `title` (e.g. '600각', '월넛',
+    '체리몰딩') never falsely link an unrelated blog post.
+    """
+    parts = [
+        str(project.get("siteName") or ""),
         str(project.get("folderName") or ""),
-        str(project.get("location") or ""),
-        str(project.get("slug") or "").replace("-", " "),
-    ])
+    ]
+    if not site_name_only:
+        parts.append(str(project.get("title") or ""))
+    raw = " ".join(parts)
     tokens: List[str] = []
-    # Korean compound complex/site tokens (2+ chars)
-    for tok in re.findall(r"[가-힣]{2,14}(?:\d+단지|\d+차)?", raw):
-        if tok in GENERIC_PROJECT_TOKENS:
-            continue
-        if re.fullmatch(r"\d+평형?", tok):
-            continue
-        if tok not in tokens:
-            tokens.append(tok)
-    # Also capture alphanumeric complex identifiers like SK뷰, KR, 2단지, UBR, 등
-    for tok in re.findall(r"[A-Za-z가-힣]{2,10}\d*[가-힣]*", raw):
-        if len(tok) >= 3 and tok.lower() not in {"busan", "gyeongnam", "ulsan", "remodeling", "interior", "public"}:
-            if tok not in GENERIC_PROJECT_TOKENS and tok not in tokens:
-                tokens.append(tok)
+
+    def _add_tok(tok: str) -> None:
+        t = tok.strip()
+        if len(t) < 2:
+            return
+        if t in GENERIC_PROJECT_TOKENS or t.lower() in ENGLISH_GENERIC_TOKENS:
+            return
+        if re.fullmatch(r"\d+(?:평형?|py|㎡|차|단지|개소|각|mm)?", t, re.IGNORECASE):
+            return
+        if t not in tokens:
+            tokens.append(t)
+
+    district_prefixes = (
+        "명지", "장림", "하단", "엄궁", "신평", "주례", "가야", "전포", "서면", "다대",
+        "정관", "일광", "광안", "안락", "명륜", "반여", "화명", "좌동", "대연", "삼계",
+        "부산", "울산", "김해", "창원", "양산", "거제",
+    )
+    for tok in re.findall(r"[가-힣A-Za-z0-9]{2,20}", raw):
+        cleaned = re.sub(r"\d+(?:py|평형?|개소|단지|차)$", "", tok, flags=re.IGNORECASE).strip()
+        if cleaned:
+            _add_tok(cleaned)
+            for pref in district_prefixes:
+                if cleaned.startswith(pref) and len(cleaned) - len(pref) >= 2:
+                    _add_tok(cleaned[len(pref):])
+            # Only add raw token if cleaned base itself is NOT generic (prevents '욕실2개소' -> generic base)
+            if cleaned not in GENERIC_PROJECT_TOKENS and cleaned.lower() not in ENGLISH_GENERIC_TOKENS:
+                _add_tok(tok)
+        else:
+            _add_tok(tok)
     return tokens
+
+
+def _assign_blog_posts_to_projects(projects: List[Dict[str, Any]], db_path: Optional[str] = None) -> None:
+    """
+    Enforce the 3 strict project <-> blog mapping principles:
+      1) Explicit markdown URL (`blogUrl` / body `blog.naver.com/woojin0141/<logNo>`) has top priority.
+      2) GREEN / locked original promotion: if an explicit or matched post is RED/private or has a
+         GREEN twin (via `internal_dup_match_log_no` or identical title), promote to the GREEN original.
+      3) Strict 1:1 non-duplicate assignment: a `logNo` already assigned to one project is NEVER
+         reused for another project; unmatched sites cleanly remain unlinked (`blogLogNo = ""`).
+    """
+    conn = get_conn(db_path)
+    try:
+        blog_rows = [
+            dict(r)
+            for r in conn.execute(
+                """
+                SELECT log_no, title, grade_code, kw_blog_tab_rank, title_search_status,
+                       monthly_views_latest, is_locked, add_date,
+                       internal_dup_max_pct, internal_dup_match_log_no
+                FROM posts
+                """
+            ).fetchall()
+        ]
+        private_lognos = {
+            str(r["log_no"])
+            for r in conn.execute(
+                "SELECT log_no FROM edit_logs WHERE edit_summary LIKE '%비공개%'"
+            ).fetchall()
+        }
+    finally:
+        conn.close()
+
+    blog_by_no: Dict[str, Dict[str, Any]] = {str(r["log_no"]): r for r in blog_rows}
+    posts_by_title: Dict[str, List[Dict[str, Any]]] = {}
+    for r in blog_rows:
+        tk = _norm_title_key(r.get("title") or "")
+        if tk:
+            posts_by_title.setdefault(tk, []).append(r)
+
+    def _expand_green_twins(lno: str) -> List[Dict[str, Any]]:
+        cands: List[Dict[str, Any]] = []
+        seen = set()
+        base = blog_by_no.get(lno)
+        if not base:
+            return cands
+        for item in [base]:
+            seen.add(str(item["log_no"]))
+            cands.append(item)
+        # Follow internal_dup_match_log_no when high duplication (>=65%) or RED/private
+        dup_no = str(base.get("internal_dup_match_log_no") or "").strip()
+        dup_pct = float(base.get("internal_dup_max_pct") or 0.0)
+        if dup_no and dup_no in blog_by_no and (dup_pct >= 65.0 or base.get("grade_code") == "RED" or lno in private_lognos):
+            if dup_no not in seen:
+                seen.add(dup_no)
+                cands.append(blog_by_no[dup_no])
+        # Also check exact normalized title twins (catches 100% duplicate copies)
+        tk = _norm_title_key(base.get("title") or "")
+        for twin in posts_by_title.get(tk, []):
+            tno = str(twin["log_no"])
+            if tno not in seen:
+                seen.add(tno)
+                cands.append(twin)
+        return cands
+
+    claimed_lognos: set = set()
+    # Reserve all explicit logNos (and their twins) so Pass 2 never steals a multi-part post from another project
+    reserved_explicit_owner: Dict[str, str] = {}
+    for p in projects:
+        p["blogLogNo"] = ""
+        p["blogPost"] = None
+        p["blogMatchMethod"] = "unlinked"
+        for lno in p.get("explicitBlogLogNos") or []:
+            reserved_explicit_owner.setdefault(lno, p["slug"])
+
+    # --- PASS 1: Explicit Markdown URLs with GREEN Original Promotion (Principles 1 & 2) ---
+    for p in projects:
+        exp_list = p.get("explicitBlogLogNos") or []
+        if not exp_list:
+            continue
+        candidate_posts: List[Dict[str, Any]] = []
+        seen_c = set()
+        for lno in exp_list:
+            for cand in _expand_green_twins(lno):
+                cno = str(cand["log_no"])
+                if cno not in seen_c and cno not in claimed_lognos:
+                    seen_c.add(cno)
+                    candidate_posts.append(cand)
+        if not candidate_posts:
+            continue
+        candidate_posts.sort(key=lambda x: _blog_post_priority_key(x, private_lognos), reverse=True)
+        chosen = candidate_posts[0]
+        cno = str(chosen["log_no"])
+        p["blogLogNo"] = cno
+        p["blogPost"] = chosen
+        p["blogMatchMethod"] = "explicit_green_promoted" if cno != exp_list[0] else "explicit_url"
+        claimed_lognos.add(cno)
+        # Also mark twins of claimed RED/private duplicate as claimed so another project cannot grab the RED copy
+        for orig_lno in exp_list:
+            claimed_lognos.add(orig_lno)
+
+    # --- PASS 2: Strict 1:1 Auto-Matching on Distinctive Site/Facility Tokens (Principles 2 & 3) ---
+    candidate_edges: List[Tuple[float, tuple, int, Dict[str, Any]]] = []
+    for idx, p in enumerate(projects):
+        if p["blogLogNo"]:
+            continue
+        toks = _extract_site_tokens(p, site_name_only=True)
+        # Only use distinctive complex/facility tokens (>=3 chars) from the site name itself
+        strong_toks = [t for t in toks if len(t) >= 3]
+        if not strong_toks:
+            continue
+        loc_hint = str(p.get("location") or "")
+        for r in blog_rows:
+            lno = str(r["log_no"])
+            if lno in claimed_lognos or lno in private_lognos:
+                continue
+            owner = reserved_explicit_owner.get(lno)
+            if owner and owner != p["slug"]:
+                continue
+            b_title = str(r.get("title") or "")
+            if "총정리" in b_title or "모음" in b_title:
+                continue
+            b_title_compact = re.sub(r"\s+", "", b_title).lower()
+            matched_strong = [
+                t for t in strong_toks
+                if t.lower() in b_title.lower() or re.sub(r"\s+", "", t).lower() in b_title_compact
+            ]
+            if not matched_strong:
+                continue
+            # Require at least one high-specificity complex/facility token (len >= 4) OR 2+ distinct tokens
+            max_tok_len = max(len(t) for t in matched_strong)
+            if max_tok_len < 4 and len(matched_strong) < 2:
+                continue
+            score = sum(3.0 if len(t) >= 4 else 1.5 for t in matched_strong)
+            # Bonus if title also matches location district
+            for dist in ("강서", "명지", "사하", "사상", "해운대", "수영", "동래", "부산진", "북구", "남구", "기장", "울산", "창원", "김해", "거제"):
+                if dist in loc_hint and dist in b_title:
+                    score += 0.5
+                    break
+            candidate_edges.append((score, _blog_post_priority_key(r, private_lognos), idx, r))
+
+    # Global greedy 1:1 assignment (highest token match score, then GREEN/rank priority)
+    candidate_edges.sort(key=lambda x: (x[0], x[1]), reverse=True)
+    for score, _pkey, idx, post in candidate_edges:
+        p = projects[idx]
+        lno = str(post["log_no"])
+        if p["blogLogNo"] or lno in claimed_lognos:
+            continue
+        # If this auto-matched post has a better unclaimed GREEN twin, promote it
+        twins = [t for t in _expand_green_twins(lno) if str(t["log_no"]) not in claimed_lognos]
+        twins.sort(key=lambda x: _blog_post_priority_key(x, private_lognos), reverse=True)
+        chosen = twins[0] if twins else post
+        cno = str(chosen["log_no"])
+        p["blogLogNo"] = cno
+        p["blogPost"] = chosen
+        p["blogMatchMethod"] = "auto_unique"
+        claimed_lognos.add(cno)
+        claimed_lognos.add(lno)
 
 
 def _parse_projects_from_llms_full(text: str) -> List[Dict[str, Any]]:
@@ -159,10 +408,11 @@ def load_homepage_projects(
             title = fm.get("title") or s_info.get("title") or slug
             folder_name = s_info.get("maskedFolderName") or ""
             blog_url = fm.get("blogUrl") or ""
-            blog_log_no = _extract_log_no_from_url(blog_url)
+            explicit_log_nos = _extract_all_explicit_log_nos(raw, blog_url)
+            blog_log_no = explicit_log_nos[0] if explicit_log_nos else ""
 
-            # Derive concise siteName from folderName (strip leading YY.MM) or title
-            site_name = re.sub(r"^\d{2}\.\d{2}\s*", "", folder_name).strip() if folder_name else ""
+            # Derive concise siteName from folderName (strip leading YY.MM / .MM / YYYY.MM) or title
+            site_name = re.sub(r"^(?:\d{2,4})?\.\d{2}\s*", "", folder_name).strip() if folder_name else ""
             if not site_name:
                 # Extract clean short name from title (often after comma or em-dash)
                 if "," in title:
@@ -182,6 +432,7 @@ def load_homepage_projects(
                 "completedDate": fm.get("completedDate") or "",
                 "blogUrl": blog_url,
                 "blogLogNo": blog_log_no,
+                "explicitBlogLogNos": explicit_log_nos,
                 "folderName": folder_name,
                 "homepageUrl": f"https://woojin-total-housing.pages.dev/projects/{slug}",
                 "source": "local_repo",
@@ -224,32 +475,9 @@ def load_homepage_projects(
         except Exception:
             pass
 
-    # Auto-link blog posts from SQLite when blogLogNo isn't explicitly set in frontmatter
+    # Assign blog posts via strict 3-principle 1:1 GREEN-first engine
     try:
-        conn = get_conn(db_path)
-        blog_rows = conn.execute(
-            "SELECT log_no, title, grade_code, kw_blog_tab_rank, title_search_status, monthly_views_latest, is_locked, add_date FROM posts"
-        ).fetchall()
-        conn.close()
-        blog_by_no = {r["log_no"]: dict(r) for r in blog_rows}
-        for p in projects:
-            matched_post = None
-            if p["blogLogNo"] and p["blogLogNo"] in blog_by_no:
-                matched_post = blog_by_no[p["blogLogNo"]]
-            else:
-                best_post = None
-                best_hits = 0
-                toks = [t for t in p.get("matchTokens", []) if len(t) >= 2]
-                for r in blog_rows:
-                    b_title = r["title"] or ""
-                    hits = sum(2 if len(t) >= 4 else 1 for t in toks if t in b_title)
-                    if hits > best_hits and hits >= 2:
-                        best_hits = hits
-                        best_post = dict(r)
-                if best_post:
-                    p["blogLogNo"] = best_post["log_no"]
-                    matched_post = best_post
-            p["blogPost"] = matched_post
+        _assign_blog_posts_to_projects(projects, db_path=db_path)
     except Exception:
         for p in projects:
             p.setdefault("blogPost", None)

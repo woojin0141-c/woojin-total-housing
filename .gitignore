@@ -42,6 +42,7 @@ shorts-pipeline/render3d/node_modules/
 # Woojin Blog Studio local secrets, venv, DB, private stats & audit backups
 woojin-blog-studio/.env
 woojin-blog-studio/.env.txt
+woojin-blog-studio/secrets/
 woojin-blog-studio/.venv/
 woojin-blog-studio/data/studio.db
 woojin-blog-studio/data/studio.db-wal

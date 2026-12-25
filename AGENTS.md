@@ -155,6 +155,7 @@
 - **FastAPI 비블로킹:** `Kiwi(num_workers=4)`는 `lifespan`에서 1회만 초기화합니다. `async def` 라우트에서 동기 블로킹 호출(`sqlite3`, `openpyxl`, `kiwipiepy`, `httpx` 동기)은 금지하며 `def` 라우트 또는 `anyio.to_thread.run_sync()`로 분리합니다.
 - **LAN/Tailscale 보안:** `TrustedHostMiddleware` + 화이트리스트 `CORSMiddleware`(와일드카드 `*` 금지), `STUDIO_ACCESS_TOKEN` 상태변경 검증, `STUDIO_ENV=production` 문서 엔드포인트 비활성화, 엑셀 ZIP Bomb/매직바이트 검증, 내보내기 수식 인젝션 방어(`'`), 프론트엔드 `textContent`/`escapeHtml` 표준을 준수합니다.
 - **도메인 세부 스킬:** 보안 규칙은 `.agents/skills/security-hardening/SKILL.md`, 네이버 API/RSS 수집·쿼터 규칙은 `.agents/skills/sns-api-collectors/SKILL.md`를 따릅니다.
+- **현장↔블로그 매핑 규칙:** 현장↔블로그 매핑 시 1:1 중복 `logNo` 배정 금지 및 마크다운 원문 URL·GREEN 원본 우선 원칙을 준수합니다.
 
 ### D. 필수 검증 게이트 (커밋 전 100% 통과 필수)
 1. `cd woojin-blog-studio && .\.venv\Scripts\python.exe -m pytest -q` 전체 통과 (skip/실패 0건)
