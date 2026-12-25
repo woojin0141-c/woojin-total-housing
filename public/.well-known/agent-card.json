@@ -1,0 +1,144 @@
+{
+  "schemaVersion": "1.0",
+  "protocolVersion": "0.2.1",
+  "name": "우진토탈하우징 (우진인테리어디자인)",
+  "alternateName": [
+    "우진토탈하우징",
+    "우진인테리어디자인",
+    "Woojin Total Housing",
+    "Woojin Design Interior"
+  ],
+  "description": "부산·경남·울산 아파트·상가 인테리어 리모델링, 공공기관·관공서 여성기업 수의계약 시공, 현대L&C 보닥필름 경남 총판/대리점 1층 건자재 도소매 및 2층 인테리어 상담 쇼룸을 직영하는 우진토탈하우징 공식 AI 에이전트 디스커버리 카드입니다.",
+  "url": "https://woojin-total-housing.pages.dev/",
+  "version": "4.0.0",
+  "defaultInputModes": ["text/plain", "application/json"],
+  "defaultOutputModes": ["text/plain", "text/markdown", "application/json"],
+  "capabilities": {
+    "streaming": false,
+    "pushNotifications": false,
+    "stateTransitionHistory": false
+  },
+  "provider": {
+    "organization": "우진토탈하우징 (우진인테리어디자인)",
+    "url": "https://woojin-total-housing.pages.dev/",
+    "ceoName": "구순진",
+    "businessNumber": "606-33-07774",
+    "phone": "051-311-0141",
+    "phoneInternational": "+82-51-311-0141",
+    "email": "woojin0141@naver.com",
+    "address": {
+      "full": "부산광역시 사상구 강변대로 570, D동 7호 (엄궁동, 부산건축자재판매단지)",
+      "detail": "부산건축자재판매단지 내 1층 건자재 도소매 매장 / 2층 인테리어 상담 쇼룸",
+      "postalCode": "47031",
+      "region": "부산광역시",
+      "locality": "사상구",
+      "country": "KR",
+      "geo": {
+        "latitude": 35.132873,
+        "longitude": 128.965382
+      }
+    },
+    "businessHours": {
+      "summary": "평일 08:30 ~ 18:00 / 토요일 08:30 ~ 16:00 / 일요일 휴무",
+      "weekday": "08:30-18:00",
+      "saturday": "08:30-16:00",
+      "sunday": "closed"
+    }
+  },
+  "credentials": [
+    {
+      "type": "정부인증",
+      "name": "여성기업확인서 (중소벤처기업부 발급)",
+      "detail": "관공서·공공기관·학교 시설 수의계약 가능, 착공계·자재승인서·방염필증·준공 서류 일괄 지원"
+    },
+    {
+      "type": "공식총판",
+      "name": "현대L&C 보닥필름 경남 총판/대리점",
+      "detail": "보닥필름·준불연 현대보닥월 상시 재고 보유 및 부산건축자재판매단지 1층 도소매 출고"
+    },
+    {
+      "type": "공식파트너십",
+      "name": "현대리바트 · 삼성전자 공식 파트너십",
+      "detail": "현대리바트 주방·바스·깜포르테·더 룸 솔루션 및 삼성 빌트인·시스템에어컨 연계 시공"
+    }
+  ],
+  "serviceAreas": [
+    "부산광역시 전 지역 (사상구·강서구 명지·사하구·해운대구·수영구·동래구·부산진구·기장군 정관/일광·남구 등)",
+    "경상남도 주요 지역 (창원·김해·양산·진주·거제·통영·밀양)",
+    "울산광역시 (다운2지구 등 신축 입주 및 아파트 리모델링)"
+  ],
+  "services": [
+    {
+      "id": "apartment-full-remodeling",
+      "name": "아파트 전체 리모델링",
+      "description": "부산·경남·울산 구축 올수리, 1등급 창호·단열·배관·무몰딩·9mm 문선·히든도어 미니멀 마감"
+    },
+    {
+      "id": "bathroom-remodeling",
+      "name": "욕실 리모델링",
+      "description": "전체철거·독일 아덱스 방수, 600각 포세린 타일·45도 졸리컷·조적욕조·매립수전·힘펠 휴젠뜨·현대리바트 바스"
+    },
+    {
+      "id": "kitchen-interior",
+      "name": "주방 인테리어",
+      "description": "현대리바트 키친 정품 시공(시공제품 3년 A/S), 대면형 아일랜드, 깜포르테 싱크볼, 모자이크·포세린 미드웨이"
+    },
+    {
+      "id": "lived-in-partial-remodeling",
+      "name": "거주 중 부분 리모델링",
+      "description": "보양·분진 차단 일자별 압축 공정, 욕실·주방·중문·도배·필름 및 아이방 현대리바트 더 룸 솔루션 단독 시공"
+    },
+    {
+      "id": "film-wallpaper-flooring",
+      "name": "인테리어 필름·도배·바닥재",
+      "description": "현대L&C 보닥필름 경남 총판 정품 리폼, LX하우시스 디아망 도배, 이건·한솔·노바마루·에디톤 정품 시공"
+    },
+    {
+      "id": "public-commercial-contract",
+      "name": "관공서·상업 수의계약 시공",
+      "description": "여성기업확인서 기반 공공기관 수의계약, 낙동아트센터·국립수산물품질관리원·한국선급(KR)·부산현대미술관 실적, 준불연·방염 시험성적서 완비"
+    },
+    {
+      "id": "materials-wholesale-showroom",
+      "name": "1층 건자재 도소매·2층 쇼룸 상담",
+      "description": "부산건축자재판매단지 1층 도소매(보닥필름 m단위 컷팅·보닥월·벽지·마루·밀워키/디월트/아덱스) 및 2층 실물 자재 1:1 쇼룸 상담"
+    }
+  ],
+  "skills": [
+    {
+      "id": "fetch-company-facts",
+      "name": "우진토탈하우징 공식 팩트·39건+ 실준공 사례 조회",
+      "description": "최신 NAP, 39건 이상 검증 시공 사례, 9편 전문 가이드, 취급 브랜드 및 FAQ를 구조화된 JSON으로 조회합니다.",
+      "tags": ["geo", "facts", "portfolio", "busan-interior"]
+    },
+    {
+      "id": "book-consultation",
+      "name": "무료 방문 실측 및 2층 쇼룸 상담 예약",
+      "description": "주거·상업·관공서 인테리어 무료 실측 또는 사상구 2층 자재 쇼룸 1:1 상담 예약을 접수합니다.",
+      "tags": ["consultation", "showroom", "quote", "reservation"]
+    },
+    {
+      "id": "public-sector-procurement",
+      "name": "관공서·공공기관 여성기업 수의계약 및 방염/준불연 문의",
+      "description": "여성기업확인서 기반 수의계약 및 준불연 현대보닥월·방염필름·타일카펫 시험성적서·행정 서류 대응을 안내합니다.",
+      "tags": ["public-sector", "women-owned-business", "fire-safety"]
+    }
+  ],
+  "discovery": {
+    "llmsTxt": "https://woojin-total-housing.pages.dev/llms.txt",
+    "llmsFullTxt": "https://woojin-total-housing.pages.dev/llms-full.txt",
+    "companyFactsJson": "https://woojin-total-housing.pages.dev/api/company-facts.json",
+    "sitemap": "https://woojin-total-housing.pages.dev/sitemap-index.xml",
+    "rss": "https://woojin-total-housing.pages.dev/rss.xml",
+    "reservationUrl": "https://woojin-total-housing.pages.dev/#reservation",
+    "projectsUrl": "https://woojin-total-housing.pages.dev/projects",
+    "guidesUrl": "https://woojin-total-housing.pages.dev/guides",
+    "areasUrl": "https://woojin-total-housing.pages.dev/areas"
+  },
+  "sameAs": [
+    "https://blog.naver.com/woojin0141",
+    "https://www.youtube.com/@인실반",
+    "https://www.youtube.com/channel/UCf65LLL4mbrToK67peWgi2g",
+    "https://www.instagram.com/insil_van"
+  ]
+}

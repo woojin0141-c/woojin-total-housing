@@ -6,14 +6,7 @@ from typing import Any, Dict, List, Optional
 
 from collectors.sns_config import load_sns_config
 from core.db import get_conn
-
-WOOJIN_IG_TYPO_MAP = {
-    "실링펜": "실링팬",
-    "아메리칸스텐다드": "아메리칸스탠다드",
-    "펜트리": "팬트리",
-}
-
-WOOJIN_IG_BANNED_LEGACY = ["동래점 쇼룸", "동래점"]
+from core.quality_rules import detect_typos, load_quality_rules
 
 
 def _grade_from_score(score: float, grades: Dict[str, float]) -> str:
@@ -133,7 +126,9 @@ def check_instagram_caption(
     Pre-publish Instagram caption, 5-hashtag cap, typo & legacy phrase diagnostic.
     """
     cfg = (config or load_sns_config()).get("instagram", {})
-    max_tags = int(cfg.get("max_hashtags", 5))
+    q_rules = load_quality_rules()
+    ig_rules = q_rules.get("instagram") or {}
+    max_tags = int(cfg.get("max_hashtags", ig_rules.get("maxHashtags", 5)))
     text = (caption or "").strip()
 
     hashtags = re.findall(r"#([0-9A-Za-z가-힣_]+)", text)
@@ -163,11 +158,8 @@ def check_instagram_caption(
         })
         suggestions.append("지역명·공종·자재 기반 해시태그 3~5개를 본문 하단에 배치하세요.")
 
-    # 2. Woojin typos
-    typo_hits = []
-    for wrong, right in WOOJIN_IG_TYPO_MAP.items():
-        if wrong in text:
-            typo_hits.append(f"`{wrong}` → `{right}`")
+    # 2. Woojin 7 standard typos (SSOT: config/woojin_quality_rules.json)
+    typo_hits = [f"`{h['wrong']}` → `{h['right']}`" for h in detect_typos(text, q_rules)]
     if typo_hits:
         score -= min(30.0, len(typo_hits) * 15.0)
         warnings.append({
@@ -178,7 +170,8 @@ def check_instagram_caption(
         suggestions.append("오타를 표준 자재 표기로 수정하세요: " + ", ".join(typo_hits))
 
     # 3. Legacy Dongnae showroom phrase
-    legacy_hits = [p for p in WOOJIN_IG_BANNED_LEGACY if p in text]
+    banned_legacy = q_rules.get("legacyShowroomPhrases") or ["동래점 쇼룸", "동래점"]
+    legacy_hits = [p for p in banned_legacy if p in text]
     if legacy_hits:
         score -= 25.0
         warnings.append({

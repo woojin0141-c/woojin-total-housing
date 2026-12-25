@@ -48,6 +48,7 @@ from sns_safety_guard import (
     load_safety_state,
     precheck_youtube_upload,
     record_youtube_upload_success,
+    run_youtube_quality_gate,
     save_safety_state,
 )
 
@@ -201,11 +202,11 @@ def build_youtube_insert_body(
         "selfDeclaredMadeForKids": False,
         "containsSyntheticMedia": bool(contains_synthetic_media),
     }
-    final_description = ensure_youtube_conversion_footer(description)
+    qg = run_youtube_quality_gate(title, description)
     return {
         "snippet": {
-            "title": title[:98],
-            "description": final_description,
+            "title": qg["title"][:98],
+            "description": qg["description"],
             "tags": [t.lstrip("#") for t in tags][:15],
             "categoryId": "26",  # Howto & Style
             "defaultLanguage": "ko",
@@ -252,7 +253,8 @@ def upload_video(
         has_copyrighted_music=has_copyrighted_music,
     )
 
-    # 2) Load safety state + enforce hashtag <=5, duplicate check, YMYL AI check
+    # 2) Load safety state + unified quality gate (7 typos, legacy Dongnae strip, UTM footer, SEO warnings)
+    #    + enforce hashtag <=5, duplicate check, YMYL AI check
     state = load_safety_state(state_path)
     clean_desc, kept_tags = enforce_hashtag_hygiene(
         description,
@@ -260,7 +262,11 @@ def upload_video(
         max_tags=5,
         require_shorts_tag=True,
     )
-    clean_desc = ensure_youtube_conversion_footer(clean_desc)
+    qg = run_youtube_quality_gate(title, clean_desc, state=state, slug=slug)
+    title = qg["title"]
+    clean_desc = qg["description"]
+    if qg["warnings"]:
+        print(f"[Quality Gate 경고] {', '.join(qg['warnings'])}")
     check_caption_variation_and_ymyl(
         f"{title}\n{clean_desc}",
         kept_tags,

@@ -6,6 +6,7 @@ from typing import Any, Dict, List, Optional
 from collectors.sns_config import KST, load_sns_config
 from collectors.youtube_collector import classify_youtube_cohort
 from core.db import get_conn
+from core.quality_rules import detect_typos, load_quality_rules
 
 
 def determine_subscriber_tier(subscribers: Optional[int], config: Optional[dict] = None) -> Dict[str, Any]:
@@ -47,9 +48,11 @@ def _median_or_none(values: List[float]) -> Optional[float]:
 
 def _check_woojin_youtube_seo(contents: List[dict], cfg: dict) -> Dict[str, Any]:
     seo_cfg = cfg.get("seo_checks", {})
-    domain = seo_cfg.get("homepage_domain", "woojin-total-housing.pages.dev")
-    phone = seo_cfg.get("phone", "051-311-0141")
-    typos = seo_cfg.get("typos", ["실링펜", "아메리칸스텐다드", "펜트리", "동래점"])
+    q_rules = load_quality_rules()
+    nap = q_rules.get("nap") or {}
+    domain = seo_cfg.get("homepage_domain", nap.get("homepageDomain", "woojin-total-housing.pages.dev"))
+    phone = seo_cfg.get("phone", nap.get("phone", "051-311-0141"))
+    legacy_phrases = q_rules.get("legacyShowroomPhrases") or ["동래점 쇼룸", "동래점"]
 
     if not contents:
         return {
@@ -69,7 +72,10 @@ def _check_woojin_youtube_seo(contents: List[dict], cfg: dict) -> Dict[str, Any]
             hp_hits += 1
         if phone in text:
             phone_hits += 1
-        found = [t for t in typos if t in text]
+        found = [h["wrong"] for h in detect_typos(text, q_rules)]
+        for lp in legacy_phrases:
+            if lp in text and lp not in found:
+                found.append(lp)
         if found:
             typo_hits.append({"contentId": c.get("content_id", ""), "title": c.get("title", ""), "typos": found})
 

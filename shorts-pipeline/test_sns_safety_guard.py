@@ -430,6 +430,51 @@ class TestSNSSafetyRules(unittest.TestCase):
         self.assertIn("051-311-0141", desc_out)
         self.assertIn("평일 08:30~18:00 / 토 08:30~16:00", desc_out)
 
+    # ------------------------------------------------------------------
+    # 10. Unified Quality Gate (7 Typos, Legacy Dongnae, SEO Warnings, Audit Log)
+    # ------------------------------------------------------------------
+    def test_10_unified_quality_gate_typos_dongnae_and_seo_warnings(self) -> None:
+        st = guard.load_safety_state(self.state_path)
+        raw_title = "명지 34평 펜트리장과 힘펠 휴젠트, 실링펜 시공 #shorts"
+        raw_desc = (
+            "깜뽀르떼 싱크볼과 아메리칸스텐다드 도기, LG하우시스 벽지, 현대엘엔씨 필름 시공 후기!\n"
+            "동래점 쇼룸 방문 시 무료 상담 가능합니다.\n"
+            "#명지아파트인테리어 #부산인테리어"
+        )
+        res = guard.run_youtube_quality_gate(raw_title, raw_desc, state=st, slug="test-myeongji")
+
+        # 1) All 7 standard typos auto-corrected in title & description
+        self.assertIn("팬트리장", res["title"])
+        self.assertIn("힘펠 휴젠뜨", res["title"])
+        self.assertIn("실링팬", res["title"])
+        self.assertNotIn("펜트리", res["title"])
+        self.assertNotIn("휴젠트", res["title"])
+        self.assertNotIn("실링펜", res["title"])
+
+        self.assertIn("깜포르테", res["description"])
+        self.assertIn("아메리칸스탠다드", res["description"])
+        self.assertIn("LX하우시스", res["description"])
+        self.assertIn("현대L&C", res["description"])
+        self.assertIn("#명지아파트인테리어", res["description"])
+        self.assertNotIn("#명지아파트인테리어어", res["description"])
+
+        # 2) Legacy Dongnae showroom removed
+        self.assertNotIn("동래점", res["description"])
+        self.assertTrue(len(res["legacy_removed"]) >= 1)
+
+        # 3) Mandatory conversion block present
+        self.assertIn("https://woojin-total-housing.pages.dev/?utm_source=youtube&utm_medium=shorts#reservation", res["description"])
+        self.assertIn("051-311-0141", res["description"])
+        self.assertIn("평일 08:30~18:00 / 토 08:30~16:00", res["description"])
+
+        # 4) Quality gate pass audit entry recorded
+        self.assertTrue(any(ev.get("event") == "quality_gate_pass" for ev in st.get("audit_log", [])))
+
+        # 5) Missing region & area keywords trigger structured warnings (despite footer having 부산 사상구)
+        res_warn = guard.run_youtube_quality_gate("깔끔한 마감 디테일 공개", "정품 자재로 꼼꼼하게 마감했습니다.")
+        self.assertTrue(any("지역 키워드" in w for w in res_warn["warnings"]))
+        self.assertTrue(any("평형/공간 키워드" in w for w in res_warn["warnings"]))
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

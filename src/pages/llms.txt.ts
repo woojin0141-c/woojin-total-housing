@@ -128,6 +128,8 @@ ${materialsLines}
 - [전문 실무 가이드 허브](${baseUrl}/guides): 관공서·방염 소방법, 구축 1등급 창호, 신축 무옵션 입주, 필름 리폼 vs 교체 등 ${GUIDES.length}편 가이드
 - [시공 사례 포트폴리오 목록](${baseUrl}/projects): 부산·경남·울산 실제 시공 사례 아카이브 (${projects.length}건)
 - [AI 전체 지식 문서 (llms-full.txt)](${baseUrl}/llms-full.txt): 전체 가이드·시공 사례 본문·스펙 표·FAQ 전문
+- [AI 에이전트 디스커버리 카드 (A2A agent-card.json)](${baseUrl}/.well-known/agent-card.json): A2A 규격 공식 업체·서비스 7종·여성기업 수의계약·NAP 디스커버리 JSON
+- [공식 팩트 구조화 JSON (company-facts.json)](${baseUrl}/api/company-facts.json): 최신 NAP·${projects.length}건 실준공 사례·${GUIDES.length}편 가이드·브랜드·FAQ 머신리더블 JSON
 - [개인정보 처리방침](${baseUrl}/privacy): 상담 예약 개인정보 수집·이용 목적, 항목, 보유 기간 및 보호책임자 안내
 - [RSS 피드 (XML)](${baseUrl}/rss.xml): 시공 사례 및 전문 가이드 최신 피드
 - [사이트맵 (XML)](${baseUrl}/sitemap-index.xml): 전체 정적 페이지 색인

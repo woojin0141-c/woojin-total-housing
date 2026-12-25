@@ -32,6 +32,8 @@ function collectUrls() {
     `${baseUrl}/privacy/`,
     `${baseUrl}/llms.txt`,
     `${baseUrl}/llms-full.txt`,
+    `${baseUrl}/.well-known/agent-card.json`,
+    `${baseUrl}/api/company-facts.json`,
     `${baseUrl}/rss.xml`,
   ]);
 

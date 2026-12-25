@@ -34,11 +34,16 @@ const normalizedOgImage = ogImage.startsWith('http')
   ? ogImage
   : `${baseUrl}${ogImage.startsWith('/') ? ogImage : `/${ogImage}`}`;
 
-const sameAsLinks = [
-  company.social.naverBlog.url,
-  company.social.youtube.url,
-  company.social.instagram.url,
-].filter((url) => Boolean(url && url.trim().length > 0));
+const sameAsLinks = Array.from(
+  new Set(
+    [
+      company.social.naverBlog.url,
+      company.social.youtube.url,
+      company.social.youtube.channelUrl,
+      company.social.instagram.url,
+    ].filter((url) => Boolean(url && url.trim().length > 0))
+  )
+);
 
 const localBusinessSchema = {
   '@context': 'https://schema.org',
@@ -333,6 +338,8 @@ const navItems = [
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="alternate" type="text/plain" title="LLMs Context" href="/llms.txt" />
     <link rel="alternate" type="text/plain" title="LLMs Full Context" href="/llms-full.txt" />
+    <link rel="describedby" type="application/json" title="A2A Agent Discovery Card" href="/.well-known/agent-card.json" />
+    <link rel="alternate" type="application/json" title="Company Facts JSON" href="/api/company-facts.json" />
     <link
       rel="alternate"
       type="application/rss+xml"

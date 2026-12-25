@@ -24,6 +24,7 @@
  */
 
 import fs from 'node:fs/promises';
+import fsSync from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { google } from 'googleapis';
@@ -41,6 +42,138 @@ const SYNCED_RECORD_PATH = path.join(ROOT_DIR, 'src', 'data', 'synced-folders.js
 const REPORTS_DIR = path.join(ROOT_DIR, 'reports');
 const UNCLASSIFIED_REPORT_MD_PATH = path.join(REPORTS_DIR, 'unclassified-sites.md');
 const UNCLASSIFIED_REPORT_JSON_PATH = path.join(REPORTS_DIR, 'unclassified-sites.json');
+const QUALITY_RULES_PATH = path.join(ROOT_DIR, 'config', 'woojin_quality_rules.json');
+
+const DEFAULT_QUALITY_RULES = {
+  typos: [
+    { wrong: '펜트리장', right: '팬트리장' },
+    { wrong: '펜트리', right: '팬트리' },
+    { wrong: '힘펠 휴젠트', right: '힘펠 휴젠뜨' },
+    { wrong: '휴젠트', right: '휴젠뜨' },
+    { wrong: '깜뽀르떼', right: '깜포르테' },
+    { wrong: '캄포르떼', right: '깜포르테' },
+    { wrong: '깜뽀르테', right: '깜포르테' },
+    { wrong: '실링펜', right: '실링팬' },
+    { wrong: '아메리칸스텐다드', right: '아메리칸스탠다드' },
+    { wrong: '스텐다드', right: '스탠다드' },
+    { wrong: 'LG하우시스', right: 'LX하우시스' },
+    { wrong: '현대엘엔씨', right: '현대L&C' },
+    { wrong: '명지아파트인테리', right: '명지아파트인테리어', matchRegex: '명지아파트인테리(?!어)' },
+    { wrong: '포쉐린', right: '포세린' },
+    { wrong: '리모댈링', right: '리모델링' },
+    { wrong: '보닥필림', right: '보닥필름' },
+  ],
+  legacyShowroomPhrases: ['동래점 쇼룸', '동래점'],
+  driveSync: {
+    summaryMinLength: 20,
+    summaryMaxLength: 260,
+    requiredSpecRows: ['시공 지역', '면적 · 평형', '시공 범위', '주요 자재'],
+  },
+};
+
+function loadWoojinQualityRules() {
+  try {
+    if (fsSync.existsSync(QUALITY_RULES_PATH)) {
+      const parsed = JSON.parse(fsSync.readFileSync(QUALITY_RULES_PATH, 'utf8').replace(/^\uFEFF/, ''));
+      if (parsed && typeof parsed === 'object') {
+        return { ...DEFAULT_QUALITY_RULES, ...parsed };
+      }
+    }
+  } catch {
+    // fallback to DEFAULT_QUALITY_RULES
+  }
+  return DEFAULT_QUALITY_RULES;
+}
+
+const WOOJIN_QUALITY_RULES = loadWoojinQualityRules();
+
+/**
+ * 공통 품질 게이트 정규화:
+ * 1) 개인정보(동·호수·휴대전화) 마스킹 유지
+ * 2) config/woojin_quality_rules.json 기반 7대 표준 표기·오타 자동 정규화
+ * 3) 폐기된 구 동래점 쇼룸 문구 제거
+ */
+export function normalizeWoojinQualityText(input, rules = WOOJIN_QUALITY_RULES) {
+  const { cleaned, maskedItems } = maskPersonalInfo(String(input ?? ''));
+  let text = cleaned;
+  const typoFixes = [];
+  const legacyRemoved = [];
+
+  for (const phrase of rules.legacyShowroomPhrases || []) {
+    if (phrase && text.includes(phrase)) {
+      text = text.split(phrase).join('');
+      legacyRemoved.push(phrase);
+    }
+  }
+
+  for (const item of rules.typos || []) {
+    if (!item?.wrong || !item?.right) continue;
+    const re = item.matchRegex
+      ? new RegExp(item.matchRegex, 'g')
+      : new RegExp(item.wrong.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'g');
+    if (re.test(text)) {
+      text = text.replace(re, item.right);
+      typoFixes.push(`${item.wrong}→${item.right}`);
+    }
+  }
+
+  text = text
+    .replace(/[ \t]{2,}/g, ' ')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+
+  return {
+    text,
+    maskedItems,
+    typoFixes: [...new Set(typoFixes)],
+    legacyRemoved: [...new Set(legacyRemoved)],
+  };
+}
+
+/**
+ * 새 현장 마크다운 GEO 품질 게이트 검증:
+ * - Answer-First 3줄 이내 핵심 요약(summary) 존재 및 길이 검증
+ * - GEO 스펙 표(## 시공 스펙 요약 + 필수 4행) 존재 검증
+ * - 7대 오타 잔존 0건 검증
+ */
+export function validateGeoProjectMarkdown(mdContent, draft, rules = WOOJIN_QUALITY_RULES) {
+  const errors = [];
+  const warnings = [];
+  const syncCfg = rules.driveSync || DEFAULT_QUALITY_RULES.driveSync;
+  const summaryText = String(draft?.summary || '').trim();
+  const summaryLines = summaryText.split(/\r?\n/).filter((l) => l.trim().length > 0);
+
+  if (!summaryText || summaryText.length < (syncCfg.summaryMinLength || 20)) {
+    errors.push(`Answer-First 요약(summary) 길이 부족 (${summaryText.length}자)`);
+  }
+  if (summaryLines.length > 3) {
+    errors.push(`Answer-First 요약은 3줄 이내여야 함 (${summaryLines.length}줄)`);
+  }
+  if (summaryText.length > (syncCfg.summaryMaxLength || 260)) {
+    warnings.push(`Answer-First 요약이 다소 김 (${summaryText.length}자)`);
+  }
+
+  if (!mdContent.includes('## 시공 스펙 요약') || !mdContent.includes('| 항목 | 내용 |')) {
+    errors.push('GEO 시공 스펙 요약 표(## 시공 스펙 요약) 누락');
+  }
+  for (const rowLabel of syncCfg.requiredSpecRows || []) {
+    if (!mdContent.includes(`| ${rowLabel} |`)) {
+      errors.push(`GEO 스펙 표 필수 항목 누락: ${rowLabel}`);
+    }
+  }
+
+  for (const item of rules.typos || []) {
+    if (!item?.wrong) continue;
+    const re = item.matchRegex
+      ? new RegExp(item.matchRegex)
+      : new RegExp(item.wrong.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+    if (re.test(mdContent)) {
+      errors.push(`7대 표준 표기 위반 잔존: ${item.wrong}→${item.right}`);
+    }
+  }
+
+  return { ok: errors.length === 0, errors, warnings };
+}
 
 const ALLOWED_IMAGE_MIME_TYPES = new Set([
   'image/jpeg',
@@ -1524,12 +1657,12 @@ ${photoSummaryLines || '- (선별된 사진 없음)'}
 
   const data = parseJsonSafely(response.text || '{}');
 
-  // Gemini 출력값 전체에도 2차 개인정보 마스킹 적용
+  // Gemini 출력값 전체에도 2차 개인정보 마스킹 + 7대 오타·구문구 품질 게이트 정규화 적용
   const allExtraMasked = [];
   const cleanText = (val, fallback = '') => {
-    const { cleaned, maskedItems } = maskPersonalInfo(String(val ?? fallback));
+    const { text, maskedItems } = normalizeWoojinQualityText(String(val ?? fallback));
     allExtraMasked.push(...maskedItems);
-    return cleaned || fallback;
+    return text || fallback;
   };
   const cleanArray = (arr, fallbackArr) => {
     const list = Array.isArray(arr)
@@ -1598,31 +1731,58 @@ export function renderProjectMarkdown({
   blogUrls = [],
   blogMatched,
 }) {
+  const norm = (s) => normalizeWoojinQualityText(String(s ?? '')).text;
+  const safeDraft = {
+    ...draft,
+    title: norm(draft.title),
+    category: norm(draft.category),
+    location: norm(draft.location),
+    area: norm(draft.area),
+    duration: norm(draft.duration),
+    scope: norm(draft.scope),
+    summary: norm(draft.summary),
+    highlights: (draft.highlights || []).map((h) => norm(h)).filter(Boolean),
+    materials: (draft.materials || []).map((m) => norm(m)).filter(Boolean),
+    overview: norm(draft.overview),
+    keyPoints: (draft.keyPoints || []).map((pt) => norm(pt)).filter(Boolean),
+    result: norm(draft.result),
+  };
+  const safeCoverAlt = coverAlt ? norm(coverAlt) : coverAlt;
+  const safeGalleryItems = (galleryItems || []).map((item) => ({
+    ...item,
+    alt: norm(item.alt),
+    section: item.section ? norm(item.section) : item.section,
+  }));
+  const safeBeforeItems = (beforeItems || []).map((item) => ({
+    ...item,
+    alt: norm(item.alt),
+  }));
+
   const fmLines = [
     '---',
-    `title: ${yamlString(draft.title)}`,
-    `category: ${yamlString(draft.category)}`,
-    `location: ${yamlString(draft.location)}`,
-    `area: ${yamlString(draft.area)}`,
-    `duration: ${yamlString(draft.duration)}`,
-    `completedDate: ${yamlString(draft.completedDate)}`,
-    `summary: ${yamlString(draft.summary)}`,
+    `title: ${yamlString(safeDraft.title)}`,
+    `category: ${yamlString(safeDraft.category)}`,
+    `location: ${yamlString(safeDraft.location)}`,
+    `area: ${yamlString(safeDraft.area)}`,
+    `duration: ${yamlString(safeDraft.duration)}`,
+    `completedDate: ${yamlString(safeDraft.completedDate)}`,
+    `summary: ${yamlString(safeDraft.summary)}`,
     'highlights:',
-    ...draft.highlights.map((h) => `  - ${yamlString(h)}`),
+    ...safeDraft.highlights.map((h) => `  - ${yamlString(h)}`),
     'materials:',
-    ...draft.materials.map((m) => `  - ${yamlString(m)}`),
+    ...safeDraft.materials.map((m) => `  - ${yamlString(m)}`),
     'featured: true',
     `order: ${order}`,
   ];
 
   if (coverImagePath) {
     fmLines.push(`coverImage: ${yamlString(coverImagePath)}`);
-    if (coverAlt) fmLines.push(`coverAlt: ${yamlString(coverAlt)}`);
+    if (safeCoverAlt) fmLines.push(`coverAlt: ${yamlString(safeCoverAlt)}`);
   }
 
-  if (galleryItems.length > 0) {
+  if (safeGalleryItems.length > 0) {
     fmLines.push('gallery:');
-    for (const item of galleryItems) {
+    for (const item of safeGalleryItems) {
       fmLines.push(`  - src: ${yamlString(item.src)}`);
       fmLines.push(`    alt: ${yamlString(item.alt)}`);
       if (item.section) {
@@ -1631,9 +1791,9 @@ export function renderProjectMarkdown({
     }
   }
 
-  if (beforeItems.length > 0) {
+  if (safeBeforeItems.length > 0) {
     fmLines.push('beforeImages:');
-    for (const item of beforeItems) {
+    for (const item of safeBeforeItems) {
       fmLines.push(`  - src: ${yamlString(item.src)}`);
       fmLines.push(`    alt: ${yamlString(item.alt)}`);
     }
@@ -1647,7 +1807,7 @@ export function renderProjectMarkdown({
     fmLines.push('blogUrls:');
     for (const linkItem of blogUrls) {
       if (!linkItem?.url) continue;
-      fmLines.push(`  - title: ${yamlString(linkItem.title || '네이버 블로그 원문')}`);
+      fmLines.push(`  - title: ${yamlString(norm(linkItem.title || '네이버 블로그 원문'))}`);
       fmLines.push(`    url: ${yamlString(linkItem.url)}`);
     }
   }
@@ -1668,24 +1828,24 @@ export function renderProjectMarkdown({
     '',
     '## 프로젝트 개요',
     '',
-    draft.overview,
+    safeDraft.overview,
     '',
     '## 시공 스펙 요약',
     '',
     '| 항목 | 내용 |',
     '| --- | --- |',
-    `| 시공 지역 | ${escapePipe(draft.location)} |`,
-    `| 면적 · 평형 | ${escapePipe(draft.area)} |`,
-    `| 시공 범위 | ${escapePipe(draft.scope)} |`,
-    `| 주요 자재 | ${escapePipe(draft.materials.join(', '))} |`,
+    `| 시공 지역 | ${escapePipe(safeDraft.location)} |`,
+    `| 면적 · 평형 | ${escapePipe(safeDraft.area)} |`,
+    `| 시공 범위 | ${escapePipe(safeDraft.scope)} |`,
+    `| 주요 자재 | ${escapePipe(safeDraft.materials.join(', '))} |`,
     '',
     '## 핵심 시공 포인트',
     '',
-    ...draft.keyPoints.map((pt) => `- ${pt.replace(/^(?:[-•]\s+|\*(?!\*)\s*)/, '')}`),
+    ...safeDraft.keyPoints.map((pt) => `- ${pt.replace(/^(?:[-•]\s+|\*(?!\*)\s*)/, '')}`),
     '',
     '## 시공 결과',
     '',
-    draft.result,
+    safeDraft.result,
   ];
 
   if (Array.isArray(blogUrls) && blogUrls.length > 1) {
@@ -1694,7 +1854,7 @@ export function renderProjectMarkdown({
       '> 자세한 현장 이야기와 추가 시공 사진은 우진토탈하우징 네이버 블로그 원문에서도 확인하실 수 있습니다.',
       ...blogUrls.map(
         (b, idx) =>
-          `> - **${idx + 1}편**: [${b.title || `우진토탈하우징 네이버 블로그 ${idx + 1}편`}](${b.url})`
+          `> - **${idx + 1}편**: [${norm(b.title || `우진토탈하우징 네이버 블로그 ${idx + 1}편`)}](${b.url})`
       )
     );
   } else if (blogUrl) {
@@ -1709,7 +1869,12 @@ export function renderProjectMarkdown({
     );
   }
 
-  return `${fmLines.join('\n')}\n${bodyLines.join('\n')}\n`;
+  const rendered = `${fmLines.join('\n')}\n${bodyLines.join('\n')}\n`;
+  const geoCheck = validateGeoProjectMarkdown(rendered, safeDraft);
+  if (!geoCheck.ok) {
+    throw new Error(`[GEO 품질 게이트 실패] ${geoCheck.errors.join(' / ')}`);
+  }
+  return rendered;
 }
 
 // ---------------------------------------------------------------------------
@@ -2902,6 +3067,50 @@ async function runSelfTest() {
     throw new Error('v2 블로그 범위·사진 불일치 차단 검증 실패');
   }
   console.log('  ✓ v2 구역 균형 선별·구도 중복 제한·보양 감점·범위 불일치 차단 통과');
+
+  // 11) v4.0 공통 품질 게이트: 동·호수 마스킹 + 7대 오타 자동 정규화 + GEO 요약/스펙 표 검증
+  const qgMd = renderProjectMarkdown({
+    draft: {
+      slug: 'test-quality-gate-34py',
+      title: '명지 101동 1203호 펜트리장·힘펠 휴젠트·실링펜 리모델링',
+      category: '주거 리모델링',
+      location: '부산광역시 강서구',
+      area: '112㎡ (34평형)',
+      duration: '4주',
+      completedDate: '2026-12',
+      scope: '전체 리모델링',
+      summary: '깜뽀르떼 싱크볼과 아메리칸스텐다드 도기, LG하우시스 벽지, 현대엘엔씨 보닥필름을 적용한 명지 34평 시공 사례입니다.',
+      highlights: ['펜트리장 맞춤 시공', '힘펠 휴젠트 설치'],
+      materials: ['LG하우시스 디아망', '현대엘엔씨 보닥필름', '아메리칸스텐다드 도기'],
+      overview: '동래점 쇼룸이 아닌 사상구 직영 매장에서 상담 후 캄포르떼 싱크볼과 실링펜을 시공했습니다.',
+      keyPoints: ['**욕실**: 아메리칸스텐다드와 힘펠 휴젠트로 쾌적하게 마감했습니다.'],
+      result: '명지아파트인테리어 기준에 맞춰 준공했습니다.',
+    },
+    order: 99,
+    folderId: 'test-qg-folder',
+    coverImagePath: '/images/projects/test-quality-gate-34py/cover.webp',
+    coverAlt: '펜트리장과 실링펜 마감 컷',
+    galleryItems: [],
+    beforeItems: [],
+    blogUrl: 'https://blog.naver.com/woojin0141/224000000099',
+    blogMatched: true,
+  });
+
+  for (const forbidden of ['101동', '1203호', '펜트리', '휴젠트', '깜뽀르떼', '캄포르떼', '실링펜', '아메리칸스텐다드', 'LG하우시스', '현대엘엔씨', '동래점']) {
+    if (qgMd.includes(forbidden)) {
+      throw new Error(`v4.0 품질 게이트 정규화 실패 — 금지 문자열 잔존: ${forbidden}`);
+    }
+  }
+  for (const expected of ['팬트리장', '힘펠 휴젠뜨', '깜포르테', '실링팬', '아메리칸스탠다드', 'LX하우시스', '현대L&C', '명지아파트인테리어', '## 시공 스펙 요약']) {
+    if (!qgMd.includes(expected)) {
+      throw new Error(`v4.0 품질 게이트 정규화 실패 — 표준어 누락: ${expected}`);
+    }
+  }
+  const badCheck = validateGeoProjectMarkdown('---\nsummary: "짧음"\n---\n본문만 있음', { summary: '짧음' });
+  if (badCheck.ok || badCheck.errors.length < 2) {
+    throw new Error(`v4.0 GEO 필수 검증 차단 실패: ${JSON.stringify(badCheck)}`);
+  }
+  console.log('  ✓ v4.0 공통 품질 게이트 (동·호수 마스킹 + 7대 오타 정규화 + GEO 스펙 표 검증) 통과');
 
   console.log('=== 모든 자체 검증 항목 통과! ===');
 }

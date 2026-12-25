@@ -1381,17 +1381,27 @@ def render_daily_short(
     print(f"  [Zero-Jitter 검수] ok={jitter_audit['ok']} | max_osc={jitter_audit['max_osc']} (기준 <= {jitter_audit['threshold_osc']})")
 
     # Enforce SNS Safety Rules v2026.12 hashtag hygiene (<= 5 hashtags max, including #shorts)
-    # and always append the mandatory Woojin homepage UTM reservation / phone / hours conversion block.
-    from sns_safety_guard import enforce_hashtag_hygiene, ensure_youtube_conversion_footer
+    # and run the unified Woojin quality gate (7 typos, legacy Dongnae strip, UTM footer, SEO warnings).
+    from sns_safety_guard import enforce_hashtag_hygiene, run_youtube_quality_gate
+    raw_title = plan.get("yt_title", project["title"])
     raw_desc = plan.get("yt_description", project["summary"])
     clean_desc, kept_hashtags = enforce_hashtag_hygiene(raw_desc, platform="youtube", max_tags=5, require_shorts_tag=True)
-    clean_desc = ensure_youtube_conversion_footer(clean_desc)
+    qg = run_youtube_quality_gate(raw_title, clean_desc, slug=slug)
+    clean_title = qg["title"]
+    clean_desc = qg["description"]
+    plan["yt_title"] = clean_title
     plan["yt_description"] = clean_desc
 
     # Save copy-paste metadata + cut-by-cut photo-script audit log
     audit_block = "\n[컷별 화면-대사 정합성 검수]\n" + "\n".join(cut_audit_lines) + "\n" if cut_audit_lines else ""
     jitter_line = f"[무흔들림(Zero-Jitter) 검수] {'PASS' if jitter_audit['ok'] else 'CHECK'} (max_osc={jitter_audit['max_osc']})\n"
     safety_line = f"[안전 규칙 v2026.12 검수] 해시태그 {len(kept_hashtags)}개(상한 5개) · 공식 API 비공개 예약(6~24h) 전용\n"
+    qg_line = (
+        f"[공통 품질 게이트 검수] PASS | 오타교정 {len(qg['typo_fixes'])}건"
+        f"{(' (' + ', '.join(qg['typo_fixes']) + ')') if qg['typo_fixes'] else ''} · "
+        f"구문구제거 {len(qg['legacy_removed'])}건 · 경고 {len(qg['warnings'])}건"
+        f"{(' [' + ' / '.join(qg['warnings']) + ']') if qg['warnings'] else ''}\n"
+    )
     meta_out = out_dir / (f"upload_info{file_suffix}.txt" if file_suffix else "upload_info.txt")
     meta_out.write_text(
         "========================================================\n"
@@ -1402,8 +1412,9 @@ def render_daily_short(
         f"[영상 길이] {total_dur:.1f}초\n"
         f"[배포 채널] {channel_targets_label(fmt)}\n"
         f"{jitter_line}"
-        f"{safety_line}\n"
-        f"[유튜브 추천 제목]\n{plan.get('yt_title', project['title'])}\n\n"
+        f"{safety_line}"
+        f"{qg_line}\n"
+        f"[유튜브 추천 제목]\n{clean_title}\n\n"
         f"[유튜브 설명란 / 인스타 캡션]\n{clean_desc}\n\n"
         f"[구독 유도 고정 댓글]\n{plan.get('pinned_comment', '')}\n"
         f"{audit_block}",

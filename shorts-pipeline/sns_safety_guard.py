@@ -417,6 +417,8 @@ def record_instagram_publish_success(
 # ---------------------------------------------------------------------------
 # 3. Content, Metadata, AI Disclosure & Media Hygiene Validators (Section 3)
 # ---------------------------------------------------------------------------
+QUALITY_RULES_PATH = Path(__file__).resolve().parent.parent / "config" / "woojin_quality_rules.json"
+
 YOUTUBE_CONVERSION_URL = "https://woojin-total-housing.pages.dev/?utm_source=youtube&utm_medium=shorts#reservation"
 YOUTUBE_CONVERSION_FOOTER_BLOCK = (
     "---\n"
@@ -427,22 +429,138 @@ YOUTUBE_CONVERSION_FOOTER_BLOCK = (
     "---"
 )
 
+_DEFAULT_QUALITY_RULES: dict[str, Any] = {
+    "version": "4.0.0",
+    "nap": {
+        "phone": "051-311-0141",
+        "addressShort": "부산 사상구 강변대로 570, D동 7호",
+        "hoursShort": "평일 08:30~18:00 / 토 08:30~16:00",
+    },
+    "typos": [
+        {"wrong": "펜트리장", "right": "팬트리장"},
+        {"wrong": "펜트리", "right": "팬트리"},
+        {"wrong": "힘펠 휴젠트", "right": "힘펠 휴젠뜨"},
+        {"wrong": "휴젠트", "right": "휴젠뜨"},
+        {"wrong": "깜뽀르떼", "right": "깜포르테"},
+        {"wrong": "캄포르떼", "right": "깜포르테"},
+        {"wrong": "깜뽀르테", "right": "깜포르테"},
+        {"wrong": "실링펜", "right": "실링팬"},
+        {"wrong": "아메리칸스텐다드", "right": "아메리칸스탠다드"},
+        {"wrong": "스텐다드", "right": "스탠다드"},
+        {"wrong": "LG하우시스", "right": "LX하우시스"},
+        {"wrong": "현대엘엔씨", "right": "현대L&C"},
+        {"wrong": "명지아파트인테리", "right": "명지아파트인테리어", "matchRegex": r"명지아파트인테리(?!어)"},
+        {"wrong": "포쉐린", "right": "포세린"},
+        {"wrong": "리모댈링", "right": "리모델링"},
+        {"wrong": "보닥필림", "right": "보닥필름"},
+    ],
+    "legacyShowroomPhrases": ["동래점 쇼룸", "동래점"],
+    "youtube": {
+        "maxHashtags": 5,
+        "conversionUrl": YOUTUBE_CONVERSION_URL,
+        "conversionFooterBlock": YOUTUBE_CONVERSION_FOOTER_BLOCK,
+        "regionKeywords": [
+            "부산", "사상", "강서", "명지", "사하", "해운대", "센텀", "수영", "광안",
+            "동래", "부산진", "서면", "전포", "기장", "정관", "일광", "남구",
+            "울산", "김해", "창원", "양산", "거제", "경남",
+        ],
+        "areaPattern": r"(?:\d+(?:\.\d+)?\s*(?:평|py|PY|㎡)|\d+평대|욕실|주방|거실|아이방|학생방|관공서|공공기관|상가|오피스|타운하우스|아파트|필름|창호)",
+    },
+}
+
+
+def load_woojin_quality_rules(rules_path: Path = QUALITY_RULES_PATH) -> dict[str, Any]:
+    """Load unified Woojin quality gate rules (`config/woojin_quality_rules.json`)."""
+    if rules_path.exists():
+        try:
+            data = json.loads(rules_path.read_text(encoding="utf-8-sig"))
+            if isinstance(data, dict):
+                merged = dict(_DEFAULT_QUALITY_RULES)
+                merged.update(data)
+                return merged
+        except Exception:
+            pass
+    return dict(_DEFAULT_QUALITY_RULES)
+
+
+def normalize_woojin_text(
+    text: str,
+    *,
+    rules: dict[str, Any] | None = None,
+    strip_legacy_lines: bool = True,
+) -> tuple[str, list[str], list[str]]:
+    """
+    Apply unified Woojin quality rules to text:
+    1) Auto-correct all 7 standard spelling/brand typos
+    2) Remove legacy Dongnae showroom mentions (`동래점 쇼룸` / `동래점`)
+    Returns: (cleaned_text, typo_fixes, legacy_removed)
+    """
+    cfg = rules or load_woojin_quality_rules()
+    typo_fixes: list[str] = []
+    legacy_removed: list[str] = []
+
+    raw = text or ""
+    legacy_phrases = cfg.get("legacyShowroomPhrases") or ["동래점 쇼룸", "동래점"]
+
+    if strip_legacy_lines and "\n" in raw:
+        kept_lines: list[str] = []
+        for ln in raw.splitlines():
+            matched_lp = [lp for lp in legacy_phrases if lp in ln]
+            if matched_lp:
+                legacy_removed.extend(matched_lp)
+                continue
+            kept_lines.append(ln)
+        cleaned = "\n".join(kept_lines)
+    else:
+        cleaned = raw
+        for lp in legacy_phrases:
+            if lp in cleaned:
+                cleaned = cleaned.replace(lp, "")
+                legacy_removed.append(lp)
+
+    for item in cfg.get("typos", []):
+        wrong = item.get("wrong", "")
+        right = item.get("right", "")
+        if not wrong or not right:
+            continue
+        pat = item.get("matchRegex") or re.escape(wrong)
+        updated, cnt = re.subn(pat, right, cleaned)
+        if cnt > 0:
+            cleaned = updated
+            typo_fixes.append(f"{wrong}→{right}")
+
+    cleaned = re.sub(r"[ \t]{2,}", " ", cleaned)
+    cleaned = re.sub(r"\n{3,}", "\n\n", cleaned).strip()
+    return cleaned, list(dict.fromkeys(typo_fixes)), list(dict.fromkeys(legacy_removed))
+
 
 def extract_hashtags(text: str) -> list[str]:
     """Extract standalone hashtags only (never URL anchors like '...#reservation')."""
     return [f"#{m.group(1)}" for m in re.finditer(r"(?<!\S)#([가-힣a-zA-Z0-9_]+)", text or "")]
 
 
-def ensure_youtube_conversion_footer(description: str) -> str:
+def ensure_youtube_conversion_footer(
+    description: str,
+    *,
+    rules: dict[str, Any] | None = None,
+) -> str:
     """
     Idempotently guarantee the mandatory Woojin conversion block (homepage UTM reservation URL,
     phone 051-311-0141, address & business hours) is included in every newly generated/uploaded
     YouTube Shorts description without duplicating it.
     """
+    cfg = rules or load_woojin_quality_rules()
+    yt_cfg = cfg.get("youtube") or {}
+    nap_cfg = cfg.get("nap") or {}
+    conv_url = yt_cfg.get("conversionUrl") or YOUTUBE_CONVERSION_URL
+    footer_block = yt_cfg.get("conversionFooterBlock") or YOUTUBE_CONVERSION_FOOTER_BLOCK
+    phone = nap_cfg.get("phone") or "051-311-0141"
+    hours_short = nap_cfg.get("hoursShort") or "평일 08:30~18:00 / 토 08:30~16:00"
+
     raw = (description or "").strip()
-    has_url = YOUTUBE_CONVERSION_URL in raw
-    has_phone = "051-311-0141" in raw
-    has_hours = "평일 08:30~18:00 / 토 08:30~16:00" in raw
+    has_url = conv_url in raw
+    has_phone = phone in raw
+    has_hours = hours_short in raw
     if has_url and has_phone and has_hours:
         return raw
 
@@ -452,8 +570,67 @@ def ensure_youtube_conversion_footer(description: str) -> str:
     while lines and re.fullmatch(r"(?:\s*#[가-힣a-zA-Z0-9_]+)+\s*", lines[-1]):
         tail_tags.insert(0, lines.pop().strip())
     body = "\n".join(lines).strip()
-    parts = [p for p in (body, YOUTUBE_CONVERSION_FOOTER_BLOCK, "\n".join(tail_tags).strip()) if p]
+    parts = [p for p in (body, footer_block, "\n".join(tail_tags).strip()) if p]
     return "\n\n".join(parts)
+
+
+def run_youtube_quality_gate(
+    title: str,
+    description: str,
+    *,
+    state: dict[str, Any] | None = None,
+    slug: str = "",
+    rules: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """
+    Unified Woojin Pre-Upload Quality Gate for YouTube Shorts:
+    1) Auto-fix all 7 standard spelling/brand typos in title & description
+    2) Strip legacy `동래점 쇼룸` mentions
+    3) Enforce mandatory conversion block (UTM reservation URL, phone 051-311-0141, business hours)
+    4) Warn if region or area/space keywords are missing from the core content
+    5) Record quality gate pass audit entry into `state['audit_log']` when state is supplied
+    """
+    cfg = rules or load_woojin_quality_rules()
+    yt_cfg = cfg.get("youtube") or {}
+
+    clean_title, title_typos, title_legacy = normalize_woojin_text(
+        title, rules=cfg, strip_legacy_lines=False
+    )
+    clean_desc_pre, desc_typos, desc_legacy = normalize_woojin_text(
+        description, rules=cfg, strip_legacy_lines=True
+    )
+
+    # Check region/area presence on the actual video copy (before appending the Sassang showroom footer!)
+    core_copy = f"{clean_title}\n{clean_desc_pre}"
+    region_kws = yt_cfg.get("regionKeywords") or _DEFAULT_QUALITY_RULES["youtube"]["regionKeywords"]
+    area_pat = yt_cfg.get("areaPattern") or _DEFAULT_QUALITY_RULES["youtube"]["areaPattern"]
+
+    warnings: list[str] = []
+    if not any(rk in core_copy for rk in region_kws):
+        warnings.append("지역 키워드 누락 (예: 부산·명지·사상·해운대·기장·울산·김해·창원)")
+    if not re.search(area_pat, core_copy):
+        warnings.append("평형/공간 키워드 누락 (예: 34평·욕실·주방·거실·관공서·필름)")
+
+    final_desc = ensure_youtube_conversion_footer(clean_desc_pre, rules=cfg)
+    typo_fixes = list(dict.fromkeys(title_typos + desc_typos))
+    legacy_removed = list(dict.fromkeys(title_legacy + desc_legacy))
+
+    summary = (
+        f"slug={slug or '-'} typos_fixed={len(typo_fixes)} "
+        f"legacy_removed={len(legacy_removed)} warnings={len(warnings)}"
+    )
+    if state is not None:
+        _append_audit(state, "youtube", "quality_gate_pass", summary)
+
+    return {
+        "ok": True,
+        "title": clean_title[:98],
+        "description": final_desc,
+        "typo_fixes": typo_fixes,
+        "legacy_removed": legacy_removed,
+        "warnings": warnings,
+        "summary": summary,
+    }
 
 
 def enforce_hashtag_hygiene(

@@ -6,6 +6,7 @@ from collections import Counter
 from glob import glob
 
 from core.db import get_conn, REPO_DIR, STYLE_DNA_PATH
+from core.quality_rules import apply_typo_fixes, detect_typos, load_quality_rules
 
 STOPWORDS = {
     "있는", "하는", "되는", "없는", "같은", "통해", "위한", "대한", "그리고", "또한", "하지만",
@@ -486,22 +487,23 @@ class BlogStudioAnalyzer:
             sim_score -= 25
         sim_score = max(0, min(100, sim_score))
 
-        # 5. Woojin 5-Penalty Blocker
+        # 5. Woojin 5-Penalty Blocker (SSOT: config/woojin_quality_rules.json + style_dna fallback)
         penalties = []
         p_cfg = self.style_dna.get("woojinFivePenalties", {})
+        q_rules = load_quality_rules()
 
-        # 5-1 Typos
-        typo_hits = []
-        for item in p_cfg.get("typos", []):
-            if item["wrong"] in full_text:
-                typo_hits.append(f"`{item['wrong']}` → `{item['right']}`")
+        # 5-1 Typos (unified 7 standard brand/spelling rules + legacy typos)
+        typo_hits = [f"`{h['wrong']}` → `{h['right']}`" for h in detect_typos(full_text, q_rules)]
         if "  " in title:
             typo_hits.append("제목 내 연속 공백(2칸 이상)")
         if typo_hits:
             penalties.append({"category": "① 오타/띄어쓰기", "severity": "HIGH", "detail": ", ".join(typo_hits)})
 
         # 5-2 Legacy banned Dongnae/CTA phrases
-        legacy_hits = [p for p in p_cfg.get("bannedLegacyPhrases", []) if p in full_text]
+        banned_legacy = list(dict.fromkeys(
+            (q_rules.get("bannedLegacyPhrases") or []) + (p_cfg.get("bannedLegacyPhrases") or [])
+        ))
+        legacy_hits = [p for p in banned_legacy if p in full_text]
         if legacy_hits:
             penalties.append({"category": "② 구 복붙/동래점 문구", "severity": "HIGH", "detail": "제거 필요: " + ", ".join(legacy_hits)})
 
@@ -517,8 +519,11 @@ class BlogStudioAnalyzer:
             penalties.append({"category": "③ 제목 과밀", "severity": "MEDIUM", "detail": " / ".join(t_warns)})
 
         # 5-4 Commercial cliches
-        comm_title = [c for c in p_cfg.get("commercialCliches", []) if c in title]
-        comm_body = [c for c in p_cfg.get("commercialCliches", []) if c in body and c not in comm_title]
+        cliches = list(dict.fromkeys(
+            (q_rules.get("commercialCliches") or []) + (p_cfg.get("commercialCliches") or [])
+        ))
+        comm_title = [c for c in cliches if c in title]
+        comm_body = [c for c in cliches if c in body and c not in comm_title]
         if comm_title or comm_body:
             parts = []
             if comm_title:
@@ -596,11 +601,11 @@ class BlogStudioAnalyzer:
             if s_ln.startswith("#") and len(re.findall(r"#[0-9A-Za-z가-힣_]+", s_ln)) >= 2:
                 auto_cleaned_notes.append("기존 하단 해시태그 블록을 3+3+2 가변 태그로 교체")
                 continue
-            fixed_ln = ln
-            for bad_word, good_word in [("실링펜", "실링팬"), ("인테리 ", "인테리어 "), ("아메리칸스텐다드", "아메리칸스탠다드")]:
-                if bad_word in fixed_ln:
-                    fixed_ln = fixed_ln.replace(bad_word, good_word)
-                    auto_cleaned_notes.append(f"오타 자동교정: {bad_word} → {good_word.strip()}")
+            fixed_ln, fix_notes = apply_typo_fixes(ln, q_rules)
+            auto_cleaned_notes.extend(fix_notes)
+            if "인테리 " in fixed_ln:
+                fixed_ln = fixed_ln.replace("인테리 ", "인테리어 ")
+                auto_cleaned_notes.append("오타 자동교정: 인테리 → 인테리어")
             cleaned_lines.append(fixed_ln)
         cleaned_body = re.sub(r"\n{3,}", "\n\n", "\n".join(cleaned_lines)).strip()
         publish_ready_text = f"{cleaned_body}\n\n---\n\n{full_cta_draft}".strip() if cleaned_body else full_cta_draft

@@ -26,7 +26,7 @@ function assert(name, ok, detail = '') {
 }
 
 async function main() {
-  const [home, robots, sitemapIdx, sitemap0, llms, llmsFull, rss, upload] = await Promise.all([
+  const [home, robots, sitemapIdx, sitemap0, llms, llmsFull, rss, upload, agentCard, companyFacts] = await Promise.all([
     get('/'),
     get('/robots.txt'),
     get('/sitemap-index.xml'),
@@ -35,18 +35,61 @@ async function main() {
     get('/llms-full.txt'),
     get('/rss.xml'),
     get('/upload/'),
+    get('/.well-known/agent-card.json'),
+    get('/api/company-facts.json'),
   ]);
 
   assert('메인 페이지 HTTP 200', home.status === 200);
   assert('Content-Signal AI 허용 헤더', (home.headers.get('content-signal') || '').includes('ai-input=yes'), home.headers.get('content-signal') || '(none)');
-  assert('HTTP Link llms.txt + sitemap 디스커버리', (home.headers.get('link') || '').includes('/llms.txt'), home.headers.get('link') || '(none)');
-  assert('JSON-LD LocalBusiness + FAQPage + Speakable + dateModified',
+  const linkHeader = home.headers.get('link') || '';
+  assert(
+    'HTTP Link llms.txt + agent-card + company-facts 디스커버리',
+    linkHeader.includes('/llms.txt') && linkHeader.includes('/.well-known/agent-card.json') && linkHeader.includes('/api/company-facts.json'),
+    linkHeader || '(none)'
+  );
+  assert('JSON-LD LocalBusiness + FAQPage + Speakable + dateModified + sameAs(채널ID)',
     home.text.includes('HomeAndConstructionBusiness') &&
     home.text.includes('FAQPage') &&
     home.text.includes('SpeakableSpecification') &&
-    home.text.includes('"dateModified"'));
+    home.text.includes('"dateModified"') &&
+    home.text.includes('UCf65LLL4mbrToK67peWgi2g'));
   assert('시맨틱 HTML 자재 표 (<table> + scope)', /<table[\s>][\s\S]*?<thead[\s>][\s\S]*?<th[^>]*scope=/i.test(home.text));
   assert('네이버 소유확인 메타 태그', home.text.includes('naver-site-verification'));
+
+  let agentJson = null;
+  try {
+    agentJson = JSON.parse(agentCard.text);
+  } catch {
+    agentJson = null;
+  }
+  assert(
+    'A2A /.well-known/agent-card.json HTTP 200 및 JSON 유효성',
+    agentCard.status === 200 &&
+      Boolean(agentJson?.name) &&
+      Array.isArray(agentJson?.services) &&
+      agentJson.services.length >= 7 &&
+      Boolean(agentJson?.discovery?.companyFactsJson),
+    agentJson ? `${agentJson.services.length} services, ${agentJson.credentials?.length || 0} credentials` : `HTTP ${agentCard.status}`
+  );
+
+  let factsJson = null;
+  try {
+    factsJson = JSON.parse(companyFacts.text);
+  } catch {
+    factsJson = null;
+  }
+  assert(
+    '/api/company-facts.json HTTP 200 및 JSON 유효성',
+    companyFacts.status === 200 &&
+      factsJson?.organization?.phone === '051-311-0141' &&
+      Array.isArray(factsJson?.projects) &&
+      factsJson.projects.length >= 39 &&
+      Array.isArray(factsJson?.guides) &&
+      factsJson.guides.length >= 8 &&
+      Array.isArray(factsJson?.organization?.sameAs) &&
+      factsJson.organization.sameAs.some((u) => String(u).includes('UCf65LLL4mbrToK67peWgi2g')),
+    factsJson ? `${factsJson.projects.length} projects, ${factsJson.guides.length} guides, ${factsJson.faqs?.length || 0} FAQs` : `HTTP ${companyFacts.status}`
+  );
 
   const requiredBots = [
     'Googlebot', 'Bingbot', 'Yeti', 'NaverBot',
