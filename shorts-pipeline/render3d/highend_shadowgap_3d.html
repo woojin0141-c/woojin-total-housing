@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<title>Woojin High-End 3D Cutaway — Recessed Shadow-Gap Baseboard + Hidden 3000K LED</title>
+<link rel="icon" href="data:," />
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 1080px; height: 1920px; overflow: hidden; background: #cfc9bf; }
+  canvas { display: block; width: 1080px; height: 1920px; }
+</style>
+<script type="importmap">
+{
+  "imports": {
+    "three": "./node_modules/three/build/three.module.js",
+    "three/addons/": "./node_modules/three/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+<script type="module">
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { RectAreaLightUniformsLib } from 'three/addons/lights/RectAreaLightUniformsLib.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+
+const W = 1080, H_PX = 1920;
+RectAreaLightUniformsLib.init();
+
+// =========================================================================
+// 1. Photorealistic Architectural CGI Renderer (HDR + Calibrated Bloom + ACES)
+// =========================================================================
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
+renderer.setSize(W, H_PX, false);
+renderer.setPixelRatio(1);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.00;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color('#D3CEC5');
+scene.fog = new THREE.Fog('#D3CEC5', 14.0, 28.0);
+
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+scene.environmentIntensity = 0.42;
+
+const camera = new THREE.PerspectiveCamera(31, W / H_PX, 0.05, 50);
+
+// 4x MSAA HalfFloat HDR Composer + Calibrated Optical Bloom (threshold > 1.05 so ONLY LED glows, NEVER whiteout!)
+const rt = new THREE.WebGLRenderTarget(W, H_PX, { type: THREE.HalfFloatType, samples: 4 });
+const composer = new EffectComposer(renderer, rt);
+composer.addPass(new RenderPass(scene, camera));
+const bloomPass = new UnrealBloomPass(new THREE.Vector2(W, H_PX), 0.24, 0.42, 1.08);
+composer.addPass(bloomPass);
+composer.addPass(new OutputPass());
+
+// =========================================================================
+// 2. Studio 3-Point Lighting + Calibrated 3000K Indirect Floor-Wash Light
+// =========================================================================
+const hemi = new THREE.HemisphereLight('#FFFDF9', '#8A8276', 0.44);
+scene.add(hemi);
+
+const keyLight = new THREE.DirectionalLight('#FFF6EA', 2.25);
+keyLight.position.set(-4.5, 8.2, 6.2); // illuminates cutaway cross-section AND front wall cleanly!
+keyLight.castShadow = true;
+keyLight.shadow.mapSize.set(2048, 2048);
+keyLight.shadow.camera.near = 1.0;
+keyLight.shadow.camera.far = 22.0;
+keyLight.shadow.camera.left = -5.5;
+keyLight.shadow.camera.right = 6.5;
+keyLight.shadow.camera.top = 6.0;
+keyLight.shadow.camera.bottom = -2.5;
+keyLight.shadow.bias = -0.00025;
+keyLight.shadow.normalBias = 0.012;
+keyLight.shadow.radius = 3.0;
+scene.add(keyLight);
+
+const fillLight = new THREE.DirectionalLight('#DCE7F6', 0.52);
+fillLight.position.set(5.5, 4.5, 4.0);
+scene.add(fillLight);
+
+const rimLight = new THREE.DirectionalLight('#FFEFD8', 0.36);
+rimLight.position.set(1.0, 5.5, -4.0);
+scene.add(rimLight);
+
+// True physically-based downward 3000K LED linear area light tucked INSIDE the shadow-gap recess!
+const ledAreaLight = new THREE.RectAreaLight('#FFA94D', 0.0, 5.6, 0.14);
+ledAreaLight.position.set(2.8, 0.28, 0.18);
+ledAreaLight.rotation.x = -Math.PI / 2;
+scene.add(ledAreaLight);
+
+const ledWashLights = [];
+for (const lx of [0.4, 1.6, 2.8, 4.0]) {
+  const pl = new THREE.PointLight('#FFA648', 0.0, 2.2, 2.0);
+  pl.position.set(lx, 0.13, 0.34);
+  scene.add(pl);
+  ledWashLights.push(pl);
+}
+
+// =========================================================================
+// 3. HIGH-RES ARCHITECTURAL PBR MATERIALS (ALBEDO + BUMP + ROUGHNESS)
+// =========================================================================
+function makeRng(seed) {
+  let s = seed >>> 0;
+  return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
+}
+
+function makePlasterMaps() {
+  const c = document.createElement('canvas'); c.width = 1024; c.height = 1024;
+  const b = document.createElement('canvas'); b.width = 1024; b.height = 1024;
+  const ctx = c.getContext('2d'), bctx = b.getContext('2d');
+  ctx.fillStyle = '#D5CFC5'; ctx.fillRect(0, 0, 1024, 1024);
+  bctx.fillStyle = '#808080'; bctx.fillRect(0, 0, 1024, 1024);
+  const rnd = makeRng(108);
+  for (let i = 0; i < 360; i++) {
+    const x = rnd() * 1024, y = rnd() * 1024, r = 30 + rnd() * 85;
+    const d = (rnd() - 0.5) * 10;
+    const g = ctx.createRadialGradient(x, y, 4, x, y, r);
+    g.addColorStop(0, `rgba(${213+d},${207+d},${197+d},0.12)`);
+    g.addColorStop(1, 'rgba(213,207,197,0)');
+    ctx.fillStyle = g; ctx.fillRect(x-r, y-r, r*2, r*2);
+  }
+  for (let i = 0; i < 36000; i++) {
+    const x = rnd() * 1024, y = rnd() * 1024, sz = 1 + rnd() * 2.0;
+    const v = 206 + Math.floor((rnd() - 0.5) * 20);
+    ctx.fillStyle = `rgba(${v},${v-5},${v-12},0.12)`; ctx.fillRect(x, y, sz, sz);
+    const bv = 128 + Math.floor((rnd() - 0.5) * 42);
+    bctx.fillStyle = `rgb(${bv},${bv},${bv})`; bctx.fillRect(x, y, sz, sz);
+  }
+  const map = new THREE.CanvasTexture(c); map.wrapS = map.wrapT = THREE.RepeatWrapping; map.repeat.set(2.2, 2.2); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8;
+  const bump = new THREE.CanvasTexture(b); bump.wrapS = bump.wrapT = THREE.RepeatWrapping; bump.repeat.set(2.2, 2.2);
+  return { map, bump };
+}
+
+function makeOakFloorMaps() {
+  const c = document.createElement('canvas'); c.width = 1024; c.height = 1024;
+  const b = document.createElement('canvas'); b.width = 1024; b.height = 1024;
+  const r = document.createElement('canvas'); r.width = 1024; r.height = 1024;
+  const ctx = c.getContext('2d'), bctx = b.getContext('2d'), rctx = r.getContext('2d');
+  const rnd = makeRng(2027);
+  const planks = 6, ph = 1024 / planks;
+  for (let p = 0; p < planks; p++) {
+    const y0 = Math.floor(p * ph), y1 = Math.floor((p + 1) * ph);
+    const baseR = 160 + Math.floor((rnd() - 0.5) * 20);
+    const baseG = Math.floor(baseR * 0.77);
+    const baseB = Math.floor(baseR * 0.55);
+    ctx.fillStyle = `rgb(${baseR},${baseG},${baseB})`; ctx.fillRect(0, y0, 1024, y1 - y0);
+    const rBase = 126 + Math.floor((rnd() - 0.5) * 22);
+    rctx.fillStyle = `rgb(${rBase},${rBase},${rBase})`; rctx.fillRect(0, y0, 1024, y1 - y0);
+    bctx.fillStyle = '#848484'; bctx.fillRect(0, y0, 1024, y1 - y0);
+    for (let y = y0; y < y1; y += 2) {
+      const wave = Math.sin(y * 0.11 + p * 2.1) * 9 + Math.sin(y * 0.31) * 4;
+      const dr = Math.floor(wave + (rnd() - 0.5) * 10);
+      ctx.fillStyle = `rgba(${Math.max(40, baseR+dr-28)},${Math.max(30, baseG+dr-24)},${Math.max(20, baseB+dr-18)},0.32)`;
+      ctx.fillRect(0, y, 1024, 2);
+      const bv = Math.max(40, Math.min(220, 128 + dr * 2));
+      bctx.fillStyle = `rgb(${bv},${bv},${bv})`; bctx.fillRect(0, y, 1024, 2);
+    }
+    for (let k = 0; k < 260; k++) {
+      const px = rnd() * 1024, py = y0 + rnd() * (y1 - y0), pw = 12 + rnd() * 44;
+      ctx.fillStyle = `rgba(64,42,24,${0.12 + rnd() * 0.16})`; ctx.fillRect(px, py, pw, 1.5);
+    }
+    ctx.fillStyle = 'rgba(48,34,20,0.74)'; ctx.fillRect(0, y0, 1024, 3);
+    bctx.fillStyle = '#141414'; bctx.fillRect(0, y0, 1024, 4);
+    const jx = Math.floor(((p * 373 + 210) % 880) + 70);
+    ctx.fillStyle = 'rgba(48,34,20,0.68)'; ctx.fillRect(jx, y0, 3, y1 - y0);
+  }
+  const map = new THREE.CanvasTexture(c); map.wrapS = map.wrapT = THREE.RepeatWrapping; map.repeat.set(2.4, 2.4); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8;
+  const bump = new THREE.CanvasTexture(b); bump.wrapS = bump.wrapT = THREE.RepeatWrapping; bump.repeat.set(2.4, 2.4);
+  const rough = new THREE.CanvasTexture(r); rough.wrapS = rough.wrapT = THREE.RepeatWrapping; rough.repeat.set(2.4, 2.4);
+  return { map, bump, rough };
+}
+
+function makeConcreteMaps() {
+  const c = document.createElement('canvas'); c.width = 512; c.height = 512;
+  const b = document.createElement('canvas'); b.width = 512; b.height = 512;
+  const ctx = c.getContext('2d'), bctx = b.getContext('2d');
+  ctx.fillStyle = '#73706B'; ctx.fillRect(0, 0, 512, 512);
+  bctx.fillStyle = '#808080'; bctx.fillRect(0, 0, 512, 512);
+  const rnd = makeRng(404);
+  for (let i = 0; i < 24000; i++) {
+    const x = rnd() * 512, y = rnd() * 512, s = 1 + rnd() * 3.2;
+    const v = 104 + Math.floor((rnd() - 0.5) * 48);
+    ctx.fillStyle = `rgba(${v},${v-2},${v-4},0.40)`; ctx.fillRect(x, y, s, s);
+    bctx.fillStyle = `rgb(${v},${v},${v})`; bctx.fillRect(x, y, s, s);
+  }
+  // Subtle aggregate speckles for authentic concrete cross-section look!
+  for (let i = 0; i < 450; i++) {
+    const x = rnd() * 512, y = rnd() * 512, r = 1.5 + rnd() * 4.0;
+    const v = rnd() > 0.5 ? 148 : 76;
+    ctx.fillStyle = `rgba(${v},${v-2},${v-4},0.55)`;
+    ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+  }
+  const map = new THREE.CanvasTexture(c); map.wrapS = map.wrapT = THREE.RepeatWrapping; map.repeat.set(2, 2); map.colorSpace = THREE.SRGBColorSpace;
+  const bump = new THREE.CanvasTexture(b); bump.wrapS = bump.wrapT = THREE.RepeatWrapping; bump.repeat.set(2, 2);
+  return { map, bump };
+}
+
+function makePineStudTexture() {
+  const c = document.createElement('canvas'); c.width = 512; c.height = 512;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#CFA56E'; ctx.fillRect(0, 0, 512, 512);
+  const rnd = makeRng(555);
+  for (let x = 0; x < 512; x += 2) {
+    const v = 196 + Math.floor(Math.sin(x * 0.08) * 14 + (rnd() - 0.5) * 16);
+    ctx.fillStyle = `rgb(${v},${Math.floor(v*0.79)},${Math.floor(v*0.53)})`; ctx.fillRect(x, 0, 2, 512);
+  }
+  const tex = new THREE.CanvasTexture(c); tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function makeBrushedMetalTexture() {
+  const c = document.createElement('canvas'); c.width = 512; c.height = 512;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#585E68'; ctx.fillRect(0, 0, 512, 512);
+  const rnd = makeRng(909);
+  for (let y = 0; y < 512; y++) {
+    const v = 86 + Math.floor((rnd() - 0.5) * 26);
+    ctx.fillStyle = `rgb(${v},${v+4},${v+10})`; ctx.fillRect(0, y, 512, 1);
+  }
+  const tex = new THREE.CanvasTexture(c); tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function makeWalnutLouverTexture() {
+  const c = document.createElement('canvas'); c.width = 512; c.height = 1024;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#5D3D26'; ctx.fillRect(0, 0, 512, 1024);
+  const rnd = makeRng(303);
+  for (let x = 0; x < 512; x += 2) {
+    const v = 82 + Math.floor(Math.sin(x * 0.05) * 14 + (rnd() - 0.5) * 14);
+    ctx.fillStyle = `rgb(${v+14},${Math.floor(v*0.66)},${Math.floor(v*0.42)})`; ctx.fillRect(x, 0, 2, 1024);
+  }
+  const tex = new THREE.CanvasTexture(c); tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+const plasterMaps = makePlasterMaps();
+const oakMaps = makeOakFloorMaps();
+const concMaps = makeConcreteMaps();
+
+const matPlaster = new THREE.MeshStandardMaterial({ map: plasterMaps.map, bumpMap: plasterMaps.bump, bumpScale: 0.010, roughness: 0.86, metalness: 0.0 });
+const matOakFloor = new THREE.MeshStandardMaterial({ map: oakMaps.map, bumpMap: oakMaps.bump, bumpScale: 0.016, roughnessMap: oakMaps.rough, roughness: 0.46, metalness: 0.04 });
+const matConcrete = new THREE.MeshStandardMaterial({ map: concMaps.map, bumpMap: concMaps.bump, bumpScale: 0.030, roughness: 0.92, metalness: 0.0 });
+const matPineStud = new THREE.MeshStandardMaterial({ map: makePineStudTexture(), roughness: 0.65, metalness: 0.0 });
+// Two distinct architectural board colors so 1P vs 2P gypsum layers read IMMEDIATELY on the cutaway!
+const matGypsum1 = new THREE.MeshStandardMaterial({ color: '#D3C5AF', roughness: 0.85 }); // 1P Standard Gypsum
+const matGypsum2 = new THREE.MeshStandardMaterial({ color: '#EAE5DC', roughness: 0.78 }); // 2P Finish Gypsum
+// Brushed Satin Titanium-Gunmetal Aluminum (reads razor-sharp 3D edges & metallic sheen — NEVER crushed black!)
+const matAluChannel = new THREE.MeshStandardMaterial({ map: makeBrushedMetalTexture(), color: '#6E747E', roughness: 0.26, metalness: 0.88 });
+const matAluCap = new THREE.MeshStandardMaterial({ color: '#B4BCC6', roughness: 0.20, metalness: 0.92 }); // Bright CNC-cut aluminum cross-section face!
+const matPutty = new THREE.MeshStandardMaterial({ color: '#F4F0E8', roughness: 0.70 });
+const matSteel = new THREE.MeshStandardMaterial({ color: '#DCE2E8', roughness: 0.16, metalness: 0.95 });
+const matOldBase = new THREE.MeshStandardMaterial({ color: '#F5F2EA', roughness: 0.34, transparent: true, opacity: 1.0 });
+const matWalnutAccent = new THREE.MeshStandardMaterial({ map: makeWalnutLouverTexture(), roughness: 0.44, metalness: 0.04 });
+
+// =========================================================================
+// 4. EXACT ARCHITECTURAL CUTAWAY GEOMETRY (CUTAWAY PLANE AT x = 0.0!)
+// =========================================================================
+// Every layer starts cleanly at x = 0.0 and extends right to x = WALL_LEN (6.2)!
+// Looking from (-2.4, 1.25, 3.1) toward (0.45, 0.55, 0.05), the viewer sees BOTH:
+//   - The crisp layered cross-section at x = 0.0 (Concrete | Wood Stud | Gypsum 1P | Aluminum Z-Channel | Gypsum 2P | Plaster | Oak Floor!)
+//   - The sweeping luxury flush wall extending smoothly to the right!
+
+const WALL_LEN = 6.2;
+const WALL_CX = WALL_LEN * 0.5;
+const WALL_H = 6.5;
+
+// Clean seamless architectural studio cyclorama backdrop behind cutaway (bright warm greige for crisp black logo!)
+const studioBack = new THREE.Mesh(new THREE.PlaneGeometry(30, 22), new THREE.MeshStandardMaterial({ color: '#D3CEC5', roughness: 0.95 }));
+studioBack.position.set(1.5, 6.0, -3.2);
+studioBack.receiveShadow = true;
+scene.add(studioBack);
+
+// Structural concrete floor sub-slab visible cleanly under the oak floor cutaway!
+const subSlab = new THREE.Mesh(new THREE.BoxGeometry(WALL_LEN + 2.0, 0.42, 7.5), matConcrete);
+subSlab.position.set(WALL_CX + 1.0, -0.34, 2.8);
+subSlab.receiveShadow = true;
+scene.add(subSlab);
+
+// Acoustic underlayment foam pad (2mm dark charcoal layer between concrete sub-slab and oak planks!)
+const underlayPad = new THREE.Mesh(new THREE.BoxGeometry(WALL_LEN + 1.2, 0.025, 6.8), new THREE.MeshStandardMaterial({ color: '#3E4248', roughness: 0.9 }));
+underlayPad.position.set(WALL_CX + 0.6, -0.118, 0.095 + 3.4);
+scene.add(underlayPad);
+
+// A) STRUCTURAL CONCRETE WALL (z in [-0.72, -0.32], x in [0, WALL_LEN])
+const concreteWall = new THREE.Mesh(new THREE.BoxGeometry(WALL_LEN, WALL_H, 0.40), matConcrete);
+concreteWall.position.set(WALL_CX, WALL_H * 0.5 - 0.13, -0.52);
+concreteWall.castShadow = true; concreteWall.receiveShadow = true;
+scene.add(concreteWall);
+
+// B) WOOD FRAMING STUDS (목공 각재, z in [-0.32, -0.02]) — front-most stud sits right on x = 0.0 cutaway plane!
+const framingGroup = new THREE.Group();
+for (const sx of [0.14, 1.35, 2.55, 3.75, 4.95]) {
+  const stud = new THREE.Mesh(new THREE.BoxGeometry(0.28, WALL_H, 0.30), matPineStud);
+  stud.position.set(sx, WALL_H * 0.5 - 0.13, -0.17);
+  stud.castShadow = true; stud.receiveShadow = true;
+  framingGroup.add(stud);
+}
+const bottomPlate = new THREE.Mesh(new THREE.BoxGeometry(WALL_LEN, 0.24, 0.30), matPineStud);
+bottomPlate.position.set(WALL_CX, -0.01, -0.17);
+framingGroup.add(bottomPlate);
+scene.add(framingGroup);
+
+// C) 1st LAYER GYPSUM BOARD (석고보드 1P, z in [-0.02, +0.08], sits above floor y = 0.02)
+const gypsum1P = new THREE.Mesh(new THREE.BoxGeometry(WALL_LEN, WALL_H, 0.10), matGypsum1);
+gypsum1P.position.set(WALL_CX, WALL_H * 0.5 + 0.02, 0.03);
+gypsum1P.castShadow = true; gypsum1P.receiveShadow = true;
+scene.add(gypsum1P);
+
+// D) PRECISION EXTRUDED TITANIUM-GUNMETAL ALUMINUM SHADOW-GAP LED Z-PROFILE!
+// Cross-section visibly faces the camera at x = 0.0 with a bright CNC-cut metallic edge!
+function buildPrecisionAluProfile() {
+  const s = new THREE.Shape();
+  // Drawn in 2D: x2d = z_world (from 0.080 outward to 0.235), y2d = y_world (from 0.000 up to 0.580)!
+  s.moveTo(0.080, 0.000);   // bottom back touching floor gap
+  s.lineTo(0.106, 0.000);
+  s.lineTo(0.106, 0.305);   // recessed reveal back wall (height = 30.5mm!)
+  s.lineTo(0.205, 0.305);   // upper LED recess ceiling
+  s.lineTo(0.205, 0.258);   // downward anti-glare baffle lip!
+  s.lineTo(0.232, 0.258);   // crisp architectural front reveal nose!
+  s.lineTo(0.232, 0.580);   // upper perforated mud-in plaster flange!
+  s.lineTo(0.210, 0.580);
+  s.lineTo(0.210, 0.332);   // precision support shelf for 2P gypsum board!
+  s.lineTo(0.080, 0.332);
+  s.closePath();
+
+  const geo = new THREE.ExtrudeGeometry(s, { depth: WALL_LEN, bevelEnabled: false, steps: 1 });
+  const pos = geo.attributes.position;
+  for (let i = 0; i < pos.count; i++) {
+    const sx = pos.getX(i), sy = pos.getY(i), ez = pos.getZ(i);
+    pos.setXYZ(i, ez, sy, sx);
+  }
+  // Flip triangle winding for exact outward normals
+  for (let i = 0; i < pos.count; i += 3) {
+    const x1 = pos.getX(i+1), y1 = pos.getY(i+1), z1 = pos.getZ(i+1);
+    const x2 = pos.getX(i+2), y2 = pos.getY(i+2), z2 = pos.getZ(i+2);
+    pos.setXYZ(i+1, x2, y2, z2);
+    pos.setXYZ(i+2, x1, y1, z1);
+  }
+  geo.computeVertexNormals();
+  // Use bright CNC-cut metallic material on cross-section caps (group 0) & brushed gunmetal on extruded walls (group 1)!
+  const m = new THREE.Mesh(geo, [matAluCap, matAluChannel]);
+  m.castShadow = true; m.receiveShadow = true;
+  return m;
+}
+
+const aluGroup = new THREE.Group();
+aluGroup.add(buildPrecisionAluProfile());
+
+// Flush countersunk black-oxide flathead anchor screws locking aluminum back spine to studs
+const matBlackScrew = new THREE.MeshStandardMaterial({ color: '#2A2E35', roughness: 0.35, metalness: 0.85 });
+const screwsGroup = new THREE.Group();
+for (const sx of [0.14, 1.35, 2.55, 3.75]) {
+  const sc = new THREE.Mesh(new THREE.CylinderGeometry(0.020, 0.020, 0.012, 16), matBlackScrew);
+  sc.rotation.x = Math.PI / 2;
+  sc.position.set(sx, 0.16, 0.108);
+  screwsGroup.add(sc);
+}
+aluGroup.add(screwsGroup);
+scene.add(aluGroup);
+
+// E) 2nd LAYER GYPSUM BOARD (석고보드 2P, sits EXACTLY on aluminum shelf y = 0.332, z in [0.080, 0.208])
+const gypsum2P = new THREE.Mesh(new THREE.BoxGeometry(WALL_LEN, WALL_H, 0.128), matGypsum2);
+gypsum2P.position.set(WALL_CX, 0.332 + WALL_H * 0.5, 0.144);
+gypsum2P.castShadow = true; gypsum2P.receiveShadow = true;
+scene.add(gypsum2P);
+
+// F) FLUSH LIMEWASH PLASTER / PAINT FINISH (z in [0.233, 0.261], completely buries mud-in flange with ZERO z-fighting!)
+const plasterFinish = new THREE.Mesh(new THREE.BoxGeometry(WALL_LEN, WALL_H, 0.028), matPlaster);
+plasterFinish.position.set(WALL_CX, 0.258 + WALL_H * 0.5, 0.247);
+plasterFinish.castShadow = true; plasterFinish.receiveShadow = true;
+scene.add(plasterFinish);
+
+// Luxury architectural walnut louver feature panel on the right gallery wall (visible during hero sweep!)
+const louverGroup = new THREE.Group();
+for (let i = 0; i < 16; i++) {
+  const slat = new THREE.Mesh(new THREE.BoxGeometry(0.11, WALL_H - 0.30, 0.055), matWalnutAccent);
+  slat.position.set(2.15 + i * 0.17, 0.28 + (WALL_H - 0.30) * 0.5, 0.286);
+  slat.castShadow = true; slat.receiveShadow = true;
+  louverGroup.add(slat);
+}
+scene.add(louverGroup);
+
+// Putty Knife Tool (sweeps cleanly along flange y = 0.32..0.58!)
+const puttyKnife = new THREE.Group();
+const pkBlade = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.50, 0.015), matSteel);
+pkBlade.position.set(0, 0.25, 0);
+const pkHandle = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.068, 0.52, 16), new THREE.MeshStandardMaterial({ color: '#3E2718', roughness: 0.45 }));
+pkHandle.position.set(0, 0.74, 0.02);
+const pkPutty = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.10, 0.032), matPutty);
+pkPutty.position.set(0, 0.05, 0.012);
+puttyKnife.add(pkBlade, pkHandle, pkPutty);
+puttyKnife.visible = false;
+scene.add(puttyKnife);
+
+// G) HIDDEN 3000K COB LED STRIP + SNAP-IN MILKY PC DIFFUSER (inside shadow-gap recess!)
+const matLedCore = new THREE.MeshStandardMaterial({
+  color: '#FFF2DA',
+  emissive: new THREE.Color('#FFAC4A'),
+  emissiveIntensity: 0.0,
+  roughness: 0.25,
+});
+const ledGroup = new THREE.Group();
+const ledPcb = new THREE.Mesh(new THREE.BoxGeometry(WALL_LEN - 0.02, 0.018, 0.064), new THREE.MeshStandardMaterial({ color: '#F3ECE0', roughness: 0.4 }));
+ledPcb.position.set(WALL_CX, 0.294, 0.155);
+const ledStrip = new THREE.Mesh(new THREE.BoxGeometry(WALL_LEN - 0.02, 0.014, 0.048), matLedCore);
+ledStrip.position.set(WALL_CX, 0.281, 0.155);
+ledGroup.add(ledPcb, ledStrip);
+scene.add(ledGroup);
+
+const matDiffuser = new THREE.MeshPhysicalMaterial({
+  color: '#FBF7EE',
+  emissive: new THREE.Color('#FFBA66'),
+  emissiveIntensity: 0.0,
+  roughness: 0.22,
+  transparent: true,
+  opacity: 0.90,
+});
+const pcDiffuser = new THREE.Mesh(new THREE.BoxGeometry(WALL_LEN - 0.01, 0.016, 0.086), matDiffuser);
+pcDiffuser.position.set(WALL_CX, 0.264, 0.155);
+scene.add(pcDiffuser);
+
+// H) WIDE-PLANK NATURAL OAK FLOORING (10.5mm thick, slides cleanly UNDER floating wall to z = 0.112 -> 6mm hidden expansion gap!)
+const oakFloor = new THREE.Mesh(new THREE.BoxGeometry(WALL_LEN + 1.2, 0.105, 6.8), matOakFloor);
+oakFloor.position.set(WALL_CX + 0.6, -0.0525, 0.112 + 3.4);
+oakFloor.receiveShadow = true;
+scene.add(oakFloor);
+
+// I) OLD PROTRUDING BASEBOARD (0.0s - 3.2s contrast -> Red X -> lifts cleanly away!)
+const oldBaseGroup = new THREE.Group();
+const oldBase = new THREE.Mesh(new THREE.BoxGeometry(WALL_LEN, 0.88, 0.20), matOldBase);
+oldBase.position.set(WALL_CX, 0.44, 0.236 + 0.10);
+oldBase.castShadow = true; oldBase.receiveShadow = true;
+oldBaseGroup.add(oldBase);
+const matOldX = new THREE.MeshBasicMaterial({ color: '#DC2626', transparent: true, opacity: 0.0 });
+const ox1 = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.068, 0.018), matOldX); ox1.rotation.z = Math.PI / 4;
+const ox2 = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.068, 0.018), matOldX); ox2.rotation.z = -Math.PI / 4;
+const oldXGrp = new THREE.Group(); oldXGrp.add(ox1, ox2); oldXGrp.position.set(0.75, 0.46, 0.448);
+oldBaseGroup.add(oldXGrp);
+scene.add(oldBaseGroup);
+
+// =========================================================================
+// 5. DETERMINISTIC 24.0s ARCHITECTURAL CUTAWAY TIMELINE: window.renderAt(t)
+// =========================================================================
+const clamp01 = (v) => Math.max(0, Math.min(1, v));
+const easeIO = (t) => { t = clamp01(t); return t < 0.5 ? 4*t*t*t : 1 - Math.pow(-2*t + 2, 3) / 2; };
+const easeOut = (t) => { t = clamp01(t); return 1 - Math.pow(1 - t, 3); };
+const lerp = (a, b, t) => a + (b - a) * t;
+const remap = (v, a, b) => clamp01((v - a) / (b - a));
+
+window.renderAt = function(t) {
+  oldBaseGroup.visible = false;
+  oldBaseGroup.position.set(0, 0, 0);
+  matOldBase.opacity = 1.0;
+  matOldX.opacity = 0.0;
+
+  aluGroup.visible = true; aluGroup.position.set(0, 0, 0);
+  screwsGroup.position.set(0, 0, 0);
+  gypsum1P.visible = true;
+  gypsum2P.visible = true; gypsum2P.position.set(WALL_CX, 0.332 + WALL_H * 0.5, 0.144);
+  plasterFinish.visible = true; plasterFinish.position.set(WALL_CX, 0.258 + WALL_H * 0.5, 0.247);
+  louverGroup.visible = true;
+  puttyKnife.visible = false;
+  ledGroup.visible = true; ledGroup.position.set(0, 0, 0);
+  pcDiffuser.visible = true; pcDiffuser.position.set(WALL_CX, 0.264, 0.155);
+  oakFloor.position.set(WALL_CX + 0.6, -0.0525, 0.112 + 3.4);
+
+  // Calibrated lighting defaults
+  keyLight.intensity = 2.25;
+  hemi.intensity = 0.44;
+  scene.environmentIntensity = 0.42;
+  ledAreaLight.intensity = 0.0;
+  for (const pl of ledWashLights) pl.intensity = 0.0;
+  matLedCore.emissiveIntensity = 0.0;
+  matDiffuser.emissiveIntensity = 0.0;
+  bloomPass.strength = 0.10;
+
+  let camPos = new THREE.Vector3(-2.15, 1.25, 3.05);
+  let camLook = new THREE.Vector3(0.42, 0.62, 0.04);
+
+  if (t < 3.4) {
+    // PHASE 1 (0.0 - 3.4s): Old protruding baseboard contrast -> Red X -> lifts away to reveal wall cutaway!
+    oldBaseGroup.visible = true;
+    aluGroup.visible = false;
+    ledGroup.visible = false;
+    pcDiffuser.visible = false;
+    louverGroup.visible = false;
+
+    const uCam = easeIO(remap(t, 0.0, 3.4));
+    camPos.set(lerp(1.45, -2.05, uCam), lerp(1.22, 1.18, uCam), lerp(3.85, 2.95, uCam));
+    camLook.set(lerp(0.75, 0.35, uCam), lerp(0.68, 0.56, uCam), 0.14);
+
+    matOldX.opacity = easeOut(remap(t, 0.9, 1.5)) * (1.0 - easeIO(remap(t, 2.4, 3.0)));
+    const uOut = easeIO(remap(t, 2.2, 3.3));
+    oldBaseGroup.position.set(0, uOut * 0.3, uOut * 2.5);
+    matOldBase.opacity = 1.0 - uOut;
+  } else if (t < 8.0) {
+    // PHASE 2 (3.4 - 8.0s): Crisp Architectural Cutaway View at x=0!
+    // Shows Concrete -> Wood Studs -> Gypsum 1P -> Titanium-Gunmetal Aluminum Z-Profile slides in & locks!
+    gypsum2P.visible = false;
+    plasterFinish.visible = false;
+    louverGroup.visible = false;
+    ledGroup.visible = false;
+    pcDiffuser.visible = false;
+
+    const uCam = easeIO(remap(t, 3.4, 5.0));
+    camPos.set(lerp(-2.05, -2.25, uCam), lerp(1.18, 1.02, uCam), lerp(2.95, 2.55, uCam));
+    camLook.set(lerp(0.35, 0.22, uCam), lerp(0.56, 0.48, uCam), 0.02);
+
+    const uAlu = easeOut(remap(t, 3.7, 5.8));
+    aluGroup.position.set(0, 0, lerp(1.55, 0.0, uAlu));
+    const uScr = easeOut(remap(t, 5.9, 7.2));
+    screwsGroup.position.set(0, 0, lerp(0.45, 0.0, uScr));
+  } else if (t < 12.6) {
+    // PHASE 3 (8.0 - 12.6s): Gypsum 2P drops flush onto aluminum shelf -> Putty knife seals mud-in flange -> Flush limewash wall!
+    louverGroup.visible = false;
+    ledGroup.visible = false;
+    pcDiffuser.visible = false;
+
+    const uCam = easeIO(remap(t, 8.0, 9.2));
+    camPos.set(lerp(-2.25, -2.05, uCam), lerp(1.02, 1.12, uCam), lerp(2.55, 2.75, uCam));
+    camLook.set(lerp(0.22, 0.35, uCam), lerp(0.48, 0.58, uCam), 0.08);
+
+    const uG2 = easeOut(remap(t, 8.0, 9.6));
+    gypsum2P.position.set(WALL_CX, 0.332 + WALL_H * 0.5 + lerp(2.2, 0.0, uG2), 0.144 + lerp(0.32, 0.0, uG2));
+
+    if (t >= 9.7 && t < 11.6) {
+      puttyKnife.visible = true;
+      const uPk = easeIO(remap(t, 9.8, 11.4));
+      puttyKnife.position.set(lerp(0.10, 2.6, uPk), 0.36, 0.275);
+      puttyKnife.rotation.set(0.38, 0.0, -0.18);
+    }
+
+    plasterFinish.visible = (t >= 10.1);
+    const uPl = easeIO(remap(t, 10.1, 12.1));
+    plasterFinish.position.set(WALL_CX, 0.258 + WALL_H * 0.5, 0.247 + lerp(0.28, 0.0, uPl));
+  } else if (t < 16.8) {
+    // PHASE 4 (12.6 - 16.8s): Macro Cutaway Close-up into 30mm Shadow-Gap Recess -> Hidden COB LED slides in -> Milky PC diffuser snaps!
+    const uCam = easeIO(remap(t, 12.6, 13.8));
+    camPos.set(lerp(-2.05, -1.78, uCam), lerp(1.12, 0.62, uCam), lerp(2.75, 1.75, uCam));
+    camLook.set(lerp(0.35, 0.12, uCam), lerp(0.58, 0.32, uCam), 0.14);
+
+    // LED strip glides cleanly from cutaway left/front into the hidden upper groove!
+    const uLed = easeOut(remap(t, 12.8, 14.4));
+    ledGroup.position.set(lerp(-1.2, 0.0, uLed), lerp(-0.14, 0.0, uLed), lerp(0.35, 0.0, uLed));
+
+    // Milky PC diffuser snaps crisply upward into the aluminum recess (14.6s -> 16.2s)!
+    pcDiffuser.visible = (t >= 14.5);
+    const uDif = easeOut(remap(t, 14.6, 16.2));
+    pcDiffuser.position.set(WALL_CX, 0.264 + lerp(-0.18, 0.0, uDif), 0.155 + lerp(0.30, 0.0, uDif));
+  } else if (t < 20.4) {
+    // PHASE 5 (16.8 - 20.4s): Wide-plank oak flooring slides neatly UNDER the shadow gap + 3000K Warm LED turns ON (calibrated, ZERO whiteout!)
+    const uCam = easeIO(remap(t, 16.8, 18.6));
+    camPos.set(lerp(-1.78, -1.55, uCam), lerp(0.62, 0.96, uCam), lerp(1.75, 2.95, uCam));
+    camLook.set(lerp(0.12, 0.72, uCam), lerp(0.32, 0.56, uCam), 0.14);
+
+    // Oak flooring slides smoothly back UNDER the floating aluminum lip (16.8s -> 18.2s)
+    const uFlr = easeOut(remap(t, 16.8, 18.2));
+    oakFloor.position.set(WALL_CX + 0.6, -0.0525, 0.112 + 3.4 + lerp(0.85, 0.0, uFlr));
+
+    // Calibrated 3000K Warm Indirect LED Illumination + subtle architectural gallery dimming (18.3s -> 20.2s)
+    const uGlow = easeIO(remap(t, 18.3, 20.2));
+    keyLight.intensity = lerp(2.25, 1.38, uGlow);
+    hemi.intensity = lerp(0.44, 0.30, uGlow);
+    scene.environmentIntensity = lerp(0.42, 0.32, uGlow);
+    ledAreaLight.intensity = lerp(0.0, 4.4, uGlow);
+    for (const pl of ledWashLights) pl.intensity = lerp(0.0, 0.42, uGlow);
+    matLedCore.emissiveIntensity = lerp(0.0, 2.8, uGlow);
+    matDiffuser.emissiveIntensity = lerp(0.0, 1.85, uGlow);
+    bloomPass.strength = lerp(0.10, 0.26, uGlow);
+  } else {
+    // PHASE 6 (20.4 - 24.0s): Luxury Floating Wall & Walnut Louver Gallery Hero Sweep!
+    keyLight.intensity = 1.38;
+    hemi.intensity = 0.30;
+    scene.environmentIntensity = 0.32;
+    ledAreaLight.intensity = 4.4;
+    for (const pl of ledWashLights) pl.intensity = 0.42;
+    matLedCore.emissiveIntensity = 2.8;
+    matDiffuser.emissiveIntensity = 1.85;
+    bloomPass.strength = 0.26;
+
+    const uHero = easeIO(remap(t, 20.4, 24.0));
+    camPos.set(lerp(-1.55, 1.85, uHero), lerp(0.96, 1.08, uHero), lerp(2.95, 3.35, uHero));
+    camLook.set(lerp(0.72, 2.55, uHero), lerp(0.56, 0.72, uHero), 0.16);
+  }
+
+  camera.position.copy(camPos);
+  camera.lookAt(camLook);
+  composer.render();
+  return true;
+};
+
+window.renderAt(0.0);
+window.__READY__ = true;
+</script>
+</body>
+</html>

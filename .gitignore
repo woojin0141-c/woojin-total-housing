@@ -36,6 +36,7 @@ shorts-pipeline/voice_finetune/dataset/wavs/
 shorts-pipeline/voice_finetune/dataset/*.wav
 shorts-pipeline/.venv/
 shorts-pipeline/output/
+shorts-pipeline/render3d/node_modules/
 **/__pycache__/
 
 # Woojin Blog Studio local secrets, venv, DB, private stats & audit backups

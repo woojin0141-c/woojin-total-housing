@@ -1,0 +1,894 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<title>Woojin 3D Carpentry — Exact 45° Baseboard Return</title>
+<link rel="icon" href="data:," />
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 1080px; height: 1920px; overflow: hidden; background: #dcd8d0; }
+  canvas { display: block; width: 1080px; height: 1920px; }
+</style>
+<script type="importmap">
+{
+  "imports": {
+    "three": "./node_modules/three/build/three.module.js",
+    "three/addons/": "./node_modules/three/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+<script type="module">
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+const W = 1080, H_PX = 1920;
+
+// =========================================================================
+// 1. Renderer + Studio PBR Environment (ACES Filmic + Soft Shadows)
+// =========================================================================
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
+renderer.setSize(W, H_PX, false);
+renderer.setPixelRatio(1);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.06;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color('#B9B2A6');
+
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+scene.environmentIntensity = 0.38;
+
+const camera = new THREE.PerspectiveCamera(34, W / H_PX, 0.05, 60);
+
+// Architectural studio lighting with crisp directional shadow contrast for tactile 3D molding ridges
+const hemi = new THREE.HemisphereLight('#FFFDF8', '#9A9284', 0.36);
+scene.add(hemi);
+
+const keyLight = new THREE.DirectionalLight('#FFF5E6', 2.45);
+keyLight.position.set(4.8, 7.2, 5.2);
+keyLight.castShadow = true;
+keyLight.shadow.mapSize.set(2048, 2048);
+keyLight.shadow.camera.near = 1.0;
+keyLight.shadow.camera.far = 22.0;
+keyLight.shadow.camera.left = -4.5;
+keyLight.shadow.camera.right = 5.5;
+keyLight.shadow.camera.top = 5.5;
+keyLight.shadow.camera.bottom = -2.5;
+keyLight.shadow.bias = -0.00025;
+keyLight.shadow.normalBias = 0.010;
+keyLight.shadow.radius = 2.8;
+scene.add(keyLight);
+
+const fillLight = new THREE.DirectionalLight('#DFE9F5', 0.42);
+fillLight.position.set(-5.0, 3.8, 4.2);
+scene.add(fillLight);
+
+const rimLight = new THREE.DirectionalLight('#FFF3E0', 0.35);
+rimLight.position.set(-1.0, 5.5, -2.5);
+scene.add(rimLight);
+
+// =========================================================================
+// 2. Procedural Photorealistic PBR Textures (100% self-contained, crisp)
+// =========================================================================
+function makePlasterTexture() {
+  const c = document.createElement('canvas'); c.width = 512; c.height = 512;
+  const ctx = c.getContext('2d');
+  // Warm architectural greige-linen wall: pops white ivory baseboard AND keeps black logo razor-sharp!
+  ctx.fillStyle = '#B8B0A4';
+  ctx.fillRect(0, 0, 512, 512);
+  let seed = 42;
+  const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+  for (let i = 0; i < 20000; i++) {
+    const x = rnd() * 512, y = rnd() * 512, r = 1 + rnd() * 2.8;
+    const v = 178 + Math.floor((rnd() - 0.5) * 18);
+    ctx.fillStyle = `rgba(${v},${v-6},${v-14},0.18)`;
+    ctx.fillRect(x, y, r, r);
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(4, 4);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function makeWalnutTexture() {
+  const c = document.createElement('canvas'); c.width = 512; c.height = 1024;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#5B3922';
+  ctx.fillRect(0, 0, 512, 1024);
+  let seed = 1337;
+  const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+  for (let x = 0; x < 512; x += 2) {
+    const wave = Math.sin(x * 0.045) * 14 + Math.sin(x * 0.13) * 6;
+    const tone = Math.floor(76 + wave + (rnd() - 0.5) * 16);
+    ctx.fillStyle = `rgb(${tone + 18}, ${Math.floor(tone * 0.64)}, ${Math.floor(tone * 0.38)})`;
+    ctx.fillRect(x, 0, 2, 1024);
+  }
+  for (let i = 0; i < 600; i++) {
+    const x = rnd() * 512, y = rnd() * 1024, h = 40 + rnd() * 180;
+    ctx.fillStyle = `rgba(34, 18, 8, ${0.06 + rnd() * 0.12})`;
+    ctx.fillRect(x, y, 1 + rnd() * 2.5, h);
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function makeOakBenchTexture() {
+  const c = document.createElement('canvas'); c.width = 1024; c.height = 512;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#C99E67';
+  ctx.fillRect(0, 0, 1024, 512);
+  let seed = 909;
+  const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+  for (let y = 0; y < 512; y += 2) {
+    const v = 192 + Math.floor(Math.sin(y * 0.06) * 12 + (rnd() - 0.5) * 14);
+    ctx.fillStyle = `rgb(${v}, ${Math.floor(v * 0.78)}, ${Math.floor(v * 0.51)})`;
+    ctx.fillRect(0, y, 1024, 2);
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function makeTileFloorTexture() {
+  const c = document.createElement('canvas'); c.width = 1024; c.height = 1024;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#C2BDB4';
+  ctx.fillRect(0, 0, 1024, 1024);
+  let seed = 777;
+  const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+  for (let i = 0; i < 24000; i++) {
+    const x = rnd() * 1024, y = rnd() * 1024, s = 1 + rnd() * 3.5;
+    const v = 188 + Math.floor((rnd() - 0.5) * 20);
+    ctx.fillStyle = `rgba(${v},${v-3},${v-8},0.18)`;
+    ctx.fillRect(x, y, s, s);
+  }
+  // Crisp porcelain 600mm tile grout lines
+  ctx.strokeStyle = 'rgba(116, 111, 103, 0.78)';
+  ctx.lineWidth = 4;
+  for (const g of [0, 512, 1024]) {
+    ctx.beginPath(); ctx.moveTo(g, 0); ctx.lineTo(g, 1024); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0, g); ctx.lineTo(1024, g); ctx.stroke();
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(3.5, 3.5);
+  tex.anisotropy = 8;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function makeRawMdfTexture() {
+  const c = document.createElement('canvas'); c.width = 256; c.height = 256;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#D7B98E';
+  ctx.fillRect(0, 0, 256, 256);
+  let seed = 2026;
+  const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+  for (let i = 0; i < 9000; i++) {
+    const x = rnd() * 256, y = rnd() * 256;
+    const v = 190 + Math.floor((rnd() - 0.5) * 34);
+    ctx.fillStyle = `rgba(${v},${Math.floor(v*0.82)},${Math.floor(v*0.60)},0.25)`;
+    ctx.fillRect(x, y, 2, 1.5);
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function makeSetSquareTexture() {
+  const c = document.createElement('canvas'); c.width = 1024; c.height = 1024;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#F26B1D';
+  ctx.fillRect(0, 0, 1024, 1024);
+  // Subtle brushed orange plastic texture
+  ctx.strokeStyle = 'rgba(255,255,255,0.08)';
+  for (let y = 0; y < 1024; y += 6) {
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(1024, y); ctx.stroke();
+  }
+  // Crisp black centimeter & millimeter ticks along bottom base (y near bottom of canvas = UV v=0)
+  ctx.strokeStyle = '#1E140D';
+  ctx.fillStyle = '#1E140D';
+  for (let i = 0; i <= 100; i++) {
+    const x = (i / 100) * 1024;
+    const major = (i % 10 === 0);
+    const mid = (i % 5 === 0);
+    const len = major ? 58 : (mid ? 40 : 24);
+    ctx.lineWidth = major ? 4 : 2;
+    ctx.beginPath();
+    ctx.moveTo(x, 1024);
+    ctx.lineTo(x, 1024 - len);
+    ctx.stroke();
+  }
+  // Ticks along left 45-deg hypotenuse (UV u = 0..0.5, v = 0..1 -> diagonal from (0,1024) to (512,0))
+  for (let i = 1; i < 40; i++) {
+    const t = i / 40;
+    const x = t * 512;
+    const y = (1 - t) * 1024;
+    const major = (i % 5 === 0);
+    const len = major ? 34 : 18;
+    // Normal pointing into triangle (+0.894, +0.447) in canvas coords
+    ctx.lineWidth = major ? 4 : 2;
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(x + 0.894 * len, y + 0.447 * len);
+    ctx.stroke();
+  }
+  // Ticks along right 45-deg hypotenuse ((512,0) to (1024,1024))
+  for (let i = 1; i < 40; i++) {
+    const t = i / 40;
+    const x = 512 + t * 512;
+    const y = t * 1024;
+    const major = (i % 5 === 0);
+    const len = major ? 34 : 18;
+    ctx.lineWidth = major ? 4 : 2;
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(x - 0.894 * len, y + 0.447 * len);
+    ctx.stroke();
+  }
+  // Crisp "45°" label
+  ctx.font = 'bold 46px sans-serif';
+  ctx.fillText('45°', 140, 915);
+  ctx.fillText('45°', 805, 915);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 8;
+  return tex;
+}
+
+const matWall = new THREE.MeshStandardMaterial({ map: makePlasterTexture(), roughness: 0.90, metalness: 0.0 });
+const matFloor = new THREE.MeshStandardMaterial({ map: makeTileFloorTexture(), roughness: 0.56, metalness: 0.04 });
+const matWalnut = new THREE.MeshStandardMaterial({ map: makeWalnutTexture(), roughness: 0.42, metalness: 0.04 });
+const matBaseboardPaint = new THREE.MeshStandardMaterial({ color: '#F9F6EE', roughness: 0.30, metalness: 0.02 });
+const matBaseboardCut = new THREE.MeshStandardMaterial({ map: makeRawMdfTexture(), roughness: 0.78, metalness: 0.0 });
+const matOakBench = new THREE.MeshStandardMaterial({ map: makeOakBenchTexture(), roughness: 0.52, metalness: 0.02 });
+const matSetSquare = new THREE.MeshPhysicalMaterial({
+  map: makeSetSquareTexture(),
+  roughness: 0.22,
+  metalness: 0.02,
+  transparent: true,
+  opacity: 0.92,
+  clearcoat: 0.45,
+});
+
+// =========================================================================
+// 3. EXACT ARCHITECTURAL ROOM GEOMETRY (+X right, +Y up, +Z out from wall)
+// =========================================================================
+// Dimensions (1 unit = 10 cm):
+//   Baseboard height H = 1.20 (120mm)
+//   Baseboard max thickness T_b = 0.28 (28mm)
+//   Walnut door casing width W_c = 0.78 (78mm), thickness T_c = 0.14 (14mm) -> baseboard protrudes +14mm!
+const H = 1.20;
+const T_B = 0.28;
+const W_C = 0.78;
+const T_C = 0.14;
+const BOARD_LEN = 8.5;
+
+// Main wall (x >= -W_C, z = 0) & hallway room behind door opening (x < -W_C)
+const wallMain = new THREE.Mesh(new THREE.BoxGeometry(16, 12, 0.4), matWall);
+wallMain.position.set(8.0 - W_C, 6.0, -0.2);
+wallMain.receiveShadow = true;
+scene.add(wallMain);
+
+// Subtle hallway back wall behind doorway for realistic depth on far left
+const wallHall = new THREE.Mesh(new THREE.BoxGeometry(8, 12, 0.3), new THREE.MeshStandardMaterial({ color: '#CBC6BC', roughness: 0.92 }));
+wallHall.position.set(-4.0, 6.0, -2.4);
+wallHall.receiveShadow = true;
+scene.add(wallHall);
+
+// Hallway baseboard in background for architectural realism
+const hallBase = new THREE.Mesh(new THREE.BoxGeometry(6, H * 0.9, 0.12), new THREE.MeshStandardMaterial({ color: '#E2DDD2', roughness: 0.48 }));
+hallBase.position.set(-3.0, H * 0.45, -2.2);
+scene.add(hallBase);
+
+// Porcelain tile floor (y = 0)
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(24, 20), matFloor);
+floor.rotation.x = -Math.PI / 2;
+floor.position.set(2.0, 0.0, 3.0);
+floor.receiveShadow = true;
+scene.add(floor);
+
+// Stepped Walnut Door Casing (x in [-W_C, 0], z in [0, T_C]) — exact architectural 3-step molding!
+const doorGroup = new THREE.Group();
+const casingMain = new THREE.Mesh(new THREE.BoxGeometry(W_C, 11.0, T_C), matWalnut);
+casingMain.position.set(-W_C * 0.5, 5.5, T_C * 0.5);
+casingMain.castShadow = true; casingMain.receiveShadow = true;
+doorGroup.add(casingMain);
+
+const casingStep1 = new THREE.Mesh(new THREE.BoxGeometry(W_C * 0.34, 11.0, T_C + 0.03), matWalnut);
+casingStep1.position.set(-W_C * 0.17, 5.5, (T_C + 0.03) * 0.5);
+casingStep1.castShadow = true; casingStep1.receiveShadow = true;
+doorGroup.add(casingStep1);
+
+const casingBead = new THREE.Mesh(new THREE.BoxGeometry(W_C * 0.22, 11.0, T_C + 0.015), matWalnut);
+casingBead.position.set(-W_C * 0.78, 5.5, (T_C + 0.015) * 0.5);
+casingBead.castShadow = true; casingBead.receiveShadow = true;
+doorGroup.add(casingBead);
+
+// Door jamb extending backward into opening
+const doorJamb = new THREE.Mesh(new THREE.BoxGeometry(0.18, 11.0, 1.2), matWalnut);
+doorJamb.position.set(-W_C - 0.05, 5.5, -0.5);
+doorJamb.castShadow = true; doorJamb.receiveShadow = true;
+doorGroup.add(doorJamb);
+
+scene.add(doorGroup);
+
+// =========================================================================
+// 4. EXACT MATHEMATICAL 3D OGEE BASEBOARD PROFILE + 45° PLANAR MESH SLICER!
+// =========================================================================
+function profileZ(y) {
+  const u = Math.max(0, Math.min(1, y / H));
+  if (u <= 0.54) {
+    return T_B; // crisp vertical lower face
+  } else if (u <= 0.60) {
+    // Crisp inward shadow quirk step
+    const t = (u - 0.54) / 0.06;
+    const s = t * t * (3 - 2 * t);
+    return T_B * (1.0 - 0.16 * s);
+  } else if (u <= 0.77) {
+    // Classic convex-concave ogee molding profile
+    const t = (u - 0.60) / 0.17;
+    return T_B * (0.84 + 0.11 * Math.sin(t * Math.PI) - 0.14 * t);
+  } else if (u <= 0.86) {
+    // Crisp upper fillet & cove
+    const t = (u - 0.77) / 0.09;
+    const s = t * t * (3 - 2 * t);
+    return T_B * (0.70 - 0.24 * s);
+  } else if (u <= 0.96) {
+    // Graceful top bullnose crown
+    const t = (u - 0.86) / 0.10;
+    return T_B * (0.46 * Math.cos(t * Math.PI * 0.5));
+  } else {
+    return 0.0;
+  }
+}
+
+/**
+ * Builds an EXACT water-tight 3D solid mesh for ANY slice of the molded baseboard
+ * bounded on y in [0, H] by x in [xL(y), xR(y)].
+ * Returns a THREE.Group containing:
+ *   - Painted molded front + back + bottom (matBaseboardPaint)
+ *   - Exposed cut/end caps x = xL(y) and x = xR(y) (matBaseboardCut so raw/sawn wood shows realistically!)
+ */
+function buildSlicedBaseboardMesh(xLFn, xRFn, leftIsCut = true, rightIsCut = true, N = 72) {
+  const ys = [], zs = [];
+  for (let i = 0; i <= N; i++) {
+    const y = (i / N) * H;
+    ys.push(y);
+    zs.push(profileZ(y));
+  }
+
+  // Smooth profile normals (ny, nz) for front molded face
+  const nys = [], nzs = [];
+  for (let i = 0; i <= N; i++) {
+    const i0 = Math.max(0, i - 1), i1 = Math.min(N, i + 1);
+    const dy = ys[i1] - ys[i0];
+    const dz = zs[i1] - zs[i0];
+    // Tangent along +y is (0, dy, dz); outward front normal = (0, -dz, dy)
+    const len = Math.hypot(dz, dy) || 1;
+    nys.push(-dz / len);
+    nzs.push(dy / len);
+  }
+
+  const paintPos = [], paintNorm = [];
+  const cutPos = [], cutNorm = [];
+
+  const pushTri = (arrP, arrN, a, b, c, na, nb, nc) => {
+    arrP.push(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2]);
+    if (na && nb && nc) {
+      arrN.push(na[0], na[1], na[2], nb[0], nb[1], nb[2], nc[0], nc[1], nc[2]);
+    } else {
+      const ux = b[0]-a[0], uy = b[1]-a[1], uz = b[2]-a[2];
+      const vx = c[0]-a[0], vy = c[1]-a[1], vz = c[2]-a[2];
+      let nx = uy*vz - uz*vy, ny = uz*vx - ux*vz, nz = ux*vy - uy*vx;
+      const l = Math.hypot(nx, ny, nz) || 1;
+      nx /= l; ny /= l; nz /= l;
+      arrN.push(nx, ny, nz, nx, ny, nz, nx, ny, nz);
+    }
+  };
+
+  for (let i = 0; i < N; i++) {
+    const y0 = ys[i], y1 = ys[i+1];
+    const z0 = zs[i], z1 = zs[i+1];
+    const xL0 = xLFn(y0), xR0 = xRFn(y0);
+    const xL1 = xLFn(y1), xR1 = xRFn(y1);
+
+    // 1. Front molded surface (outward +Z)
+    const f00 = [xL0, y0, z0], f10 = [xR0, y0, z0];
+    const f01 = [xL1, y1, z1], f11 = [xR1, y1, z1];
+    const n0 = [0, nys[i], nzs[i]], n1 = [0, nys[i+1], nzs[i+1]];
+    if (xR0 - xL0 > 1e-6 || xR1 - xL1 > 1e-6) {
+      if (xR0 - xL0 > 1e-6) pushTri(paintPos, paintNorm, f00, f10, f11, n0, n0, n1);
+      if (xR1 - xL1 > 1e-6) pushTri(paintPos, paintNorm, f00, f11, f01, n0, n1, n1);
+    }
+
+    // 2. Back wall face (z = 0, outward -Z)
+    const b00 = [xL0, y0, 0], b10 = [xR0, y0, 0];
+    const b01 = [xL1, y1, 0], b11 = [xR1, y1, 0];
+    if (xR0 - xL0 > 1e-6) pushTri(paintPos, paintNorm, b00, b11, b10);
+    if (xR1 - xL1 > 1e-6) pushTri(paintPos, paintNorm, b00, b01, b11);
+
+    // 3. Left end/cut cap along x = xL(y) (outward left / down-left)
+    const targetLP = leftIsCut ? cutPos : paintPos;
+    const targetLN = leftIsCut ? cutNorm : paintNorm;
+    if (z0 > 1e-6 || z1 > 1e-6) {
+      pushTri(targetLP, targetLN, b00, f00, f01);
+      pushTri(targetLP, targetLN, b00, f01, b01);
+    }
+
+    // 4. Right end/cut cap along x = xR(y) (outward right / down-right)
+    const targetRP = rightIsCut ? cutPos : paintPos;
+    const targetRN = rightIsCut ? cutNorm : paintNorm;
+    if (z0 > 1e-6 || z1 > 1e-6) {
+      pushTri(targetRP, targetRN, b10, f11, f10);
+      pushTri(targetRP, targetRN, b10, b11, f11);
+    }
+  }
+
+  // 5. Bottom floor face (y = 0, outward -Y)
+  const xLb = xLFn(0), xRb = xRFn(0);
+  if (xRb - xLb > 1e-6) {
+    const p0 = [xLb, 0, 0], p1 = [xRb, 0, 0], p2 = [xRb, 0, T_B], p3 = [xLb, 0, T_B];
+    pushTri(paintPos, paintNorm, p0, p1, p2);
+    pushTri(paintPos, paintNorm, p0, p2, p3);
+  }
+
+  const grp = new THREE.Group();
+  const gPaint = new THREE.BufferGeometry();
+  gPaint.setAttribute('position', new THREE.Float32BufferAttribute(paintPos, 3));
+  gPaint.setAttribute('normal', new THREE.Float32BufferAttribute(paintNorm, 3));
+  const mPaint = new THREE.Mesh(gPaint, matBaseboardPaint);
+  mPaint.castShadow = true; mPaint.receiveShadow = true;
+  grp.add(mPaint);
+
+  if (cutPos.length > 0) {
+    const gCut = new THREE.BufferGeometry();
+    gCut.setAttribute('position', new THREE.Float32BufferAttribute(cutPos, 3));
+    gCut.setAttribute('normal', new THREE.Float32BufferAttribute(cutNorm, 3));
+    // Planar UVs for wood grain on cut caps
+    const uvs = [];
+    for (let i = 0; i < cutPos.length; i += 3) {
+      uvs.push(cutPos[i+2] * 3.0, cutPos[i+1] * 1.2);
+    }
+    gCut.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+    const mCut = new THREE.Mesh(gCut, matBaseboardCut);
+    mCut.castShadow = true; mCut.receiveShadow = true;
+    grp.add(mCut);
+  }
+  return grp;
+}
+
+// THE THREE EXACT EUCLIDEAN BASEBOARD PIECES!
+// Piece A (LEFT RETURN PIECE): x in [0, y]  -> top molded edge (0,H)-(H,H), 45-deg cut (0,0)-(H,H)!
+const pieceA = buildSlicedBaseboardMesh((y) => 0.0, (y) => y, true, true);
+// Piece B (CENTER WASTE TRIANGLE — RED X): x in [y, 2H - y] -> upside-down ∧ triangle!
+const pieceB = buildSlicedBaseboardMesh((y) => y, (y) => 2 * H - y, true, true);
+// Piece C (RIGHT LONG MAIN BOARD): x in [2H - y, BOARD_LEN] -> 45-deg miter edge (H,H)-(2H,0)!
+const pieceC = buildSlicedBaseboardMesh((y) => 2 * H - y, (y) => BOARD_LEN, true, false);
+
+// Put all 3 pieces inside a master boardAssembly so we can lift the whole board onto the workbench cleanly!
+const boardAssembly = new THREE.Group();
+boardAssembly.add(pieceA, pieceB, pieceC);
+scene.add(boardAssembly);
+
+// =========================================================================
+// 5. CONTOUR-HUGGING 3D PENCIL LINES (drawn live along exact 45° lines!) + RED X
+// =========================================================================
+function buildContourLine(lineType, progress) {
+  // lineType 1: x = y (0 -> H); lineType 2: x = 2H - y (H -> 0)
+  const pts = [];
+  const segs = 48;
+  for (let i = 0; i <= segs; i++) {
+    const f = (i / segs) * progress;
+    const y = (lineType === 1) ? (f * H) : (H * (1 - f));
+    const x = (lineType === 1) ? y : (2 * H - y);
+    const z = profileZ(y) + 0.008;
+    pts.push(new THREE.Vector3(x, y, z));
+  }
+  if (pts.length < 2) return null;
+  const curve = new THREE.CatmullRomCurve3(pts);
+  return new THREE.TubeGeometry(curve, Math.max(4, Math.floor(segs * progress)), 0.011, 8, false);
+}
+
+const matPencilMark = new THREE.MeshBasicMaterial({ color: '#1B1917' });
+const markLine1 = new THREE.Mesh(new THREE.BufferGeometry(), matPencilMark);
+const markLine2 = new THREE.Mesh(new THREE.BufferGeometry(), matPencilMark);
+boardAssembly.add(markLine1, markLine2);
+
+// Crisp Red X on Piece B (center waste triangle, attached directly to pieceB so it falls with Piece B!)
+const redXGroup = new THREE.Group();
+const matRedX = new THREE.MeshBasicMaterial({ color: '#DC2626', transparent: true, opacity: 0.0 });
+const xBar1 = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.065, 0.014), matRedX);
+xBar1.rotation.z = Math.PI / 4;
+const xBar2 = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.065, 0.014), matRedX);
+xBar2.rotation.z = -Math.PI / 4;
+redXGroup.add(xBar1, xBar2);
+redXGroup.position.set(H, 0.36, T_B + 0.010);
+pieceB.add(redXGroup);
+
+// =========================================================================
+// 6. REAL 3D CARPENTER TOOLS: 45° SET SQUARE, PENCIL, JAPANESE SAW, WORKBENCH, GLUE
+// =========================================================================
+
+// A) 45°-45°-90° Carpenter Set Square (isosceles right triangle: base 2*S, peak at (S, S)!)
+//    Left hypotenuse has EXACT slope +1 (45° UP), Right hypotenuse has EXACT slope -1 (45° DOWN)!
+const SQ_S = 1.48; // slightly taller than H=1.20 so pencil smoothly passes top edge!
+const sqShape = new THREE.Shape();
+sqShape.moveTo(0, 0);
+sqShape.lineTo(2 * SQ_S, 0);
+sqShape.lineTo(SQ_S, SQ_S);
+sqShape.closePath();
+// Inner triangular cutout
+const sqHole = new THREE.Path();
+const padB = 0.24, padSide = 0.34;
+sqHole.moveTo(padSide, padB);
+sqHole.lineTo(2 * SQ_S - padSide, padB);
+sqHole.lineTo(SQ_S, SQ_S - padSide * 0.92);
+sqHole.closePath();
+sqShape.holes.push(sqHole);
+
+const sqGeo = new THREE.ExtrudeGeometry(sqShape, { depth: 0.035, bevelEnabled: true, bevelSize: 0.006, bevelThickness: 0.006, bevelSegments: 2 });
+// Normalize UVs to [0, 1] x [0, 1] for crisp ruler ticks
+const posAttr = sqGeo.attributes.position;
+const uvArr = new Float32Array(posAttr.count * 2);
+for (let i = 0; i < posAttr.count; i++) {
+  uvArr[i * 2] = posAttr.getX(i) / (2 * SQ_S);
+  uvArr[i * 2 + 1] = posAttr.getY(i) / SQ_S;
+}
+sqGeo.setAttribute('uv', new THREE.BufferAttribute(uvArr, 2));
+const setSquare = new THREE.Mesh(sqGeo, matSetSquare);
+setSquare.castShadow = true; setSquare.receiveShadow = true;
+scene.add(setSquare);
+
+// B) Hexagonal Yellow Carpenter Pencil (tip sits at local origin (0,0,0)!)
+const pencil = new THREE.Group();
+const pTip = new THREE.Mesh(new THREE.ConeGeometry(0.042, 0.16, 12), new THREE.MeshStandardMaterial({ color: '#E2C290', roughness: 0.7 }));
+pTip.position.y = 0.08; pTip.rotation.z = Math.PI;
+// Wait: Cone apex is at +y/2 by default -> flip by PI so apex is at (0,0,0)!
+const pLead = new THREE.Mesh(new THREE.ConeGeometry(0.016, 0.055, 12), new THREE.MeshStandardMaterial({ color: '#1F1F1F', roughness: 0.5 }));
+pLead.position.y = 0.0275; pLead.rotation.z = Math.PI;
+const pWood = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.016, 0.12, 12), new THREE.MeshStandardMaterial({ color: '#E3C391', roughness: 0.72 }));
+pWood.position.y = 0.055 + 0.06;
+const pBody = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 1.35, 6), new THREE.MeshStandardMaterial({ color: '#F4BE2C', roughness: 0.36 }));
+pBody.position.y = 0.175 + 0.675;
+const pFerrule = new THREE.Mesh(new THREE.CylinderGeometry(0.047, 0.047, 0.11, 16), new THREE.MeshStandardMaterial({ color: '#C8CCD0', roughness: 0.25, metalness: 0.85 }));
+pFerrule.position.y = 1.525 + 0.055;
+const pEraser = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.12, 16), new THREE.MeshStandardMaterial({ color: '#E66A5A', roughness: 0.75 }));
+pEraser.position.y = 1.635 + 0.06;
+pencil.add(pLead, pWood, pBody, pFerrule, pEraser);
+pencil.traverse(o => { if (o.isMesh) o.castShadow = true; });
+scene.add(pencil);
+
+// Subtle crisp 45° miter hairline seam overlay on completed hero joint (0,H)->(H,0) for realistic woodworking detail
+const miterSeamPts = [];
+for (let i = 0; i <= 40; i++) {
+  const f = i / 40;
+  const x = f * H;
+  const y = H - x;
+  miterSeamPts.push(new THREE.Vector3(x, y, profileZ(y) + 0.004));
+}
+const miterSeamLine = new THREE.Mesh(
+  new THREE.TubeGeometry(new THREE.CatmullRomCurve3(miterSeamPts), 40, 0.0045, 6, false),
+  new THREE.MeshBasicMaterial({ color: '#8C8478', transparent: true, opacity: 0.0 })
+);
+scene.add(miterSeamLine);
+
+// C) Warm Oak Carpenter's Workbench (supports right board past x = 2H so the V hangs cleanly over open air!)
+const workbench = new THREE.Group();
+const benchTop = new THREE.Mesh(new THREE.BoxGeometry(5.6, 0.28, 1.5), matOakBench);
+benchTop.position.set(2 * H + 2.88, -0.14, 0.75);
+benchTop.castShadow = true; benchTop.receiveShadow = true;
+const benchClamp = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.22, 0.55), new THREE.MeshStandardMaterial({ color: '#4B5563', roughness: 0.35, metalness: 0.75 }));
+benchClamp.position.set(2 * H + 0.45, 0.11, 0.65);
+const benchLeg1 = new THREE.Mesh(new THREE.BoxGeometry(0.28, 2.2, 0.28), matOakBench);
+benchLeg1.position.set(2 * H + 0.4, -1.25, 0.75);
+workbench.add(benchTop, benchClamp, benchLeg1);
+workbench.visible = false;
+scene.add(workbench);
+
+// D) Japanese Pull Saw (Ryoba / Dozuki fine-tooth steel blade + wood handle)
+const pullSaw = new THREE.Group();
+// Blade aligned along local +X (cutting edge along bottom y=0, thin thickness in Z)
+const sawBlade = new THREE.Mesh(
+  new THREE.BoxGeometry(1.55, 0.36, 0.016),
+  new THREE.MeshStandardMaterial({ color: '#CBD1D8', roughness: 0.22, metalness: 0.88 })
+);
+sawBlade.position.set(0.0, 0.18, 0.0);
+const sawSpine = new THREE.Mesh(
+  new THREE.BoxGeometry(1.56, 0.05, 0.032),
+  new THREE.MeshStandardMaterial({ color: '#3B3F46', roughness: 0.4, metalness: 0.7 })
+);
+sawSpine.position.set(0.0, 0.37, 0.0);
+const sawFerrule = new THREE.Mesh(
+  new THREE.CylinderGeometry(0.048, 0.052, 0.14, 16),
+  new THREE.MeshStandardMaterial({ color: '#D4A847', roughness: 0.26, metalness: 0.85 })
+);
+sawFerrule.rotation.z = Math.PI / 2;
+sawFerrule.position.set(0.84, 0.24, 0.0);
+const sawHandle = new THREE.Mesh(
+  new THREE.CylinderGeometry(0.056, 0.064, 1.05, 16),
+  new THREE.MeshStandardMaterial({ color: '#7A4B2A', roughness: 0.55 })
+);
+sawHandle.rotation.z = Math.PI / 2;
+sawHandle.position.set(1.42, 0.24, 0.0);
+pullSaw.add(sawBlade, sawSpine, sawFerrule, sawHandle);
+pullSaw.traverse(o => { if (o.isMesh) o.castShadow = true; });
+pullSaw.visible = false;
+scene.add(pullSaw);
+
+// E) Wood Glue Bottle + Animated Golden Glue Bead directly on Piece A's rotated 45° miter face!
+const glueBottle = new THREE.Group();
+const gNozzle = new THREE.Mesh(new THREE.ConeGeometry(0.065, 0.26, 16), new THREE.MeshStandardMaterial({ color: '#F59E0B', roughness: 0.32 }));
+gNozzle.rotation.z = Math.PI;
+gNozzle.position.y = 0.13;
+const gCap = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.14, 20), new THREE.MeshStandardMaterial({ color: '#D97706', roughness: 0.35 }));
+gCap.position.y = 0.33;
+const gBody = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.26, 0.85, 24), new THREE.MeshStandardMaterial({ color: '#FACC15', roughness: 0.28 }));
+gBody.position.y = 0.82;
+glueBottle.add(gNozzle, gCap, gBody);
+glueBottle.traverse(o => { if (o.isMesh) o.castShadow = true; });
+glueBottle.visible = false;
+scene.add(glueBottle);
+
+// Glue bead mesh on the 45° miter line (0, H, z) -> (H, 0, z)
+const matGlue = new THREE.MeshPhysicalMaterial({ color: '#F5B82E', roughness: 0.18, clearcoat: 0.85, transparent: true, opacity: 0.95 });
+const glueBeadMesh = new THREE.Mesh(new THREE.BufferGeometry(), matGlue);
+glueBeadMesh.visible = false;
+scene.add(glueBeadMesh);
+
+function updateGlueBead(progress) {
+  if (progress <= 0.02) { glueBeadMesh.visible = false; return; }
+  glueBeadMesh.visible = true;
+  const pts = [];
+  const segs = 28;
+  for (let i = 0; i <= segs; i++) {
+    const f = (i / segs) * progress;
+    const x = f * H;
+    const y = H - x;
+    const z = Math.min(profileZ(y) * 0.55 + 0.03, T_B * 0.65);
+    pts.push(new THREE.Vector3(x + 0.015, y + 0.015, z));
+  }
+  const curve = new THREE.CatmullRomCurve3(pts);
+  if (glueBeadMesh.geometry) glueBeadMesh.geometry.dispose();
+  glueBeadMesh.geometry = new THREE.TubeGeometry(curve, Math.max(4, Math.floor(segs * progress)), 0.026, 10, false);
+}
+
+// =========================================================================
+// 7. DETERMINISTIC TIMELINE CONTROLLER: window.renderAt(t) (0.0s .. 24.0s)
+// =========================================================================
+const clamp01 = (v) => Math.max(0, Math.min(1, v));
+const easeIO = (t) => { t = clamp01(t); return t < 0.5 ? 4*t*t*t : 1 - Math.pow(-2*t + 2, 3) / 2; };
+const easeOut = (t) => { t = clamp01(t); return 1 - Math.pow(1 - t, 3); };
+const lerp = (a, b, t) => a + (b - a) * t;
+const remap = (v, a, b) => clamp01((v - a) / (b - a));
+
+// Helper to keep pencil lines updated without leaks
+let lastP1 = -1, lastP2 = -1;
+function setLineProgress(p1, p2) {
+  if (Math.abs(p1 - lastP1) > 0.002) {
+    lastP1 = p1;
+    if (markLine1.geometry) markLine1.geometry.dispose();
+    const g = p1 > 0.02 ? buildContourLine(1, p1) : new THREE.BufferGeometry();
+    markLine1.geometry = g;
+    markLine1.visible = p1 > 0.02;
+  }
+  if (Math.abs(p2 - lastP2) > 0.002) {
+    lastP2 = p2;
+    if (markLine2.geometry) markLine2.geometry.dispose();
+    const g = p2 > 0.02 ? buildContourLine(2, p2) : new THREE.BufferGeometry();
+    markLine2.geometry = g;
+    markLine2.visible = p2 > 0.02;
+  }
+}
+
+window.renderAt = function(t) {
+  // Default reset state for every object (100% deterministic at any t!)
+  boardAssembly.position.set(0, 0, 0);
+  boardAssembly.rotation.set(0, 0, 0);
+  pieceA.position.set(0, 0, 0); pieceA.rotation.set(0, 0, 0); pieceA.visible = true;
+  pieceB.position.set(0, 0, 0); pieceB.rotation.set(0, 0, 0); pieceB.visible = true;
+  pieceC.position.set(0, 0, 0); pieceC.rotation.set(0, 0, 0); pieceC.visible = true;
+  setSquare.visible = false;
+  pencil.visible = false;
+  workbench.visible = false;
+  pullSaw.visible = false;
+  glueBottle.visible = false;
+  glueBeadMesh.visible = false;
+  matRedX.opacity = 0.0;
+  miterSeamLine.material.opacity = 0.0;
+
+  let p1 = 0, p2 = 0;
+
+  // --- CAMERA CHOREOGRAPHY (walnut door frame ALWAYS anchored on LEFT, top 38% clean greige wall!) ---
+  let camPos = new THREE.Vector3(2.45, 1.72, 4.10);
+  let camLook = new THREE.Vector3(0.42, 0.88, 0.10);
+
+  if (t < 3.2) {
+    // PHASE 1 (0.0 - 3.2s): Protruding baseboard hero close-up
+    const u = easeIO(remap(t, 0.0, 3.2));
+    camPos.set(lerp(2.45, 1.35, u), lerp(1.62, 1.54, u), lerp(3.75, 5.45, u));
+    camLook.set(lerp(0.32, 0.85, u), lerp(0.86, 0.96, u), 0.14);
+  } else if (t < 6.8) {
+    // PHASE 2 (3.2 - 6.8s): Orange 45° set square slides to (0,0) + pencil draws 45° UP (0,0)->(H,H)
+    const uCam = easeIO(remap(t, 3.2, 4.0));
+    camPos.set(lerp(1.35, 1.05, uCam), lerp(1.54, 1.56, uCam), lerp(5.45, 6.25, uCam));
+    camLook.set(lerp(0.85, 0.92, uCam), 1.02, 0.14);
+
+    setSquare.visible = true;
+    const uSq = easeOut(remap(t, 3.2, 4.3));
+    setSquare.position.set(lerp(4.2, 0.0, uSq), 0.0, T_B + 0.015);
+
+    if (t >= 4.2) {
+      pencil.visible = true;
+      p1 = easeIO(remap(t, 4.4, 6.4));
+      const py = p1 * H;
+      const px = py;
+      pencil.position.set(px, py, profileZ(py) + 0.055);
+      pencil.rotation.set(0.32, 0.0, -0.52);
+    }
+  } else if (t < 10.6) {
+    // PHASE 3 (6.8 - 10.6s): Orange 45° set square slides LEFT -> right hypotenuse passes through (H,H)!
+    const x0_slide = 2 * (H - SQ_S);
+    camPos.set(1.05, 1.56, 6.25);
+    camLook.set(0.92, 1.02, 0.14);
+
+    p1 = 1.0;
+    const uSlide = easeIO(remap(t, 6.8, 7.8));
+    setSquare.visible = (t < 10.1);
+    const uExit = easeIO(remap(t, 9.4, 10.1));
+    setSquare.position.set(lerp(0.0, x0_slide, uSlide) - uExit * 3.5, 0.0, T_B + 0.015);
+
+    if (t >= 7.7 && t < 9.8) {
+      pencil.visible = true;
+      p2 = easeIO(remap(t, 7.9, 9.4));
+      const py = H * (1 - p2);
+      const px = 2 * H - py;
+      pencil.position.set(px, py, profileZ(py) + 0.055);
+      pencil.rotation.set(0.32, 0.0, 0.52);
+    } else if (t >= 9.8) {
+      p2 = 1.0;
+    }
+
+    matRedX.opacity = easeOut(remap(t, 9.5, 10.2));
+  } else if (t < 15.2) {
+    // PHASE 4 (10.6 - 15.2s): Board lifts onto Oak Workbench (V hangs over open air!) -> Pull Saw cuts BOTH 45° lines -> Piece B drops cleanly!
+    p1 = 1.0; p2 = 1.0;
+    matRedX.opacity = 1.0;
+
+    const uSetup = easeIO(remap(t, 10.6, 11.4));
+    workbench.visible = true;
+    workbench.position.set(0.0, lerp(-1.8, 0.72, uSetup), 0.10);
+    boardAssembly.position.set(0.0, lerp(0.0, 0.72, uSetup), lerp(0.0, 0.55, uSetup));
+
+    camPos.set(lerp(1.05, 1.25, uSetup), lerp(1.56, 2.38, uSetup), lerp(6.25, 6.30, uSetup));
+    camLook.set(lerp(0.92, 1.02, uSetup), lerp(1.02, 1.48, uSetup), lerp(0.14, 0.60, uSetup));
+
+    // Cut 1 along Line 1: (H, H) -> (0, 0) with realistic sawing stroke right through board Z-thickness!
+    if (t >= 11.4 && t < 13.0) {
+      pullSaw.visible = true;
+      const uC1 = remap(t, 11.4, 13.0);
+      const cutF = easeIO(uC1);
+      const cy = H * (1 - cutF);
+      const cx = cy;
+      const stroke = Math.sin(uC1 * Math.PI * 14) * 0.22;
+      pullSaw.rotation.set(0.0, 0.0, Math.PI / 4);
+      pullSaw.position.set(
+        cx + Math.cos(Math.PI / 4) * (stroke + 0.12),
+        cy + 0.72 + Math.sin(Math.PI / 4) * (stroke + 0.12),
+        0.55 + T_B * 0.52
+      );
+    }
+    // Cut 2 along Line 2: (H, H) -> (2H, 0)
+    if (t >= 13.0 && t < 14.5) {
+      pullSaw.visible = true;
+      const uC2 = remap(t, 13.0, 14.5);
+      const cutF = easeIO(uC2);
+      const cy = H * (1 - cutF);
+      const cx = 2 * H - cy;
+      const stroke = Math.sin(uC2 * Math.PI * 14) * 0.22;
+      pullSaw.rotation.set(0.0, 0.0, -Math.PI / 4);
+      pullSaw.position.set(
+        cx + Math.cos(-Math.PI / 4) * (stroke + 0.12),
+        cy + 0.72 + Math.sin(-Math.PI / 4) * (stroke + 0.12),
+        0.55 + T_B * 0.52
+      );
+    }
+    // Piece B (waste triangle with red X) drops straight through open air past the workbench overhang!
+    if (t >= 14.5) {
+      const uDrop = remap(t, 14.5, 15.2);
+      const g = uDrop * uDrop;
+      pieceB.position.set(0.0, -g * 2.8, g * 0.45);
+      pieceB.rotation.set(g * 0.42, 0.0, -g * 0.18);
+      setLineProgress(0, 0);
+    }
+  } else if (t < 18.2) {
+    // PHASE 5 (15.2 - 18.2s): Return to wall + RIGID +90° CCW ROTATION OF PIECE A AROUND +Z AXIS!!
+    pieceB.visible = false;
+    p1 = 0; p2 = 0;
+
+    const uBack = easeIO(remap(t, 15.2, 16.0));
+    workbench.visible = (t < 16.0);
+    workbench.position.set(0.0, lerp(0.72, -2.0, uBack), 0.10);
+    boardAssembly.position.set(0.0, lerp(0.72, 0.0, uBack), lerp(0.55, 0.0, uBack));
+
+    camPos.set(lerp(1.25, 1.18, uBack), lerp(2.38, 1.56, uBack), lerp(6.30, 5.75, uBack));
+    camLook.set(lerp(1.02, 0.80, uBack), lerp(1.48, 0.96, uBack), lerp(0.60, 0.14, uBack));
+
+    // Rigid +90° CCW rotation around Piece A's center so Piece A stays centered inside frame & never clips door/floor!
+    const uRot = easeIO(remap(t, 16.0, 17.9));
+    const liftY = Math.sin(uRot * Math.PI) * 0.36;
+    const liftZ = Math.sin(uRot * Math.PI) * 0.14;
+    const ang = uRot * (Math.PI / 2);
+    // Pivot mathematically around (0, H/2) -> smooth shift right to x = H at ang = PI/2
+    const curX = lerp(0.0, H, uRot) + Math.sin(uRot * Math.PI) * 0.28;
+    pieceA.rotation.set(0, 0, ang);
+    pieceA.position.set(curX, liftY, liftZ);
+  } else if (t < 21.0) {
+    // PHASE 6 (18.2 - 21.0s): Glue bead along Piece A's 45° miter (0,H)->(H,0) + Piece C slides LEFT by -H to lock!
+    pieceB.visible = false;
+    p1 = 0; p2 = 0;
+
+    pieceA.rotation.set(0, 0, Math.PI / 2);
+    pieceA.position.set(H, 0, 0);
+
+    camPos.set(1.18, 1.56, 5.75);
+    camLook.set(0.80, 0.96, 0.14);
+
+    const uGlue = easeIO(remap(t, 18.2, 19.5));
+    const uBottleOut = easeIO(remap(t, 19.5, 19.9));
+    updateGlueBead(uGlue);
+    if (t < 19.9) {
+      glueBottle.visible = true;
+      const gx = uGlue * H;
+      const gy = H - gx;
+      glueBottle.position.set(gx + 0.04, gy + 0.06 + uBottleOut * 1.8, T_B * 0.55);
+      glueBottle.rotation.set(0.15, 0.0, -0.35);
+    }
+
+    const uSlide = easeOut(remap(t, 19.6, 20.9));
+    pieceC.position.set(lerp(0.0, -H, uSlide), 0, 0);
+    if (uSlide > 0.72) {
+      matGlue.opacity = Math.max(0, 1.0 - (uSlide - 0.72) / 0.25);
+      miterSeamLine.material.opacity = clamp01((uSlide - 0.80) / 0.20) * 0.42;
+    } else {
+      matGlue.opacity = 0.95;
+    }
+  } else {
+    // PHASE 7 (21.0 - 24.0s): Hero completed 90° downward-turned return finish! (0.000mm gap, loops seamlessly to t=0!)
+    pieceB.visible = false;
+    p1 = 0; p2 = 0;
+    pieceA.rotation.set(0, 0, Math.PI / 2);
+    pieceA.position.set(H, 0, 0);
+    pieceC.position.set(-H, 0, 0);
+    miterSeamLine.material.opacity = 0.42;
+
+    const uHero = easeIO(remap(t, 21.0, 24.0));
+    camPos.set(lerp(1.18, 2.45, uHero), lerp(1.56, 1.62, uHero), lerp(5.75, 3.75, uHero));
+    camLook.set(lerp(0.80, 0.32, uHero), lerp(0.96, 0.86, uHero), 0.14);
+  }
+
+  if (t < 14.5) setLineProgress(p1, p2);
+  camera.position.copy(camPos);
+  camera.lookAt(camLook);
+  renderer.render(scene, camera);
+  return true;
+};
+
+// Render initial frame 0 and signal ready
+window.renderAt(0.0);
+window.__READY__ = true;
+</script>
+</body>
+</html>
