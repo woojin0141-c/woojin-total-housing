@@ -106,7 +106,9 @@ OMNI_V2V_PROMPT_PART2 = (
     "Upgrade ONLY surface textures, fine matte warm-greige Venetian limewash plaster wall & flush hidden door surface, "
     "precision brushed gunmetal-stainless 3D concealed Tectus hinge cup & gleaming solid brass 3-axis adjustment bolts & articulated steel link arms, "
     "rich matte-black minimalist rosette-less lever handle, natural wide-plank European oak wood flooring grain, crisp recessed shadow-gap baseboard, and soft architectural daylight shadows. "
-    "CRITICAL: Keep EVERY single 3D axis, exact hinge kinematics, exact door swing angle (68 deg to 0 deg dead-flush), razor-sharp 3.5mm perimeter shadow reveal, and camera movement 100% IDENTICAL to the input video. "
+    "CRITICAL KINEMATICS LOCK: The flush hidden door opens INWARD into the warm-lit room, pivoting STRICTLY on the LEFT hinge side with the matte-black lever handle STRICTLY on the RIGHT edge at all times, "
+    "and closes smoothly forward from 52 deg inward-open to 0 deg dead-flush against the wall leaving a razor-sharp 3.5mm perimeter shadow reveal. "
+    "NEVER place a handle on the left side, NEVER flip or reverse the door swing direction, and keep EVERY single 3D axis, hinge position, door angle, and camera movement 100% IDENTICAL to the input video. "
     "Do NOT add human hands, do NOT add text, do NOT add logos, do NOT alter geometry. "
     "Sound design: Pure crisp physical architectural ASMR foley only (precision steel hinge seating click, smooth air-damped heavy luxury door swing, satisfying soft-close magnetic door latch click). No speech, no music."
 )

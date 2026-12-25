@@ -24,9 +24,10 @@ from mathutils import Vector
 
 argv = sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else []
 parser = argparse.ArgumentParser()
-parser.add_argument("--mode", choices=["qa6", "full"], default="qa6")
+parser.add_argument("--mode", choices=["qa6", "qa_p2", "full"], default="qa6")
 parser.add_argument("--fps", type=int, default=24)
 parser.add_argument("--duration", type=float, default=24.0)
+parser.add_argument("--start-frame", type=int, default=0)
 parser.add_argument("--samples", type=int, default=20)
 parser.add_argument("--width", type=int, default=720)
 parser.add_argument("--height", type=int, default=1280)
@@ -505,40 +506,42 @@ for bz in (-0.056, -0.040, 0.040, 0.056):
     bolt.data.materials.append(mat_brass_bolt)
     bolt.parent = hinge_frame_grp
 
-# Articulated Dual Pivot Link Arm (bridges frame cup -> door cup!)
+# Articulated Dual Pivot Link Arm (bridges frame cup -> door cup strictly INSIDE the concealed mortise gap!)
 hinge_arm_grp = bpy.data.objects.new("ConcealedHinge_Arm", None)
 scene.collection.objects.link(hinge_arm_grp)
-hinge_arm_grp.location = (-0.006, -0.040, HINGE_Z)
+hinge_arm_grp.location = (-0.008, -0.035, HINGE_Z)
 for az in (-0.018, 0.018):
-    arm = add_beveled_box(f"HingeLinkArm_{az:.3f}", (0.036, 0.010, 0.016), (0.015, -0.005, az), mat_hinge_steel, bevel_w=0.0010)
+    arm = add_beveled_box(f"HingeLinkArm_{az:.3f}", (0.026, 0.008, 0.015), (0.013, 0.0, az), mat_hinge_steel, bevel_w=0.0008)
     arm.parent = hinge_arm_grp
-bpy.ops.mesh.primitive_cylinder_add(vertices=18, radius=0.0045, depth=0.068, location=(0.015, -0.005, 0.0))
+bpy.ops.mesh.primitive_cylinder_add(vertices=18, radius=0.0038, depth=0.064, location=(0.013, 0.0, 0.0))
 pin = bpy.context.active_object
 pin.name = "HingePivotPin"
 pin.data.materials.append(mat_brass_bolt)
 pin.parent = hinge_arm_grp
 
-# H) FLUSH HIDDEN DOOR LEAF (pivots smoothly around hinge axis (-0.004, -0.058, 0) from 58° open -> 0° dead-flush!)
+# H) FLUSH HIDDEN DOOR LEAF (INWARD-SWING true concealed-hinge pivot at INNER jamb edge (-0.002, -0.0212, 0)!)
 #    When closed (angle = 0°):
-#      Door front face sits at y = -0.0642 (DEAD FLUSH 0.000mm with plaster_finish front y = -0.0643!)
-#      Door left edge sits at x = -0.0015 -> leaving a razor-sharp 2.5mm architectural shadow reveal against frame nose x = -0.004!
+#      Door front face sits at y = -0.0642 (DEAD FLUSH 0.2mm with plaster wall front y = -0.0644!)
+#      Door spans X in [0.000, +0.781] -> symmetrical crisp 4.0mm architectural shadow reveal left & right!
+#    When open (+52° INWARD):
+#      Door front-left edge swings cleanly to (+0.033, -0.044) exposing the 3D concealed hinge inside the jamb gap with ZERO poke-through!
 door_pivot = bpy.data.objects.new("HiddenDoorPivot", None)
 scene.collection.objects.link(door_pivot)
-door_pivot.location = (-0.003, -0.059, 0.0)
+door_pivot.location = (-0.002, -0.0212, 0.0)
 
-# Door core (42mm thick solid engineered core, height = 1.75m so crisp 3.5mm top reveal shows under top_lintel!)
-door_leaf = add_beveled_box("HiddenDoorLeaf", (0.778, 0.042, 1.752), (0.391, 0.022, 1.752 * 0.5 + 0.006), mat_door_face, bevel_w=0.0009, edge_mat=mat_door_core)
+# Door core (42mm thick solid engineered core, height = 1.752m -> crisp 3.5mm top reveal under top_lintel!)
+door_leaf = add_beveled_box("HiddenDoorLeaf", (0.781, 0.042, 1.752), (0.3925, -0.022, 1.752 * 0.5 + 0.006), mat_door_face, bevel_w=0.0009, edge_mat=mat_door_core)
 door_leaf.parent = door_pivot
 
-# Door-side concealed hinge mortise plate (bright brushed stainless!)
-hd_plate = add_beveled_box("HingeDoorFaceplate", (0.004, 0.026, 0.145), (0.0025, 0.022, HINGE_Z), mat_steel_tool, bevel_w=0.0006)
+# Door-side concealed hinge mortise plate (bright brushed stainless on left hinge edge!)
+hd_plate = add_beveled_box("HingeDoorFaceplate", (0.004, 0.026, 0.145), (0.002, -0.022, HINGE_Z), mat_steel_tool, bevel_w=0.0006)
 hd_plate.parent = door_pivot
 
-# Minimalist Matte-Black Rosette-Less Lever Handle (하이엔드 무로제트 매립 손잡이!)
+# Minimalist Matte-Black Rosette-Less Lever Handle (STRICTLY on RIGHT edge of front face!)
 handle_grp = bpy.data.objects.new("MinimalLeverHandle", None)
 scene.collection.objects.link(handle_grp)
 handle_grp.parent = door_pivot
-handle_grp.location = (0.69, -0.002, 0.96)
+handle_grp.location = (0.695, -0.043, 0.96)
 h_neck = add_beveled_box("HandleNeck", (0.018, 0.036, 0.018), (0.0, -0.018, 0.0), mat_matte_black, bevel_w=0.002)
 h_neck.parent = handle_grp
 h_lever = add_beveled_box("HandleLever", (0.135, 0.015, 0.018), (-0.058, -0.038, 0.0), mat_matte_black, bevel_w=0.0025)
@@ -624,12 +627,15 @@ def aim_camera(pos: Vector, target: Vector, lens_mm: float = 50.0):
 
 
 def set_door_angle(deg: float):
-    """Articulate flush door leaf + 3D Tectus concealed hinge cleanly (outward -Y swing exposes entire jamb pocket & 3D hinge!)."""
+    """Articulate flush door leaf + 3D Tectus concealed hinge cleanly (INWARD +Y swing around inner pivot: hinge ALWAYS left, handle ALWAYS right, ZERO poke-through, ZERO camera clip!)."""
     rad = math.radians(deg)
-    # Pivot cleanly outward toward -Y (-rad around Z) so camera from right-front looks straight into the open aluminum jamb & Tectus hinge!
-    door_pivot.rotation_euler = (0.0, 0.0, -rad)
-    hinge_arm_grp.rotation_euler = (0.0, 0.0, -rad * 0.50)
-    hinge_arm_grp.location = (-0.008 + math.sin(rad) * 0.008, -0.042 - math.sin(rad) * 0.012, HINGE_Z)
+    door_pivot.rotation_euler = (0.0, 0.0, rad)
+    # Link arm unfolds strictly inside the jamb-to-door mortise gap (behind y=-0.035) and retracts completely inside cup when closed!
+    u_open = clamp01(deg / 52.0)
+    hinge_arm_grp.location = (-0.008, -0.035, HINGE_Z)
+    hinge_arm_grp.rotation_euler = (0.0, 0.0, rad * 0.14)
+    hinge_arm_grp.scale = (lerp(0.12, 1.0, u_open), 1.0, 1.0)
+    set_vis(hinge_arm_grp, deg > 3.5)
 
 
 def set_scene_at(t: float):
@@ -649,6 +655,7 @@ def set_scene_at(t: float):
     set_vis(hinge_frame_grp, True); hinge_frame_grp.location = (-0.011, -0.036, HINGE_Z)
     set_vis(hinge_arm_grp, True)
     set_vis(door_pivot, True)
+    door_pivot.location = (-0.002, -0.0212, 0.0)
     set_door_angle(0.0)
     hinge_light.energy = 0.0
 
@@ -717,34 +724,53 @@ def set_scene_at(t: float):
         u_pl = ease_io(remap(t, 10.6, 12.2))
         plaster_finish.location = (-0.477, -0.0622 - lerp(0.05, 0.0, u_pl), CUT_Z * 0.5)
     elif t < 17.4:
-        # PHASE 4 (12.6 - 17.4s): SWISS-WATCH 3D CONCEALED HINGE MACRO!
-        # Door opens 68° outward (-Y) while camera views cleanly from (0.36, -0.48, 1.26) straight into the exposed jamb cup + brass bolts + link arms!
-        hinge_light.energy = 8.5
-        u = ease_io(remap(t, 12.6, 14.0))
-        pos = Vector((lerp(0.16, 0.36, u), lerp(-0.58, -0.46, u), lerp(1.44, 1.24, u)))
-        tgt = Vector((0.01, -0.035, 1.00))
-        lens = lerp(50.0, 56.0, u)
-
-        u_hg = ease_out(remap(t, 12.8, 14.4))
-        hinge_frame_grp.location = (-0.011 + lerp(0.12, 0.0, u_hg), -0.036 - lerp(0.05, 0.0, u_hg), HINGE_Z)
-
-        set_vis(door_pivot, t >= 14.4)
-        u_dr = ease_out(remap(t, 14.5, 16.4))
-        set_door_angle(68.0)
-        door_pivot.location = (-0.003 + lerp(0.14, 0.0, u_dr), -0.059 - lerp(0.08, 0.0, u_dr), 0.0)
-    elif t < 20.8:
-        # PHASE 5 (17.4 - 20.8s): Full architectural reveal! Door swings smoothly 68° -> 0° DEAD FLUSH as 3D hinge folds & disappears!
+        # PHASE 4 (12.6 - 17.4s):
+        #   4A (12.6 - 14.8s): Clean unobstructed close-up of 3D Tectus concealed hinge & brass bolts seating into left jamb mortise (door NOT mounted yet)
+        #   4B (14.8 - 17.4s): Camera pulls back cleanly to full architectural frame (y=-1.85, 38mm) as flush door mounts at +52° INWARD open (left hinge + right black handle + warm inner room all crystal clear!)
         set_vis(left_wall_upper, True)
         set_vis(left_hero_full, True)
         set_vis(top_lintel, True)
-        hinge_light.energy = lerp(8.5, 0.0, remap(t, 17.4, 19.2))
-        u_cam = ease_io(remap(t, 17.4, 20.5))
-        pos = Vector((lerp(0.36, 0.36, u_cam), lerp(-0.46, -2.55, u_cam), lerp(1.24, 1.02, u_cam)))
-        tgt = Vector((lerp(0.01, 0.38, u_cam), -0.04, lerp(1.00, 0.96, u_cam)))
-        lens = lerp(56.0, 36.0, u_cam)
+        hinge_light.energy = 6.5
 
-        u_close = ease_io(remap(t, 17.6, 20.4))
-        set_door_angle(lerp(68.0, 0.0, u_close))
+        if t < 14.6:
+            u = ease_io(remap(t, 12.6, 14.2))
+            pos = Vector((lerp(0.16, 0.34, u), lerp(-0.58, -0.62, u), lerp(1.44, 1.05, u)))
+            tgt = Vector((lerp(-0.055, -0.005, u), -0.035, lerp(1.12, 1.00, u)))
+            lens = lerp(50.0, 54.0, u)
+        else:
+            u2 = ease_io(remap(t, 14.6, 16.5))
+            pos = Vector((lerp(0.34, 0.42, u2), lerp(-0.62, -1.85, u2), lerp(1.05, 1.03, u2)))
+            tgt = Vector((lerp(-0.005, 0.34, u2), -0.035, lerp(1.00, 0.98, u2)))
+            lens = lerp(54.0, 38.0, u2)
+
+        u_hg = ease_out(remap(t, 12.8, 14.2))
+        hinge_frame_grp.location = (-0.011 + lerp(0.10, 0.0, u_hg), -0.036 - lerp(0.03, 0.0, u_hg), HINGE_Z)
+
+        set_door_angle(52.0)
+        set_vis(hinge_arm_grp, True)
+        if t < 14.8:
+            # Show folded/extended hinge arm gliding in cleanly with the frame cup
+            hinge_arm_grp.location = (-0.008 + lerp(0.10, 0.0, u_hg), -0.035 - lerp(0.03, 0.0, u_hg), HINGE_Z)
+            hinge_arm_grp.scale = (0.72, 1.0, 1.0)
+            set_vis(door_pivot, False)
+        else:
+            set_vis(door_pivot, True)
+            u_dr = ease_out(remap(t, 14.8, 16.3))
+            door_pivot.location = (-0.002 + lerp(0.09, 0.0, u_dr), -0.0212 + lerp(0.10, 0.0, u_dr), 0.0)
+    elif t < 20.8:
+        # PHASE 5 (17.4 - 20.8s): SMOOTH INWARD -> DEAD-FLUSH CLOSING (+52° -> 0°)!
+        # Camera gently pulls back from y=-1.85 to y=-2.55 — FULL door visible start to finish, hinge ALWAYS on LEFT, matte-black lever ALWAYS on RIGHT!
+        set_vis(left_wall_upper, True)
+        set_vis(left_hero_full, True)
+        set_vis(top_lintel, True)
+        hinge_light.energy = lerp(6.5, 0.0, remap(t, 17.4, 19.2))
+        u_cam = ease_io(remap(t, 17.4, 20.5))
+        pos = Vector((lerp(0.42, 0.36, u_cam), lerp(-1.85, -2.55, u_cam), lerp(1.03, 1.02, u_cam)))
+        tgt = Vector((lerp(0.34, 0.38, u_cam), -0.04, lerp(0.98, 0.96, u_cam)))
+        lens = lerp(38.0, 36.0, u_cam)
+
+        u_close = ease_io(remap(t, 17.5, 20.4))
+        set_door_angle(lerp(52.0, 0.0, u_close))
     else:
         # PHASE 6 (20.8 - 24.0s): LUXURY MINIMALIST GALLERY HERO! Full seamless wall + hidden door + razor 3.5mm shadow line + black lever handle!
         set_vis(left_wall_upper, True)
@@ -773,13 +799,21 @@ if args.mode == "qa6":
         bpy.ops.render.render(write_still=True)
         print(f"  [V2 QA6 {idx+1}/6] t={tv:.1f}s -> {fp.name} ({time.time() - ts0:.2f}s)")
     print(f"=== V2 HIDDEN DOOR QA6 DONE in {time.time() - t0:.1f}s ===")
+elif args.mode == "qa_p2":
+    qa_ts = [13.8, 16.0, 18.0, 19.2, 20.4, 22.6]
+    for idx, tv in enumerate(qa_ts):
+        set_scene_at(tv)
+        fp = OUT_DIR / f"p2_fix_{idx:02d}_{tv:.1f}s.png"
+        scene.render.filepath = str(fp)
+        bpy.ops.render.render(write_still=True)
+    print(f"=== P2 FIX QA DONE in {time.time() - t0:.1f}s ===")
 else:
     n_frames = int(round(args.duration * args.fps))
     frames_dir = OUT_DIR / "frames"
     frames_dir.mkdir(exist_ok=True)
-    for idx in range(n_frames):
+    for idx in range(args.start_frame, n_frames):
         fp = frames_dir / f"f_{idx:05d}.jpg"
-        if fp.exists() and fp.stat().st_size > 10000:
+        if args.start_frame == 0 and fp.exists() and fp.stat().st_size > 10000:
             continue
         tv = idx / args.fps
         set_scene_at(tv)
@@ -787,7 +821,8 @@ else:
         bpy.ops.render.render(write_still=True)
         if idx % 24 == 0 or idx == n_frames - 1:
             elapsed = time.time() - t0
-            rate = (idx + 1) / max(0.1, elapsed)
+            done_n = max(1, idx - args.start_frame + 1)
+            rate = done_n / max(0.1, elapsed)
             eta = (n_frames - idx - 1) / max(0.01, rate)
             print(f"  [V2 Cycles {idx+1}/{n_frames}] t={tv:.1f}s | {elapsed:.1f}s | ETA {eta:.0f}s")
-    print(f"=== V2 FULL RENDER ({n_frames} frames) DONE in {time.time() - t0:.1f}s ===")
+    print(f"=== V2 FULL RENDER ({args.start_frame}..{n_frames}) DONE in {time.time() - t0:.1f}s ===")
