@@ -475,6 +475,224 @@ class TestSNSSafetyRules(unittest.TestCase):
         self.assertTrue(any("지역 키워드" in w for w in res_warn["warnings"]))
         self.assertTrue(any("평형/공간 키워드" in w for w in res_warn["warnings"]))
 
+    # ------------------------------------------------------------------
+    # 12. Unified Duplicate Upload Guard (Studio DB + Queue + SHA-256 + Title)
+    # ------------------------------------------------------------------
+    def test_unified_duplicate_upload_guard_layers(self):
+        import sqlite3
+
+        with tempfile.TemporaryDirectory() as td_str:
+            td = Path(td_str)
+            tmp_db = td / "test_studio.db"
+            con = sqlite3.connect(str(tmp_db))
+            con.execute(
+                "CREATE TABLE sns_contents (content_id TEXT, platform TEXT, title TEXT, caption TEXT, permalink TEXT, published_at TEXT)"
+            )
+            con.execute(
+                "INSERT INTO sns_contents VALUES (?, ?, ?, ?, ?, ?)",
+                (
+                    "WqesCcR5czY",
+                    "YOUTUBE",
+                    "28년차 구축 리모델링! 리바트 주방과 욕실로 바꾼 32평 인테리어 #shorts",
+                    "부산 사상구 엄궁대림아파트 32평 거주 중 부분 인테리어 현장입니다.",
+                    "https://www.youtube.com/shorts/WqesCcR5czY",
+                    "2026-12-25",
+                ),
+            )
+            con.execute(
+                "INSERT INTO sns_contents VALUES (?, ?, ?, ?, ?, ?)",
+                (
+                    "nl7FDqo_FoA",
+                    "YOUTUBE",
+                    "문틀이 벽 속으로 사라졌다?! 하이엔드 히든도어 벽 속 구조 3D 공개 ✨ #shorts",
+                    "무문선 히든도어 3D 단면 해설",
+                    "https://www.youtube.com/shorts/nl7FDqo_FoA",
+                    "2026-12-25",
+                ),
+            )
+            con.commit()
+            con.close()
+
+            st_path = td / "dup_state.json"
+            yt_q = td / "yt_q.json"
+            ig_q = td / "ig_q.json"
+            prod_p = td / "prod.json"
+            stats_p = td / "stats.json"
+            now = dt.datetime(2026, 12, 26, 12, 0, tzinfo=dt.timezone.utc)
+
+            # A) Same-site uploaded 1 day ago in studio.db -> BLOCKED!
+            r_site = guard.check_duplicate_upload(
+                platform="youtube",
+                slug="busan-sasang-eomgung-daelim-32py-remodeling",
+                title="엄궁대림아파트 32평 거주중 부분 인테리어",
+                state_path=st_path,
+                db_path=tmp_db,
+                yt_queue_path=yt_q,
+                ig_queue_path=ig_q,
+                produced_path=prod_p,
+                stats_history_path=stats_p,
+                now_utc=now,
+            )
+            self.assertTrue(r_site["blocked"])
+            self.assertEqual(r_site["severity"], "blocked")
+
+            # B) Same-site after 25 days (>21d cooldown) -> warning only, NOT blocked!
+            r_old = guard.check_duplicate_upload(
+                platform="youtube",
+                slug="busan-sasang-eomgung-daelim-32py-remodeling",
+                title="엄궁대림아파트 32평 욕실 2차 리뷰",
+                state_path=st_path,
+                db_path=tmp_db,
+                yt_queue_path=yt_q,
+                ig_queue_path=ig_q,
+                produced_path=prod_p,
+                stats_history_path=stats_p,
+                now_utc=now + dt.timedelta(days=25),
+            )
+            self.assertFalse(r_old["blocked"])
+            self.assertEqual(r_old["severity"], "warning")
+
+            # C) Exact MP4 SHA-256 fingerprint match -> PERMANENT block even if renamed & 60 days later!
+            mp4_a = td / "fresh_site_a.mp4"
+            mp4_b = td / "renamed_copy_b.mp4"
+            mp4_a.write_bytes(b"WOOJIN_FAKE_MP4_STREAM_0123456789" * 100)
+            mp4_b.write_bytes(mp4_a.read_bytes())
+            st = guard.load_safety_state(st_path)
+            guard.record_youtube_upload_success(
+                st,
+                slug="busan-bukgu-hwamyeong-kolon-45py",
+                caption="화명코오롱하늘채 45평",
+                hashtags=["#shorts"],
+                video_id="VID_HASH_1",
+                video_sha256=guard.compute_file_sha256(mp4_a),
+                file_name=mp4_a.name,
+                title="화명코오롱하늘채 45평",
+                now_utc=now - dt.timedelta(days=60),
+            )
+            guard.save_safety_state(st, st_path)
+            r_hash = guard.check_duplicate_upload(
+                platform="youtube",
+                video_path=mp4_b,
+                title="완전히 다른 새 제목 테스트",
+                state_path=st_path,
+                db_path=tmp_db,
+                yt_queue_path=yt_q,
+                ig_queue_path=ig_q,
+                produced_path=prod_p,
+                stats_history_path=stats_p,
+                now_utc=now,
+            )
+            self.assertTrue(r_hash["blocked"])
+            self.assertEqual(r_hash["matches"][0]["matchType"], "exact_file_hash")
+
+            # D) High title similarity for non-slug 3D video -> BLOCKED!
+            r_title = guard.check_duplicate_upload(
+                platform="youtube",
+                title="문틀이 벽 속으로 사라졌다?! 하이엔드 히든도어 벽 속 구조 3D 공개 #shorts",
+                state_path=st_path,
+                db_path=tmp_db,
+                yt_queue_path=yt_q,
+                ig_queue_path=ig_q,
+                produced_path=prod_p,
+                stats_history_path=stats_p,
+                now_utc=now,
+            )
+            self.assertTrue(r_title["blocked"])
+
+            # E) Fresh unused site -> CLEAR!
+            r_fresh = guard.check_duplicate_upload(
+                platform="youtube",
+                slug="busan-gangseo-myeongji-triplaza-office",
+                title="부산 강서구 명지 상가 사무실 깔끔한 신축 마감 #shorts",
+                state_path=st_path,
+                db_path=tmp_db,
+                yt_queue_path=yt_q,
+                ig_queue_path=ig_q,
+                produced_path=prod_p,
+                stats_history_path=stats_p,
+                now_utc=now,
+            )
+            self.assertFalse(r_fresh["blocked"])
+            self.assertEqual(r_fresh["severity"], "clear")
+
+            # F) Deleted video IDs are ignored by duplicate checker
+            guard.record_deleted_video_ids(["WqesCcR5czY"], state_path=st_path)
+            r_after_del = guard.check_duplicate_upload(
+                platform="youtube",
+                slug="busan-sasang-eomgung-daelim-32py-remodeling",
+                title="엄궁대림 32평 재제작",
+                state_path=st_path,
+                db_path=tmp_db,
+                yt_queue_path=yt_q,
+                ig_queue_path=ig_q,
+                produced_path=prod_p,
+                stats_history_path=stats_p,
+                now_utc=now,
+            )
+            self.assertFalse(r_after_del["blocked"])
+
+    # ------------------------------------------------------------------
+    # 11. Daily 3-Shorts: Views-Ranked + High-Budget Quality Priority + Mandatory 3D Simulation Slot
+    # ------------------------------------------------------------------
+    def test_11_views_ranked_high_budget_and_pinned_3d_simulation(self) -> None:
+        import daily_shorts_autopilot as ap
+
+        fake_ranking = [
+            {"format": "viral_story_letterbox", "max_views": 5200, "avg_views": 3100.0, "avg_score": 450.0},
+            {"format": "insilvan_vlog", "max_views": 3800, "avg_views": 2200.0, "avg_score": 310.0},
+            {"format": "material_lookbook", "max_views": 1400, "avg_views": 900.0, "avg_score": 120.0},
+        ]
+        orig_ledger = ap.REACTIONS_LEDGER_PATH
+        ap.REACTIONS_LEDGER_PATH = self.tmp / "nonexistent_ledger.json"
+        try:
+            slots = ap.pick_daily_slots(
+                fake_ranking,
+                count=3,
+                produced=[],
+                voice_engine="gemini",
+                gemini_voice="Kore",
+                platform_target="all",
+                pin_3d_simulation=True,
+            )
+        finally:
+            ap.REACTIONS_LEDGER_PATH = orig_ledger
+        self.assertEqual(len(slots), 3)
+        fmts = [s["format"] for s in slots]
+        # Mandatory 1 daily slot fixed to 3D simulation construction method
+        self.assertEqual(fmts[0], "formatB_3d_hybrid")
+        # All 3 formats distinct
+        self.assertEqual(len(set(fmts)), 3)
+        # Remaining 2 ordered by live views descending
+        self.assertEqual(fmts[1], "viral_story_letterbox")
+        self.assertEqual(fmts[2], "insilvan_vlog")
+
+        # High-budget full remodeling large-pyeong site scores strictly higher than small partial site
+        high_budget_proj = {
+            "slug": "busan-dongnae-anlak-skview-74py-remodeling",
+            "title": "부산 동래 안락 SK뷰 74평 전체 리모델링 올수리",
+            "area": "244㎡ (74평형)",
+            "summary": "600각 포세린 조적욕조 무몰딩 히든도어 시스템에어컨 리바트 주방 전체 올수리",
+            "highlights": ["600각 포세린", "조적욕조", "무몰딩 히든도어", "LX 창호 샷시"],
+            "materials": ["현대리바트 주방", "현대보닥월", "디아망 도배"],
+            "images": [f"img_{i}.webp" for i in range(25)],
+            "photo_catalog": [{"kind": "before", "path": "before_01.webp"}],
+            "body": "대형 평형 프리미엄 전체 리모델링",
+        }
+        small_partial_proj = {
+            "slug": "busan-small-21py-partial",
+            "title": "21평 욕실 부분 시공",
+            "area": "69㎡ (21평형)",
+            "summary": "부분 수리",
+            "highlights": ["도기 교체"],
+            "materials": ["일반 타일"],
+            "images": [f"img_{i}.webp" for i in range(6)],
+            "photo_catalog": [],
+            "body": "간단 부분 보수",
+        }
+        hi_score, _ = ap.estimate_project_quality_score(high_budget_proj)
+        lo_score, _ = ap.estimate_project_quality_score(small_partial_proj)
+        self.assertGreater(hi_score, lo_score + 50)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

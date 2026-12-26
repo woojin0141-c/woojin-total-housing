@@ -85,3 +85,43 @@ def test_static_js_has_no_unsafe_href_or_hardcoded_secrets():
             assert "safeUrl" in expr or expr == "editUrl" or expr.startswith("/api/"), (
                 f"Unsafe href interpolation in {path}: {expr}"
             )
+
+
+def test_instagram_insights_temporary_skip_env(monkeypatch, tmp_path):
+    from collectors.instagram_collector import InstagramCollector
+    from core.db import get_conn, init_schema
+
+    db_file = str(tmp_path / "ig_skip_test.db")
+    conn = get_conn(db_file)
+    init_schema(conn)
+    conn.close()
+
+    monkeypatch.setenv("META_SKIP_INSIGHTS", "1")
+    monkeypatch.setenv("META_GRAPH_ACCESS_TOKEN", "dummy-token")
+    monkeypatch.setenv("META_IG_BUSINESS_ID", "17841473356926648")
+
+    collector = InstagramCollector(db_path=db_file)
+    called_endpoints = []
+
+    def fake_graph_get(endpoint, params=None, account_handle="@insil_van"):
+        called_endpoints.append(endpoint)
+        if endpoint.endswith("/media"):
+            return ({"data": []}, {"maxPct": 1.0})
+        return (
+            {
+                "id": "17841473356926648",
+                "username": "insil_van",
+                "name": "인실반",
+                "followers_count": 120,
+                "follows_count": 10,
+                "media_count": 5,
+            },
+            {"maxPct": 1.0},
+        )
+
+    monkeypatch.setattr(collector, "_graph_get", fake_graph_get)
+    res = collector.sync_own_account(handle="@insil_van", limit=5)
+    assert res["ok"] is True
+    assert not any("insights" in ep for ep in called_endpoints), f"insights should be skipped: {called_endpoints}"
+    assert "META_SKIP_INSIGHTS" in (res.get("insightsWarning") or "")
+

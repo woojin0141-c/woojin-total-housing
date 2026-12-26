@@ -462,18 +462,23 @@ class InstagramCollector:
         now_iso = now_kst.isoformat()
 
         # Account-level conversion metrics (strictly allowed whitelist; degrade gracefully if insights scope not granted yet)
+        skip_insights = os.getenv("META_SKIP_INSIGHTS", "0").strip().lower() in ("1", "true", "yes", "on")
         insights_warning = ""
-        try:
-            acct_insights = self.fetch_account_insights(
-                metrics=["reach", "accounts_engaged", "profile_links_taps", "follows_and_unfollows"],
-                followers_count=followers,
-                account_handle=handle,
-            )
-        except InstagramReauthRequiredError:
-            raise
-        except Exception as exc:
-            insights_warning = str(exc)[:220]
-            acct_insights = {"ok": False, "metrics": {}, "warning": insights_warning}
+        if skip_insights:
+            insights_warning = "META_SKIP_INSIGHTS=1 (instagram_manage_insights 권한 추가 전 임시 스킵)"
+            acct_insights = {"ok": False, "skipped": True, "metrics": {}, "warning": insights_warning}
+        else:
+            try:
+                acct_insights = self.fetch_account_insights(
+                    metrics=["reach", "accounts_engaged", "profile_links_taps", "follows_and_unfollows"],
+                    followers_count=followers,
+                    account_handle=handle,
+                )
+            except InstagramReauthRequiredError:
+                raise
+            except Exception as exc:
+                insights_warning = str(exc)[:220]
+                acct_insights = {"ok": False, "metrics": {}, "warning": insights_warning}
 
         with write_tx(self.db_path) as conn:
             acc = conn.execute(
@@ -516,7 +521,7 @@ class InstagramCollector:
                     m_list = ["views", "reach", "saved", "shares", "reposts"]
 
                 mvals: Dict[str, Any] = {}
-                if not ("(#10)" in insights_warning or "permission" in insights_warning.lower()):
+                if not skip_insights and not ("(#10)" in insights_warning or "permission" in insights_warning.lower()):
                     try:
                         ins = self.fetch_media_insights(
                             norm["content_id"],
@@ -628,6 +633,8 @@ class InstagramCollector:
             "followers": followers,
             "syncedMedia": synced,
             "sampleInsufficient": acct_insights.get("sampleInsufficient", False),
+            "insightsSkipped": skip_insights,
+            "insightsWarning": insights_warning,
         }
 
     def snapshot_active_stories(self, handle: str = "@insil_van") -> Dict[str, Any]:

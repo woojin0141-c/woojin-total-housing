@@ -470,6 +470,7 @@ STUDIO_RANDOM_FORMATS = VOICE_FORMATS + VISUAL_FORMATS  # 숏츠 제작 스튜�
 ALL_AUTOPILOT_FORMATS = VOICE_FORMATS + VISUAL_FORMATS + SPECIAL_3D_FORMATS
 
 STUDIO_FORMAT_DEFAULTS: dict[str, dict[str, str]] = {
+    "formatB_3d_hybrid": {"emotion": "luxury_architect", "pace": "standard"},
     "insilvan_vlog": {"emotion": "bright_vlog", "pace": "snappy"},
     "viral_story_letterbox": {"emotion": "punchy_hook", "pace": "snappy"},
     "fast_list_tips": {"emotion": "bright_vlog", "pace": "turbo"},
@@ -682,12 +683,15 @@ def pick_daily_slots(
     gemini_voice: str | None = None,
     voice_profile: str | None = None,
     platform_target: str = "all",
+    pin_3d_simulation: bool = True,
 ) -> list[dict[str, Any]]:
     """
     Build `count` (default 3/day) views-ranked diverse format + dual-voice slots:
-    - Strictly orders the 7 auto-producible formats by LIVE @인실반 views & engagement
+    - When `pin_3d_simulation=True` (default), ALWAYS pins 1 daily slot to
+      `formatB_3d_hybrid` (3D 시뮬레이션 시공방법) as mandatory Slot #1.
+    - Fills remaining slots strictly ordered by LIVE @인실반 views & engagement
       (max_views -> avg_views -> avg_score -> proven benchmark views tie-breaker).
-    - Guarantees distinct formats within the same day across `STUDIO_RANDOM_FORMATS`.
+    - Guarantees distinct formats within the same day.
     - Supports `platform_target` ("all" | "balanced" | "youtube" | "instagram" | "both").
     - Pairs B안 (Gemini 3.8 Kore/Charon) & C-1안 (대표님 ceo_main) cleanly in `auto` mode.
     """
@@ -729,12 +733,18 @@ def pick_daily_slots(
         return (-has_live, -top_v, -avg_v, -avg_s, -bench)
 
     ordered_all = sorted(STUDIO_RANDOM_FORMATS, key=_views_sort_key)
-    n = max(1, min(count, len(ordered_all)))
+    n = max(1, min(count, len(ordered_all) + (1 if pin_3d_simulation else 0)))
     pt = (platform_target or "all").strip().lower()
 
     chosen_formats: list[str] = []
+    if pin_3d_simulation and n >= 1:
+        # Mandatory daily fixed slot: 3D simulation construction method (1 video/day)
+        chosen_formats.append("formatB_3d_hybrid")
+
     if pt == "balanced" and n >= 3:
         for bucket_fit in ("instagram", "youtube", "both"):
+            if len(chosen_formats) >= n:
+                break
             cand = next((f for f in ordered_all if get_format_platform_fit(f) == bucket_fit and f not in chosen_formats), None)
             if cand:
                 chosen_formats.append(cand)
@@ -743,16 +753,35 @@ def pick_daily_slots(
                 break
             if f not in chosen_formats:
                 chosen_formats.append(f)
-        # Keep the final 3 ordered by live views descending!
-        chosen_formats.sort(key=_views_sort_key)
+        # Keep Slot #1 pinned as 3D simulation (if enabled), and sort remaining by live views descending!
+        if pin_3d_simulation and chosen_formats and chosen_formats[0] == "formatB_3d_hybrid":
+            chosen_formats = [chosen_formats[0]] + sorted(chosen_formats[1:], key=_views_sort_key)
+        else:
+            chosen_formats.sort(key=_views_sort_key)
     elif pt == "instagram":
-        chosen_formats = [f for f in ordered_all if get_format_platform_fit(f) in ("instagram", "both")][:n]
+        for f in ordered_all:
+            if len(chosen_formats) >= n:
+                break
+            if get_format_platform_fit(f) in ("instagram", "both") and f not in chosen_formats:
+                chosen_formats.append(f)
     elif pt == "youtube":
-        chosen_formats = [f for f in ordered_all if get_format_platform_fit(f) in ("youtube", "both")][:n]
+        for f in ordered_all:
+            if len(chosen_formats) >= n:
+                break
+            if get_format_platform_fit(f) in ("youtube", "both") and f not in chosen_formats:
+                chosen_formats.append(f)
     elif pt == "both":
-        chosen_formats = [f for f in ordered_all if get_format_platform_fit(f) == "both"][:n]
+        for f in ordered_all:
+            if len(chosen_formats) >= n:
+                break
+            if get_format_platform_fit(f) == "both" and f not in chosen_formats:
+                chosen_formats.append(f)
     else:
-        chosen_formats = ordered_all[:n]
+        for f in ordered_all:
+            if len(chosen_formats) >= n:
+                break
+            if f not in chosen_formats:
+                chosen_formats.append(f)
 
     for f in ordered_all:
         if len(chosen_formats) >= n:
@@ -834,20 +863,115 @@ def pick_daily_slots(
     return slots
 
 
+def estimate_project_quality_score(proj: dict[str, Any]) -> tuple[int, str]:
+    """
+    Estimate relative project budget & visual quality score so daily autopilot
+    prioritizes high-ticket, full-remodeling, large-pyeong, premium-material sites.
+    Returns (score, reason_summary).
+    """
+    title = str(proj.get("title") or "")
+    area = str(proj.get("area") or "")
+    summary = str(proj.get("summary") or "")
+    body = str(proj.get("body") or "")
+    highlights = " ".join(str(x) for x in (proj.get("highlights") or []))
+    materials = " ".join(str(x) for x in (proj.get("materials") or []))
+    full_txt = f"{title} {area} {summary} {highlights} {materials} {body}"
+
+    score = 0
+    tags: list[str] = []
+
+    # 1) Area / pyeong tier (larger pyeong = higher total estimate)
+    py_val = 0
+    m_py = re.search(r"(\d+)\s*(?:평|py)", f"{area} {title}", re.IGNORECASE)
+    if m_py:
+        py_val = int(m_py.group(1))
+    else:
+        m_sqm = re.search(r"(\d+)\s*(?:㎡|m2)", area, re.IGNORECASE)
+        if m_sqm:
+            py_val = int(round(int(m_sqm.group(1)) / 3.3058))
+
+    if py_val >= 45:
+        score += 45
+        tags.append(f"대형{py_val}평")
+    elif py_val >= 38:
+        score += 36
+        tags.append(f"중대형{py_val}평")
+    elif py_val >= 32:
+        score += 28
+        tags.append(f"{py_val}평")
+    elif py_val >= 25:
+        score += 18
+        tags.append(f"{py_val}평")
+    elif py_val > 0:
+        score += 10
+        tags.append(f"{py_val}평")
+
+    # 2) Scope tier (full remodeling / duplex / townhouse > commercial/public > partial)
+    if any(k in full_txt for k in ("전체 리모델링", "전체리모델링", "올수리", "풀리모델링", "복층", "타운하우스", "단독주택")):
+        score += 35
+        tags.append("전체올수리")
+    elif any(k in full_txt for k in ("관공서", "공공기관", "아트센터", "미술관", "상가", "사무실")):
+        score += 25
+        tags.append("공공/상업")
+    elif any(k in full_txt for k in ("부분", "욕실", "주방", "아이방", "맞춤가구")):
+        score += 12
+        tags.append("부분시공")
+
+    # 3) High-ticket premium materials & construction methods
+    premium_specs = [
+        ("포세린", ("포세린", "600각")),
+        ("조적", ("조적욕조", "조적 파티션", "조적파티션")),
+        ("무몰딩/히든", ("무몰딩", "히든도어", "9mm문선", "마이너스 걸레받이")),
+        ("시스템에어컨", ("시스템에어컨",)),
+        ("창호/샷시", ("샷시", "샤시", "창호", "슈퍼세이브")),
+        ("리바트주방", ("리바트", "대면형 주방", "아일랜드")),
+        ("맞춤가구", ("맞춤가구", "더룸", "드레스룸")),
+        ("프리미엄마감", ("보닥월", "디아망", "에디톤", "졸리컷", "매립수전")),
+    ]
+    prem_hits = 0
+    for lbl, keys in premium_specs:
+        if any(k in full_txt for k in keys):
+            prem_hits += 1
+            if len(tags) < 5:
+                tags.append(lbl)
+    score += min(35, prem_hits * 5)
+
+    # 4) Visual richness (after photos + before photos)
+    img_cnt = len(proj.get("images") or [])
+    score += min(30, img_cnt)
+    has_before = any(c.get("kind") == "before" for c in (proj.get("photo_catalog") or []))
+    if has_before:
+        score += 8
+        tags.append("비포포함")
+
+    return score, "·".join(tags[:5]) or "표준현장"
+
+
 def pick_next_project(
     winning_format: str,
     produced: list[dict[str, Any]],
     exclude_slugs: set[str] | None = None,
     *,
     randomized: bool = True,
+    prioritize_high_budget: bool = True,
     rng: random.Random | None = None,
 ) -> dict[str, Any]:
     excl = exclude_slugs or set()
     r = rng or random.SystemRandom()
     done_pairs = {(p.get("slug"), p.get("format")) for p in produced}
     done_slugs = {p.get("slug") for p in produced} | excl
-    # Pre-seed already manually uploaded sites so daily autopilot explores fresh projects first!
-    already_featured_recently = {
+
+    # Dynamically merge ALL live recently-uploaded/queued sites (studio.db + queues + registry + stats)
+    # so daily autopilot NEVER repeats a site already uploaded manually or automatically within 21 days!
+    live_recent_slugs: set[str] = set()
+    try:
+        from sns_safety_guard import get_recently_uploaded_slugs
+        live_recent_map = get_recently_uploaded_slugs(platform="youtube", cooldown_days=21)
+        live_recent_slugs = set(live_recent_map.keys())
+    except Exception:
+        live_recent_slugs = set()
+
+    already_featured_recently = live_recent_slugs | {
         "gijang-jeonggwan-pastella-bathroom-remodeling",
         "ulsan-daun2-umirin-34py-interior",
         "haeundae-jwadong-sk-view-24py-remodeling",
@@ -859,23 +983,44 @@ def pick_next_project(
         if proj:
             candidates.append(proj)
 
-    # Priority 1: never-used site (and not in recently manually done)
+    def _quality_sort_key(c: dict[str, Any]) -> tuple[int, str, int]:
+        if prioritize_high_budget:
+            q_score, _ = estimate_project_quality_score(c)
+            return (q_score, str(c.get("completedDate") or ""), len(c.get("images") or []))
+        return (0, str(c.get("completedDate") or ""), len(c.get("images") or []))
+
+    # Priority 1: never-used site AND not uploaded on live channel within 21-day cooldown
     fresh = [c for c in candidates if c["slug"] not in done_slugs and c["slug"] not in already_featured_recently]
     if fresh:
         if randomized:
             return r.choice(fresh)
-        fresh.sort(key=lambda c: (c["completedDate"], len(c["images"])), reverse=True)
+        fresh.sort(key=_quality_sort_key, reverse=True)
         return fresh[0]
-    # Priority 2: any site not used today and not yet paired with winning_format
-    unpaired = [c for c in candidates if c["slug"] not in excl and (c["slug"], winning_format) not in done_pairs]
+    # Priority 2: any site NOT in 21-day live cooldown and not used today and not paired with winning_format
+    unpaired = [
+        c for c in candidates
+        if c["slug"] not in excl
+        and c["slug"] not in already_featured_recently
+        and (c["slug"], winning_format) not in done_pairs
+    ]
     if unpaired:
         if randomized:
             return r.choice(unpaired)
-        unpaired.sort(key=lambda c: len(c["images"]), reverse=True)
+        unpaired.sort(key=_quality_sort_key, reverse=True)
         return unpaired[0]
+    # Priority 3: any site NOT in 21-day live cooldown and not used today
+    cool_avail = [c for c in candidates if c["slug"] not in excl and c["slug"] not in already_featured_recently]
+    if cool_avail:
+        if randomized:
+            return r.choice(cool_avail)
+        cool_avail.sort(key=_quality_sort_key, reverse=True)
+        return cool_avail[0]
     avail = [c for c in candidates if c["slug"] not in excl]
     if avail:
-        return r.choice(avail) if randomized else avail[0]
+        if randomized:
+            return r.choice(avail)
+        avail.sort(key=_quality_sort_key, reverse=True)
+        return avail[0]
     return candidates[0]
 
 
@@ -970,7 +1115,14 @@ def generate_plan_with_gemini(project: dict[str, Any], fmt: str, n_cuts: int) ->
         for p in catalog
     )
     hiroom_extra = ""
-    if fmt == "hiroom_empathy_story":
+    if fmt == "formatB_3d_hybrid":
+        hiroom_extra = """
+[3D 시뮬레이션 시공방법 · 단면 원리 브리핑 구조 (1일 1편 필수 고정 포맷)]
+- 컷 1 (시공 원리 훅): 겉에서 안 보이는 핵심 시공 공법/마감 차이를 3초 안에 제시 (예: "벽 속 방수·졸리컷·무몰딩 마감, 실제로는 이렇게 시공됩니다!")
+- 컷 2~5 (단계별 정석 시공방법 해부): 철거/하지 작업 → 방수·단열·프레임 매립 → 정밀 치수(45도 졸리컷·9mm 문선·마이너스 걸레받이 등) → 최종 마감 순으로 현장 실제 사진과 자재에 맞춰 전문가 톤으로 설명
+- 컷 6 (내구성·AS 결론 & 저장 유도): 정석 공법이 10년 뒤 하자·누수·들뜸을 막는 이유 1줄 정리 + 저장/상담 유도
+"""
+    elif fmt == "hiroom_empathy_story":
         hiroom_extra = """
 [히로움형 소비자 공감·문제제기 스토리텔링 전개 구조 (필수 적용)]
 - 컷 1 (공감 훅): 소비자가 인테리어 비용 쓰고 가장 많이 후회하거나 속기 쉬운 현실 문제 제기 (예: "겉만 새집처럼 바꿨는데 1년 만에 후회하는 이유?!")
@@ -1609,13 +1761,29 @@ def enqueue_youtube_upload(
     publish_at_kst: dt.datetime,
     contains_synthetic_media: bool = True,
     queue_path: Path = YT_QUEUE_PATH,
+    allow_duplicate: bool = False,
 ) -> dict[str, Any]:
-    """Queue a YouTube Data API v3 upload with >= 3h spacing from the previous API call (Rule #1)."""
+    """Queue a YouTube Data API v3 upload with >= 3h spacing and unified duplicate upload blocking (Rule #1)."""
+    from sns_safety_guard import KST, check_duplicate_upload
+
     q = _load_yt_queue(queue_path)
     video_str = str(video_file)
     for existing in q:
         if existing.get("video") == video_str and existing.get("status") in ("pending", "done"):
             return existing
+
+    dup_res = (
+        {"blocked": False, "reason": ""}
+        if allow_duplicate
+        else check_duplicate_upload(
+            platform="youtube",
+            slug=slug,
+            video_path=video_file,
+            title=title,
+            yt_queue_path=queue_path,
+        )
+    )
+    now_kst_iso = dt.datetime.now(KST).isoformat()
     entry = {
         "id": f"ytq_{dt.datetime.now().strftime('%Y%m%d%H%M%S')}_{slot_index}_{slug[:18]}",
         "slug": slug,
@@ -1629,8 +1797,10 @@ def enqueue_youtube_upload(
         "scheduled_upload_utc": scheduled_upload_kst.astimezone(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "publish_at_kst": publish_at_kst.isoformat(),
         "publish_at_utc": publish_at_kst.astimezone(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-        "status": "pending",
-        "created_at": dt.datetime.now(dt.timezone(dt.timedelta(hours=9))).isoformat(),
+        "status": "blocked_duplicate" if dup_res.get("blocked") else "pending",
+        "block_reason": dup_res.get("reason", "") if dup_res.get("blocked") else "",
+        "blocked_at": now_kst_iso if dup_res.get("blocked") else "",
+        "created_at": now_kst_iso,
     }
     q.append(entry)
     _save_yt_queue(q, queue_path)
@@ -1648,7 +1818,15 @@ def process_youtube_upload_queue(
     Enforces Rule #1: min 3h spacing between consecutive uploads, private + 6~24h publishAt,
     and updates `produced_history.json` with the live `video_id` & `url` upon completion.
     """
-    from sns_safety_guard import DEFAULT_STATE_PATH, KST, SafetyBlockError, load_safety_state, precheck_youtube_upload
+    from sns_safety_guard import (
+        DEFAULT_STATE_PATH,
+        KST,
+        SafetyBlockError,
+        check_duplicate_upload,
+        load_safety_state,
+        precheck_youtube_upload,
+        save_safety_state,
+    )
     from youtube_uploader import parse_meta_txt, upload_video
 
     q = _load_yt_queue(queue_path)
@@ -1680,6 +1858,40 @@ def process_youtube_upload_queue(
             processed.append({"id": entry.get("id"), "status": "failed", "error": entry["error"]})
             continue
 
+        # 0) Unified duplicate guard BEFORE hitting YouTube API (catches sites uploaded manually while queued!)
+        meta_d = parse_meta_txt(meta_p) if meta_p.exists() else {}
+        eff_title = meta_d.get("title") or entry.get("title") or video_p.stem
+        eff_desc = meta_d.get("description") or entry.get("title") or ""
+        dup_chk = check_duplicate_upload(
+            platform="youtube",
+            slug=entry.get("slug") or "",
+            video_path=video_p,
+            title=eff_title,
+            description=eff_desc,
+            yt_queue_path=queue_path,
+            produced_path=produced_path,
+            exclude_queue_id=str(entry.get("id") or ""),
+            now_utc=now,
+        )
+        if dup_chk["blocked"]:
+            entry["status"] = "blocked_duplicate"
+            entry["block_reason"] = dup_chk["reason"]
+            entry["blocked_at"] = now.astimezone(KST).isoformat()
+            dirty = True
+            try:
+                st_log = load_safety_state(DEFAULT_STATE_PATH)
+                st_log.setdefault("audit_log", []).append({
+                    "ts_utc": now.strftime("%Y-%m-%dT%H:%M:%SZ"),
+                    "platform": "youtube",
+                    "event": "queue_duplicate_blocked",
+                    "detail": f"id={entry.get('id')} slug={entry.get('slug')} | {dup_chk['reason']}"[:240],
+                })
+                save_safety_state(st_log, DEFAULT_STATE_PATH)
+            except Exception:
+                pass
+            processed.append({"id": entry.get("id"), "status": "blocked_duplicate", "reason": dup_chk["reason"]})
+            continue
+
         # Check Rule #1 safety gate first (spacing / quota / circuit breaker)
         try:
             st = load_safety_state(DEFAULT_STATE_PATH)
@@ -1693,11 +1905,10 @@ def process_youtube_upload_queue(
             break
 
         try:
-            meta_d = parse_meta_txt(meta_p) if meta_p.exists() else {}
             up_res = upload_video(
                 video_file=video_p,
-                title=meta_d.get("title") or entry.get("title") or video_p.stem,
-                description=meta_d.get("description") or entry.get("title") or "",
+                title=eff_title,
+                description=eff_desc,
                 tags=meta_d.get("tags") or [],
                 comment_text=meta_d.get("comment") or "",
                 publish_at=entry.get("publish_at_utc"),
@@ -1705,6 +1916,7 @@ def process_youtube_upload_queue(
                 slot_index=int(entry.get("slot_index") or 0),
                 contains_synthetic_media=bool(entry.get("contains_synthetic_media", True)),
                 has_paid_product_placement=False,
+                exclude_queue_id=str(entry.get("id") or ""),
             )
             entry["status"] = "done"
             entry["uploaded_at"] = now.astimezone(KST).isoformat()
@@ -2045,18 +2257,27 @@ def main() -> None:
                         publish_at_kst=yt_pub_kst,
                         contains_synthetic_media=is_ai_media,
                     )
-                    print(
-                        f"  [유튜브 3시간 안전 간격 큐 등록 ({idx+1}/{len(daily_slots)})] "
-                        f"API 업로드 예정: {q_yt['scheduled_upload_kst'][:16]} KST -> 공개 예정: {q_yt['publish_at_kst'][:16]} KST"
-                    )
-                    res["upload"] = {
-                        "engine": "youtube_data_api_v3_queued",
-                        "queue_id": q_yt["id"],
-                        "status": "queued_3h_spacing",
-                        "scheduled_upload_kst": q_yt["scheduled_upload_kst"],
-                        "publish_at_utc": q_yt["publish_at_utc"],
-                        "publish_at_kst": q_yt["publish_at_kst"],
-                    }
+                    if q_yt.get("status") == "blocked_duplicate":
+                        print(f"  [유튜브 중복 업로드 차단 ({idx+1}/{len(daily_slots)})] {q_yt.get('block_reason', '')}")
+                        res["upload"] = {
+                            "engine": "blocked_duplicate",
+                            "queue_id": q_yt["id"],
+                            "status": "blocked_duplicate",
+                            "error": q_yt.get("block_reason", ""),
+                        }
+                    else:
+                        print(
+                            f"  [유튜브 3시간 안전 간격 큐 등록 ({idx+1}/{len(daily_slots)})] "
+                            f"API 업로드 예정: {q_yt['scheduled_upload_kst'][:16]} KST -> 공개 예정: {q_yt['publish_at_kst'][:16]} KST"
+                        )
+                        res["upload"] = {
+                            "engine": "youtube_data_api_v3_queued",
+                            "queue_id": q_yt["id"],
+                            "status": "queued_3h_spacing",
+                            "scheduled_upload_kst": q_yt["scheduled_upload_kst"],
+                            "publish_at_utc": q_yt["publish_at_utc"],
+                            "publish_at_kst": q_yt["publish_at_kst"],
+                        }
 
                 # Instagram Reels: strictly allowed formats (instagram / both), daily safe cap <= 2, min 4.5h spacing!
                 if use_fmt in INSTAGRAM_ALLOWED_FORMATS and ig_queued_today < 2:
