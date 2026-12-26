@@ -85,3 +85,31 @@ def test_apply_youtube_metadata_updates_enforces_batch_cap():
     res = apply_youtube_metadata_updates(too_many, dry_run=True)
     assert res["ok"] is False
     assert str(MAX_BATCH_UPDATES) in res["error"]
+
+
+def test_long_youtube_title_is_never_truncated_mid_word():
+    long_title = "아이방 100점짜리 공간배치 [살면서도 할 수 있나요?] | Ch.1 낱낱이 파헤쳐보기"
+    row = {
+        "platform": "YOUTUBE",
+        "content_id": "longVid1",
+        "content_type": "YT_LONG",
+        "title": long_title,
+        "caption": "아이방 시공 현장입니다.",
+        "hashtags_json": "[]",
+        "published_at": "2026-05-06",
+        "views": 182,
+        "likes": 5,
+        "comments": 0,
+        "extra_json": "{}",
+    }
+    res = diagnose_sns_content_row(row)
+    assert res["proposedTitle"] == long_title
+    assert "woojin-total-housing.pages.dev" in res["proposedDescription"]
+
+
+def test_scheduler_registers_daily_yt_low_exposure_optimizer():
+    from jobs.sns_scheduler import create_sns_scheduler
+    sched = create_sns_scheduler()
+    job = sched.get_job("yt_low_exposure_daily_optimizer")
+    assert job is not None
+    assert "15:23" in job.name

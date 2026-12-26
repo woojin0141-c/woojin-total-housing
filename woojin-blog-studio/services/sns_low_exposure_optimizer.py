@@ -31,6 +31,22 @@ from core.db import REPO_DIR, STUDIO_DIR, get_conn, write_tx
 from core.quality_rules import apply_typo_fixes, load_quality_rules
 
 
+def _ensure_opt_history_table(conn) -> None:
+    conn.execute(
+        """
+        CREATE TABLE IF NOT EXISTS sns_optimization_history (
+            platform TEXT NOT NULL,
+            content_id TEXT NOT NULL,
+            optimized_at TEXT NOT NULL,
+            prev_title TEXT DEFAULT '',
+            new_title TEXT DEFAULT '',
+            note TEXT DEFAULT '',
+            PRIMARY KEY (platform, content_id)
+        )
+        """
+    )
+
+
 def _record_yt_audit(
     endpoint: str,
     quota_bucket: str,
@@ -110,6 +126,8 @@ CORE_INTENT_KEYWORDS = (
     "인테리어", "리모델링", "욕실", "주방", "거실", "마감", "시공", "붙박이장",
     "맞춤가구", "필름", "도배", "타일", "포세린", "히든도어", "무몰딩", "부산",
     "창원", "김해", "울산", "아파트", "주택", "아이방", "구축",
+    "세면대", "수전", "DIY", "교체", "설치", "방수", "단열", "창호", "샤시",
+    "중문", "조명", "몰딩", "집들이", "철거", "강마루", "장판",
 )
 
 GENERIC_NOISE_TAGS = {
@@ -247,9 +265,8 @@ def _optimize_youtube_title(
             return f"{fixed_title} #shorts", True, "쇼츠 검색 신호(#shorts) 추가"
         return raw_title, False, "기존 제목 키워드 양호(설명란·태그 보강)"
 
-    # Construct clean, searchable Korean title
-    if "어떻게정해야할지" in clean_core or not has_intent:
-        # Derive subject from caption if title was joke/non-descriptive
+    # Construct clean, searchable Korean title — NEVER chop or replace normal titles
+    if "어떻게정해야할지" in clean_core or len(clean_core) < 5:
         cap_first = ""
         for ln in (caption or "").splitlines():
             s = re.sub(r"#[^\s#]+", "", ln).strip()
@@ -260,10 +277,17 @@ def _optimize_youtube_title(
             base = cap_first
         else:
             base = "부산 아파트 인테리어 실무 시공 디테일 공개"
-    else:
-        base = clean_core[:46].rstrip(" ,|-·")
+    elif len(clean_core) <= 45:
+        base = clean_core.rstrip(" ,|-·")
         if not has_region:
             base = f"{base} | 부산 인테리어"
+    else:
+        # Preserve long existing title intact (only apply typo fixes) to prevent mid-word truncation
+        if typo_fixes:
+            return fixed_title[:98], True, "기존 제목 유지(오타만 교정)"
+        if is_short and "#shorts" not in raw_title.lower() and len(raw_title) <= 88:
+            return f"{fixed_title} #shorts", True, "기존 제목 유지 + #shorts 추가"
+        return raw_title, False, "긴 기존 제목 보존(설명란·태그만 최적화)"
 
     suffix = " #shorts" if is_short else " | 우진토탈하우징"
     if suffix.strip("| ") in base:
@@ -271,7 +295,7 @@ def _optimize_youtube_title(
     else:
         proposed = f"{base}{suffix}"
     if len(proposed) > 95:
-        proposed = proposed[:95].rstrip()
+        return (fixed_title[:98], bool(typo_fixes), "기존 제목 보존(설명란·태그 최적화)")
     changed = proposed != raw_title
     reason = "저조회수 제목 검색 키워드·지역명 최적화" if changed else "제목 유지"
     return proposed, changed, reason
@@ -536,14 +560,25 @@ def list_low_exposure_posts(
     platform: str,
     limit: int = 25,
     include_optimized: bool = False,
+    db_path: Optional[str] = None,
 ) -> Dict[str, Any]:
     plat = (platform or "").strip().upper()
     if plat not in ("YOUTUBE", "INSTAGRAM"):
         raise ValueError("platform은 'YOUTUBE' 또는 'INSTAGRAM'만 지원합니다.")
 
     rules = load_quality_rules()
-    conn = get_conn()
+    with write_tx(db_path) as wconn:
+        _ensure_opt_history_table(wconn)
+
+    conn = get_conn(db_path)
     try:
+        hist_map = {
+            r["content_id"]: r["optimized_at"]
+            for r in conn.execute(
+                "SELECT content_id, optimized_at FROM sns_optimization_history WHERE platform = ?",
+                (plat,),
+            ).fetchall()
+        }
         rows = conn.execute(
             """
             SELECT sc.id, sc.content_id, sc.platform, sc.content_type, sc.title, sc.caption,
@@ -563,7 +598,12 @@ def list_low_exposure_posts(
     finally:
         conn.close()
 
-    diagnosed = [diagnose_sns_content_row(dict(r), rules=rules) for r in rows]
+    diagnosed = []
+    for r in rows:
+        d = diagnose_sns_content_row(dict(r), rules=rules)
+        if not d.get("optimizedAt") and d["contentId"] in hist_map:
+            d["optimizedAt"] = hist_map[d["contentId"]]
+        diagnosed.append(d)
     total_all = len(diagnosed)
     optimized_count = sum(1 for x in diagnosed if x.get("optimizedAt"))
     candidates = [
@@ -581,6 +621,7 @@ def list_low_exposure_posts(
         "optimizedCount": optimized_count,
         "maxBatchUpdates": MAX_BATCH_UPDATES,
         "youtubeOAuthReady": oauth_ready if plat == "YOUTUBE" else False,
+        "autoSchedule": "매일 15:23 KST 자동 실행 (일 최대 5편 · 공식 API)" if plat == "YOUTUBE" else "Meta API 정책상 수동 복사 반영",
         "items": candidates[: max(1, min(int(limit or 25), 50))],
     }
 
@@ -817,8 +858,9 @@ def apply_youtube_metadata_updates(
                 continue
 
             now_iso = datetime.now(KST).isoformat()
-            # Update local SQLite record so Control Center reflects improved metadata immediately
+            # Update local SQLite record + persistent optimization history so syncs never wipe optimized_at
             with write_tx() as conn:
+                _ensure_opt_history_table(conn)
                 cur_extra_row = conn.execute("SELECT extra_json FROM sns_contents WHERE id = ?", (p["rowId"],)).fetchone()
                 try:
                     extra = json.loads((cur_extra_row["extra_json"] if cur_extra_row else "{}") or "{}")
@@ -845,6 +887,14 @@ def apply_youtube_metadata_updates(
                         p["rowId"],
                     ),
                 )
+                conn.execute(
+                    """
+                    INSERT OR REPLACE INTO sns_optimization_history
+                    (platform, content_id, optimized_at, prev_title, new_title, note)
+                    VALUES ('YOUTUBE', ?, ?, ?, ?, 'official_videos_update')
+                    """,
+                    (vid, now_iso, p["currentTitle"], p["finalTitle"]),
+                )
 
             updated_count += 1
             results.append({
@@ -866,14 +916,15 @@ def apply_youtube_metadata_updates(
     }
 
 
-def mark_instagram_post_optimized(content_id: str, note: str = "") -> Dict[str, Any]:
+def mark_instagram_post_optimized(content_id: str, note: str = "", db_path: Optional[str] = None) -> Dict[str, Any]:
     cid = (content_id or "").strip()
     if not cid:
         return {"ok": False, "error": "content_id를 입력하세요."}
     now_iso = datetime.now(KST).isoformat()
-    with write_tx() as conn:
+    with write_tx(db_path) as conn:
+        _ensure_opt_history_table(conn)
         row = conn.execute(
-            "SELECT id, extra_json FROM sns_contents WHERE platform = 'INSTAGRAM' AND content_id = ?",
+            "SELECT id, title, extra_json FROM sns_contents WHERE platform = 'INSTAGRAM' AND content_id = ?",
             (cid,),
         ).fetchone()
         if not row:
@@ -890,4 +941,46 @@ def mark_instagram_post_optimized(content_id: str, note: str = "") -> Dict[str, 
             "UPDATE sns_contents SET extra_json = ?, updated_at = ? WHERE id = ?",
             (json.dumps(extra, ensure_ascii=False), now_iso, row["id"]),
         )
+        conn.execute(
+            """
+            INSERT OR REPLACE INTO sns_optimization_history
+            (platform, content_id, optimized_at, prev_title, new_title, note)
+            VALUES ('INSTAGRAM', ?, ?, ?, '', ?)
+            """,
+            (cid, now_iso, row["title"] or "", extra["optimized_note"]),
+        )
     return {"ok": True, "contentId": cid, "optimizedAt": now_iso}
+
+
+def run_scheduled_youtube_low_exposure_batch(
+    batch_size: int = MAX_BATCH_UPDATES,
+    daily_cap: int = 10,
+    db_path: Optional[str] = None,
+) -> Dict[str, Any]:
+    """
+    Safe daily background batch optimizer for low-exposure YouTube videos.
+    - Hard-capped at <= MAX_BATCH_UPDATES (5) per run and <= daily_cap (10) per KST day.
+    - Skips cleanly if YouTube OAuth token is absent, quota is low, or all videos are optimized.
+    """
+    if not _find_youtube_token_path():
+        return {"ok": True, "skipped": True, "reason": "youtube_oauth_missing"}
+
+    today_str = datetime.now(KST).strftime("%Y-%m-%d")
+    with write_tx(db_path) as wconn:
+        _ensure_opt_history_table(wconn)
+        today_done = wconn.execute(
+            "SELECT COUNT(*) FROM sns_optimization_history WHERE platform = 'YOUTUBE' AND substr(optimized_at, 1, 10) = ?",
+            (today_str,),
+        ).fetchone()[0]
+
+    remaining_today = max(0, int(daily_cap) - int(today_done))
+    if remaining_today <= 0:
+        return {"ok": True, "skipped": True, "reason": f"daily_cap_reached ({today_done}/{daily_cap})"}
+
+    limit_now = max(1, min(int(batch_size or MAX_BATCH_UPDATES), MAX_BATCH_UPDATES, remaining_today))
+    listing = list_low_exposure_posts("YOUTUBE", limit=limit_now, include_optimized=False, db_path=db_path)
+    targets = [it["contentId"] for it in (listing.get("items") or [])[:limit_now]]
+    if not targets:
+        return {"ok": True, "skipped": True, "reason": "all_youtube_videos_optimized"}
+
+    return apply_youtube_metadata_updates(targets, dry_run=False)

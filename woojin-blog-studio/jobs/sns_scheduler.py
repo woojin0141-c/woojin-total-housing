@@ -157,6 +157,69 @@ def job_check_token_expiry(db_path: Optional[str] = None, now: Optional[datetime
     return {"ok": True, "warnDays": warn_days, "flaggedCount": len(flagged), "flagged": flagged}
 
 
+def job_shorts_viewer_reaction_sync(db_path: Optional[str] = None) -> Dict[str, Any]:
+    """Every 3 hours (:17): collect live @인실반 viewer reactions & reflect into Shorts format rankings."""
+    try:
+        from services.shorts_bridge import sync_viewer_reactions_and_reflect
+        res = sync_viewer_reactions_and_reflect(db_path=db_path, sync_live_api=True)
+        logger.info("[SNS Scheduler] shorts viewer reaction sync: ok=%s tracked=%s", res.get("ok"), res.get("trackedCount"))
+        return res
+    except Exception as exc:
+        logger.warning("[SNS Scheduler] shorts viewer reaction sync failed: %s", exc)
+        return {"ok": False, "error": str(exc)}
+
+
+def job_shorts_upload_queue_processor() -> Dict[str, Any]:
+    """Every 20 min (:07/:27/:47): dispatch due 3h-spaced YouTube & +2~4h Instagram API uploads."""
+    try:
+        from services.shorts_bridge import process_pending_upload_queues
+        res = process_pending_upload_queues()
+        logger.info("[SNS Scheduler] upload queue processor: %s", res.get("summary", ""))
+        return res
+    except Exception as exc:
+        logger.warning("[SNS Scheduler] upload queue processor failed: %s", exc)
+        return {"ok": False, "error": str(exc)}
+
+
+def job_shorts_daily_views_autopilot(db_path: Optional[str] = None) -> Dict[str, Any]:
+    """Daily at 09:17 KST: when autopilot ON & today < 3, launch views-ranked 3-video generation + official API upload."""
+    try:
+        from services.shorts_bridge import get_shorts_status, start_shorts_render_job
+        st = get_shorts_status()
+        ap = st.get("autopilot") or {}
+        if not ap.get("enabled"):
+            return {"ok": True, "skipped": True, "reason": "autopilot_disabled"}
+        if (st.get("safety") or {}).get("youtubeStatus") != "active":
+            return {"ok": True, "skipped": True, "reason": "youtube_circuit_breaker_paused"}
+        already = max(int(ap.get("todayPublished") or 0), int(ap.get("todayGenerated") or 0))
+        if already >= int(ap.get("dailyTarget") or 3):
+            return {"ok": True, "skipped": True, "reason": f"daily_target_reached ({already}/3)"}
+        remaining = max(1, min(3, int(ap.get("dailyTarget") or 3) - already))
+        job = start_shorts_render_job(
+            mode="views_rank_pack",
+            platform_target="all",
+            count=remaining,
+            auto_upload=True,
+        )
+        logger.info("[SNS Scheduler] daily views autopilot started: job=%s count=%s", job.get("jobId"), remaining)
+        return {"ok": True, "started": True, "jobId": job.get("jobId"), "count": remaining}
+    except Exception as exc:
+        logger.warning("[SNS Scheduler] daily views autopilot failed: %s", exc)
+        return {"ok": False, "error": str(exc)}
+
+
+def job_youtube_low_exposure_daily_optimizer(db_path: Optional[str] = None) -> Dict[str, Any]:
+    """Daily at 15:23 KST: safely optimize up to 5 lowest-exposure YouTube videos via official videos.update."""
+    try:
+        from services.sns_low_exposure_optimizer import run_scheduled_youtube_low_exposure_batch
+        res = run_scheduled_youtube_low_exposure_batch(batch_size=5, daily_cap=10, db_path=db_path)
+        logger.info("[SNS Scheduler] yt low-exposure optimizer: %s", res)
+        return res
+    except Exception as exc:
+        logger.warning("[SNS Scheduler] yt low-exposure optimizer failed: %s", exc)
+        return {"ok": False, "error": str(exc)}
+
+
 def create_sns_scheduler(db_path: Optional[str] = None) -> BackgroundScheduler:
     cfg = load_sns_config().get("scheduler", {})
     story_hours = int(cfg.get("story_snapshot_hours", 6))
@@ -199,6 +262,52 @@ def create_sns_scheduler(db_path: Optional[str] = None) -> BackgroundScheduler:
         kwargs={"db_path": db_path},
         id="sns_token_expiry_check",
         name="SNS Token 10-Day Expiry Warning Check",
+        replace_existing=True,
+        max_instances=1,
+        coalesce=True,
+    )
+    sched.add_job(
+        job_shorts_viewer_reaction_sync,
+        trigger="cron",
+        hour="*/3",
+        minute=17,
+        kwargs={"db_path": db_path},
+        id="shorts_viewer_reaction_sync",
+        name="3-Hour Shorts Viewer Reaction Sync & Ranking Reflection",
+        replace_existing=True,
+        max_instances=1,
+        coalesce=True,
+    )
+    sched.add_job(
+        job_shorts_upload_queue_processor,
+        trigger="cron",
+        minute="7,27,47",
+        id="shorts_upload_queue_processor",
+        name="20-Min Official API 3h-Spaced Upload Queue Processor",
+        replace_existing=True,
+        max_instances=1,
+        coalesce=True,
+    )
+    sched.add_job(
+        job_shorts_daily_views_autopilot,
+        trigger="cron",
+        hour=9,
+        minute=17,
+        kwargs={"db_path": db_path},
+        id="shorts_daily_views_autopilot",
+        name="Daily 09:17 KST Views-Ranked 3-Shorts Autopilot",
+        replace_existing=True,
+        max_instances=1,
+        coalesce=True,
+    )
+    sched.add_job(
+        job_youtube_low_exposure_daily_optimizer,
+        trigger="cron",
+        hour=15,
+        minute=23,
+        kwargs={"db_path": db_path},
+        id="yt_low_exposure_daily_optimizer",
+        name="Daily 15:23 KST YouTube Low-Exposure Metadata Optimizer (Max 5/day)",
         replace_existing=True,
         max_instances=1,
         coalesce=True,
