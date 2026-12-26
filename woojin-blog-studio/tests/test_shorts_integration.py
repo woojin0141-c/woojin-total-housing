@@ -134,7 +134,18 @@ def test_shorts_studio_router_endpoints_and_ui_integration(monkeypatch):
         sd = r_st.json()
         assert sd["ok"] is True
         assert sd["quota"]["videosInsertCap"] == 100
-        assert len(sd["catalogs"]["formats"]) >= 6
+        assert len(sd["catalogs"]["formats"]) == 12
+        assert sd["catalogs"]["formats"][0]["benchmarkViews"] >= sd["catalogs"]["formats"][-1]["benchmarkViews"]
+        assert len(sd["catalogs"]["emotions"]) == 7
+        assert len(sd["catalogs"]["engines"]) == 4
+
+        # 1b. Style 2.8s looping MP4 preview streaming + traversal block
+        r_prev = client.get("/api/shorts/style-preview/formatB_3d_hybrid")
+        assert r_prev.status_code == 200
+        assert r_prev.headers.get("content-type", "").startswith("video/mp4")
+        assert len(r_prev.content) > 20000
+        r_prev_bad = client.get("/api/shorts/style-preview/not_a_real_style")
+        assert r_prev_bad.status_code == 404
 
         # 2. Projects (39+ with Blog GREEN + 0 YouTube prioritized)
         r_pr = client.get("/api/shorts/projects")

@@ -19,6 +19,7 @@ from services.shorts_bridge import (
     list_shorts_projects,
     preview_shorts_quality_gate,
     resolve_safe_media_path,
+    resolve_safe_style_preview_path,
     start_shorts_render_job,
     start_single_upload_job,
     toggle_autopilot,
@@ -37,6 +38,7 @@ class ShortsRenderRequest(BaseModel):
     project_slug: Optional[str] = ""
     format_id: Optional[str] = "insilvan_vlog"
     voice_id: Optional[str] = "gemini:Kore"
+    emotion_id: Optional[str] = "auto"
     pace_id: Optional[str] = "standard"
     mode: Optional[str] = "single"  # "single" | "random_pack"
     count: int = 1
@@ -84,6 +86,7 @@ def shorts_render_endpoint(req: ShortsRenderRequest):
             project_slug=req.project_slug or "",
             format_id=req.format_id or "insilvan_vlog",
             voice_id=req.voice_id or "gemini:Kore",
+            emotion_id=req.emotion_id or "auto",
             pace_id=req.pace_id or "standard",
             mode=req.mode or "single",
             count=req.count,
@@ -112,6 +115,14 @@ def shorts_job_detail_endpoint(job_id: str):
 @router.get("/outputs")
 def shorts_outputs_endpoint():
     return list_shorts_outputs()
+
+
+@router.get("/style-preview/{format_id}")
+def shorts_style_preview_endpoint(format_id: str):
+    path = resolve_safe_style_preview_path(format_id)
+    if not path:
+        raise HTTPException(status_code=404, detail="스타일 미리보기 영상을 찾을 수 없습니다.")
+    return FileResponse(str(path), media_type="video/mp4", filename=path.name)
 
 
 @router.get("/media/{output_id}/{kind}")

@@ -1027,6 +1027,35 @@
                   </div>
                 </div>
 
+                <!-- 1.5 Visual 12-Format Gallery (Ranked by Views + 2.8s Live Looping Video Previews!) -->
+                <div id="shortsStyleGalleryCard" class="card card-strong mb-12">
+                  <div class="card-title">
+                    <span>🎬 12대 숏츠 스타일 갤러리 (조회수 순 · 2.8초 실시간 영상 미리보기)</span>
+                    <div class="no-print" style="display:flex; gap:6px; flex-wrap:wrap;">
+                      <button type="button" id="btnShortsSortBench" class="pill-btn active" onclick="setShortsStyleSort('benchmark')">🔥 벤치마크 조회수 순</button>
+                      <button type="button" id="btnShortsSortWoojin" class="pill-btn" onclick="setShortsStyleSort('woojin')">📈 우리 @인실반 조회수 순</button>
+                      <button type="button" id="btnShortsViewToggle" class="pill-btn" onclick="toggleShortsStyleView()">📊 12대 비교표 보기</button>
+                    </div>
+                  </div>
+                  <div class="text-muted mb-12">카드를 클릭하면 해당 포맷의 <strong>추천 목소리·감정·속도·영상방식</strong>이 아래 제작 패널에 자동 세팅됩니다. (🔍 버튼으로 크게 보기)</div>
+                  <div id="shortsStyleCardsGrid" class="shorts-style-grid"></div>
+                  <div id="shortsStyleTableWrap" class="table-wrap" style="display:none; max-height:460px; overflow-y:auto;">
+                    <table>
+                      <thead>
+                        <tr>
+                          <th>순위</th>
+                          <th>2초 미리보기</th>
+                          <th>포맷명</th>
+                          <th>조회수 분석</th>
+                          <th>채널</th>
+                          <th>업그레이드 &amp; 추천 용도</th>
+                        </tr>
+                      </thead>
+                      <tbody id="shortsStyleTableTbody"></tbody>
+                    </table>
+                  </div>
+                </div>
+
                 <!-- 2. One-Click Production Panel -->
                 <div id="shortsCreatePanel" class="card card-strong mb-12">
                   <div class="card-title">
@@ -1034,27 +1063,54 @@
                     <div class="no-print" style="display:flex; gap:6px; flex-wrap:wrap;">
                       <button id="btnShortsFetchHooks" class="btn btn-ai btn-sm" onclick="fetchGeminiHooksForShorts()">✨ Gemini 후킹 제목 3안 불러오기</button>
                       <button class="btn btn-sm" onclick="runShortsQualityGatePreview()">🛡️ 품질 게이트 미리보기</button>
+                      <button type="button" class="btn btn-sm" onclick="copyShortsAntigravityPrompt()">📋 안티 요청문 복사</button>
                     </div>
+                  </div>
+
+                  <div class="toolbar no-print" style="margin-bottom:10px;">
+                    <button type="button" class="pill-btn active" data-shorts-src="site" onclick="setShortsSourceTab('site', this)">🏠 우리 시공 현장 (39건+)</button>
+                    <button type="button" class="pill-btn" data-shorts-src="hiroom" onclick="setShortsSourceTab('hiroom', this)">📝 공감·하자경고·썰 주제</button>
+                    <button type="button" class="pill-btn" data-shorts-src="detail3d" onclick="setShortsSourceTab('detail3d', this)">📐 3D 시공 단면 주제</button>
                   </div>
 
                   <div class="grid grid-2 mb-12">
                     <div>
-                      <label class="field-label">시공 현장 선택 (홈페이지 39건+ 자동 연동)</label>
-                      <select id="shortsProjectSelect" onchange="onShortsProjectSelected()"></select>
-                      <div id="shortsSelectedProjectInfo" class="text-muted" style="margin-top:6px;">현장을 선택하면 상세 정보가 표시됩니다.</div>
+                      <div id="shortsSrcSiteBox">
+                        <label class="field-label">시공 현장 선택 (홈페이지 39건+ 자동 연동)</label>
+                        <select id="shortsProjectSelect" onchange="onShortsProjectSelected()"></select>
+                        <div id="shortsSelectedProjectInfo" class="text-muted" style="margin-top:6px;">현장을 선택하면 상세 정보가 표시됩니다.</div>
+                      </div>
+                      <div id="shortsSrcHiroomBox" style="display:none;">
+                        <label class="field-label">히로움 · 세이프홈즈 · 썰스데이 추천 주제</label>
+                        <select id="shortsHiroomSelect"></select>
+                        <input id="shortsHiroomCustom" type="text" class="mt-12" placeholder="또는 블로그 URL / 직접 주제 입력 (선택)" />
+                      </div>
+                      <div id="shortsSrcDetail3dBox" style="display:none;">
+                        <label class="field-label">3D 시공 단면 주제 (Volka·Engineering Shortcuts·5대 법칙 적용)</label>
+                        <select id="shortsDetail3dSelect"></select>
+                        <input id="shortsDetail3dCustom" type="text" class="mt-12" placeholder="또는 신규 3D 시공 단면 직접 입력 (선택)" />
+                      </div>
                     </div>
-                    <div class="grid grid-3" style="gap:8px;">
+                    <div class="grid grid-2" style="gap:8px;">
                       <div>
-                        <label class="field-label">영상 포맷</label>
-                        <select id="shortsFormatSelect"></select>
+                        <label class="field-label">영상 포맷 (12종)</label>
+                        <select id="shortsFormatSelect" onchange="onShortsFormatSelectChanged()"></select>
                       </div>
                       <div>
                         <label class="field-label">목소리</label>
                         <select id="shortsVoiceSelect"></select>
                       </div>
                       <div>
-                        <label class="field-label">영상 호흡</label>
+                        <label class="field-label">목소리 감정 · 말투</label>
+                        <select id="shortsEmotionSelect"></select>
+                      </div>
+                      <div>
+                        <label class="field-label">영상 속도 · 호흡</label>
                         <select id="shortsPaceSelect"></select>
+                      </div>
+                      <div style="grid-column: 1 / -1;">
+                        <label class="field-label">영상 렌더링 방식</label>
+                        <select id="shortsEngineSelect"></select>
                       </div>
                     </div>
                   </div>
@@ -1134,6 +1190,24 @@
                           <tr><td colspan="4" class="text-muted">이력을 불러오는 중입니다...</td></tr>
                         </tbody>
                       </table>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- 2.8s Style Preview Lightbox Modal -->
+                <div id="shortsStyleModal" class="modal-backdrop" style="display:none;" onclick="closeShortsStyleModal()">
+                  <div class="shorts-style-modal-box" onclick="event.stopPropagation()">
+                    <video id="shortsStyleModalVideo" autoplay muted loop playsinline controls></video>
+                    <div style="flex:1; min-width:0;">
+                      <div id="shortsStyleModalRank" class="badge badge-GREEN" style="margin-bottom:8px;"></div>
+                      <h3 id="shortsStyleModalTitle" style="margin:0 0 8px; font-size:18px;"></h3>
+                      <div id="shortsStyleModalViews" style="font-weight:700; font-size:13.5px; color:#9a5b13; margin-bottom:8px;"></div>
+                      <p id="shortsStyleModalSummary" style="font-size:13.5px; margin:0 0 8px;"></p>
+                      <div id="shortsStyleModalUpgrade" class="alert alert-green" style="margin-bottom:12px; font-size:12.5px;"></div>
+                      <div style="display:flex; gap:8px;">
+                        <button type="button" class="btn btn-primary btn-sm" onclick="applyShortsStyleFromModal()">이 스타일로 세팅하기</button>
+                        <button type="button" class="btn btn-sm" onclick="closeShortsStyleModal()">닫기</button>
+                      </div>
                     </div>
                   </div>
                 </div>

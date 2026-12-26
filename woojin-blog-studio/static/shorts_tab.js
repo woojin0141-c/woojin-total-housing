@@ -14,6 +14,18 @@ const shortsState = {
   selectedOutputId: "",
   lastHookOptions: [],
   lastGatePreview: null,
+  formats: [],
+  voices: [],
+  emotions: [],
+  paces: [],
+  engines: [],
+  hiroomTopics: [],
+  detail3dTopics: [],
+  selectedFormatId: "formatB_3d_hybrid",
+  styleSortMode: "benchmark",
+  styleTableMode: false,
+  sourceTab: "site",
+  modalFormatId: "",
 };
 
 function openShortsStudioForSlug(slug) {
@@ -95,11 +107,24 @@ async function loadShortsStatus() {
     if (qVal) qVal.textContent = `${Number(q.videosInsertRemaining || 0)} / ${Number(q.videosInsertCap || 100)}`;
     if (qSub) qSub.textContent = `PT 기준 (${q.ptDate || "-"}) · 오늘 사용 ${Number(q.videosInsertUsed || 0)}회`;
 
-    // Populate Format / Voice / Pace dropdowns once
+    // Populate Format / Voice / Emotion / Pace / Engine / Topic dropdowns + Visual 12-Style Gallery
     const cats = d.catalogs || {};
-    _populateSelectOptions("shortsFormatSelect", cats.formats || [], (x) => `${x.num} ${x.name} (${x.duration})`, "id");
-    _populateSelectOptions("shortsVoiceSelect", cats.voices || [], (x) => x.name, "id");
-    _populateSelectOptions("shortsPaceSelect", cats.paces || [], (x) => x.name, "id");
+    shortsState.formats = cats.formats || [];
+    shortsState.voices = cats.voices || [];
+    shortsState.emotions = cats.emotions || [];
+    shortsState.paces = cats.paces || [];
+    shortsState.engines = cats.engines || [];
+    shortsState.hiroomTopics = cats.hiroomTopics || [];
+    shortsState.detail3dTopics = cats.detail3dTopics || [];
+
+    _populateSelectOptions("shortsFormatSelect", shortsState.formats, (x) => `[${x.rank}위] ${x.num} ${x.name} (${x.duration})`, "id");
+    _populateSelectOptions("shortsVoiceSelect", shortsState.voices, (x) => x.name, "id");
+    _populateSelectOptions("shortsEmotionSelect", shortsState.emotions, (x) => x.name, "id");
+    _populateSelectOptions("shortsPaceSelect", shortsState.paces, (x) => x.name, "id");
+    _populateSelectOptions("shortsEngineSelect", shortsState.engines, (x) => x.name, "id");
+    _populateSelectOptions("shortsHiroomSelect", shortsState.hiroomTopics, (x) => x.title, "id");
+    _populateSelectOptions("shortsDetail3dSelect", shortsState.detail3dTopics, (x) => x.title, "id");
+    renderShortsStyleGallery();
 
     // Quality Gate & Safety Audit Log Table
     const auditTbody = document.getElementById("shortsGateLogsTbody");
@@ -136,6 +161,201 @@ function _populateSelectOptions(elId, items, labelFn, valueKey) {
   sel.innerHTML = items
     .map((it) => `<option value="${escapeHtml(it[valueKey])}">${escapeHtml(labelFn(it))}</option>`)
     .join("");
+}
+
+function _rankMedalLabel(rank) {
+  if (rank === 1) return "🏆 1위";
+  if (rank === 2) return "🥈 2위";
+  if (rank === 3) return "🥉 3위";
+  return `${rank}위`;
+}
+
+function _getSortedShortsFormats() {
+  const arr = (shortsState.formats || []).slice();
+  if (shortsState.styleSortMode === "woojin") {
+    arr.sort((a, b) => (Number(b.woojinViews || 0) - Number(a.woojinViews || 0)) || (Number(b.benchmarkViews || 0) - Number(a.benchmarkViews || 0)));
+  } else {
+    arr.sort((a, b) => Number(b.benchmarkViews || 0) - Number(a.benchmarkViews || 0));
+  }
+  return arr;
+}
+
+function setShortsStyleSort(mode) {
+  shortsState.styleSortMode = mode === "woojin" ? "woojin" : "benchmark";
+  const b1 = document.getElementById("btnShortsSortBench");
+  const b2 = document.getElementById("btnShortsSortWoojin");
+  if (b1) b1.classList.toggle("active", shortsState.styleSortMode === "benchmark");
+  if (b2) b2.classList.toggle("active", shortsState.styleSortMode === "woojin");
+  renderShortsStyleGallery();
+}
+
+function toggleShortsStyleView() {
+  shortsState.styleTableMode = !shortsState.styleTableMode;
+  const grid = document.getElementById("shortsStyleCardsGrid");
+  const tbl = document.getElementById("shortsStyleTableWrap");
+  const btn = document.getElementById("btnShortsViewToggle");
+  if (grid) grid.style.display = shortsState.styleTableMode ? "none" : "grid";
+  if (tbl) tbl.style.display = shortsState.styleTableMode ? "block" : "none";
+  if (btn) {
+    btn.classList.toggle("active", shortsState.styleTableMode);
+    btn.textContent = shortsState.styleTableMode ? "🎞️ 카드 갤러리 보기" : "📊 12대 비교표 보기";
+  }
+}
+
+function renderShortsStyleGallery() {
+  const grid = document.getElementById("shortsStyleCardsGrid");
+  const tbody = document.getElementById("shortsStyleTableTbody");
+  if (!grid || !shortsState.formats.length) return;
+  const sorted = _getSortedShortsFormats();
+
+  grid.innerHTML = sorted
+    .map((f, idx) => {
+      const dispRank = idx + 1;
+      const isSel = f.id === shortsState.selectedFormatId;
+      const woojinStr = Number(f.woojinViews || 0) > 0 ? ` · 우리 ${Number(f.woojinViews).toLocaleString()}회` : "";
+      const chCls = f.igOk ? "badge-GREEN" : "badge-LOCK";
+      const vidHtml = f.previewUrl
+        ? `<video src="${safeUrl(f.previewUrl)}" autoplay muted loop playsinline preload="metadata"></video>`
+        : `<div class="shorts-thumb-empty" style="width:100%;height:100%;">2초</div>`;
+      return `
+        <div class="shorts-style-card ${isSel ? "selected" : ""}" onclick="selectShortsStyleCard('${escapeHtml(f.id)}')">
+          <div class="shorts-style-vid-wrap">
+            ${vidHtml}
+            <button type="button" class="shorts-style-zoom-btn" onclick="openShortsStyleModal('${escapeHtml(f.id)}', event)">🔍</button>
+          </div>
+          <div class="shorts-style-body">
+            <div style="display:flex; gap:4px; flex-wrap:wrap; margin-bottom:4px;">
+              <span class="badge badge-WARN">${escapeHtml(_rankMedalLabel(dispRank))}</span>
+              <span class="badge">${escapeHtml(f.num)}</span>
+              <span class="badge ${chCls}">${escapeHtml(f.badge)}</span>
+            </div>
+            <div class="shorts-style-title">${escapeHtml(f.name)}</div>
+            <div class="shorts-style-views">🔥 ${escapeHtml(f.benchmarkLabel || "")}${escapeHtml(woojinStr)}</div>
+            <div class="shorts-style-desc">${escapeHtml(f.summary || "")}</div>
+            <div class="shorts-style-up">✨ ${escapeHtml(f.upgradeNote || "")}</div>
+          </div>
+        </div>
+      `;
+    })
+    .join("");
+
+  if (tbody) {
+    tbody.innerHTML = sorted
+      .map((f, idx) => {
+        const dispRank = idx + 1;
+        const woojinStr = Number(f.woojinViews || 0) > 0 ? `<div style="color:#15803d;font-size:12px;">@인실반 ${Number(f.woojinViews).toLocaleString()}회</div>` : "";
+        const chCls = f.igOk ? "badge-GREEN" : "badge-LOCK";
+        const vidHtml = f.previewUrl
+          ? `<video class="shorts-style-tbl-vid" src="${safeUrl(f.previewUrl)}" autoplay muted loop playsinline onclick="openShortsStyleModal('${escapeHtml(f.id)}', event)"></video>`
+          : "-";
+        return `
+          <tr style="cursor:pointer;" onclick="selectShortsStyleCard('${escapeHtml(f.id)}')">
+            <td><span class="badge badge-WARN">${escapeHtml(_rankMedalLabel(dispRank))}</span><div class="text-muted">${escapeHtml(f.num)}</div></td>
+            <td>${vidHtml}</td>
+            <td><strong>${escapeHtml(f.name)}</strong><div class="text-muted">${escapeHtml(f.duration || "")}</div></td>
+            <td><strong style="color:#9a5b13;">${escapeHtml(f.benchmarkLabel || "")}</strong>${woojinStr}</td>
+            <td><span class="badge ${chCls}">${escapeHtml(f.badge)}</span></td>
+            <td><div style="color:#15803d;font-size:12px;">✨ ${escapeHtml(f.upgradeNote || "")}</div><div class="text-muted">${escapeHtml(f.bestFor || "")}</div></td>
+          </tr>
+        `;
+      })
+      .join("");
+  }
+}
+
+function selectShortsStyleCard(formatId) {
+  const f = shortsState.formats.find((x) => x.id === formatId);
+  if (!f) return;
+  shortsState.selectedFormatId = f.id;
+  const setVal = (id, val) => {
+    const el = document.getElementById(id);
+    if (el && val) el.value = val;
+  };
+  setVal("shortsFormatSelect", f.id);
+  setVal("shortsVoiceSelect", f.defaultVoice);
+  setVal("shortsEmotionSelect", f.defaultEmotion || "auto");
+  setVal("shortsPaceSelect", f.defaultPace || "standard");
+  setVal("shortsEngineSelect", f.defaultEngine);
+  if (f.defaultSource) {
+    const btn = document.querySelector(`[data-shorts-src="${f.defaultSource}"]`);
+    setShortsSourceTab(f.defaultSource, btn);
+  }
+  renderShortsStyleGallery();
+  showGlobalBanner(`🎬 [${f.num} ${f.name}] 스타일과 추천 목소리·감정·속도가 자동 세팅되었습니다.`, "green");
+}
+
+function onShortsFormatSelectChanged() {
+  const val = document.getElementById("shortsFormatSelect")?.value || "";
+  if (val) selectShortsStyleCard(val);
+}
+
+function setShortsSourceTab(tab, btnEl) {
+  shortsState.sourceTab = tab;
+  document.querySelectorAll("[data-shorts-src]").forEach((b) => b.classList.toggle("active", b.dataset.shortsSrc === tab));
+  const map = { site: "shortsSrcSiteBox", hiroom: "shortsSrcHiroomBox", detail3d: "shortsSrcDetail3dBox" };
+  Object.entries(map).forEach(([k, id]) => {
+    const el = document.getElementById(id);
+    if (el) el.style.display = k === tab ? "block" : "none";
+  });
+}
+
+function openShortsStyleModal(formatId, ev) {
+  if (ev) ev.stopPropagation();
+  const f = shortsState.formats.find((x) => x.id === formatId);
+  if (!f) return;
+  shortsState.modalFormatId = f.id;
+  const modal = document.getElementById("shortsStyleModal");
+  const vid = document.getElementById("shortsStyleModalVideo");
+  if (vid && f.previewUrl) vid.src = f.previewUrl;
+  const setTxt = (id, txt) => { const el = document.getElementById(id); if (el) el.textContent = txt; };
+  setTxt("shortsStyleModalRank", `${_rankMedalLabel(f.rank)} · ${f.num} · ${f.badge}`);
+  setTxt("shortsStyleModalTitle", f.name);
+  setTxt("shortsStyleModalViews", `🔥 ${f.benchmarkLabel || ""}` + (f.woojinViews ? ` · @인실반 ${Number(f.woojinViews).toLocaleString()}회` : ""));
+  setTxt("shortsStyleModalSummary", f.summary || "");
+  setTxt("shortsStyleModalUpgrade", `✨ ${f.upgradeNote || ""}`);
+  if (modal) modal.style.display = "flex";
+}
+
+function closeShortsStyleModal() {
+  const modal = document.getElementById("shortsStyleModal");
+  if (modal) modal.style.display = "none";
+}
+
+function applyShortsStyleFromModal() {
+  if (shortsState.modalFormatId) selectShortsStyleCard(shortsState.modalFormatId);
+  closeShortsStyleModal();
+}
+
+function copyShortsAntigravityPrompt() {
+  const fId = document.getElementById("shortsFormatSelect")?.value || shortsState.selectedFormatId;
+  const f = shortsState.formats.find((x) => x.id === fId) || { num: "", name: fId, id: fId, rank: "-" };
+  const getSelText = (id) => {
+    const el = document.getElementById(id);
+    return el && el.selectedOptions && el.selectedOptions[0] ? el.selectedOptions[0].textContent : "";
+  };
+  let srcDesc = "";
+  if (shortsState.sourceTab === "site") {
+    srcDesc = `우리 시공 현장 — ${getSelText("shortsProjectSelect")}`;
+  } else if (shortsState.sourceTab === "hiroom") {
+    const custom = (document.getElementById("shortsHiroomCustom")?.value || "").trim();
+    srcDesc = custom ? `공감·하자경고·썰(직접입력) — ${custom}` : getSelText("shortsHiroomSelect");
+  } else {
+    const custom = (document.getElementById("shortsDetail3dCustom")?.value || "").trim();
+    srcDesc = custom ? `3D 시공 단면(직접입력) — ${custom}` : getSelText("shortsDetail3dSelect");
+  }
+  const titleVal = (document.getElementById("shortsTitleInput")?.value || "").trim();
+  const lines = [
+    "[우진토탈하우징 숏츠 제작 요청 — 통합관리센터]",
+    `1. 포맷/소재: ${_rankMedalLabel(f.rank)} ${f.num} ${f.name} (${f.id})`,
+    `2. 목소리: ${getSelText("shortsVoiceSelect")}`,
+    `3. 목소리 감정/말투: ${getSelText("shortsEmotionSelect")}`,
+    `4. 영상 속도/호흡: ${getSelText("shortsPaceSelect")}`,
+    `5. 영상 렌더링 방식: ${getSelText("shortsEngineSelect")}`,
+    `6. 콘텐츠 소스: ${srcDesc}`,
+    "🛡️ 안전 운영 규칙: SNS Automation Safety Rules v2026.12 (공식 API 전용 · 비공개 6~24h 예약 · 지터 · AI 고지)",
+  ];
+  if (titleVal) lines.push(`※ 희망 제목: ${titleVal}`);
+  copyTextSafe(lines.join("\n"), "안티그래비티 요청문이 복사되었습니다! 채팅창에 그대로 붙여넣으세요.");
 }
 
 async function loadShortsProjects() {
@@ -332,6 +552,7 @@ async function runShortsRender(mode = "single") {
   const slug = (document.getElementById("shortsProjectSelect")?.value || "").trim();
   const format_id = document.getElementById("shortsFormatSelect")?.value || "insilvan_vlog";
   const voice_id = document.getElementById("shortsVoiceSelect")?.value || "gemini:Kore";
+  const emotion_id = document.getElementById("shortsEmotionSelect")?.value || "auto";
   const pace_id = document.getElementById("shortsPaceSelect")?.value || "standard";
   const custom_title = (document.getElementById("shortsTitleInput")?.value || "").trim();
   const custom_description = (document.getElementById("shortsDescInput")?.value || "").trim();
@@ -352,6 +573,7 @@ async function runShortsRender(mode = "single") {
       project_slug: slug,
       format_id,
       voice_id,
+      emotion_id,
       pace_id,
       mode,
       count: mode === "random_pack" ? 3 : 1,

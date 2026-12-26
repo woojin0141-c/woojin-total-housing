@@ -37,6 +37,7 @@ PT = dt.timezone(dt.timedelta(hours=-8))
 SHORTS_PIPELINE_DIR = Path(REPO_DIR) / "shorts-pipeline"
 SHORTS_VENV_PYTHON = SHORTS_PIPELINE_DIR / ".venv" / "Scripts" / "python.exe"
 SHORTS_OUTPUT_DIR = SHORTS_PIPELINE_DIR / "output"
+SHORTS_PREVIEWS_DIR = SHORTS_PIPELINE_DIR / "preview_clips"
 SHORTS_JOBS_DIR = SHORTS_OUTPUT_DIR / "_studio_jobs"
 SHORTS_PUBLIC_IMG_DIR = Path(REPO_DIR) / "public" / "images" / "projects"
 
@@ -56,32 +57,220 @@ AUTOPILOT_TASK_NAME = "WoojinDailyShortsAutopilot"
 YT_VIDEOS_INSERT_DAILY_CAP = 100
 DAILY_PUBLISH_TARGET = 3
 
-# Format, Voice, Pace Catalog (mirrored cleanly from shorts_studio_app.py for zero-import-side-effect UI)
+# 12 Elite Non-Duplicate Formats Ranked by Proven Views (2026-12-26 Volka/Engineering/SafeHomes/Ssul Upgrade)
 SHORTS_FORMATS: List[Dict[str, Any]] = [
-    {"id": "insilvan_vlog", "num": "1번", "name": "인실반 브이로그", "badge": "유튜브+인스타", "autopilot": True, "duration": "30~40초"},
-    {"id": "viral_story_letterbox", "num": "3번", "name": "썰·레터박스 쇼츠", "badge": "유튜브 전용", "autopilot": True, "duration": "22~30초"},
-    {"id": "fast_list_tips", "num": "4번", "name": "초고속 꿀템 리스트", "badge": "유튜브 전용", "autopilot": True, "duration": "25~35초"},
-    {"id": "luxury_hometour", "num": "5번", "name": "무자막 하이엔드 홈투어", "badge": "유튜브+인스타", "autopilot": True, "duration": "24~28초"},
-    {"id": "kinetic_whip_cinema", "num": "7번", "name": "키네틱 휩팬 시네마", "badge": "유튜브 전용", "autopilot": True, "duration": "22~26초"},
-    {"id": "hiroom_empathy_story", "num": "8번", "name": "히로움형 소비자 공감", "badge": "유튜브 최적", "autopilot": True, "duration": "32~45초"},
-    {"id": "material_lookbook", "num": "보너스", "name": "12초 자재 모음 룩북", "badge": "유튜브 전용", "autopilot": True, "duration": "12~14초"},
+    {
+        "rank": 1, "id": "formatB_3d_hybrid", "num": "9번 ★업그레이드", "name": "3D 시공 단면 하이브리드 (Volka 기법 통합)",
+        "badge": "유튜브+인스타", "igOk": True, "autopilot": False, "duration": "24초 (12초×2)",
+        "benchmarkViews": 12700000, "benchmarkLabel": "1,270만회 (3D 단면 1위)", "woojinViews": 0,
+        "upgradeNote": "Volka 회전 매립 피스 + 헤라 없는 Z-축 퍼티 와이프 + 5대 무결함 법칙 통합",
+        "summary": "Blender 5.3.1 OPTIX 3D 물리 뼈대 + Gemini Omni V2V 초실사 + 물리 ASMR (3대 브랜드 조건 잠금)",
+        "bestFor": "하이엔드 기술력 각인 (마이너스 걸레받이·히든도어·커튼박스 LED)",
+        "defaultVoice": "gemini:Charon", "defaultEmotion": "luxury_architect", "defaultPace": "standard", "defaultEngine": "blender_omni_hybrid", "defaultSource": "detail3d",
+    },
+    {
+        "rank": 2, "id": "before_after_detail_loop", "num": "6번", "name": "15초 비포애프터 무한루프",
+        "badge": "유튜브+인스타", "igOk": True, "autopilot": False, "duration": "15~18초",
+        "benchmarkViews": 5880000, "benchmarkLabel": "588만회 (글로벌 루프)", "woojinViews": 633,
+        "upgradeNote": "2× SSAA 무흔들림 + AI 비포/애프터 비교",
+        "summary": "자막·말 0%! BEFORE→AFTER 초단편 반전 반복으로 완시청률 150%+ 노리는 글로벌 포맷",
+        "bestFor": "시공 전/후 극적 대비, 인스타 감성 피드",
+        "defaultVoice": "none:bgm", "defaultEmotion": "auto", "defaultPace": "snappy", "defaultEngine": "nano_ai_hybrid", "defaultSource": "site",
+    },
+    {
+        "rank": 3, "id": "volka_15s_3d_asmr", "num": "10번 ★NEW", "name": "Volka형 15초 원테이크 3D ASMR",
+        "badge": "유튜브+인스타", "igOk": True, "autopilot": False, "duration": "15~18초",
+        "benchmarkViews": 2065947, "benchmarkLabel": "206.6만회 (Volka 실측)", "woojinViews": 0,
+        "upgradeNote": "신규 추가 — 무나레이션·자막 0줄 + 물리 SFX → 점등 비트드롭 & 거실 1-Take 줌아웃",
+        "summary": "단면 시공 ASMR(피스·메쉬·퍼티·LED) 후 점등 순간 비트드롭과 함께 거실로 원테이크 줌아웃",
+        "bestFor": "글로벌 알고리즘 폭발, 인스타·유튜브 하이엔드 라인조명",
+        "defaultVoice": "none:bgm", "defaultEmotion": "luxury_architect", "defaultPace": "snappy", "defaultEngine": "blender_omni_hybrid", "defaultSource": "detail3d",
+    },
+    {
+        "rank": 4, "id": "viral_story_letterbox", "num": "3번 ★업그레이드", "name": "썰·업계비밀 초고속 (썰스데이 통합)",
+        "badge": "유튜브 전용", "igOk": False, "autopilot": True, "duration": "24~40초",
+        "benchmarkViews": 1050000, "benchmarkLabel": "105만회 (썰스데이 11.2만·댓글43)", "woojinViews": 1233,
+        "upgradeNote": "썰스데이 통합 — 1.5초/컷 폭풍전환 + 직설 음슴체(~임) + 중앙 검정박스/레터박스 + 댓글 논쟁",
+        "summary": "업계 비밀 훅('업자가 자기집엔 안 하는 거') + 1.5초 초고속 컷 전환 + 음슴체/썰 톤",
+        "bestFor": "조회수·댓글 논쟁 폭발, 구축 리모델링 현실 썰",
+        "defaultVoice": "qwen:ceo_main", "defaultEmotion": "punchy_hook", "defaultPace": "turbo", "defaultEngine": "site_zero_jitter", "defaultSource": "site",
+    },
+    {
+        "rank": 5, "id": "fast_list_tips", "num": "4번", "name": "초고속 꿀템 리스트",
+        "badge": "유튜브 전용", "igOk": False, "autopilot": True, "duration": "25~35초",
+        "benchmarkViews": 580000, "benchmarkLabel": "58만회 (저장률 최상)", "woojinViews": 1423,
+        "upgradeNote": "우리 @인실반 실측 1,423회 (채널 2위) 검증 포맷",
+        "summary": "1.2초 빠른 템포 + 파스텔 번호 배지 + 속사포 추천 리스트로 저장률 극대화",
+        "bestFor": "욕실/주방 추천 자재 TOP 5, 인테리어 필수 꿀팁",
+        "defaultVoice": "gemini:Kore", "defaultEmotion": "bright_vlog", "defaultPace": "turbo", "defaultEngine": "site_zero_jitter", "defaultSource": "site",
+    },
+    {
+        "rank": 6, "id": "insilvan_vlog", "num": "1번", "name": "인실반 브이로그",
+        "badge": "유튜브+인스타", "igOk": True, "autopilot": True, "duration": "30~40초",
+        "benchmarkViews": 569000, "benchmarkLabel": "56.9만회 (@insil_van 인스타)", "woojinViews": 1426,
+        "upgradeNote": "우리 @인실반 유튜브 실측 1,426회 (채널 1위!)",
+        "summary": "친근한 손글씨 자막 + 핑거스냅 반전 + @insil_van 오리지널 감성 릴스",
+        "bestFor": "인스타 메인 릴스, 구독자 친밀도·팬덤 확장",
+        "defaultVoice": "qwen:insil_van_sig", "defaultEmotion": "bright_vlog", "defaultPace": "snappy", "defaultEngine": "site_zero_jitter", "defaultSource": "site",
+    },
+    {
+        "rank": 7, "id": "luxury_hometour", "num": "5번", "name": "무자막 하이엔드 홈투어",
+        "badge": "유튜브+인스타", "igOk": True, "autopilot": True, "duration": "24~28초",
+        "benchmarkViews": 250000, "benchmarkLabel": "25만회 (프리미엄 홈투어)", "woojinViews": 470,
+        "upgradeNote": "2× SSAA 무흔들림 롱테이크 + 로파이 호텔 라운지",
+        "summary": "자막·목소리 0% + 느린 호텔 라운지 롱테이크 + 감성 피아노 BGM으로 고급감 극대화",
+        "bestFor": "30~50평대 프리미엄 완공작, 쇼룸 TV·고단가 고객 신뢰",
+        "defaultVoice": "none:bgm", "defaultEmotion": "luxury_architect", "defaultPace": "slow_luxury", "defaultEngine": "site_zero_jitter", "defaultSource": "site",
+    },
+    {
+        "rank": 8, "id": "hiroom_empathy_story", "num": "8번 ★업그레이드", "name": "소비자 공감·하자경고 + 체크카드 (히로움×세이프홈즈)",
+        "badge": "유튜브 최적", "igOk": False, "autopilot": True, "duration": "42~62초",
+        "benchmarkViews": 59054, "benchmarkLabel": "5.9만회 (세이프홈즈TV 실측)", "woojinViews": 0,
+        "upgradeNote": "세이프홈즈TV 통합 — 상단 2줄 경고 + AI 하자 재연(누수·결로) + BGM 최소 + 엔딩 5줄 체크카드",
+        "summary": "히로움 공감 구조 + 세이프홈즈 AI 하자 재연 + 엔딩 5줄 블랙 체크카드로 저장·공유·상담 전환 최강",
+        "bestFor": "구축 아파트 실수요자 상담 유입, 블로그 글·하자 경고 영상화",
+        "defaultVoice": "gemini:Kore", "defaultEmotion": "empathy_advice", "defaultPace": "standard", "defaultEngine": "nano_ai_hybrid", "defaultSource": "hiroom",
+    },
+    {
+        "rank": 9, "id": "blueprint_3d_loop", "num": "11번 ★NEW", "name": "순수 3D 시공 원리 인포그래픽 + 무한루프",
+        "badge": "유튜브+인스타", "igOk": True, "autopilot": False, "duration": "24~28초",
+        "benchmarkViews": 7680, "benchmarkLabel": "7,680회 (당일 · Engineering Shortcuts)", "woojinViews": 0,
+        "upgradeNote": "신규 추가 — API 비용 0원 순수 Blender 3D + 2D 컬러 지시선/각도기 + 끝말잇기 무한루프",
+        "summary": "Omni 왜곡 0% · 비용 0원 순수 Blender 3D에 치수 지시선·각도기·끝말잇기 루프를 결합",
+        "bestFor": "9mm 문선·졸리컷 45도·무몰딩 단차 원리 교육 (완시청률 150%+)",
+        "defaultVoice": "gemini:Charon", "defaultEmotion": "calm_expert", "defaultPace": "standard", "defaultEngine": "blender_cycles_only", "defaultSource": "detail3d",
+    },
+    {
+        "rank": 10, "id": "material_lookbook", "num": "보너스", "name": "12초 자재 모음 룩북",
+        "badge": "유튜브 전용", "igOk": False, "autopilot": True, "duration": "12~14초",
+        "benchmarkViews": 1318, "benchmarkLabel": "채널 실측 1,318회 (채널 3위)", "woojinViews": 1318,
+        "upgradeNote": "우리 @인실반 실측 1,318회 검증 · 캡처율 최강 초단편",
+        "summary": "'캡처 준비!' 1초마다 자재 스펙 카드가 어반 재즈 비트에 맞춰 빠르게 전환되는 초단편",
+        "bestFor": "반복 재생·자재 캡처 저장률 확보",
+        "defaultVoice": "none:bgm", "defaultEmotion": "auto", "defaultPace": "turbo", "defaultEngine": "site_zero_jitter", "defaultSource": "site",
+    },
+    {
+        "rank": 11, "id": "kinetic_whip_cinema", "num": "7번", "name": "키네틱 휩팬 시네마",
+        "badge": "유튜브 전용", "igOk": False, "autopilot": True, "duration": "22~26초",
+        "benchmarkViews": 1200, "benchmarkLabel": "신규 고속 영상감 포맷", "woojinViews": 0,
+        "upgradeNote": "0초 3컷 플래시 몽타주 + 방향성 모션블러 휩팬 (박스 0%)",
+        "summary": "124BPM 스피드램프 모션블러 휩팬 + 0초 3컷 플래시로 사진만으로 역동적인 영상감 구현",
+        "bestFor": "젊은 타깃 구축 아파트 올수리 비포/애프터",
+        "defaultVoice": "gemini:Kore", "defaultEmotion": "punchy_hook", "defaultPace": "snappy", "defaultEngine": "site_zero_jitter", "defaultSource": "site",
+    },
+    {
+        "rank": 12, "id": "magazine_editorial", "num": "2번", "name": "매거진 쇼룸 브리핑",
+        "badge": "유튜브/홈페이지", "igOk": False, "autopilot": False, "duration": "40~55초",
+        "benchmarkViews": 900, "benchmarkLabel": "홈페이지·상담 신뢰 특화", "woojinViews": 0,
+        "upgradeNote": "건축 스펙 HUD + 샴페인 골드 스플릿 리빌 지원",
+        "summary": "차분한 건축 매거진 자막 + 컷별 자재 스펙 필 + 따뜻한 재즈 BGM 브리핑",
+        "bestFor": "홈페이지 포트폴리오 임베드, 고객 상담 자재 설명",
+        "defaultVoice": "gemini:Charon", "defaultEmotion": "calm_expert", "defaultPace": "standard", "defaultEngine": "site_zero_jitter", "defaultSource": "site",
+    },
 ]
 
 SHORTS_VOICES: List[Dict[str, str]] = [
     {"id": "gemini:Kore", "name": "Gemini 3.8 여성 실장 (Kore · 추천)"},
-    {"id": "gemini:Charon", "name": "Gemini 3.8 건축가 남성 (Charon)"},
-    {"id": "qwen:ceo_main", "name": "대표님 실제 목소리 (ceo_main)"},
+    {"id": "gemini:Charon", "name": "Gemini 3.8 건축가 남성 (Charon · 3D 표준)"},
+    {"id": "qwen:ceo_main", "name": "대표님 실제 목소리 (ceo_main · C-1안)"},
     {"id": "qwen:insil_van_sig", "name": "인실반 시그니처 (insil_van_sig)"},
     {"id": "gemini:Aoede", "name": "Gemini 3.8 친근한 여성 (Aoede)"},
-    {"id": "none:bgm", "name": "무음성 (BGM 전용)"},
+    {"id": "qwen:sister_songseokri", "name": "송석리 직원 목소리 (sister_songseokri)"},
+    {"id": "none:bgm", "name": "무음성 (전용 BGM / 물리 ASMR 전용)"},
+]
+
+SHORTS_EMOTIONS: List[Dict[str, str]] = [
+    {"id": "auto", "name": "🎯 포맷 맞춤 자동 감정"},
+    {"id": "calm_expert", "name": "🏛️ 차분·신뢰 전문가 (세이프홈즈·건축가)"},
+    {"id": "bright_vlog", "name": "✨ 밝고 통통 브이로그 (인실반)"},
+    {"id": "empathy_advice", "name": "💬 현실 조언·소비자 공감 (히로움)"},
+    {"id": "punchy_hook", "name": "🔥 강렬·음슴체 업계비밀 훅 (썰스데이)"},
+    {"id": "luxury_architect", "name": "🖤 럭셔리·절제 건축가 (3D 하이엔드)"},
+    {"id": "warm_family", "name": "🤍 따뜻·안심 상담 톤 (부모님 집)"},
 ]
 
 SHORTS_PACES: List[Dict[str, str]] = [
-    {"id": "slow_luxury", "name": "느리고 고급스럽게 (0.90×)"},
-    {"id": "standard", "name": "표준 안정 템포 (1.00×)"},
-    {"id": "snappy", "name": "빠르고 경쾌하게 (1.12×)"},
-    {"id": "turbo", "name": "초고속 숏폼 호흡 (1.22×)"},
+    {"id": "slow_luxury", "name": "🐢 느리고 고급스럽게 (0.90×)"},
+    {"id": "standard", "name": "⚖️ 표준 안정 템포 (1.00×)"},
+    {"id": "snappy", "name": "⚡ 빠르고 경쾌하게 (1.12×)"},
+    {"id": "turbo", "name": "🚀 초고속 숏폼 호흡 (1.22×)"},
 ]
+
+SHORTS_ENGINES: List[Dict[str, str]] = [
+    {"id": "blender_omni_hybrid", "name": "Blender 3D + Gemini Omni V2V 초실사 (공식 표준)"},
+    {"id": "blender_cycles_only", "name": "Blender 5.3.1 순수 Cycles 3D (비용 0원 · 루프)"},
+    {"id": "nano_ai_hybrid", "name": "우리 현장 사진 + 나노바나나 AI 하자/비교 컷"},
+    {"id": "site_zero_jitter", "name": "현장 실사 초고화질 무흔들림 (2× SSAA)"},
+]
+
+SHORTS_HIROOM_TOPICS: List[Dict[str, str]] = [
+    {"id": "old_apt_5_regrets", "title": "[세이프홈즈형 추천] 1000% 후회하는 구축 아파트 인테리어 5가지 (+엔딩 체크카드)"},
+    {"id": "contractor_never_do", "title": "[썰스데이형 추천] 인테리어 업자들이 자기 집엔 절대 안 하는 5가지 (음슴체)"},
+    {"id": "film_600", "title": "[제작완료] 필름 600만 원 썼는데 문 열면 10년 전 우리 집?!"},
+    {"id": "bathroom_regret", "title": "욕실 리모델링 500만 원 쓰고 6개월 만에 후회하는 3가지"},
+    {"id": "kitchen_gap", "title": "리바트 주방 넣었는데 냉장고장 틈새·걸레받이 망하는 이유"},
+    {"id": "sash_draft", "title": "창호 천만 원 넘게 바꿨는데 겨울에 외풍 들어오는 집 특징"},
+]
+
+SHORTS_DETAIL_3D_TOPICS: List[Dict[str, str]] = [
+    {"id": "ep03_volka_led", "title": "[Volka형 15초 추천] 무몰딩 천장 매립 라인 LED(PA-38) + 거실 원테이크 줌아웃"},
+    {"id": "ep04_9mm_loop", "title": "[순수 3D 루프 추천] 9mm 슬림 문선 + 걸레받이 직각 조인 치수 원리 (비용 0원)"},
+    {"id": "ep05_jollycut_niche", "title": "[3D 하이브리드] 욕실 45도 졸리컷 타일 코너 + 방수 매립 샴푸 선반 + 간접등"},
+    {"id": "ep06_concealed_faucet", "title": "[3D 하이브리드] 벽체 매립 수전 바디 시공 + 2중 방수 + 600각 포세린 마감"},
+    {"id": "ep01_shadowgap", "title": "[EP.01 완료] 매립형 마이너스 걸레받이 + 히든 3000K 간접 LED"},
+    {"id": "ep02_hiddendoor", "title": "[EP.02 완료] 히든도어 매립 알루미늄 프레임 + 메쉬테이프 + 3D 경첩"},
+]
+
+
+def _load_live_woojin_views_by_format() -> Dict[str, int]:
+    for cand in (
+        SHORTS_REPORTS_ROOT / "youtube_stats_history.json",
+        Path(r"D:\숏츠\_daily_reports\youtube_stats_history.json"),
+        Path(r"G:\내 드라이브\woojinhome\_shorts_handoff\_daily_reports\youtube_stats_history.json"),
+    ):
+        if cand.exists():
+            try:
+                hist = json.loads(cand.read_text(encoding="utf-8-sig"))
+                if isinstance(hist, dict) and hist:
+                    latest = sorted(hist.keys())[-1]
+                    best: Dict[str, int] = {}
+                    for row in hist.get(latest) or []:
+                        fid = str(row.get("format") or "")
+                        v = int(row.get("views") or 0)
+                        if v > best.get(fid, 0):
+                            best[fid] = v
+                    return best
+            except Exception:
+                pass
+    return {}
+
+
+def get_enriched_shorts_formats() -> List[Dict[str, Any]]:
+    live = _load_live_woojin_views_by_format()
+    items: List[Dict[str, Any]] = []
+    for f in SHORTS_FORMATS:
+        it = dict(f)
+        if f["id"] in live and live[f["id"]] > int(it.get("woojinViews", 0)):
+            it["woojinViews"] = live[f["id"]]
+        prev_p = SHORTS_PREVIEWS_DIR / f"{f['id']}.mp4"
+        it["previewUrl"] = f"/api/shorts/style-preview/{f['id']}" if prev_p.exists() else ""
+        items.append(it)
+    items.sort(key=lambda x: int(x.get("benchmarkViews", 0)), reverse=True)
+    for idx, it in enumerate(items, start=1):
+        it["rank"] = idx
+    return items
+
+
+def resolve_safe_style_preview_path(format_id: str) -> Optional[Path]:
+    if not format_id or not re.fullmatch(r"[a-zA-Z0-9_-]{2,48}", format_id):
+        return None
+    target = SHORTS_PREVIEWS_DIR / f"{format_id}.mp4"
+    real_root = os.path.realpath(str(SHORTS_PREVIEWS_DIR))
+    real_target = os.path.realpath(str(target))
+    if not real_target.startswith(real_root + os.sep):
+        return None
+    p = Path(real_target)
+    return p if p.is_file() else None
 
 JOBS_LOCK = threading.Lock()
 ACTIVE_SHORTS_JOBS: Dict[str, Dict[str, Any]] = {}
@@ -335,9 +524,13 @@ def get_shorts_status() -> Dict[str, Any]:
             "auditLog": audit_entries,
         },
         "catalogs": {
-            "formats": SHORTS_FORMATS,
+            "formats": get_enriched_shorts_formats(),
             "voices": SHORTS_VOICES,
+            "emotions": SHORTS_EMOTIONS,
             "paces": SHORTS_PACES,
+            "engines": SHORTS_ENGINES,
+            "hiroomTopics": SHORTS_HIROOM_TOPICS,
+            "detail3dTopics": SHORTS_DETAIL_3D_TOPICS,
         },
     }
 
@@ -717,6 +910,7 @@ def start_shorts_render_job(
     project_slug: str = "",
     format_id: str = "insilvan_vlog",
     voice_id: str = "gemini:Kore",
+    emotion_id: str = "auto",
     pace_id: str = "standard",
     mode: str = "single",  # "single" | "random_pack"
     count: int = 1,
@@ -763,6 +957,7 @@ def start_shorts_render_job(
             "--format", format_id or "insilvan_vlog",
             "--slug", project_slug,
             "--video-pace", pace_id or "standard",
+            "--voice-emotion", emotion_id or "auto",
         ]
         if v_engine == "gemini":
             cmd += ["--voice-engine", "gemini", "--gemini-voice", v_name or "Kore"]
