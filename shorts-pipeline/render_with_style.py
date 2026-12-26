@@ -1,4 +1,4 @@
-"""
+r"""
 스타일 프리셋 기반 원클릭 릴스/쇼츠 렌더 런처
 - 저장된 스타일 프리셋(`styles/insilvan_vlog.json`, `styles/magazine_editorial.json` 등) 중 하나를 골라
   한 줄 명령으로 렌더링합니다.

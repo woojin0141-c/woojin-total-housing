@@ -801,8 +801,8 @@ async function loadCooldown() {
         <td>${c7}</td>
         <td>${c14}</td>
         <td style="white-space:nowrap;">
-          ${!l.check_7d_done ? `<button class="btn btn-sm" onclick="openCheckStageModal(${l.id}, '7d', '${esc(l.log_no)}')">7일 완료</button>` : ""}
-          ${!l.check_14d_done ? `<button class="btn btn-sm btn-ghost" onclick="openCheckStageModal(${l.id}, '14d', '${esc(l.log_no)}')">14일 완료</button>` : ""}
+          ${!l.check_7d_done ? `<button class="btn btn-sm" onclick="openCheckStageModal(${Number(l.id)}, '7d', '${esc(l.log_no)}')">7일 완료</button>` : ""}
+          ${!l.check_14d_done ? `<button class="btn btn-sm btn-ghost" onclick="openCheckStageModal(${Number(l.id)}, '14d', '${esc(l.log_no)}')">14일 완료</button>` : ""}
         </td>
       </tr>
     `;
@@ -1129,7 +1129,7 @@ async function runDraftAnalyze(forcedRotation = null) {
     : "";
 
   const rotBtns = (r.ctaSuggestion.allRotations || []).map((t) =>
-    `<button class="btn btn-sm ${t.id === r.ctaSuggestion.rotationId ? "btn-primary" : ""}" onclick="runDraftAnalyze('${t.id}')">${esc(t.id)}번 안내문</button>`
+    `<button class="btn btn-sm ${t.id === r.ctaSuggestion.rotationId ? "btn-primary" : ""}" onclick="runDraftAnalyze('${esc(t.id)}')">${esc(t.id)}번 안내문</button>`
   ).join("");
 
   const cleanedNotes = r.ctaSuggestion.autoCleanedNotes || [];
@@ -1267,15 +1267,15 @@ async function loadPlans() {
       return `
         <tr>
           <td>
-            <select class="status-select" onchange="updatePlanStatus(${p.id}, this.value)">${opts}</select>
+            <select class="status-select" onchange="updatePlanStatus(${Number(p.id)}, this.value)">${opts}</select>
           </td>
           <td><strong>${esc(p.keyword)}</strong></td>
           <td>${esc(p.planned_title || p.memo || "-")}</td>
           <td>${esc(volStr)}</td>
           <td>${esc(p.target_date || "-")} <div class="text-muted">${esc(p.assignee)}</div></td>
           <td class="no-print" style="white-space:nowrap;">
-            <button class="btn btn-sm" onclick="openPlanInEditor(${p.id})">글쓰기</button>
-            <button class="btn btn-sm btn-ghost" onclick="deletePlan(${p.id})">삭제</button>
+            <button class="btn btn-sm" onclick="openPlanInEditor(${Number(p.id)})">글쓰기</button>
+            <button class="btn btn-sm btn-ghost" onclick="deletePlan(${Number(p.id)})">삭제</button>
           </td>
         </tr>
       `;

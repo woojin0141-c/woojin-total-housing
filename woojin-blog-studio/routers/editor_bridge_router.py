@@ -26,20 +26,20 @@ router = APIRouter(prefix="/api/editor-bridge", tags=["EditorBridge"])
 
 
 class PatchReplacementItem(BaseModel):
-    find: str
-    replace: str
-    reason: Optional[str] = "사용자 지정 치환"
+    find: str = Field(..., min_length=1, max_length=2000)
+    replace: str = Field(..., max_length=2000)
+    reason: Optional[str] = Field("사용자 지정 치환", max_length=200)
 
 
 class CreatePatchRequest(BaseModel):
-    log_no: str
-    custom_title: Optional[str] = None
-    custom_body: Optional[str] = None
-    custom_cta_rotation: Optional[str] = None
-    custom_tags: Optional[List[str]] = None
-    custom_replacements: Optional[List[PatchReplacementItem]] = None
-    edit_summary: Optional[str] = None
-    created_by: Optional[str] = "통합관리센터"
+    log_no: str = Field(..., min_length=1, max_length=32)
+    custom_title: Optional[str] = Field(None, max_length=300)
+    custom_body: Optional[str] = Field(None, max_length=100_000)
+    custom_cta_rotation: Optional[str] = Field(None, max_length=4)
+    custom_tags: Optional[List[str]] = Field(None, max_length=20)
+    custom_replacements: Optional[List[PatchReplacementItem]] = Field(None, max_length=50)
+    edit_summary: Optional[str] = Field(None, max_length=500)
+    created_by: Optional[str] = Field("통합관리센터", max_length=40)
 
 
 class MarkAppliedRequest(BaseModel):
@@ -47,8 +47,8 @@ class MarkAppliedRequest(BaseModel):
 
 
 class MarkPublishedRequest(BaseModel):
-    before_rank: Optional[str] = ""
-    summary_override: Optional[str] = ""
+    before_rank: Optional[str] = Field("", max_length=100)
+    summary_override: Optional[str] = Field("", max_length=500)
 
 
 def _get_app_analyzer():

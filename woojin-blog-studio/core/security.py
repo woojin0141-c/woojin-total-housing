@@ -7,7 +7,9 @@ from typing import Iterable, List, Tuple
 
 MAX_EXCEL_UPLOAD_BYTES = 20 * 1024 * 1024       # 20 MB upload cap
 MAX_EXCEL_UNCOMPRESSED_BYTES = 100 * 1024 * 1024  # 100 MB ZIP-bomb cap
+MAX_CSV_UPLOAD_BYTES = 10 * 1024 * 1024         # 10 MB CSV upload cap
 ZIP_MAGIC_BYTES = b"PK\x03\x04"
+DISGUISED_BINARY_PREFIXES = (b"PK\x03\x04", b"MZ", b"\x7fELF", b"%PDF-", b"\x89PNG\r\n\x1a\n")
 FORMULA_PREFIXES = ("=", "+", "-", "@", "\t", "\r")
 
 
@@ -70,6 +72,28 @@ def validate_excel_upload(filename: str, raw_bytes: bytes) -> Tuple[bool, str]:
     except Exception as e:
         return False, f"엑셀 파일 사전 검증 실패: {e}"
 
+    return True, "OK"
+
+
+def validate_csv_upload(filename: str, raw_bytes: bytes, max_bytes: int = MAX_CSV_UPLOAD_BYTES) -> Tuple[bool, str]:
+    """
+    Validate uploaded CSV bytes before parsing:
+      1) .csv extension check
+      2) Non-empty and <= 10 MB size cap
+      3) Reject null bytes or disguised binary/executable magic headers
+    """
+    fname = os.path.basename(filename or "")
+    if not fname.lower().endswith(".csv"):
+        return False, "보안상 .csv 형식의 파일만 업로드할 수 있습니다."
+    if not raw_bytes:
+        return False, "빈 CSV 파일은 업로드할 수 없습니다."
+    if len(raw_bytes) > max_bytes:
+        return False, f"CSV 파일 크기가 {max_bytes // (1024 * 1024)}MB 제한을 초과했습니다."
+    for prefix in DISGUISED_BINARY_PREFIXES:
+        if raw_bytes.startswith(prefix):
+            return False, "CSV 형식이 아닌 바이너리/실행 파일이 감지되어 차단되었습니다."
+    if b"\x00" in raw_bytes[:8192]:
+        return False, "허용되지 않는 바이너리(NULL 바이트)가 포함된 파일입니다."
     return True, "OK"
 
 

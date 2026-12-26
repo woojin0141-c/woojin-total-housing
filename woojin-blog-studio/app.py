@@ -278,7 +278,19 @@ def create_app() -> FastAPI:
         response.headers.setdefault("X-Content-Type-Options", "nosniff")
         response.headers.setdefault("X-Frame-Options", "SAMEORIGIN")
         response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+        response.headers.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
+        response.headers.setdefault("X-Permitted-Cross-Domain-Policies", "none")
+        if request.url.path.startswith("/api/"):
+            response.headers.setdefault("Cache-Control", "no-store")
         return response
+
+    @application.exception_handler(Exception)
+    async def safe_unhandled_exception_handler(request: Request, exc: Exception):
+        logger.exception("Unhandled error on %s %s", request.method, request.url.path)
+        return JSONResponse(
+            status_code=500,
+            content={"ok": False, "detail": "서버 처리 중 내부 오류가 발생했습니다. 로그를 확인해 주세요."},
+        )
 
     application.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
     application.include_router(sns_router)

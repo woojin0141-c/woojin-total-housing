@@ -17,6 +17,7 @@ from collectors.youtube_collector import (
     import_youtube_studio_csv,
 )
 from core.db import compute_w_index, get_conn, write_tx
+from core.security import validate_csv_upload
 from engines.comment_intent_kiwi import classify_inquiry_comments
 from engines.instagram_w_index import (
     check_instagram_caption,
@@ -161,10 +162,9 @@ async def youtube_import_csv(
     followers_count: Optional[int] = Form(None),
 ):
     raw = await file.read()
-    if not raw:
-        raise HTTPException(status_code=400, detail="빈 CSV 파일입니다.")
-    if len(raw) > MAX_CSV_BYTES:
-        raise HTTPException(status_code=400, detail="CSV 파일 크기가 10MB 제한을 초과했습니다.")
+    ok, reason = validate_csv_upload(file.filename or "upload.csv", raw, max_bytes=MAX_CSV_BYTES)
+    if not ok:
+        raise HTTPException(status_code=400, detail=reason)
     try:
         res = await anyio.to_thread.run_sync(import_youtube_studio_csv, raw, handle, followers_count)
     except ValueError as exc:
@@ -194,10 +194,9 @@ async def instagram_import_csv(
     followers_count: Optional[int] = Form(None),
 ):
     raw = await file.read()
-    if not raw:
-        raise HTTPException(status_code=400, detail="빈 CSV 파일입니다.")
-    if len(raw) > MAX_CSV_BYTES:
-        raise HTTPException(status_code=400, detail="CSV 파일 크기가 10MB 제한을 초과했습니다.")
+    ok, reason = validate_csv_upload(file.filename or "upload.csv", raw, max_bytes=MAX_CSV_BYTES)
+    if not ok:
+        raise HTTPException(status_code=400, detail=reason)
     try:
         res = await anyio.to_thread.run_sync(import_meta_business_csv, raw, handle, followers_count)
     except ValueError as exc:
