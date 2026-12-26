@@ -5,14 +5,17 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>우진토탈하우징 통합관리센터</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23181818'/%3E%3Ctext x='16' y='22' text-anchor='middle' font-family='sans-serif' font-size='18' font-weight='800' fill='%23ffffff'%3EW%3C/text%3E%3C/svg%3E" />
-  <link rel="stylesheet" href="/static/style.css" />
+  <link rel="stylesheet" href="/static/style.css?v=4.1.1" />
 </head>
 <body>
   <div class="app-shell">
     <!-- ==================== LEFT FIXED SIDEBAR (5 MENUS) ==================== -->
     <aside id="leftSidebar" class="left-sidebar no-print" aria-label="주 메뉴">
       <div class="sidebar-brand">
-        <div class="sidebar-brand-title">우진토탈하우징<br/>통합관리센터</div>
+        <div class="sidebar-brand-head">
+          <div class="sidebar-brand-title">우진토탈하우징<br/>통합관리센터</div>
+          <button type="button" class="mobile-sidebar-close" aria-label="메뉴 닫기" onclick="toggleMobileSidebar(false)">✕</button>
+        </div>
         <div class="sidebar-brand-sub">
           <span>전사 마케팅 · AI 검색 · 포털 관제</span>
           <span class="version-tag">v4.1</span>
@@ -509,17 +512,17 @@
                       <label class="field-label">① 블로그 제목 (45자 이하 추천 · 쉼표/기호는 2개 이하) <button class="help-q" onclick="focusHelp('h3-step')">?</button></label>
                       <input id="draftTitle" type="text" placeholder="예: [해운대 센텀SK뷰 34평] 600각 포세린 욕실 2개소 조적 파티션 시공 후기" oninput="onDraftInputChanged()" />
                     </div>
-                    <div class="grid mb-12" style="grid-template-columns: 1.5fr 0.75fr 0.95fr; gap: 10px;">
+                    <div class="grid draft-meta-grid mb-12">
                       <div>
                         <label class="field-label">② 노리는 검색어</label>
                         <input id="draftKeyword" type="text" placeholder="예: 센텀SK뷰 욕실 리모델링" oninput="onDraftInputChanged()" />
                       </div>
                       <div>
-                        <label class="field-label">③ 사진 장수</label>
+                        <label class="field-label" style="white-space:nowrap;">③ 사진 장수</label>
                         <input id="draftImages" type="number" value="28" min="0" max="120" oninput="onDraftInputChanged()" />
                       </div>
                       <div>
-                        <label class="field-label">④ 옛날 글 번호</label>
+                        <label class="field-label" style="white-space:nowrap;">④ 옛날 글 번호</label>
                         <input id="draftEditLogNo" type="text" placeholder="새 글은 비움" oninput="onDraftInputChanged()" />
                       </div>
                     </div>
@@ -1306,8 +1309,8 @@
                     <span id="sysBackupCountBadge" class="badge">0개</span>
                   </div>
                   <div class="table-wrap" style="max-height:220px; overflow-y:auto;">
-                    <table>
-                      <thead><tr><th>백업 파일명</th><th>크기</th><th>생성 시각</th></tr></thead>
+                    <table class="compact-table backup-table">
+                      <thead><tr><th style="width:52%;">백업 파일명</th><th style="width:20%;">크기</th><th style="width:28%;">생성 시각</th></tr></thead>
                       <tbody id="sysBackupsTbody">
                         <tr><td colspan="3" class="text-muted">불러오는 중...</td></tr>
                       </tbody>
@@ -1419,9 +1422,9 @@
     </div>
   </div>
 
-  <script src="/static/app.js"></script>
+  <script src="/static/app.js?v=4.1.1"></script>
   <script src="/static/sns_tabs.js"></script>
   <script src="/static/shorts_tab.js"></script>
-  <script src="/static/control_center.js"></script>
+  <script src="/static/control_center.js?v=4.1.1"></script>
 </body>
 </html>

@@ -1,12 +1,12 @@
 @echo off
 chcp 65001 >nul
-title Woojin Control Center v4.0
+title Woojin Control Center v4.1
 cd /d "%~dp0"
 set "STUDIO_PORT=8766"
 
 echo ============================================================
-echo   우진토탈하우징 통합관리센터 v4.0 (http://localhost:8766)
-echo   홈페이지 GEO · 블로그 · 유튜브 · 인스타 · 견적 포털 관제
+echo   우진토탈하우징 통합관리센터 v4.1 (http://localhost:8766)
+echo   홈페이지 GEO · 블로그 · 유튜브 · 인스타 · 숏츠 · 포털 관제
 echo ============================================================
 
 if not exist ".venv\Scripts\python.exe" (

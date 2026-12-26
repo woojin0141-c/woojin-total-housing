@@ -482,9 +482,11 @@ class YouTubeCollector:
             top = ((item.get("snippet") or {}).get("topLevelComment") or {}).get("snippet") or {}
             txt = str(top.get("textDisplay") or top.get("textOriginal") or "").strip()
             if txt:
+                author_ch_id = str((top.get("authorChannelId") or {}).get("value") or "").strip()
                 out.append({
                     "id": str(item.get("id") or ""),
                     "author": str(top.get("authorDisplayName") or "시청자"),
+                    "authorChannelId": author_ch_id,
                     "text": txt,
                     "publishedAt": str(top.get("publishedAt") or ""),
                     "videoId": video_id,
@@ -681,8 +683,27 @@ class YouTubeCollector:
             if comments_val and comments_val > 0:
                 vid_comments = self.fetch_video_comments(vid, max_results=50)
                 total_comments_fetched += len(vid_comments)
-                if vid_comments:
-                    inq_res = classify_inquiry_comments(vid_comments, config=self.config)
+                own_names = {
+                    n.strip().lower()
+                    for n in (
+                        handle,
+                        (handle or "").lstrip("@"),
+                        snippet.get("title") or "",
+                        "@" + (snippet.get("title") or "").lstrip("@"),
+                    )
+                    if n and n.strip()
+                }
+                viewer_comments = [
+                    cm
+                    for cm in vid_comments
+                    if not (
+                        (channel_id and cm.get("authorChannelId") == channel_id)
+                        or (cm.get("author") or "").strip().lower() in own_names
+                        or (cm.get("author") or "").strip().lstrip("@").lower() in own_names
+                    )
+                ]
+                if viewer_comments:
+                    inq_res = classify_inquiry_comments(viewer_comments, config=self.config)
                     total_inquiry_comments += int(inq_res.get("inquiryCount") or 0)
 
             extra_payload = {

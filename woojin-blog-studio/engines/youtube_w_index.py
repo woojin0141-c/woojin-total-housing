@@ -365,7 +365,18 @@ def compute_youtube_overview_from_db(handle: str = "@인실반", db_path: Option
     finally:
         conn.close()
 
-    # Aggregate stored kiwipiepy inquiry comments from extra_json
+    # Aggregate stored kiwipiepy inquiry comments from extra_json (excluding own channel's pinned comments)
+    own_channel_id = str(acc["external_id"] or "").strip()
+    own_names = {
+        n.strip().lower()
+        for n in (
+            acc["handle"] or "",
+            str(acc["handle"] or "").lstrip("@"),
+            acc["display_name"] or "",
+            "@" + str(acc["display_name"] or "").lstrip("@"),
+        )
+        if n and n.strip()
+    }
     all_inquiry_comments: List[Dict[str, Any]] = []
     for c in contents:
         raw_ex = c.get("extra_json") or "{}"
@@ -373,7 +384,19 @@ def compute_youtube_overview_from_db(handle: str = "@인실반", db_path: Option
             ex = json.loads(raw_ex) if isinstance(raw_ex, str) else {}
         except Exception:
             ex = {}
-        for cm in ex.get("inquiry_comments") or []:
+        raw_list = ex.get("inquiry_comments") or []
+        viewer_inquiries = [
+            cm
+            for cm in raw_list
+            if not (
+                (own_channel_id and str(cm.get("authorChannelId") or "").strip() == own_channel_id)
+                or str(cm.get("author") or "").strip().lower() in own_names
+                or str(cm.get("author") or "").strip().lstrip("@").lower() in own_names
+            )
+        ]
+        if raw_list and len(viewer_inquiries) != len(raw_list):
+            c["inquiry_comment_count"] = len(viewer_inquiries)
+        for cm in viewer_inquiries:
             all_inquiry_comments.append(cm)
 
     scored = score_youtube_channel(

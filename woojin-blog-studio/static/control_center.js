@@ -114,6 +114,7 @@ function toggleMobileSidebar(forceOpen = null) {
 }
 
 function switchMenu(menuId, optionalTabId = "") {
+  toggleMobileSidebar(false);
   centerState.activeMenu = menuId;
   document.querySelectorAll(".side-menu-btn").forEach((b) => {
     b.classList.toggle("active", b.dataset.menu === menuId);
@@ -123,7 +124,6 @@ function switchMenu(menuId, optionalTabId = "") {
   });
   const bc = document.getElementById("topbarBreadcrumb");
   if (bc) bc.textContent = MENU_TITLES[menuId] || "우진토탈하우징 통합관리센터";
-  toggleMobileSidebar(false);
 
   if (menuId === "menu-marketing") {
     const targetTab = optionalTabId || state.activeTab || "tab1";
@@ -794,15 +794,17 @@ async function loadSystemOverview() {
         setEmptyTableRow(bkTbody, 3, "아직 백업 파일이 없습니다. 상단 [지금 DB 무중단 백업]을 눌러 생성하세요.");
       } else {
         bkTbody.innerHTML = items
-          .map(
-            (b) => `
+          .map((b) => {
+            const fullTs = String(b.createdAt || "");
+            const shortTs = fullTs.length >= 16 ? fullTs.slice(5, 16) : fullTs;
+            return `
             <tr>
-              <td><code style="font-size:12px;word-break:break-all;">${escapeHtml(b.filename)}</code></td>
+              <td><code style="font-size:11.5px;word-break:break-all;">${escapeHtml(b.filename)}</code></td>
               <td style="white-space:nowrap;">${Number(b.sizeKb || 0).toLocaleString()} KB</td>
-              <td class="text-muted" style="white-space:nowrap;font-size:12px;">${escapeHtml(b.createdAt)}</td>
+              <td class="text-muted" title="${escapeHtml(fullTs)}" style="font-size:12px;">${escapeHtml(shortTs)}</td>
             </tr>
-          `
-          )
+          `;
+          })
           .join("");
       }
     }

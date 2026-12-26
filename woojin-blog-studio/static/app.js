@@ -367,9 +367,9 @@ async function loadHealth() {
 
     const shareUrl = d.officeShareUrl || d.lanUrl || "";
     document.getElementById("healthPill").innerHTML = `
-      <span>직원PC <strong>${esc(shareUrl)}</strong></span>
+      <span class="status-pill-url">직원PC <strong>${esc(shareUrl)}</strong></span>
       <button class="copy-mini-btn" onclick="copyShareUrl()">복사</button>
-      <span>· 글 ${d.postsCount}개 · 🔒${d.lockedCount}</span>
+      <span class="status-pill-meta">· 글 ${d.postsCount}개 · 🔒${d.lockedCount}</span>
     `;
 
     const hpNote = document.getElementById("analyzerCorpusNote");

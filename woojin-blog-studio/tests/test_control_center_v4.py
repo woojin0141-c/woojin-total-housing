@@ -122,3 +122,65 @@ def test_control_center_home_geo_citations_portal_and_system_apis():
         assert "meta" in sd["apis"]
         assert "gemini" in sd["apis"]
         assert "49편" in sd["staffGuideMarkdown"]
+
+
+def test_home_summary_recommendations_have_sequential_priorities():
+    import app as studio_app
+
+    os.environ["STUDIO_DISABLE_SCHEDULER"] = "1"
+    test_app = studio_app.create_app()
+    with TestClient(test_app) as client:
+        r = client.get("/api/center/home-summary?probe_live=false")
+        assert r.status_code == 200
+        recs = r.json()["recommendations"]
+        assert len(recs) == 3
+        assert [rec["priority"] for rec in recs] == [1, 2, 3]
+
+
+def test_youtube_overview_excludes_own_channel_pinned_comments_from_inquiries(tmp_path):
+    import json
+    from core.db import get_conn, init_schema, write_tx
+    from engines.youtube_w_index import compute_youtube_overview_from_db
+
+    db_file = str(tmp_path / "yt_own_filter.db")
+    conn = get_conn(db_file)
+    init_schema(conn)
+    conn.close()
+
+    with write_tx(db_file) as conn:
+        row = conn.execute(
+            "SELECT id FROM sns_accounts WHERE platform='YOUTUBE' AND handle='@인실반'"
+        ).fetchone()
+        assert row is not None
+        acc_id = row["id"]
+        conn.execute(
+            "UPDATE sns_accounts SET external_id='UC_OWN_TEST', display_name='인테리어실무반' WHERE id=?",
+            (acc_id,),
+        )
+        extra = json.dumps({
+            "inquiry_comments": [
+                {"id": "c_own", "author": "@인실반", "text": "시공 디테일 댓글로 남겨주세요!", "matchedKeywords": ["시공"], "confidence": "HIGH", "videoId": "v1"},
+                {"id": "c_viewer", "author": "@부산고객", "text": "32평 올수리 견적 문의드립니다", "matchedKeywords": ["견적", "문의"], "confidence": "HIGH", "videoId": "v1"},
+            ]
+        }, ensure_ascii=False)
+        cur2 = conn.execute(
+            """
+            INSERT INTO sns_contents (account_id, platform, content_id, content_type, title, caption, published_at, cohort, extra_json, updated_at)
+            VALUES (?, 'YOUTUBE', 'v1', 'YT_SHORTS', '테스트 쇼츠', '설명', '2026-12-25', 'POST_20260824', ?, '2026-12-26T00:00:00+09:00')
+            """,
+            (acc_id, extra),
+        )
+        cpk = cur2.lastrowid
+        conn.execute(
+            """
+            INSERT INTO sns_content_metrics (content_pk, captured_at, views, likes, comments, inquiry_comment_count)
+            VALUES (?, '2026-12-26T00:00:00+09:00', 500, 20, 2, 2)
+            """,
+            (cpk,),
+        )
+
+    ov = compute_youtube_overview_from_db("@인실반", db_path=db_file)
+    assert ov["ok"] is True
+    assert ov["inquiryComments"]["inquiryCount"] == 1
+    assert [m["author"] for m in ov["inquiryComments"]["matchedComments"]] == ["@부산고객"]
+    assert ov["metrics"]["inquiryCommentsTotal"] == 1

@@ -246,6 +246,12 @@ def test_naver_api_limits_atomic_limiter_and_24h_cache(tmp_path):
         },
     )
 
+    # Wait briefly if we are near the end of a wall-clock second to prevent 1s boundary flake
+    import time as _time
+    frac = _time.time() % 1.0
+    if frac > 0.65:
+        _time.sleep(1.03 - frac)
+
     # Atomic QPS limit enforcement (wait_on_qps=False)
     for expected in (1, 2, 3):
         info = limiter.acquire("naver_search", cost=1, wait_on_qps=False)

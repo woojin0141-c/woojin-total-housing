@@ -71,6 +71,24 @@ a:focus-visible {
   border-bottom: 1px solid var(--border);
   background: var(--bg);
 }
+.sidebar-brand-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+.mobile-sidebar-close {
+  display: none;
+  min-width: 34px;
+  min-height: 34px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg);
+  color: var(--ink);
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+  flex-shrink: 0;
+}
 .sidebar-brand-title {
   font-size: 16px;
   font-weight: 800;
@@ -372,9 +390,10 @@ a:focus-visible {
   color: var(--ink);
   cursor: pointer;
   white-space: nowrap;
-  transition: background 0.12s, color 0.12s;
 }
-.nav-tab:hover { background: var(--surface-alt); }
+@media (hover: hover) {
+  .nav-tab:hover { background: var(--surface-alt); }
+}
 .nav-tab.active {
   background: var(--ink);
   color: #ffffff;
@@ -412,6 +431,9 @@ a:focus-visible {
 .grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .grid-editor { grid-template-columns: 1.05fr 0.95fr; align-items: start; }
+.draft-meta-grid { grid-template-columns: minmax(0, 1.6fr) minmax(96px, 0.8fr) minmax(120px, 1fr); gap: 10px; }
+.compact-table { table-layout: fixed; width: 100%; font-size: 12.5px; }
+.compact-table th, .compact-table td { padding: 7px 8px; white-space: normal; word-break: break-word; }
 
 .card {
   background: var(--bg);
@@ -715,6 +737,24 @@ tr:hover td { background: #faf9f6; }
   padding: 20px 24px;
   font-size: 14.5px;
   line-height: 1.75;
+  min-width: 0;
+  overflow-x: hidden;
+}
+.guide-viewer .table-wrap {
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+.guide-viewer table {
+  table-layout: fixed;
+  width: 100%;
+  font-size: 13px;
+}
+.guide-viewer th, .guide-viewer td {
+  padding: 7px 8px;
+  white-space: normal;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
 }
 .guide-viewer h1, .guide-viewer h2, .guide-viewer h3 {
   margin: 18px 0 8px;
@@ -983,6 +1023,8 @@ pre.code-block {
   .grid-5 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .workspace-shell:not(.help-collapsed) .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .workspace-shell:not(.help-collapsed) .windex-hero { grid-template-columns: 210px 1fr; gap: 16px; }
+  .workspace-shell:not(.help-collapsed) .draft-meta-grid { grid-template-columns: 1fr 1fr; }
+  .workspace-shell:not(.help-collapsed) .draft-meta-grid > :first-child { grid-column: 1 / -1; }
 }
 
 @media (max-width: 1120px) {
@@ -998,6 +1040,7 @@ pre.code-block {
     transition: transform 0.2s ease;
   }
   .left-sidebar.open { transform: translateX(0); }
+  .mobile-sidebar-close { display: inline-flex; align-items: center; justify-content: center; }
   .main-area { margin-left: 0; }
   .mobile-menu-btn { display: inline-flex; align-items: center; justify-content: center; }
   .grid-5, .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -1008,11 +1051,24 @@ pre.code-block {
 }
 
 @media (max-width: 600px) {
-  .grid-5, .grid-4, .grid-3, .grid-2 { grid-template-columns: 1fr; }
+  .grid-5, .grid-4, .grid-3, .grid-2, .draft-meta-grid { grid-template-columns: 1fr; }
+  .draft-meta-grid > :first-child { grid-column: auto; }
   .quick-bar { width: 100%; }
   .quick-btn { flex: 1 1 calc(50% - 4px); justify-content: center; font-size: 13px; padding: 6px 8px; }
-  .topbar-right { width: 100%; justify-content: space-between; }
-  .status-pill { flex: 1; overflow: hidden; text-overflow: ellipsis; }
+  .topbar-right { width: 100%; justify-content: space-between; align-items: stretch; }
+  .status-pill {
+    flex: 1;
+    min-width: 0;
+    white-space: normal;
+    flex-wrap: wrap;
+    row-gap: 4px;
+    column-gap: 6px;
+    font-size: 12px;
+    padding: 6px 8px;
+    line-height: 1.35;
+  }
+  .status-pill-url { word-break: break-all; }
+  .guide-viewer { padding: 14px 12px; }
   .section-title { font-size: 19px; }
   .meter-row { grid-template-columns: 120px 1fr 52px; }
   .draft-bar select, .proj-map-select { max-width: 100%; width: 100% !important; }

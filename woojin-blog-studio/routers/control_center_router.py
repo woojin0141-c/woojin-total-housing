@@ -350,6 +350,10 @@ def get_home_summary(probe_live: bool = Query(False)):
             "targetTab": "tab3",
         })
 
+    final_recommendations = recommendations[:3]
+    for idx, rec in enumerate(final_recommendations, start=1):
+        rec["priority"] = idx
+
     return {
         "ok": True,
         "updatedAt": datetime.now(KST).strftime("%Y-%m-%d %H:%M"),
@@ -395,7 +399,7 @@ def get_home_summary(probe_live: bool = Query(False)):
                 "targetTab": "",
             },
         },
-        "recommendations": recommendations[:3],
+        "recommendations": final_recommendations,
     }
 
 
