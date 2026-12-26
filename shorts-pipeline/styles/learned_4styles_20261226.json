@@ -1,0 +1,87 @@
+{
+  "study_date": "2026-12-26",
+  "source_urls": [
+    "https://www.youtube.com/shorts/lJp-xFY1Zcs",
+    "https://www.youtube.com/shorts/49DLeevfJuA",
+    "https://www.youtube.com/shorts/vXbFXEyOnDE",
+    "https://www.youtube.com/shorts/1oW4vzVuwqw"
+  ],
+  "learned_styles": [
+    {
+      "num": "10번 ★NEW",
+      "id": "volka_15s_3d_asmr",
+      "name": "Volka형 15초 원테이크 3D ASMR",
+      "benchmark": "Volka Lighting (206만 조회 · 15.4초 · 1컷 원테이크)",
+      "channels": ["youtube", "instagram"],
+      "ig_ok": true,
+      "duration": "15~18초",
+      "default_voice": "none:bgm",
+      "default_emotion": "luxury_architect",
+      "default_pace": "snappy",
+      "default_engine": "blender_omni_hybrid",
+      "default_source": "detail3d",
+      "rules": [
+        "무나레이션(음성 0%) + 자막 0줄 (상단 미니 제품/공법명 1줄만) -> 글로벌 도달 극대화",
+        "0~8초: 순수 물리 시공 SFX(알루미늄 착석, 피스 회전 드릴링, 헤라 없는 깔끔한 퍼티 와이프, 디퓨저 클립인)",
+        "8~15초: 점등/완성 순간 경쾌한 신스 비트 드롭 + 단면에서 초고급 거실 전체로 끊김 없는 1-Take 줌아웃 대반전"
+      ]
+    },
+    {
+      "num": "11번 ★NEW",
+      "id": "blueprint_3d_loop",
+      "name": "3D 시공 원리 인포그래픽 + 무한루프",
+      "benchmark": "Engineering Shortcuts (25.7초 · 순수 3D + 2D 지시선 + 끝말잇기 루프)",
+      "channels": ["youtube", "instagram"],
+      "ig_ok": true,
+      "duration": "24~28초",
+      "default_voice": "gemini:Charon",
+      "default_emotion": "calm_expert",
+      "default_pace": "standard",
+      "default_engine": "blender_cycles_only",
+      "default_source": "detail3d",
+      "rules": [
+        "Omni V2V 없는 순수 Blender 5.3.1 OPTIX(API 비용 0원, 렌더링 왜곡 0%)",
+        "2D 컬러 지시선 + 알약 라벨(빨강=문제/절단, 노랑=치수·컷순서, 초록=유지) + 반투명 자/각도기/연필/톱 3D 소품",
+        "끝말잇기 무한루프 대본('...바로 이렇게!' -> 0.0초 '걸레받이 끝부분 숨기는 법!') + 물리 SFX & 완료 딩동"
+      ]
+    },
+    {
+      "num": "12번 ★NEW",
+      "id": "safehomes_checklist_60s",
+      "name": "세이프홈즈형 60초 하자경고 + 체크카드",
+      "benchmark": "세이프홈즈TV (5.9만 조회 · 67.8초 · 14컷 · 엔딩 5줄 체크카드)",
+      "channels": ["youtube"],
+      "ig_ok": false,
+      "duration": "55~65초",
+      "default_voice": "qwen:ceo_main",
+      "default_emotion": "calm_expert",
+      "default_pace": "standard",
+      "default_engine": "nano_ai_hybrid",
+      "default_source": "hiroom",
+      "rules": [
+        "상단 고정 대형 2줄 헤드라인(흰+노랑, 예: '1000% 후회하는 | 구축 인테리어 5가지') + 중앙 하단 1줄 흰색 자막",
+        "BGM 거의 0% + 묵직한 뉴스/전문가 남성 나레이션 + 나노바나나 AI 현실 하자 재연 컷(누수/역류/결로) + AI 재연 고지",
+        "엔딩 5초: 블랙 배경 5줄 요약 체크리스트 카드(캡처 유도) + 친구 공유 CTA + 다음 편 예고"
+      ]
+    },
+    {
+      "num": "13번 ★NEW",
+      "id": "ssul_fast_insider",
+      "name": "썰스데이형 40초 초고속 음슴체 업계비밀",
+      "benchmark": "썰스데이 (11.1만 조회 · 댓글 43개 · 40.3초 · 27컷 · 평균 1.49초/컷)",
+      "channels": ["youtube"],
+      "ig_ok": false,
+      "duration": "35~42초",
+      "default_voice": "gemini:Charon",
+      "default_emotion": "punchy_hook",
+      "default_pace": "turbo",
+      "default_engine": "nano_ai_hybrid",
+      "default_source": "hiroom",
+      "rules": [
+        "1.4~1.6초/컷 초고속 25~28컷 전개 + 상단 제목 없이 풀스크린 중앙 검정박스 3~7자 초단문 자막",
+        "직설적 음슴체('~임/~함/~품') + 생활 공감 비유 + 경쾌한 펑키 BGM & 팝 SFX",
+        "업계 내부자 비밀 훅('업자들이 자기집엔 안 하는 거') + 촌철살인 마무리 명언으로 찬반 댓글 논쟁 폭발"
+      ]
+    }
+  ]
+}

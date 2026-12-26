@@ -199,6 +199,70 @@ FORMATS_CATALOG: list[dict[str, Any]] = [
         "best_for": "하이엔드 시공 기술력 각인 (마이너스 걸레받이·히든도어·커튼박스)",
     },
     {
+        "num": "10번 ★NEW",
+        "id": "volka_15s_3d_asmr",
+        "name": "Volka형 15초 원테이크 3D ASMR",
+        "badge": "유튜브 + 인스타",
+        "ig_ok": True,
+        "duration": "15~18초",
+        "default_voice": "none:bgm",
+        "default_emotion": "luxury_architect",
+        "default_pace": "snappy",
+        "default_engine": "blender_omni_hybrid",
+        "default_source": "detail3d",
+        "autopilot_supported": False,
+        "summary": "206만뷰 벤치마크 — 무나레이션·자막 0줄 + 물리 시공 SFX → 점등 순간 비트드롭 & 초고급 거실 원테이크 줌아웃",
+        "best_for": "글로벌 알고리즘 폭발, 인스타·유튜브 하이엔드 라인조명/히든디테일",
+    },
+    {
+        "num": "11번 ★NEW",
+        "id": "blueprint_3d_loop",
+        "name": "3D 시공 원리 인포그래픽 + 무한루프",
+        "badge": "유튜브 + 인스타",
+        "ig_ok": True,
+        "duration": "24~28초",
+        "default_voice": "gemini:Charon",
+        "default_emotion": "calm_expert",
+        "default_pace": "standard",
+        "default_engine": "blender_cycles_only",
+        "default_source": "detail3d",
+        "autopilot_supported": False,
+        "summary": "Engineering Shortcuts 벤치마크 — 순수 Blender 3D(비용 0원) + 2D 컬러 지시선/각도기 + 끝말잇기 무한루프 대본",
+        "best_for": "렌더 왜곡 0% 시공 원리 교육(9mm 문선·졸리컷·리턴마감), 완시청률 150%+",
+    },
+    {
+        "num": "12번 ★NEW",
+        "id": "safehomes_checklist_60s",
+        "name": "세이프홈즈형 60초 하자경고 + 체크카드",
+        "badge": "유튜브 최적화",
+        "ig_ok": False,
+        "duration": "55~65초",
+        "default_voice": "qwen:ceo_main",
+        "default_emotion": "calm_expert",
+        "default_pace": "standard",
+        "default_engine": "nano_ai_hybrid",
+        "default_source": "hiroom",
+        "autopilot_supported": False,
+        "summary": "세이프홈즈TV 벤치마크 — 상단 대형 2줄 고정 + AI 하자 현실재연(누수·결로) + BGM 최소 팩트 브리핑 + 엔딩 5줄 체크카드",
+        "best_for": "구축 리모델링 실수요자 저장·친구 공유·상담 문의 전환 최강",
+    },
+    {
+        "num": "13번 ★NEW",
+        "id": "ssul_fast_insider",
+        "name": "썰스데이형 40초 초고속 음슴체 업계비밀",
+        "badge": "유튜브 전용",
+        "ig_ok": False,
+        "duration": "35~42초",
+        "default_voice": "gemini:Charon",
+        "default_emotion": "punchy_hook",
+        "default_pace": "turbo",
+        "default_engine": "nano_ai_hybrid",
+        "default_source": "hiroom",
+        "autopilot_supported": False,
+        "summary": "썰스데이 11만뷰 벤치마크 — 1.4초/컷 폭풍 전환 + 중앙 검정박스 3~7자 초단문 + 직설 음슴체(~임) + 찬반 댓글전 유도",
+        "best_for": "유튜브 쇼츠 조회수·댓글 폭발('업자가 자기집엔 안 하는 거' 시리즈)",
+    },
+    {
         "num": "보너스",
         "id": "material_lookbook",
         "name": "12초 자재 모음 룩북",
@@ -684,7 +748,7 @@ STUDIO_HTML = r"""<!doctype html>
   </div>
   <div class="tabs">
     <button class="tab-btn active" onclick="switchView('builder', this)">🎛️ 숏츠 맞춤 제작기</button>
-    <button class="tab-btn" onclick="switchView('matrix', this)">📊 전체 10대 포맷 표</button>
+    <button class="tab-btn" onclick="switchView('matrix', this)">📊 전체 14대 포맷 표</button>
   </div>
 </header>
 
@@ -694,7 +758,7 @@ STUDIO_HTML = r"""<!doctype html>
       <!-- STEP 1: FORMAT -->
       <div class="section">
         <div class="section-head">
-          <h2><span class="step-num">1</span> 소재 · 포맷 스타일 선택 (10종)</h2>
+          <h2><span class="step-num">1</span> 소재 · 포맷 스타일 선택 (14종)</h2>
           <span class="pill">클릭 시 추천 목소리·감정·속도 자동 세팅</span>
         </div>
         <div id="format-grid" class="card-grid"></div>
@@ -813,7 +877,7 @@ STUDIO_HTML = r"""<!doctype html>
   <!-- VIEW 2: MATRIX TABLE -->
   <div id="view-matrix" class="section hidden">
     <div class="section-head">
-      <h2>📊 우진토탈하우징 생산 가능 숏츠 10대 방식 총정리 표</h2>
+      <h2>📊 우진토탈하우징 생산 가능 숏츠 14대 방식 총정리 표</h2>
       <span class="pill">행 클릭 시 해당 포맷으로 바로 선택됨</span>
     </div>
     <div style="overflow-x:auto;">
