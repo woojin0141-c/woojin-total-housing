@@ -161,7 +161,11 @@ def create_sns_scheduler(db_path: Optional[str] = None) -> BackgroundScheduler:
     cfg = load_sns_config().get("scheduler", {})
     story_hours = int(cfg.get("story_snapshot_hours", 6))
     weekly_dow = str(cfg.get("weekly_snapshot_day_of_week", "mon"))
-    weekly_hour = int(cfg.get("weekly_snapshot_hour", 9))
+    weekly_hour = int(cfg.get("weekly_snapshot_hour", 8))
+    weekly_minute = int(cfg.get("weekly_snapshot_minute", 37))
+    if weekly_minute == 0:
+        # SNS Safety Rules v2026.12: avoid exact :00 hour triggers
+        weekly_minute = 37
 
     sched = BackgroundScheduler(timezone="Asia/Seoul")
     sched.add_job(
@@ -180,7 +184,7 @@ def create_sns_scheduler(db_path: Optional[str] = None) -> BackgroundScheduler:
         trigger="cron",
         day_of_week=weekly_dow,
         hour=weekly_hour,
-        minute=0,
+        minute=weekly_minute,
         kwargs={"db_path": db_path},
         id="sns_weekly_channel_snapshot",
         name="Weekly YouTube & Instagram Channel Snapshot",

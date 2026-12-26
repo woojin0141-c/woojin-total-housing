@@ -179,7 +179,8 @@
   "scheduler": {
     "story_snapshot_hours": 6,
     "weekly_snapshot_day_of_week": "mon",
-    "weekly_snapshot_hour": 9,
+    "weekly_snapshot_hour": 8,
+    "weekly_snapshot_minute": 37,
     "token_expiry_warn_days": 10
   }
 }

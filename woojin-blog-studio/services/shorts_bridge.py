@@ -17,6 +17,7 @@ from __future__ import annotations
 import datetime as dt
 import hashlib
 import json
+import locale
 import os
 import re
 import shutil
@@ -131,23 +132,42 @@ def _load_safety_state(state_path: Path = SAFETY_STATE_PATH) -> Dict[str, Any]:
             "pt_videos_insert_count": 0,
             "pt_units_used": 0,
             "upload_timestamps_utc": [],
+            "consecutive_zero_feed_impressions": 0,
+            "recent_captions": [],
+            "recent_hashtag_sets": [],
         },
         "instagram": {
             "status": "active",
+            "paused_until_utc": None,
             "pause_reason": "",
+            "recovery_until_utc": None,
+            "recovery_cap_ratio": 1.0,
+            "account_ready": {
+                "professional_account": False,
+                "two_fa_enabled": False,
+                "manual_warmup_days": 0,
+            },
             "publish_timestamps_utc": [],
+            "recent_captions": [],
+            "recent_hashtag_sets": [],
         },
+        "cross_platform_slugs": {},
         "audit_log": [],
     }
     if state_path.exists():
         try:
             raw = json.loads(state_path.read_text(encoding="utf-8-sig"))
-            if isinstance(raw.get("youtube"), dict):
-                base["youtube"].update(raw["youtube"])
-            if isinstance(raw.get("instagram"), dict):
-                base["instagram"].update(raw["instagram"])
-            if isinstance(raw.get("audit_log"), list):
-                base["audit_log"] = raw["audit_log"][-100:]
+            if isinstance(raw, dict):
+                # Preserve any extra top-level keys created by sns_safety_guard.py
+                for k, v in raw.items():
+                    if k not in ("youtube", "instagram", "audit_log"):
+                        base[k] = v
+                if isinstance(raw.get("youtube"), dict):
+                    base["youtube"].update(raw["youtube"])
+                if isinstance(raw.get("instagram"), dict):
+                    base["instagram"].update(raw["instagram"])
+                if isinstance(raw.get("audit_log"), list):
+                    base["audit_log"] = raw["audit_log"][-100:]
         except Exception:
             pass
     if base["youtube"].get("pt_date") != now_pt:
@@ -166,6 +186,38 @@ def _save_safety_state(state: Dict[str, Any], state_path: Path = SAFETY_STATE_PA
         pass
 
 
+def _decode_win_console(raw: bytes) -> str:
+    if not raw:
+        return ""
+    for enc in ("utf-8", locale.getpreferredencoding(False) or "cp949", "cp949"):
+        try:
+            return raw.decode(enc)
+        except Exception:
+            continue
+    return raw.decode("cp949", errors="replace")
+
+
+def _parse_schtasks_list_output(stdout_text: str, task_name: str = AUTOPILOT_TASK_NAME) -> Dict[str, Any]:
+    info = {
+        "taskName": task_name,
+        "installed": True,
+        "status": "미등록",
+        "nextRunTime": "",
+        "enabled": False,
+    }
+    for line in stdout_text.splitlines():
+        if ":" not in line:
+            continue
+        k, v = line.split(":", 1)
+        kl, val = k.strip().lower(), v.strip()
+        if kl in ("status", "상태"):
+            info["status"] = val
+            info["enabled"] = val.lower() not in ("disabled", "사용 안 함")
+        elif kl in ("next run time", "다음 실행 시간"):
+            info["nextRunTime"] = val
+    return info
+
+
 def _query_windows_autopilot_task() -> Dict[str, Any]:
     info = {
         "taskName": AUTOPILOT_TASK_NAME,
@@ -180,25 +232,12 @@ def _query_windows_autopilot_task() -> Dict[str, Any]:
         proc = subprocess.run(
             ["schtasks", "/query", "/tn", AUTOPILOT_TASK_NAME, "/fo", "LIST"],
             capture_output=True,
-            text=True,
-            encoding="utf-8",
-            errors="replace",
             timeout=4,
             creationflags=0x08000000,
         )
         if proc.returncode != 0:
             return info
-        info["installed"] = True
-        for line in proc.stdout.splitlines():
-            if ":" not in line:
-                continue
-            k, v = line.split(":", 1)
-            kl, val = k.strip().lower(), v.strip()
-            if kl in ("status", "상태"):
-                info["status"] = val
-                info["enabled"] = val.lower() not in ("disabled", "사용 안 함")
-            elif kl in ("next run time", "다음 실행 시간"):
-                info["nextRunTime"] = val
+        return _parse_schtasks_list_output(_decode_win_console(proc.stdout), AUTOPILOT_TASK_NAME)
     except Exception:
         pass
     return info
@@ -853,16 +892,14 @@ def toggle_autopilot(enabled: bool) -> Dict[str, Any]:
                 proc = subprocess.run(
                     ["schtasks", "/Change", "/TN", AUTOPILOT_TASK_NAME, flag],
                     capture_output=True,
-                    text=True,
-                    encoding="utf-8",
-                    errors="replace",
                     timeout=5,
                     creationflags=0x08000000,
                 )
                 if proc.returncode == 0:
                     schtasks_note = f"Windows 예약 작업({AUTOPILOT_TASK_NAME}) {'활성화' if enabled else '일시정지'} 반영 완료"
                 else:
-                    schtasks_note = f"통합관리센터 설정 저장됨 (Windows 예약 작업 권한 안내: {(proc.stderr or proc.stdout).strip()[:120]})"
+                    err_txt = _decode_win_console(proc.stderr or proc.stdout).strip()[:120]
+                    schtasks_note = f"통합관리센터 설정 저장됨 (Windows 예약 작업 권한 안내: {err_txt})"
             except Exception as exc:
                 schtasks_note = f"통합관리센터 설정 저장됨 (예약 작업 조회 예외: {exc})"
         else:

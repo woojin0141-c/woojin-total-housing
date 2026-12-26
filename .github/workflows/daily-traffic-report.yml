@@ -2,8 +2,8 @@ name: 매일 아침 9시 접속자 · 키워드 브리핑
 
 on:
   schedule:
-    # 매일 한국시간(KST) 오전 9시 = UTC 00:00 (PC가 꺼져 있어도 365일 자동 실행)
-    - cron: '0 0 * * *'
+    # 매일 한국시간(KST) 오전 8:47 = UTC 23:47 (UTC 00:00 정각 GitHub Actions 4시간 지연 회피 및 09:13 쇼츠 자동화와 분리)
+    - cron: '47 23 * * *'
   workflow_dispatch:
 
 permissions:

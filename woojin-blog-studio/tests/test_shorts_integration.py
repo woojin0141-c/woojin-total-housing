@@ -198,3 +198,58 @@ def test_shorts_studio_router_endpoints_and_ui_integration(monkeypatch):
         assert r_js.status_code == 200
         assert "escapeHtml" in r_js.text
         assert "openShortsStudioForSlug" in r_js.text
+
+
+def test_safety_state_schema_preservation_and_korean_schtasks_parser(tmp_path):
+    from jobs.sns_scheduler import create_sns_scheduler
+    from services.shorts_bridge import (
+        _load_safety_state,
+        _parse_schtasks_list_output,
+        _save_safety_state,
+    )
+
+    # 1) Safety state round-trip MUST preserve sns_safety_guard.py fields (cross_platform_slugs, account_ready, etc.)
+    sp = tmp_path / "sns_safety_state.json"
+    orig = {
+        "youtube": {
+            "status": "active",
+            "pt_date": "2026-12-26",
+            "pt_videos_insert_count": 2,
+            "recent_captions": ["샘플 캡션 1"],
+            "recent_hashtag_sets": [["#shorts", "#부산인테리어"]],
+            "consecutive_zero_feed_impressions": 1,
+        },
+        "instagram": {
+            "status": "active",
+            "account_ready": {"professional_account": True, "two_fa_enabled": True, "manual_warmup_days": 21},
+            "recovery_cap_ratio": 0.25,
+        },
+        "cross_platform_slugs": {"sample-site": {"youtube_utc": "2026-12-26T00:00:00Z"}},
+        "audit_log": [],
+    }
+    sp.write_text(__import__("json").dumps(orig, ensure_ascii=False), encoding="utf-8")
+    loaded = _load_safety_state(sp)
+    _save_safety_state(loaded, sp)
+    reloaded = _load_safety_state(sp)
+    assert reloaded["cross_platform_slugs"]["sample-site"]["youtube_utc"] == "2026-12-26T00:00:00Z"
+    assert reloaded["instagram"]["account_ready"]["manual_warmup_days"] == 21
+    assert reloaded["youtube"]["recent_captions"] == ["샘플 캡션 1"]
+
+    # 2) Korean Windows schtasks /fo LIST output parses cleanly
+    sample_ko = (
+        "폴더: \\\n"
+        "작업 이름:                            \\WoojinDailyShortsAutopilot\n"
+        "다음 실행 시간:                       2026-12-27 오전 9:13:00\n"
+        "상태:                                 준비\n"
+    )
+    parsed = _parse_schtasks_list_output(sample_ko)
+    assert parsed["installed"] is True
+    assert parsed["status"] == "준비"
+    assert parsed["enabled"] is True
+    assert "9:13" in parsed["nextRunTime"]
+
+    # 3) Weekly SNS snapshot scheduler MUST NOT trigger on exact :00 minute (Safety Rule v2026.12)
+    sched = create_sns_scheduler(db_path=str(tmp_path / "t.db"))
+    wk = sched.get_job("sns_weekly_channel_snapshot")
+    assert wk is not None
+    assert "minute='0'" not in str(wk.trigger)
