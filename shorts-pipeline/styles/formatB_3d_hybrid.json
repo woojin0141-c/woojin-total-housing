@@ -1,9 +1,9 @@
 {
   "id": "formatB_3d_hybrid",
   "number": 9,
-  "name": "3D 시공 단면 하이브리드 (공식 표준)",
+  "name": "3D 시공 단면 하이브리드 (Volka 206만뷰 기법 업그레이드)",
   "short_label": "9번. 3D 하이브리드 시공 단면",
-  "description": "Blender 5.3.1 OPTIX 3D 물리 뼈대(축·단면 100% 고정) + Gemini Omni 1.2 Flash V2V 초실사 리렌더 + 물리 ASMR 하이엔드 시공 단면",
+  "description": "Blender 5.3.1 OPTIX 3D 물리 뼈대(회전 매립 피스 + 헤라 없는 Z-축 퍼티 와이프 + 1-Take 줌아웃) + Gemini Omni 1.2 Flash V2V 초실사 + 물리 ASMR",
   "category": "하이엔드 3D 기술력형 (유튜브 + 인스타 동시 최적화)",
   "channels": ["youtube", "instagram"],
   "video_engine": "blender_optix_plus_omni_v2v",
