@@ -2146,7 +2146,7 @@ def main() -> None:
                 try:
                     shared_cloner = QwenVoiceCloner()
                 except Exception as q_err:
-                    fallback_voice = "Charon" if use_fmt in ("hiroom_empathy_story", "viral_story_letterbox", "magazine_editorial") else (gemini_voice or "Kore")
+                    fallback_voice = "Charon" if use_fmt in ("hiroom_empathy_story", "viral_story_letterbox", "magazine_editorial") else (args.gemini_voice or "Kore")
                     print(f"  [Voice Fallback] 로컬 Qwen3-TTS 미설치/불가 ({q_err}) -> Gemini 3.8 Flash TTS ({fallback_voice}) 자동 전환")
                     slot["voice_engine"] = "gemini"
                     slot["gemini_voice"] = fallback_voice

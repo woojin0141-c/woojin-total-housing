@@ -5,10 +5,10 @@ import company from '../data/company.json';
 
 const allProjects = await getCollection('projects');
 const featuredSlugs = [
-  'busan-gangseo-myeongji-thesharp-firstworld2-remodeling',
+  'busan-sasang-umgung-lotte-castle-46py',
+  'busan-gangseo-myeongji-jungheung-terrace-remodeling',
   'busan-sasang-eomgung-daelim-32py-remodeling',
-  'busan-sasang-lucky-jurye-28py-remodeling',
-  'daedae-lotte-castle-33py-remodeling',
+  'busan-saha-gupyeong-jayu-23py-remodeling',
 ];
 
 const featuredProjects = featuredSlugs
@@ -49,7 +49,7 @@ const coupons = [
     detail: '현대L&C 보닥필름 경남 총판 직공급 · 필름 계약 시 현관문 내측 무상',
   },
   {
-    id: 'himpel',
+    id: '2071288',
     badge: '욕실 · 인기 혜택',
     title: '욕실 계약 시 힘펠 휴젠뜨2 서비스 시공',
     value: '단골 전용',
@@ -281,7 +281,7 @@ const daangnOfferSchema = {
             </h2>
           </div>
           <a href="/projects" class="text-xs font-semibold text-studio-charcoal underline underline-offset-4">
-            전체 시공 사례 보기 &rarr;
+            전체 시공 사례 {allProjects.length}건 보기 &rarr;
           </a>
         </div>
 
@@ -638,7 +638,7 @@ const daangnOfferSchema = {
           }
         } catch (err) {
           statusBox.className = 'rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900';
-          statusBox.innerHTML = '온라인 전송이 잠시 지연되었습니다. <strong>051-311-0141</strong>로 바로 전화 주시거나 당근 채팅으로 평형을 남겨주시면 즉시 안내해 드립니다.';
+          statusBox.textContent = '온라인 전송이 잠시 지연되었습니다. 051-311-0141로 바로 전화 주시거나 당근 채팅으로 평형을 남겨주시면 즉시 안내해 드립니다.';
         } finally {
           submitBtn.disabled = false;
           submitBtn.textContent = '당근 혜택 적용 · 무료 실측/쇼룸 예약 접수하기';

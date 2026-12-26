@@ -12,7 +12,7 @@
     "kitchen": { "id": "2067100", "name": "주방 계약시 사각싱크볼·수전 무료업글" },
     "film": { "id": "2067101", "name": "필름 계약시 현관문 내측 무료 시공" },
     "consult": { "id": "2067052", "name": "무료 방문 실측 + 쇼룸 자재 상담" },
-    "bathroom": { "id": "2071288", "name": "욕실 계약시 힘펠 휴젠트2 무료 시공" }
+    "bathroom": { "id": "2071288", "name": "욕실 계약시 힘펠 휴젠뜨2 무료 시공" }
   },
   "published": [
     { "date": "2026-12-22", "file": "insil_van_pastella_33py_v2_bgm.mp4", "title": "3층 노랑 vs 2층 올블랙 반전 욕실 (정관파스텔라)", "postId": "6b2a88f2833f34c8e513bba8", "coupon": true },
@@ -31,6 +31,20 @@
       "title": "34평 신축 조명·홈바 호텔급 변신 (인기1위)",
       "coupon_id": "2067098",
       "status": "saved_draft_in_daangn_ready_to_publish_2026-12-25"
+    },
+    {
+      "file": "D:\\숏츠\\_daily_reports\\2026-12-26\\busan-busanjingu-seomyeon-epyeonhansesang-53py_formatB_3d_hybrid\\busan-busanjingu-seomyeon-epyeonhansesang-53py_formatB_3d_hybrid_B안_gemini38.mp4",
+      "source_id": "busan-busanjingu-seomyeon-epyeonhansesang-53py",
+      "title": "서면 e편한세상 53평 전체 올수리 · 리바트 주방 & 욕실 2개소",
+      "coupon_id": "2071111",
+      "status": "rendered_ready_for_daangn_2026-12-27"
+    },
+    {
+      "file": "D:\\숏츠\\_daily_reports\\2026-12-26\\busan-sasang-eomgung-daelim-32py-remodeling_hiroom_empathy_story\\busan-sasang-eomgung-daelim-32py-remodeling_hiroom_empathy_story.mp4",
+      "source_id": "busan-sasang-eomgung-daelim-32py-remodeling",
+      "title": "사상 엄궁대림 32평 구축 리모델링 · 실측 체크포인트 총정리",
+      "coupon_id": "2067098",
+      "status": "rendered_ready_for_daangn_2026-12-27"
     }
   ],
   "pending_events": [
@@ -39,7 +53,7 @@
       "scheduled_date": "2026-12-25",
       "tag": "이벤트",
       "title": "2027 새해맞이 인테리어 특별 혜택전 (20세대)",
-      "image_path": "C:\\Users\\wooji\\.gemini\\antigravity\\scratch\\woojin-total-housing\\docs\\ad-ops\\woojin_2027_newyear_event.png",
+      "image_path": "D:\\woojin home\\docs\\ad-ops\\woojin_2027_newyear_event.png",
       "coupon_id": "2071111",
       "body": "공간을 바꾸면 일상이 바뀝니다!\n2027 새해를 맞아 우진토탈하우징(우진인테리어디자인)에서 선착순 20세대 한정 특별 혜택전을 준비했습니다.\n\n■ 이벤트 기간\n2027. 01. 01 ~ 2027. 02. 28 (선착순 20세대 한정)\n\n■ 2027 새해맞이 4대 특별 혜택\n[혜택 01] 무료 실측 & 3D 설계\n· 현장 무료 실측 및 3D 시뮬레이션 디자인 제안\n\n[혜택 02] 자재 업그레이드\n· 1층 건자재 도소매 직영 — 현대L&C 보닥필름 · LX 프리미엄 자재 합리적 업그레이드\n\n[혜택 03] 조명 & 실링팬 무상 시공 (선착순 20세대)\n· LED 간접조명 & 실링팬 무료 시공 혜택\n\n[혜택 04] 방문 상담 사은품 증정\n· 부산건축자재판매단지 2층 쇼룸 방문 상담 시 새해 사은품 증정\n\n1층 건자재 도소매 매장과 2층 인테리어 쇼룸을 직접 운영해 중간 마진은 빼고, 실물 자재를 직접 비교한 뒤 투명한 항목별 확정 견적으로 시공합니다.\n\n■ 상담 및 무료 실측 예약\n· 위치: 부산 사상구 강변대로 570, D동 7호 (부산건축자재판매단지 1·2층)\n· 영업시간: 평일 08:30~18:00 / 토요일 08:30~16:00 (일요일 휴무)\n· 전화 문의: 051-311-0141\n· 아래 [단골 쿠폰]을 받으시고 당근 채팅으로 평형과 원하시는 시공 범위만 남겨주시면 빠르게 안내해 드리겠습니다!",
       "status": "ready_to_publish_2026-12-25"
@@ -49,9 +63,9 @@
       "scheduled_date": "2026-12-26",
       "tag": "작업 사례",
       "title": "살면서 고치는 호텔식 욕실! 토요일 쇼룸 상담",
-      "image_path": "C:\\Users\\wooji\\.gemini\\antigravity\\scratch\\woojin-total-housing\\public\\images\\projects\\busan-gangseo-myeongji-daebang-34py-bathroom\\cover.webp",
+      "image_path": "D:\\woojin home\\public\\images\\projects\\busan-gangseo-myeongji-daebang-34py-bathroom\\cover.webp",
       "coupon_id": "2071288",
-      "body": "집 전체 올수리는 부담스럽고, 낡은 욕실만 호텔처럼 바꾸고 싶으신가요?\n사상 엄궁대림·명지 대방노블랜드 등 거주 중에도 보양부터 철거·방수·600각 포세린 타일 마감까지 깔끔하게 시공하는 우진토탈하우징입니다.\n\n· 1층 건자재 도소매·2층 쇼룸 직영으로 거품 뺀 항목별 확정 견적\n· 토요일(08:30~16:00) 2층 쇼룸 방문 상담 시 새해 사은품 증정!\n· 아래 [단골 쿠폰] 받으시면 욕실 계약 시 '휴젠트2' 서비스 시공 증정\n\n당근 채팅으로 아파트명과 평형만 남겨주시면 무료 방문 실측 일정을 잡아드립니다. (051-311-0141)",
+      "body": "집 전체 올수리는 부담스럽고, 낡은 욕실만 호텔처럼 바꾸고 싶으신가요?\n사상 엄궁대림·명지 대방노블랜드 등 거주 중에도 보양부터 철거·방수·600각 포세린 타일 마감까지 깔끔하게 시공하는 우진토탈하우징입니다.\n\n· 1층 건자재 도소매·2층 쇼룸 직영으로 거품 뺀 항목별 확정 견적\n· 토요일(08:30~16:00) 2층 쇼룸 방문 상담 시 새해 사은품 증정!\n· 아래 [단골 쿠폰] 받으시면 욕실 계약 시 '휴젠뜨2' 서비스 시공 증정\n\n당근 채팅으로 아파트명과 평형만 남겨주시면 무료 방문 실측 일정을 잡아드립니다. (051-311-0141)",
       "status": "scheduled_day2_2026-12-26"
     },
     {
@@ -59,7 +73,7 @@
       "scheduled_date": "2026-12-27",
       "tag": "소식",
       "title": "반셀프·시공자 환영! 사상 1층 건자재 도소매 직영",
-      "image_path": "C:\\Users\\wooji\\.gemini\\antigravity\\scratch\\woojin-total-housing\\public\\images\\showroom\\floor1-materials.webp",
+      "image_path": "D:\\woojin home\\public\\images\\showroom\\floor1-materials.webp",
       "coupon_id": "2067101",
       "body": "부산건축자재판매단지 D동 7호 1층 우진토탈하우징 건자재 매장입니다.\n현대L&C 보닥필름 경남 총판으로 인테리어 필름, LX 디아망·베스띠 벽지, 한솔마루, LX 에디톤, 데코타일, 부자재까지 도소매로 출고합니다.\n\n· 일반인 반셀프 소량 구매 & 시공자 도매 출고 모두 환영\n· [단골 쿠폰] 받으시면 필름 시공 계약 시 '현관문 내측 무료 시공' 혜택!\n· 평일 08:30~18:00 / 토 08:30~16:00 (일 휴무 · 채팅 문의는 월요일 순차 안내)\n· 문의: 051-311-0141 / 사상구 강변대로 570 D동 7호",
       "status": "scheduled_day3_2026-12-27"
@@ -69,15 +83,17 @@
       "scheduled_date": "2026-12-30",
       "tag": "이벤트",
       "title": "2027 새해 혜택전 D-2! 선착순 20세대 예약",
-      "image_path": "C:\\Users\\wooji\\.gemini\\antigravity\\scratch\\woojin-total-housing\\docs\\ad-ops\\woojin_2027_newyear_event.png",
+      "image_path": "D:\\woojin home\\docs\\ad-ops\\woojin_2027_newyear_event.png",
       "coupon_id": "2071111",
       "body": "2027 새해맞이 인테리어 특별 혜택전 오픈 D-2!\n1월 1일부터 2월 28일까지 선착순 20세대 한정으로 4대 혜택을 드립니다.\n\n① 현장 무료 실측 & 3D 시뮬레이션 설계\n② 현대L&C 보닥필름 · LX 프리미엄 자재 업그레이드\n③ LED 간접조명 & 실링팬 무료 시공 (선착순 20세대)\n④ 2층 쇼룸 방문 상담 시 새해 사은품 증정\n\n아래 단골 전용 쿠폰을 미리 받아두시고 당근 채팅으로 평형·희망 시기만 남겨주세요! (051-311-0141)",
       "status": "scheduled_day6_2026-12-30"
     }
   ],
   "watch_directories": [
+    "D:\\숏츠\\_daily_reports",
     "G:\\내 드라이브\\woojinhome\\_shorts_handoff\\_daily_reports",
     "G:\\내 드라이브\\woojinhome\\_shorts_handoff"
   ],
+  "last_updated": "2026-12-27",
   "forbidden_terms": ["보닥월", "현대보닥월"]
 }
