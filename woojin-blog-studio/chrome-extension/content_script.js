@@ -225,7 +225,9 @@
       if (!trimmed) continue;
 
       // 2a) Check legacy line removal (e.g., old Dongnae showroom line)
-      const isLegacyLine = removeLines.some(
+      const defaultLegacy = ["동래점 쇼룸", "구경가기 ↓", "▼ 명함을 클릭하면"];
+      const allRemovals = removeLines.concat(defaultLegacy);
+      const isLegacyLine = allRemovals.some(
         (rem) => rem && (trimmed === rem || trimmed.includes(rem))
       );
       if (isLegacyLine && (trimmed.includes("동래점") || trimmed.includes("구경가기 ↓") || trimmed.includes("명함을 클릭하면"))) {
@@ -270,11 +272,15 @@
       } else if (alreadyHasHomepage) {
         report.notes.push("홈페이지 안내문 이미 포함됨 (중복 추가 생략)");
       }
-      // Also copy CTA block to clipboard as a handy fallback
-      try {
-        await navigator.clipboard.writeText(ctaText);
-        report.ctaCopiedToClipboard = true;
-      } catch (_) {}
+      // Non-blocking clipboard fallback (never delay UI status or mark-applied)
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        Promise.race([
+          navigator.clipboard.writeText(ctaText).then(() => {
+            report.ctaCopiedToClipboard = true;
+          }),
+          new Promise((r) => setTimeout(r, 250)),
+        ]).catch(() => {});
+      }
     }
 
     report.photosAfter = countProtectedMediaBlocks();

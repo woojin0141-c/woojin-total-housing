@@ -193,7 +193,8 @@ def _build_targeted_replacements(
     )
     remove_lines: List[str] = []
     seen_remove = set()
-    for line in src_body.splitlines():
+    scan_text = f"{src_body}\n{custom_body or ''}"
+    for line in scan_text.splitlines():
         s_line = line.strip()
         if not s_line:
             continue
@@ -204,9 +205,9 @@ def _build_targeted_replacements(
                 remove_lines.append(s_line)
                 summary_notes.append(f"구 문구 제거({matched_phrase})")
 
-    # Also ensure generic phrase triggers exist if original DB body differs slightly from live DOM
+    # Always include core legacy showroom triggers so live SmartEditor DOM catches them even if DB snapshot differs
     for phrase in rules.get("legacyShowroomPhrases") or ["동래점 쇼룸", "동래점"]:
-        if phrase in src_body and phrase not in seen_remove:
+        if phrase in scan_text and phrase not in seen_remove:
             seen_remove.add(phrase)
             remove_lines.append(phrase)
 
