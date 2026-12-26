@@ -6,6 +6,7 @@ All routes are synchronous `def` routes (FastAPI executes them safely in threadp
 """
 from __future__ import annotations
 
+from concurrent.futures import ThreadPoolExecutor
 import glob
 import json
 import os
@@ -412,10 +413,13 @@ def get_geo_status(probe_live: bool = Query(False)):
         {"key": "robots", "label": "AI 크롤러 허용 (robots.txt)", "url": f"{HOMEPAGE_BASE_URL}/robots.txt"},
     ]
     probe_results = []
-    for ep in endpoints:
-        if probe_live:
-            p = _http_probe(ep["url"], force=True)
-        else:
+    if probe_live:
+        with ThreadPoolExecutor(max_workers=len(endpoints)) as pool:
+            probed_list = list(pool.map(lambda ep: _http_probe(ep["url"], force=True), endpoints))
+        for ep, p in zip(endpoints, probed_list):
+            probe_results.append({**ep, **p})
+    else:
+        for ep in endpoints:
             cached = _PROBE_CACHE.get(ep["url"], {}).get("data")
             p = cached or {
                 "url": ep["url"],
@@ -425,7 +429,7 @@ def get_geo_status(probe_live: bool = Query(False)):
                 "checkedAt": "",
                 "error": "",
             }
-        probe_results.append({**ep, **p})
+            probe_results.append({**ep, **p})
 
     conn = get_conn()
     try:
@@ -497,9 +501,10 @@ def run_geo_audit_script():
             (json.dumps(payload, ensure_ascii=False),),
         )
 
-    # Also refresh endpoint probes in cache
-    for suffix in ("/", "/llms.txt", "/.well-known/agent-card.json", "/api/company-facts.json", "/sitemap-index.xml", "/robots.txt"):
-        _http_probe(f"{HOMEPAGE_BASE_URL}{suffix}", force=True)
+    # Also refresh endpoint probes in cache in parallel
+    urls = [f"{HOMEPAGE_BASE_URL}{suffix}" for suffix in ("/", "/llms.txt", "/.well-known/agent-card.json", "/api/company-facts.json", "/sitemap-index.xml", "/robots.txt")]
+    with ThreadPoolExecutor(max_workers=len(urls)) as pool:
+        list(pool.map(lambda u: _http_probe(u, force=True), urls))
 
     return payload
 
