@@ -264,3 +264,262 @@ def test_safety_state_schema_preservation_and_korean_schtasks_parser(tmp_path):
     wk = sched.get_job("sns_weekly_channel_snapshot")
     assert wk is not None
     assert "minute='0'" not in str(wk.trigger)
+
+
+def test_3way_platform_classification_ssot_and_autopilot_balanced_slots(monkeypatch):
+    import importlib.util
+    import random
+    import app as studio_app
+    from services.shorts_bridge import SHORTS_FORMATS
+
+    # 1) Verify all 12 formats have exact 3-way platformFit (instagram=3, youtube=4, both=5)
+    valid_fits = {"instagram", "youtube", "both"}
+    counts = {"instagram": 0, "youtube": 0, "both": 0}
+    bridge_map = {}
+    for f in SHORTS_FORMATS:
+        pf = f.get("platformFit")
+        assert pf in valid_fits, f"invalid platformFit on {f['id']}: {pf}"
+        assert f.get("platformLabel")
+        assert f.get("platformReason")
+        assert f["igOk"] is (pf in ("instagram", "both"))
+        counts[pf] += 1
+        bridge_map[f["id"]] = pf
+    assert counts == {"instagram": 3, "youtube": 4, "both": 5}
+
+    # 2) Verify zero drift with shorts-pipeline/daily_shorts_autopilot.py & shorts_studio_app.py
+    repo_root = os.path.dirname(STUDIO_DIR)
+    sp_dir = os.path.join(repo_root, "shorts-pipeline")
+    if sp_dir not in sys.path:
+        sys.path.insert(0, sp_dir)
+
+    spec_studio = importlib.util.spec_from_file_location(
+        "shorts_studio_app_test", os.path.join(sp_dir, "shorts_studio_app.py")
+    )
+    mod_studio = importlib.util.module_from_spec(spec_studio)
+    spec_studio.loader.exec_module(mod_studio)
+    studio_map = {f["id"]: f["platform_fit"] for f in mod_studio.FORMATS_CATALOG}
+    assert studio_map == bridge_map
+
+    # Parse FORMAT_PLATFORM_FIT & pick_studio_random_slots directly from daily_shorts_autopilot.py source
+    # (lightweight check that works even in woojin-blog-studio .venv without PIL/google-genai extras)
+    ap_src = open(os.path.join(sp_dir, "daily_shorts_autopilot.py"), "r", encoding="utf-8").read()
+    assert "--platform-target" in ap_src
+    assert 'FORMAT_PLATFORM_FIT' in ap_src
+    for fid, pf in bridge_map.items():
+        assert f'"{fid}": "{pf}"' in ap_src, f"daily_shorts_autopilot.py drift for {fid}"
+
+    # Execute isolated helper functions from daily_shorts_autopilot.py to verify slot selection logic
+    import ast
+    tree = ast.parse(ap_src)
+    ns: dict = {"random": random, "Any": object}
+    wanted_assigns = {
+        "VOICE_FORMATS", "VISUAL_FORMATS", "SPECIAL_3D_FORMATS",
+        "STUDIO_RANDOM_FORMATS", "ALL_AUTOPILOT_FORMATS",
+        "STUDIO_FORMAT_DEFAULTS", "FORMAT_PLATFORM_FIT",
+        "PLATFORM_FIT_LABELS", "INSTAGRAM_ALLOWED_FORMATS",
+    }
+    wanted_funcs = {"get_format_platform_fit", "channel_targets_label", "pick_studio_random_slots"}
+    for node in tree.body:
+        if isinstance(node, ast.Assign):
+            targets = [t.id for t in node.targets if isinstance(t, ast.Name)]
+            if any(t in wanted_assigns for t in targets):
+                exec(compile(ast.Module([node], []), "ap_snip", "exec"), ns)
+        elif isinstance(node, ast.AnnAssign) and isinstance(node.target, ast.Name) and node.target.id in wanted_assigns:
+            exec(compile(ast.Module([node], []), "ap_snip", "exec"), ns)
+        elif isinstance(node, ast.FunctionDef) and node.name in wanted_funcs:
+            exec(compile(ast.Module([node], []), "ap_snip", "exec"), ns)
+
+    pick_fn = ns["pick_studio_random_slots"]
+    for seed in range(12):
+        slots = pick_fn(count=3, produced=[], platform_target="balanced", rng=random.Random(seed))
+        assert len(slots) == 3
+        assert len({s["format"] for s in slots}) == 3
+        assert {s["platform_fit"] for s in slots} == {"instagram", "youtube", "both"}
+
+    ig_slots = pick_fn(count=3, produced=[], platform_target="instagram", rng=random.Random(7))
+    assert len(ig_slots) == 3
+    assert all(s["platform_fit"] in ("instagram", "both") for s in ig_slots)
+
+    yt_slots = pick_fn(count=3, produced=[], platform_target="youtube", rng=random.Random(7))
+    assert len(yt_slots) == 3
+    assert all(s["platform_fit"] in ("youtube", "both") for s in yt_slots)
+
+    # 3) Verify FastAPI /api/shorts/status, /api/shorts/render platform_target, and UI assets
+    monkeypatch.setenv("STUDIO_DISABLE_SCHEDULER", "1")
+    test_app = studio_app.create_app()
+    with TestClient(test_app) as client:
+        st = client.get("/api/shorts/status").json()
+        ps = st["catalogs"]["platformSummary"]
+        assert ps["all"] == 12
+        assert ps["instagram"] == 3
+        assert ps["youtube"] == 4
+        assert ps["both"] == 5
+
+        r_ok = client.post(
+            "/api/shorts/render",
+            json={"mode": "random_pack", "count": 3, "platform_target": "balanced", "dry_run": True},
+        )
+        assert r_ok.status_code == 200
+        assert "--platform-target balanced" in r_ok.json()["job"]["command"]
+        assert r_ok.json()["job"]["platformTarget"] == "balanced"
+
+        r_ig = client.post(
+            "/api/shorts/render",
+            json={"mode": "random_pack", "count": 3, "platform_target": "instagram", "dry_run": True},
+        )
+        assert r_ig.status_code == 200
+        assert "--platform-target instagram" in r_ig.json()["job"]["command"]
+
+        r_bad = client.post(
+            "/api/shorts/render",
+            json={"mode": "random_pack", "count": 3, "platform_target": "tiktok", "dry_run": True},
+        )
+        assert r_bad.status_code == 400
+
+        html = client.get("/").text
+        for fid in ("btnShortsPfAll", "btnShortsPfIg", "btnShortsPfYt", "btnShortsPfBoth", "shortsAutopilotPlatformTarget"):
+            assert fid in html
+        css = client.get("/static/style.css").text
+        for cls in (".badge-IG", ".badge-YT", ".badge-BOTH"):
+            assert cls in css
+        js = client.get("/static/shorts_tab.js").text
+        assert "setShortsPlatformFilter" in js
+        assert "platform_target" in js
+
+
+def test_views_ranked_3pack_and_viewer_reaction_feedback_loop(tmp_path, monkeypatch):
+    import json
+    import app as studio_app
+    from core.db import get_conn, init_schema, write_tx
+    from jobs.sns_scheduler import create_sns_scheduler
+    from services.shorts_bridge import sync_viewer_reactions_and_reflect
+
+    # 1) Verify scheduler registers all 3 new non-:00 Shorts autopilot & viewer-reaction jobs
+    test_db = str(tmp_path / "reactions_test.db")
+    conn = get_conn(test_db)
+    init_schema(conn)
+    conn.close()
+
+    sched = create_sns_scheduler(db_path=test_db)
+    for jid in ("shorts_viewer_reaction_sync", "shorts_upload_queue_processor", "shorts_daily_views_autopilot"):
+        job = sched.get_job(jid)
+        assert job is not None, f"Missing scheduler job: {jid}"
+        assert "minute='0'" not in str(job.trigger), f"Exact :00 trigger forbidden by Rule #1 on {jid}"
+
+    # 2) Seed SQLite sns_contents + sns_content_metrics and produced_history.json from 2026-12-26
+    with write_tx(test_db) as c:
+        c.execute(
+            """
+            INSERT OR IGNORE INTO sns_accounts (platform, handle, external_id, display_name, is_own, is_active, token_status, created_at, updated_at)
+            VALUES ('YOUTUBE', '@인실반', 'UCtest', '인실반', 1, 1, 'OK', '2026-12-26T00:00:00+09:00', '2026-12-26T00:00:00+09:00')
+            """
+        )
+        acc_id = c.execute("SELECT id FROM sns_accounts WHERE handle='@인실반'").fetchone()["id"]
+        c.execute(
+            """
+            INSERT INTO sns_contents (account_id, platform, content_id, content_type, title, caption, permalink, duration_sec, published_at, updated_at)
+            VALUES (?, 'YOUTUBE', 'VID_TODAY_01', 'YT_SHORTS', '장림 지큐빌 23평 리모델링', '#shorts', 'https://www.youtube.com/shorts/VID_TODAY_01', 32, '2026-12-26', '2026-12-26T14:00:00+09:00')
+            """,
+            (acc_id,),
+        )
+        pk1 = c.execute("SELECT id FROM sns_contents WHERE content_id='VID_TODAY_01'").fetchone()["id"]
+        c.execute(
+            """
+            INSERT INTO sns_content_metrics (content_pk, captured_at, views, likes, comments, inquiry_comment_count, is_finalized)
+            VALUES (?, '2026-12-26T14:00:00+09:00', 4820, 95, 12, 3, 1)
+            """,
+            (pk1,),
+        )
+
+    rep_dir = tmp_path / "reports"
+    rep_dir.mkdir(parents=True, exist_ok=True)
+    (rep_dir / "produced_history.json").write_text(
+        json.dumps([
+            {
+                "date": "2026-12-23",
+                "slug": "old-pre-tracking-site",
+                "title": "이전 날짜 영상",
+                "format": "fast_list_tips",
+            },
+            {
+                "date": "2026-12-26",
+                "slug": "busan-saha-jangrim-gqvill-23py-remodeling",
+                "title": "장림 지큐빌 23평 리모델링",
+                "format": "insilvan_vlog",
+                "views_rank": 1,
+                "video": str(tmp_path / "v1.mp4"),
+                "upload": {
+                    "engine": "youtube_data_api_v3",
+                    "video_id": "VID_TODAY_01",
+                    "url": "https://www.youtube.com/shorts/VID_TODAY_01",
+                    "publish_at_kst": "2026-12-26 20:16 KST",
+                },
+            },
+            {
+                "date": "2026-12-26",
+                "slug": "changwon-previllage-custom-furniture",
+                "title": "창원 프리빌리지 맞춤가구",
+                "format": "material_lookbook",
+                "views_rank": 2,
+                "video": str(tmp_path / "v2.mp4"),
+                "upload": {
+                    "engine": "youtube_data_api_v3_queued",
+                    "status": "queued_3h_spacing",
+                    "scheduled_upload_kst": "2026-12-26T17:27:00+09:00",
+                },
+            },
+        ], ensure_ascii=False),
+        encoding="utf-8",
+    )
+
+    res = sync_viewer_reactions_and_reflect(
+        db_path=test_db,
+        tracking_since="2026-12-26",
+        sync_live_api=False,
+        reports_root=rep_dir,
+    )
+    assert res["ok"] is True
+    assert res["trackedCount"] == 2
+    by_slug = {v["slug"]: v for v in res["trackedVideos"]}
+    assert by_slug["busan-saha-jangrim-gqvill-23py-remodeling"]["views"] == 4820
+    assert by_slug["busan-saha-jangrim-gqvill-23py-remodeling"]["inquiryComments"] == 3
+    assert by_slug["busan-saha-jangrim-gqvill-23py-remodeling"]["reactionState"] == "live_collected"
+    assert by_slug["changwon-previllage-custom-furniture"]["uploadStatus"] == "queued_3h_spacing"
+    assert res["formatPerformance"][0]["format"] == "insilvan_vlog"
+    assert res["formatPerformance"][0]["maxViews"] == 4820
+    assert (rep_dir / "viewer_reactions_ledger.json").exists()
+
+    # 3) FastAPI endpoints: views_rank_pack + auto_upload dry_run + /api/shorts/reactions + UI elements
+    monkeypatch.setenv("STUDIO_DISABLE_SCHEDULER", "1")
+    test_app = studio_app.create_app()
+    with TestClient(test_app) as client:
+        r_vr = client.post(
+            "/api/shorts/render",
+            json={
+                "mode": "views_rank_pack",
+                "count": 3,
+                "platform_target": "all",
+                "auto_upload": True,
+                "dry_run": True,
+            },
+        )
+        assert r_vr.status_code == 200
+        cmd = r_vr.json()["job"]["command"]
+        assert "--selection-mode ranking" in cmd
+        assert "--auto-upload" in cmd
+        assert "--count 3" in cmd
+
+        r_rx = client.get("/api/shorts/reactions")
+        assert r_rx.status_code == 200
+        assert r_rx.json()["ok"] is True
+        assert "formatPerformance" in r_rx.json()
+
+        html = client.get("/").text
+        assert "shortsTrackedReactionsTbody" in html
+        assert "shortsFormatPerfTbody" in html
+        assert "views_rank_pack" in html
+
+        js = client.get("/static/shorts_tab.js").text
+        assert "loadShortsViewerReactions" in js
+        assert "syncShortsViewerReactionsNow" in js
+

@@ -578,6 +578,9 @@ a:focus-visible {
 .badge-RED, .badge-FAIL { color: var(--red); background: var(--red-bg); border-color: var(--red-border); }
 .badge-WHITE { color: var(--gray); background: var(--gray-bg); border-color: #d1d5db; }
 .badge-LOCK { color: #ffffff; background: var(--ink); border-color: var(--ink); }
+.badge-IG { color: #9d174d; background: #fdf2f8; border-color: #f9a8d4; }
+.badge-YT { color: #991b1b; background: #fef2f2; border-color: #fca5a5; }
+.badge-BOTH { color: #166534; background: #eef7f0; border-color: #86efac; }
 
 /* Buttons & Inputs (min-height 40px WCAG AA+) */
 .btn {

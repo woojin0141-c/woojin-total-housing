@@ -53,15 +53,34 @@ SHORTS_REPORTS_ROOT = Path(
 SAFETY_STATE_PATH = Path(
     os.getenv("WOOJIN_SHORTS_SAFETY_STATE", str(SHORTS_REPORTS_ROOT / "sns_safety_state.json"))
 )
+PRODUCED_HISTORY_PATH = SHORTS_REPORTS_ROOT / "produced_history.json"
+YT_STATS_HISTORY_PATH = SHORTS_REPORTS_ROOT / "youtube_stats_history.json"
+YT_UPLOAD_QUEUE_PATH = SHORTS_REPORTS_ROOT / "yt_upload_queue.json"
+IG_PUBLISH_QUEUE_PATH = SHORTS_REPORTS_ROOT / "ig_publish_queue.json"
+VIEWER_REACTIONS_LEDGER_PATH = SHORTS_REPORTS_ROOT / "viewer_reactions_ledger.json"
+DRIVE_REPORTS_MIRROR_DIR = Path(r"G:\내 드라이브\woojinhome\_shorts_handoff\_daily_reports")
+DEFAULT_TRACKING_SINCE = "2026-12-26"
 AUTOPILOT_TASK_NAME = "WoojinDailyShortsAutopilot"
 YT_VIDEOS_INSERT_DAILY_CAP = 100
 DAILY_PUBLISH_TARGET = 3
 
 # 12 Elite Non-Duplicate Formats Ranked by Proven Views (2026-12-26 Volka/Engineering/SafeHomes/Ssul Upgrade)
+# 3-Way Platform Classification (`platformFit`):
+#   - "instagram" (📸 인스타 적합 · 3종): 감성·비주얼·무자막·브이로그·무한루프 등 릴스 저장/공유 특화
+#   - "youtube"   (📺 유튜브 적합 · 4종): 썰·경고·리스트·스펙 브리핑 등 쇼츠 검색/댓글/상담 전환 특화
+#   - "both"      (🔥 둘 다 적합 · 5종): 3D 단면·물리 ASMR·12초 자재룩북·휩팬 등 양 플랫폼 동시 폭발
+PLATFORM_FIT_META: Dict[str, Dict[str, str]] = {
+    "instagram": {"label": "📸 인스타 적합", "shortBadge": "📸 인스타 적합", "cssClass": "badge-IG"},
+    "youtube": {"label": "📺 유튜브 적합", "shortBadge": "📺 유튜브 적합", "cssClass": "badge-YT"},
+    "both": {"label": "🔥 유튜브+인스타 모두 적합", "shortBadge": "🔥 둘 다 적합", "cssClass": "badge-BOTH"},
+}
+
 SHORTS_FORMATS: List[Dict[str, Any]] = [
     {
         "rank": 1, "id": "formatB_3d_hybrid", "num": "9번 ★업그레이드", "name": "3D 시공 단면 하이브리드 (Volka 기법 통합)",
-        "badge": "유튜브+인스타", "igOk": True, "autopilot": False, "duration": "24초 (12초×2)",
+        "platformFit": "both", "platformLabel": "🔥 유튜브+인스타 모두 적합",
+        "platformReason": "3D 물리 단면+초실사 반전으로 유튜브 검색·인스타 리워치 양쪽 모두 1위",
+        "badge": "🔥 둘 다 적합", "igOk": True, "autopilot": False, "duration": "24초 (12초×2)",
         "benchmarkViews": 12700000, "benchmarkLabel": "1,270만회 (3D 단면 1위)", "woojinViews": 0,
         "upgradeNote": "Volka 회전 매립 피스 + 헤라 없는 Z-축 퍼티 와이프 + 5대 무결함 법칙 통합",
         "summary": "Blender 5.3.1 OPTIX 3D 물리 뼈대 + Gemini Omni V2V 초실사 + 물리 ASMR (3대 브랜드 조건 잠금)",
@@ -70,7 +89,9 @@ SHORTS_FORMATS: List[Dict[str, Any]] = [
     },
     {
         "rank": 2, "id": "before_after_detail_loop", "num": "6번", "name": "15초 비포애프터 무한루프",
-        "badge": "유튜브+인스타", "igOk": True, "autopilot": False, "duration": "15~18초",
+        "platformFit": "instagram", "platformLabel": "📸 인스타 적합",
+        "platformReason": "자막·말 0% 초단편 전후 반전 반복 — 인스타 릴스 감성 피드·리워치 최강",
+        "badge": "📸 인스타 적합", "igOk": True, "autopilot": False, "duration": "15~18초",
         "benchmarkViews": 5880000, "benchmarkLabel": "588만회 (글로벌 루프)", "woojinViews": 633,
         "upgradeNote": "2× SSAA 무흔들림 + AI 비포/애프터 비교",
         "summary": "자막·말 0%! BEFORE→AFTER 초단편 반전 반복으로 완시청률 150%+ 노리는 글로벌 포맷",
@@ -79,7 +100,9 @@ SHORTS_FORMATS: List[Dict[str, Any]] = [
     },
     {
         "rank": 3, "id": "volka_15s_3d_asmr", "num": "10번 ★NEW", "name": "Volka형 15초 원테이크 3D ASMR",
-        "badge": "유튜브+인스타", "igOk": True, "autopilot": False, "duration": "15~18초",
+        "platformFit": "both", "platformLabel": "🔥 유튜브+인스타 모두 적합",
+        "platformReason": "무언어 물리 ASMR+점등 비트드롭 — 언어 장벽 없이 유튜브·인스타 동시 폭발",
+        "badge": "🔥 둘 다 적합", "igOk": True, "autopilot": False, "duration": "15~18초",
         "benchmarkViews": 2065947, "benchmarkLabel": "206.6만회 (Volka 실측)", "woojinViews": 0,
         "upgradeNote": "신규 추가 — 무나레이션·자막 0줄 + 물리 SFX → 점등 비트드롭 & 거실 1-Take 줌아웃",
         "summary": "단면 시공 ASMR(피스·메쉬·퍼티·LED) 후 점등 순간 비트드롭과 함께 거실로 원테이크 줌아웃",
@@ -88,7 +111,9 @@ SHORTS_FORMATS: List[Dict[str, Any]] = [
     },
     {
         "rank": 4, "id": "viral_story_letterbox", "num": "3번 ★업그레이드", "name": "썰·업계비밀 초고속 (썰스데이 통합)",
-        "badge": "유튜브 전용", "igOk": False, "autopilot": True, "duration": "24~40초",
+        "platformFit": "youtube", "platformLabel": "📺 유튜브 적합",
+        "platformReason": "레터박스·음슴체·댓글 논쟁 특화(인스타 레터박스 제한 회피, 유튜브 쇼츠 전용)",
+        "badge": "📺 유튜브 적합", "igOk": False, "autopilot": True, "duration": "24~40초",
         "benchmarkViews": 1050000, "benchmarkLabel": "105만회 (썰스데이 11.2만·댓글43)", "woojinViews": 1233,
         "upgradeNote": "썰스데이 통합 — 1.5초/컷 폭풍전환 + 직설 음슴체(~임) + 중앙 검정박스/레터박스 + 댓글 논쟁",
         "summary": "업계 비밀 훅('업자가 자기집엔 안 하는 거') + 1.5초 초고속 컷 전환 + 음슴체/썰 톤",
@@ -97,7 +122,9 @@ SHORTS_FORMATS: List[Dict[str, Any]] = [
     },
     {
         "rank": 5, "id": "fast_list_tips", "num": "4번", "name": "초고속 꿀템 리스트",
-        "badge": "유튜브 전용", "igOk": False, "autopilot": True, "duration": "25~35초",
+        "platformFit": "youtube", "platformLabel": "📺 유튜브 적합",
+        "platformReason": "속사포 정보 리스트·번호 배지 — 유튜브 쇼츠 검색·저장률 특화(우리 채널 2위)",
+        "badge": "📺 유튜브 적합", "igOk": False, "autopilot": True, "duration": "25~35초",
         "benchmarkViews": 580000, "benchmarkLabel": "58만회 (저장률 최상)", "woojinViews": 1423,
         "upgradeNote": "우리 @인실반 실측 1,423회 (채널 2위) 검증 포맷",
         "summary": "1.2초 빠른 템포 + 파스텔 번호 배지 + 속사포 추천 리스트로 저장률 극대화",
@@ -106,7 +133,9 @@ SHORTS_FORMATS: List[Dict[str, Any]] = [
     },
     {
         "rank": 6, "id": "insilvan_vlog", "num": "1번", "name": "인실반 브이로그",
-        "badge": "유튜브+인스타", "igOk": True, "autopilot": True, "duration": "30~40초",
+        "platformFit": "instagram", "platformLabel": "📸 인스타 적합",
+        "platformReason": "@insil_van 56.9만회 검증 손글씨·감성 브이로그 — 인스타 메인 릴스·팬덤 특화",
+        "badge": "📸 인스타 적합", "igOk": True, "autopilot": True, "duration": "30~40초",
         "benchmarkViews": 569000, "benchmarkLabel": "56.9만회 (@insil_van 인스타)", "woojinViews": 1426,
         "upgradeNote": "우리 @인실반 유튜브 실측 1,426회 (채널 1위!)",
         "summary": "친근한 손글씨 자막 + 핑거스냅 반전 + @insil_van 오리지널 감성 릴스",
@@ -115,7 +144,9 @@ SHORTS_FORMATS: List[Dict[str, Any]] = [
     },
     {
         "rank": 7, "id": "luxury_hometour", "num": "5번", "name": "무자막 하이엔드 홈투어",
-        "badge": "유튜브+인스타", "igOk": True, "autopilot": True, "duration": "24~28초",
+        "platformFit": "instagram", "platformLabel": "📸 인스타 적합",
+        "platformReason": "자막·말 0% 호텔 라운지 롱테이크 — 인스타 감성 피드·저장·DM 문의 특화",
+        "badge": "📸 인스타 적합", "igOk": True, "autopilot": True, "duration": "24~28초",
         "benchmarkViews": 250000, "benchmarkLabel": "25만회 (프리미엄 홈투어)", "woojinViews": 470,
         "upgradeNote": "2× SSAA 무흔들림 롱테이크 + 로파이 호텔 라운지",
         "summary": "자막·목소리 0% + 느린 호텔 라운지 롱테이크 + 감성 피아노 BGM으로 고급감 극대화",
@@ -124,7 +155,9 @@ SHORTS_FORMATS: List[Dict[str, Any]] = [
     },
     {
         "rank": 8, "id": "hiroom_empathy_story", "num": "8번 ★업그레이드", "name": "소비자 공감·하자경고 + 체크카드 (히로움×세이프홈즈)",
-        "badge": "유튜브 최적", "igOk": False, "autopilot": True, "duration": "42~62초",
+        "platformFit": "youtube", "platformLabel": "📺 유튜브 적합",
+        "platformReason": "42~62초 심층 하자 경고·체크카드 — 유튜브 쇼츠 정보 검색·실수요 상담 전환 최강",
+        "badge": "📺 유튜브 적합", "igOk": False, "autopilot": True, "duration": "42~62초",
         "benchmarkViews": 59054, "benchmarkLabel": "5.9만회 (세이프홈즈TV 실측)", "woojinViews": 0,
         "upgradeNote": "세이프홈즈TV 통합 — 상단 2줄 경고 + AI 하자 재연(누수·결로) + BGM 최소 + 엔딩 5줄 체크카드",
         "summary": "히로움 공감 구조 + 세이프홈즈 AI 하자 재연 + 엔딩 5줄 블랙 체크카드로 저장·공유·상담 전환 최강",
@@ -133,7 +166,9 @@ SHORTS_FORMATS: List[Dict[str, Any]] = [
     },
     {
         "rank": 9, "id": "blueprint_3d_loop", "num": "11번 ★NEW", "name": "순수 3D 시공 원리 인포그래픽 + 무한루프",
-        "badge": "유튜브+인스타", "igOk": True, "autopilot": False, "duration": "24~28초",
+        "platformFit": "both", "platformLabel": "🔥 유튜브+인스타 모두 적합",
+        "platformReason": "치수 지시선·3D 도면+끝말잇기 루프 — 유튜브 완시청률·인스타 저장 모두 강점",
+        "badge": "🔥 둘 다 적합", "igOk": True, "autopilot": False, "duration": "24~28초",
         "benchmarkViews": 7680, "benchmarkLabel": "7,680회 (당일 · Engineering Shortcuts)", "woojinViews": 0,
         "upgradeNote": "신규 추가 — API 비용 0원 순수 Blender 3D + 2D 컬러 지시선/각도기 + 끝말잇기 무한루프",
         "summary": "Omni 왜곡 0% · 비용 0원 순수 Blender 3D에 치수 지시선·각도기·끝말잇기 루프를 결합",
@@ -142,7 +177,9 @@ SHORTS_FORMATS: List[Dict[str, Any]] = [
     },
     {
         "rank": 10, "id": "material_lookbook", "num": "보너스", "name": "12초 자재 모음 룩북",
-        "badge": "유튜브 전용", "igOk": False, "autopilot": True, "duration": "12~14초",
+        "platformFit": "both", "platformLabel": "🔥 유튜브+인스타 모두 적합",
+        "platformReason": "12초 무음성 어반 재즈 비트+자재 캡처 카드 — 유튜브 3위(1,318회)+인스타 저장 동시 최적",
+        "badge": "🔥 둘 다 적합", "igOk": True, "autopilot": True, "duration": "12~14초",
         "benchmarkViews": 1318, "benchmarkLabel": "채널 실측 1,318회 (채널 3위)", "woojinViews": 1318,
         "upgradeNote": "우리 @인실반 실측 1,318회 검증 · 캡처율 최강 초단편",
         "summary": "'캡처 준비!' 1초마다 자재 스펙 카드가 어반 재즈 비트에 맞춰 빠르게 전환되는 초단편",
@@ -151,7 +188,9 @@ SHORTS_FORMATS: List[Dict[str, Any]] = [
     },
     {
         "rank": 11, "id": "kinetic_whip_cinema", "num": "7번", "name": "키네틱 휩팬 시네마",
-        "badge": "유튜브 전용", "igOk": False, "autopilot": True, "duration": "22~26초",
+        "platformFit": "both", "platformLabel": "🔥 유튜브+인스타 모두 적합",
+        "platformReason": "124BPM 스피드램프 모션블러(레터박스 0%) — 유튜브 쇼츠·인스타 릴스 모두 역동적 소화",
+        "badge": "🔥 둘 다 적합", "igOk": True, "autopilot": True, "duration": "22~26초",
         "benchmarkViews": 1200, "benchmarkLabel": "신규 고속 영상감 포맷", "woojinViews": 0,
         "upgradeNote": "0초 3컷 플래시 몽타주 + 방향성 모션블러 휩팬 (박스 0%)",
         "summary": "124BPM 스피드램프 모션블러 휩팬 + 0초 3컷 플래시로 사진만으로 역동적인 영상감 구현",
@@ -160,7 +199,9 @@ SHORTS_FORMATS: List[Dict[str, Any]] = [
     },
     {
         "rank": 12, "id": "magazine_editorial", "num": "2번", "name": "매거진 쇼룸 브리핑",
-        "badge": "유튜브/홈페이지", "igOk": False, "autopilot": False, "duration": "40~55초",
+        "platformFit": "youtube", "platformLabel": "📺 유튜브 적합",
+        "platformReason": "40~55초 차분한 건축 스펙 HUD 해설 — 유튜브 쇼츠·홈페이지 상담 신뢰 특화",
+        "badge": "📺 유튜브 적합", "igOk": False, "autopilot": False, "duration": "40~55초",
         "benchmarkViews": 900, "benchmarkLabel": "홈페이지·상담 신뢰 특화", "woojinViews": 0,
         "upgradeNote": "건축 스펙 HUD + 샴페인 골드 스플릿 리빌 지원",
         "summary": "차분한 건축 매거진 자막 + 컷별 자재 스펙 필 + 따뜻한 재즈 BGM 브리핑",
@@ -222,36 +263,120 @@ SHORTS_DETAIL_3D_TOPICS: List[Dict[str, str]] = [
 ]
 
 
-def _load_live_woojin_views_by_format() -> Dict[str, int]:
+def _classify_video_format_id(title: str, description: str = "", duration_sec: float = 0.0) -> str:
+    txt = f"{title} {description}".lower()
+    if "벽 속" in txt or "히든도어" in txt or "마이너스 걸레받이" in txt or "3d" in txt:
+        return "formatB_3d_hybrid"
+    if "후회" in txt or "체크리스트" in txt or "문 열면" in txt or "호구" in txt or "절대" in txt:
+        return "hiroom_empathy_story"
+    if "자재 모음" in txt or "캡처" in txt or (0 < duration_sec <= 16.0):
+        return "material_lookbook"
+    if "꾸몄더니" in txt or "어느 쪽" in txt or "썰" in txt or "건설사 옵션" in txt:
+        return "viral_story_letterbox"
+    if "top" in txt or "꿀템" in txt or "가지" in txt:
+        return "fast_list_tips"
+    if "홈투어" in txt or "home tour" in txt:
+        return "luxury_hometour"
+    if "휩팬" in txt or "키네틱" in txt:
+        return "kinetic_whip_cinema"
+    return "insilvan_vlog"
+
+
+def _load_json_safe(path: Path, default: Any) -> Any:
+    if not path.exists():
+        return default
+    try:
+        return json.loads(path.read_text(encoding="utf-8-sig"))
+    except Exception:
+        return default
+
+
+def _load_live_format_stats_map() -> Dict[str, Dict[str, Any]]:
+    """Aggregate live @인실반 views/likes/comments/score per format from ledger + stats history."""
+    merged: Dict[str, Dict[str, Any]] = {}
+
+    # 1) Viewer reactions ledger (richest, updated by sync_viewer_reactions_and_reflect)
     for cand in (
-        SHORTS_REPORTS_ROOT / "youtube_stats_history.json",
-        Path(r"D:\숏츠\_daily_reports\youtube_stats_history.json"),
-        Path(r"G:\내 드라이브\woojinhome\_shorts_handoff\_daily_reports\youtube_stats_history.json"),
+        VIEWER_REACTIONS_LEDGER_PATH,
+        Path(r"D:\숏츠\_daily_reports\viewer_reactions_ledger.json"),
+        DRIVE_REPORTS_MIRROR_DIR / "viewer_reactions_ledger.json",
     ):
-        if cand.exists():
-            try:
-                hist = json.loads(cand.read_text(encoding="utf-8-sig"))
-                if isinstance(hist, dict) and hist:
-                    latest = sorted(hist.keys())[-1]
-                    best: Dict[str, int] = {}
-                    for row in hist.get(latest) or []:
-                        fid = str(row.get("format") or "")
-                        v = int(row.get("views") or 0)
-                        if v > best.get(fid, 0):
-                            best[fid] = v
-                    return best
-            except Exception:
-                pass
-    return {}
+        led = _load_json_safe(cand, None)
+        if isinstance(led, dict) and isinstance(led.get("formatPerformance"), list):
+            for row in led["formatPerformance"]:
+                fid = str(row.get("format") or "")
+                if not fid:
+                    continue
+                merged[fid] = {
+                    "maxViews": int(row.get("maxViews") or 0),
+                    "avgViews": float(row.get("avgViews") or 0.0),
+                    "totalViews": int(row.get("totalViews") or 0),
+                    "viewsDelta": int(row.get("viewsDelta") or 0),
+                    "likes": int(row.get("likes") or 0),
+                    "comments": int(row.get("comments") or 0),
+                    "inquiryComments": int(row.get("inquiryComments") or 0),
+                    "engagementScore": float(row.get("engagementScore") or 0.0),
+                    "videoCount": int(row.get("videoCount") or 0),
+                    "liveViewsRank": int(row.get("liveViewsRank") or 0),
+                }
+            if merged:
+                return merged
+
+    # 2) Fallback: youtube_stats_history.json
+    for cand in (
+        YT_STATS_HISTORY_PATH,
+        Path(r"D:\숏츠\_daily_reports\youtube_stats_history.json"),
+        DRIVE_REPORTS_MIRROR_DIR / "youtube_stats_history.json",
+    ):
+        hist = _load_json_safe(cand, None)
+        if isinstance(hist, dict) and hist:
+            latest = sorted(hist.keys())[-1]
+            buckets: Dict[str, List[Dict[str, Any]]] = {}
+            for row in hist.get(latest) or []:
+                fid = str(row.get("format") or "")
+                if fid:
+                    buckets.setdefault(fid, []).append(row)
+            for fid, items in buckets.items():
+                views_list = [int(x.get("views") or 0) for x in items]
+                merged[fid] = {
+                    "maxViews": max(views_list) if views_list else 0,
+                    "avgViews": round(sum(views_list) / len(views_list), 1) if views_list else 0.0,
+                    "totalViews": sum(views_list),
+                    "viewsDelta": sum(int(x.get("views_delta") or 0) for x in items),
+                    "likes": sum(int(x.get("likes") or 0) for x in items),
+                    "comments": sum(int(x.get("comments") or 0) for x in items),
+                    "inquiryComments": sum(int(x.get("inquiry_comments") or 0) for x in items),
+                    "engagementScore": round(sum(float(x.get("score") or 0.0) for x in items) / len(items), 1),
+                    "videoCount": len(items),
+                    "liveViewsRank": 0,
+                }
+            if merged:
+                return merged
+    return merged
+
+
+def _load_live_woojin_views_by_format() -> Dict[str, int]:
+    stats = _load_live_format_stats_map()
+    return {k: int(v.get("maxViews") or 0) for k, v in stats.items()}
 
 
 def get_enriched_shorts_formats() -> List[Dict[str, Any]]:
-    live = _load_live_woojin_views_by_format()
+    live_map = _load_live_format_stats_map()
     items: List[Dict[str, Any]] = []
     for f in SHORTS_FORMATS:
         it = dict(f)
-        if f["id"] in live and live[f["id"]] > int(it.get("woojinViews", 0)):
-            it["woojinViews"] = live[f["id"]]
+        lm = live_map.get(f["id"]) or {}
+        if int(lm.get("maxViews") or 0) > int(it.get("woojinViews", 0)):
+            it["woojinViews"] = int(lm["maxViews"])
+        it["woojinAvgViews"] = float(lm.get("avgViews") or it.get("woojinViews", 0))
+        it["woojinTotalViews"] = int(lm.get("totalViews") or it.get("woojinViews", 0))
+        it["woojinViewsDelta"] = int(lm.get("viewsDelta") or 0)
+        it["woojinLikes"] = int(lm.get("likes") or 0)
+        it["woojinComments"] = int(lm.get("comments") or 0)
+        it["woojinInquiryComments"] = int(lm.get("inquiryComments") or 0)
+        it["woojinScore"] = float(lm.get("engagementScore") or 0.0)
+        it["woojinVideoCount"] = int(lm.get("videoCount") or 0)
+        it["liveViewsRank"] = int(lm.get("liveViewsRank") or 0)
         prev_p = SHORTS_PREVIEWS_DIR / f"{f['id']}.mp4"
         it["previewUrl"] = f"/api/shorts/style-preview/{f['id']}" if prev_p.exists() else ""
         items.append(it)
@@ -472,6 +597,18 @@ def get_shorts_status() -> Dict[str, Any]:
     db_enabled = _get_db_autopilot_flag(default_val=win_task["enabled"] if win_task["installed"] else False)
 
     today_published = _count_today_kst_publishes(safety)
+    today_kst_str = dt.datetime.now(KST).strftime("%Y-%m-%d")
+    produced_items = _load_json_safe(PRODUCED_HISTORY_PATH, [])
+    if not isinstance(produced_items, list):
+        produced_items = []
+    today_generated = sum(1 for p in produced_items if isinstance(p, dict) and str(p.get("date") or "") == today_kst_str)
+    yt_queue_items = _load_json_safe(YT_UPLOAD_QUEUE_PATH, [])
+    ig_queue_items = _load_json_safe(IG_PUBLISH_QUEUE_PATH, [])
+    yt_queue_pending = sum(1 for x in yt_queue_items if isinstance(x, dict) and x.get("status") == "pending")
+    ig_queue_pending = sum(1 for x in ig_queue_items if isinstance(x, dict) and x.get("status") == "pending")
+    ledger_meta = _load_json_safe(VIEWER_REACTIONS_LEDGER_PATH, {})
+    last_reaction_sync = str(ledger_meta.get("syncedAt") or "") if isinstance(ledger_meta, dict) else ""
+
     pt_inserts_used = int(yt_st.get("pt_videos_insert_count", 0) or 0)
     pt_inserts_remaining = max(0, YT_VIDEOS_INSERT_DAILY_CAP - pt_inserts_used)
 
@@ -503,10 +640,16 @@ def get_shorts_status() -> Dict[str, Any]:
         },
         "autopilot": {
             "enabled": db_enabled,
+            "selectionMode": "ranking",
             "dailyTarget": DAILY_PUBLISH_TARGET,
             "todayPublished": today_published,
+            "todayGenerated": today_generated,
+            "ytQueuePending": yt_queue_pending,
+            "igQueuePending": ig_queue_pending,
+            "lastReactionSyncAt": last_reaction_sync,
+            "trackingSince": DEFAULT_TRACKING_SINCE,
             "windowsTask": win_task,
-            "scheduleLabel": win_task.get("nextRunTime") or "매일 오전 09:13 (1일 3편 공식 API 예약)",
+            "scheduleLabel": "매일 09:17 KST 조회수순 3편 생성 · 3h 간격 API 예약 · 3h마다 반응 수집",
         },
         "quota": {
             "ptDate": yt_st.get("pt_date", dt.datetime.now(PT).strftime("%Y-%m-%d")),
@@ -524,7 +667,19 @@ def get_shorts_status() -> Dict[str, Any]:
             "auditLog": audit_entries,
         },
         "catalogs": {
-            "formats": get_enriched_shorts_formats(),
+            "formats": (enriched_formats := get_enriched_shorts_formats()),
+            "platformSummary": {
+                "all": len(enriched_formats),
+                "instagram": sum(1 for x in enriched_formats if x.get("platformFit") == "instagram"),
+                "youtube": sum(1 for x in enriched_formats if x.get("platformFit") == "youtube"),
+                "both": sum(1 for x in enriched_formats if x.get("platformFit") == "both"),
+                "autopilotCounts": {
+                    "instagram": sum(1 for x in enriched_formats if x.get("autopilot") and x.get("platformFit") == "instagram"),
+                    "youtube": sum(1 for x in enriched_formats if x.get("autopilot") and x.get("platformFit") == "youtube"),
+                    "both": sum(1 for x in enriched_formats if x.get("autopilot") and x.get("platformFit") == "both"),
+                },
+                "defaultDailyMix": "balanced (📸 인스타 적합 1편 + 📺 유튜브 적합 1편 + 🔥 모두 적합 1편)",
+            },
             "voices": SHORTS_VOICES,
             "emotions": SHORTS_EMOTIONS,
             "paces": SHORTS_PACES,
@@ -905,6 +1060,9 @@ def _persist_job(job: Dict[str, Any]) -> None:
         pass
 
 
+VALID_PLATFORM_TARGETS = ("balanced", "instagram", "youtube", "both", "all")
+
+
 def start_shorts_render_job(
     *,
     project_slug: str = "",
@@ -912,13 +1070,18 @@ def start_shorts_render_job(
     voice_id: str = "gemini:Kore",
     emotion_id: str = "auto",
     pace_id: str = "standard",
-    mode: str = "single",  # "single" | "random_pack"
+    mode: str = "single",  # "single" | "random_pack" | "views_rank_pack"
+    platform_target: str = "balanced",  # "balanced" | "instagram" | "youtube" | "both" | "all"
     count: int = 1,
+    auto_upload: bool = False,
     custom_title: str = "",
     custom_description: str = "",
     dry_run: bool = False,
 ) -> Dict[str, Any]:
     """Start a background Shorts render job wrapping `shorts-pipeline/daily_shorts_autopilot.py`."""
+    pt = (platform_target or "balanced").strip().lower()
+    if pt not in VALID_PLATFORM_TARGETS:
+        raise ValueError(f"지원하지 않는 플랫폼 편성 기준입니다: {platform_target}")
     job_id = dt.datetime.now(KST).strftime("shorts_%Y%m%d_%H%M%S_%f")[:25]
     py_exe = _resolve_shorts_python()
     script_path = SHORTS_PIPELINE_DIR / "daily_shorts_autopilot.py"
@@ -933,17 +1096,21 @@ def start_shorts_render_job(
             record_audit=True,
         )
 
-    if mode == "random_pack":
+    if mode in ("random_pack", "views_rank_pack"):
         eff_count = max(1, min(3, int(count or 3)))
+        sel_mode = "ranking" if mode == "views_rank_pack" else "studio_random"
         cmd = [
             py_exe,
             "-u",
             str(script_path),
             "--mode", "full",
             "--count", str(eff_count),
-            "--selection-mode", "studio_random",
+            "--selection-mode", sel_mode,
+            "--platform-target", pt,
             "--voice-engine", "auto",
         ]
+        if auto_upload:
+            cmd.append("--auto-upload")
     else:
         if not project_slug:
             raise ValueError("렌더링할 홈페이지 시공 사례(project_slug)를 선택해 주세요.")
@@ -965,11 +1132,15 @@ def start_shorts_render_job(
             cmd += ["--voice-engine", "qwen", "--voice-profile", v_name or "ceo_main"]
         else:
             cmd += ["--voice-engine", "auto"]
+        if auto_upload:
+            cmd.append("--auto-upload")
 
     job: Dict[str, Any] = {
         "jobId": job_id,
         "type": "render",
         "mode": mode,
+        "autoUpload": bool(auto_upload),
+        "platformTarget": pt,
         "projectSlug": project_slug,
         "formatId": format_id,
         "voiceId": voice_id,
@@ -981,7 +1152,7 @@ def start_shorts_render_job(
         "command": " ".join(cmd),
         "qualityGate": gate_preview,
         "logs": [
-            f"[통합관리센터 v4.1] 숏츠 생성 작업 시작 (slug={project_slug or 'studio_random'}, format={format_id})",
+            f"[통합관리센터 v4.1] 숏츠 생성 작업 시작 (mode={mode}, auto_upload={bool(auto_upload)}, slug={project_slug or mode}, format={format_id}, platform_target={pt})",
             f"[실행 명령] {' '.join(cmd)}",
         ],
     }
@@ -1241,3 +1412,385 @@ def start_single_upload_job(
 
     threading.Thread(target=_upload_runner, daemon=True).start()
     return dict(job)
+
+
+# ============================================================================
+# Viewer Reaction Collection, Tracking (from 2026-12-26) & Live Ranking Feedback
+# ============================================================================
+def _extract_yt_video_id(url_or_id: str) -> str:
+    s = (url_or_id or "").strip()
+    if not s:
+        return ""
+    m = re.search(r"(?:shorts/|watch\?v=|youtu\.be/)([A-Za-z0-9_-]{8,15})", s)
+    if m:
+        return m.group(1)
+    if re.fullmatch(r"[A-Za-z0-9_-]{8,15}", s):
+        return s
+    return ""
+
+
+def _read_latest_youtube_shorts_from_db(db_path: Optional[str] = None) -> List[Dict[str, Any]]:
+    """Read @인실반 YouTube Shorts + latest metrics snapshot from SQLite."""
+    conn = get_conn(db_path)
+    try:
+        rows = conn.execute(
+            """
+            SELECT c.content_id, c.title, c.caption, c.permalink, c.duration_sec, c.published_at,
+                   m.views, m.engaged_views, m.likes, m.comments, m.inquiry_comment_count, m.captured_at
+            FROM sns_contents c
+            LEFT JOIN sns_content_metrics m
+              ON m.id = (
+                SELECT m2.id FROM sns_content_metrics m2
+                WHERE m2.content_pk = c.id
+                ORDER BY m2.captured_at DESC, m2.id DESC
+                LIMIT 1
+              )
+            WHERE c.platform = 'YOUTUBE' AND c.content_type = 'YT_SHORTS'
+            ORDER BY c.published_at DESC, c.id DESC
+            """
+        ).fetchall()
+        out: List[Dict[str, Any]] = []
+        for r in rows:
+            out.append({
+                "id": str(r["content_id"] or ""),
+                "url": str(r["permalink"] or f"https://www.youtube.com/shorts/{r['content_id']}"),
+                "title": str(r["title"] or ""),
+                "caption": str(r["caption"] or ""),
+                "duration_sec": float(r["duration_sec"] or 0.0),
+                "published_at": str(r["published_at"] or ""),
+                "views": int(r["views"] or 0),
+                "engaged_views": int(r["engaged_views"]) if r["engaged_views"] is not None else None,
+                "likes": int(r["likes"] or 0),
+                "comments": int(r["comments"] or 0),
+                "inquiry_comments": int(r["inquiry_comment_count"] or 0),
+                "captured_at": str(r["captured_at"] or ""),
+            })
+        return out
+    finally:
+        conn.close()
+
+
+def _compute_reaction_score(views: int, likes: int, comments: int, inquiry_comments: int, published_at: str, today_kst: dt.date) -> float:
+    age_days = 1.0
+    m = re.match(r"^(\d{4})[-/]?(\d{2})[-/]?(\d{2})", (published_at or "").strip())
+    if m:
+        try:
+            d_pub = dt.date(int(m.group(1)), int(m.group(2)), int(m.group(3)))
+            age_days = max(0.5, float((today_kst - d_pub).days) or 0.5)
+        except Exception:
+            pass
+    return round((views / age_days) + likes * 12.0 + comments * 35.0 + inquiry_comments * 60.0, 1)
+
+
+def sync_viewer_reactions_and_reflect(
+    *,
+    db_path: Optional[str] = None,
+    tracking_since: str = DEFAULT_TRACKING_SINCE,
+    sync_live_api: bool = True,
+    reports_root: Optional[Path] = None,
+) -> Dict[str, Any]:
+    """
+    Collect live @인실반 YouTube viewer reactions (views, views_delta, likes, comments,
+    inquiry comments excluding own channel), match every Short generated from `tracking_since`
+    onward, persist updated per-format views ranking into `youtube_stats_history.json`,
+    `viewer_reactions_ledger.json`, and SQLite `settings`, so both Control Center UI and
+    next-day views-ranked generation immediately reflect real viewer reactions.
+    """
+    now_kst = dt.datetime.now(KST)
+    today_str = now_kst.strftime("%Y-%m-%d")
+    now_iso = now_kst.isoformat()
+    rep_root = reports_root or SHORTS_REPORTS_ROOT
+    rep_root.mkdir(parents=True, exist_ok=True)
+    hist_path = rep_root / "youtube_stats_history.json"
+    prod_path = rep_root / "produced_history.json"
+    ytq_path = rep_root / "yt_upload_queue.json"
+    igq_path = rep_root / "ig_publish_queue.json"
+    ledger_path = rep_root / "viewer_reactions_ledger.json"
+
+    live_sync_result: Dict[str, Any] = {"attempted": False, "ok": False, "source": "cache"}
+    if sync_live_api:
+        try:
+            from collectors.youtube_collector import YouTubeCollector
+            yt_col = YouTubeCollector(db_path=db_path)
+            if yt_col.is_configured().get("dataApiConfigured"):
+                live_sync_result = yt_col.sync_account("@인실반")
+                live_sync_result["attempted"] = True
+                live_sync_result["source"] = "youtube_data_api_v3"
+        except Exception as exc:
+            live_sync_result = {"attempted": True, "ok": False, "source": "fallback", "error": str(exc)[:200]}
+
+    # 1) Load latest Shorts metrics from SQLite (plus fallback from youtube_stats_history.json if DB empty)
+    db_videos = _read_latest_youtube_shorts_from_db(db_path=db_path)
+    prev_hist = _load_json_safe(hist_path, {})
+    if not isinstance(prev_hist, dict):
+        prev_hist = {}
+    prev_dates = sorted(k for k in prev_hist.keys() if k < today_str)
+    prev_map: Dict[str, Dict[str, Any]] = {}
+    if prev_dates:
+        for row in prev_hist.get(prev_dates[-1]) or []:
+            if isinstance(row, dict) and row.get("id"):
+                prev_map[str(row["id"])] = row
+
+    # Map known video_id -> explicit format from produced_history.json & yt_upload_queue.json
+    produced_raw = _load_json_safe(prod_path, [])
+    produced: List[Dict[str, Any]] = produced_raw if isinstance(produced_raw, list) else []
+    yt_queue = _load_json_safe(ytq_path, [])
+    if not isinstance(yt_queue, list):
+        yt_queue = []
+    ig_queue = _load_json_safe(igq_path, [])
+    if not isinstance(ig_queue, list):
+        ig_queue = []
+
+    vid_format_override: Dict[str, str] = {}
+    for p in produced:
+        up = p.get("upload") or {}
+        vid = _extract_yt_video_id(str(up.get("video_id") or up.get("url") or ""))
+        if vid and p.get("format"):
+            vid_format_override[vid] = str(p["format"])
+    for q in yt_queue:
+        vid = _extract_yt_video_id(str(q.get("video_id") or q.get("url") or ""))
+        if vid and q.get("format"):
+            vid_format_override[vid] = str(q["format"])
+
+    # Normalize channel video snapshots
+    channel_videos: List[Dict[str, Any]] = []
+    if db_videos:
+        for v in db_videos:
+            vid = v["id"]
+            old = prev_map.get(vid) or {}
+            views = int(v["views"] or 0)
+            likes = int(v["likes"] or 0)
+            comments = int(v["comments"] or 0)
+            inq = int(v["inquiry_comments"] or 0)
+            views_delta = max(0, views - int(old.get("views") or 0)) if old else 0
+            likes_delta = max(0, likes - int(old.get("likes") or 0)) if old else 0
+            fmt = vid_format_override.get(vid) or _classify_video_format_id(v["title"], v["caption"], v["duration_sec"])
+            score = _compute_reaction_score(views, likes, comments, inq, v["published_at"], now_kst.date())
+            up_date = re.sub(r"[^0-9]", "", (v["published_at"] or "")[:10])
+            channel_videos.append({
+                "id": vid,
+                "url": v["url"],
+                "title": v["title"],
+                "upload_date": up_date,
+                "duration_sec": v["duration_sec"],
+                "views": views,
+                "likes": likes,
+                "comments": comments,
+                "inquiry_comments": inq,
+                "format": fmt,
+                "score": score,
+                "views_delta": views_delta,
+                "likes_delta": likes_delta,
+            })
+    elif prev_hist:
+        latest_k = sorted(prev_hist.keys())[-1]
+        for row in prev_hist.get(latest_k) or []:
+            if isinstance(row, dict):
+                channel_videos.append(dict(row))
+
+    if channel_videos:
+        prev_hist[today_str] = channel_videos
+        hist_path.write_text(json.dumps(prev_hist, ensure_ascii=False, indent=2), encoding="utf-8")
+
+    # 2) Build per-format live viewer reaction performance table (sorted by views descending!)
+    fmt_name_map = {f["id"]: f["name"] for f in SHORTS_FORMATS}
+    fmt_fit_map = {f["id"]: f.get("platformFit", "youtube") for f in SHORTS_FORMATS}
+    fmt_bench_map = {f["id"]: int(f.get("benchmarkViews") or 0) for f in SHORTS_FORMATS}
+
+    by_fmt: Dict[str, List[Dict[str, Any]]] = {}
+    for cv in channel_videos:
+        by_fmt.setdefault(str(cv.get("format") or "insilvan_vlog"), []).append(cv)
+
+    format_perf: List[Dict[str, Any]] = []
+    for fid, items in by_fmt.items():
+        v_list = [int(x.get("views") or 0) for x in items]
+        top_v = max(items, key=lambda x: int(x.get("views") or 0))
+        format_perf.append({
+            "format": fid,
+            "formatName": fmt_name_map.get(fid, fid),
+            "platformFit": fmt_fit_map.get(fid, "youtube"),
+            "videoCount": len(items),
+            "maxViews": max(v_list) if v_list else 0,
+            "avgViews": round(sum(v_list) / len(v_list), 1) if v_list else 0.0,
+            "totalViews": sum(v_list),
+            "viewsDelta": sum(int(x.get("views_delta") or 0) for x in items),
+            "likes": sum(int(x.get("likes") or 0) for x in items),
+            "comments": sum(int(x.get("comments") or 0) for x in items),
+            "inquiryComments": sum(int(x.get("inquiry_comments") or 0) for x in items),
+            "engagementScore": round(sum(float(x.get("score") or 0.0) for x in items) / len(items), 1),
+            "benchmarkViews": fmt_bench_map.get(fid, 0),
+            "topVideoTitle": str(top_v.get("title") or ""),
+            "topVideoUrl": str(top_v.get("url") or ""),
+        })
+    format_perf.sort(key=lambda x: (x["maxViews"], x["avgViews"], x["engagementScore"], x["benchmarkViews"]), reverse=True)
+    for r_idx, fp in enumerate(format_perf, start=1):
+        fp["liveViewsRank"] = r_idx
+
+    # 3) Match videos generated from `tracking_since` (2026-12-26~) onward with live metrics
+    by_vid = {str(cv["id"]): cv for cv in channel_videos if cv.get("id")}
+    ytq_by_video = {str(q.get("video") or ""): q for q in yt_queue if isinstance(q, dict)}
+    tracked_videos: List[Dict[str, Any]] = []
+    for item in produced:
+        if not isinstance(item, dict):
+            continue
+        p_date = str(item.get("date") or "")
+        if tracking_since and p_date and p_date < tracking_since:
+            continue
+        up = item.get("upload") or {}
+        q_match = ytq_by_video.get(str(item.get("video") or "")) or {}
+        vid = _extract_yt_video_id(str(up.get("video_id") or up.get("url") or q_match.get("video_id") or q_match.get("url") or ""))
+        live = by_vid.get(vid) if vid else None
+        if not live and item.get("title"):
+            norm_t = re.sub(r"\s+", "", str(item.get("title") or "")).lower()[:16]
+            if norm_t:
+                live = next(
+                    (cv for cv in channel_videos if norm_t in re.sub(r"\s+", "", str(cv.get("title") or "")).lower()),
+                    None,
+                )
+
+        if vid and up.get("url"):
+            up_status = "scheduled_private"
+            up_label = f"비공개 예약 ({str(up.get('publish_at_kst') or up.get('visibility') or '')[:16]})"
+        elif q_match.get("status") == "done" and q_match.get("url"):
+            up_status = "scheduled_private"
+            up_label = f"비공개 예약 ({str(q_match.get('publish_at_kst') or '')[:16]})"
+        elif up.get("status") == "queued_3h_spacing" or q_match.get("status") == "pending":
+            sched_up = str(q_match.get("scheduled_upload_kst") or up.get("scheduled_upload_kst") or "")[:16].replace("T", " ")
+            up_status = "queued_3h_spacing"
+            up_label = f"3h 간격 API 대기 ({sched_up} KST)"
+        elif up.get("error"):
+            up_status = "upload_skipped"
+            up_label = f"업로드 보류 ({str(up.get('error'))[:40]})"
+        else:
+            up_status = "local_only"
+            up_label = "로컬 생성 완료"
+
+        ig_up = item.get("instagram_upload") or {}
+        tracked_videos.append({
+            "date": p_date or today_str,
+            "slug": str(item.get("slug") or ""),
+            "title": str(item.get("title") or ""),
+            "format": str(item.get("format") or ""),
+            "formatName": fmt_name_map.get(str(item.get("format") or ""), str(item.get("format") or "")),
+            "viewsRank": int(item.get("views_rank") or 0),
+            "voiceLabel": str(item.get("voice_label") or ""),
+            "durationSec": float(item.get("duration_sec") or 0.0),
+            "uploadStatus": up_status,
+            "uploadLabel": up_label,
+            "youtubeVideoId": vid or (str(live["id"]) if live else ""),
+            "youtubeUrl": str(up.get("url") or q_match.get("url") or (live["url"] if live else "")),
+            "publishAtKst": str(up.get("publish_at_kst") or q_match.get("publish_at_kst") or ""),
+            "scheduledUploadKst": str(q_match.get("scheduled_upload_kst") or up.get("scheduled_upload_kst") or ""),
+            "instagramStatus": str(ig_up.get("status") or ("queued" if ig_up.get("scheduled_ig_kst") else "-")),
+            "instagramScheduledKst": str(ig_up.get("scheduled_ig_kst") or ""),
+            "views": int(live["views"]) if live else 0,
+            "viewsDelta": int(live.get("views_delta") or 0) if live else 0,
+            "likes": int(live["likes"]) if live else 0,
+            "comments": int(live["comments"]) if live else 0,
+            "inquiryComments": int(live.get("inquiry_comments") or 0) if live else 0,
+            "engagementScore": float(live.get("score") or 0.0) if live else 0.0,
+            "reactionState": "live_collected" if live else ("awaiting_publish" if up_status in ("scheduled_private", "queued_3h_spacing") else "pending_upload"),
+        })
+
+    tracked_videos.sort(key=lambda x: (x["date"], -x["viewsRank"] if x["viewsRank"] else 0, x["views"]), reverse=True)
+
+    ledger = {
+        "ok": True,
+        "syncedAt": now_iso,
+        "today": today_str,
+        "trackingSince": tracking_since,
+        "liveApiSync": live_sync_result,
+        "channelShortsCount": len(channel_videos),
+        "totalChannelShortsViews": sum(int(x.get("views") or 0) for x in channel_videos),
+        "trackedCount": len(tracked_videos),
+        "trackedVideos": tracked_videos,
+        "formatPerformance": format_perf,
+        "nextDayRecommendedFormats": [fp["format"] for fp in format_perf[:3]],
+        "ytUploadQueue": yt_queue[-20:],
+        "igPublishQueue": ig_queue[-20:],
+    }
+
+    ledger_path.write_text(json.dumps(ledger, ensure_ascii=False, indent=2), encoding="utf-8")
+    if DRIVE_REPORTS_MIRROR_DIR.exists() and DRIVE_REPORTS_MIRROR_DIR.resolve() != rep_root.resolve():
+        try:
+            shutil.copy2(ledger_path, DRIVE_REPORTS_MIRROR_DIR / ledger_path.name)
+            if hist_path.exists():
+                shutil.copy2(hist_path, DRIVE_REPORTS_MIRROR_DIR / hist_path.name)
+        except Exception:
+            pass
+
+    # Persist lightweight summary into SQLite settings atomically via write_tx
+    compact_summary = {
+        "syncedAt": now_iso,
+        "trackingSince": tracking_since,
+        "trackedCount": len(tracked_videos),
+        "channelShortsCount": len(channel_videos),
+        "topFormats": format_perf[:5],
+    }
+    with write_tx(db_path) as conn:
+        conn.execute(
+            "INSERT OR REPLACE INTO settings (key, value) VALUES ('shorts_last_reaction_sync_at', ?)",
+            (now_iso,),
+        )
+        conn.execute(
+            "INSERT OR REPLACE INTO settings (key, value) VALUES ('shorts_reactions_summary_json', ?)",
+            (json.dumps(compact_summary, ensure_ascii=False),),
+        )
+
+    return ledger
+
+
+def get_viewer_reactions_report(
+    *,
+    db_path: Optional[str] = None,
+    tracking_since: str = DEFAULT_TRACKING_SINCE,
+    reports_root: Optional[Path] = None,
+) -> Dict[str, Any]:
+    """Return latest viewer reaction tracker & live format ranking (fast local read, auto-builds from DB if absent)."""
+    rep_root = reports_root or SHORTS_REPORTS_ROOT
+    ledger_path = rep_root / "viewer_reactions_ledger.json"
+    existing = _load_json_safe(ledger_path, None)
+    if isinstance(existing, dict) and existing.get("ok") and existing.get("trackingSince") == tracking_since:
+        # Always refresh queue counts & produced list swiftly without hitting external API
+        return sync_viewer_reactions_and_reflect(
+            db_path=db_path,
+            tracking_since=tracking_since,
+            sync_live_api=False,
+            reports_root=rep_root,
+        )
+    return sync_viewer_reactions_and_reflect(
+        db_path=db_path,
+        tracking_since=tracking_since,
+        sync_live_api=False,
+        reports_root=rep_root,
+    )
+
+
+def process_pending_upload_queues() -> Dict[str, Any]:
+    """Dispatch due YouTube (3h spacing) and Instagram (+2~4h cross-offset) official API upload queues."""
+    py_exe = _resolve_shorts_python()
+    script_path = SHORTS_PIPELINE_DIR / "daily_shorts_autopilot.py"
+    if not script_path.exists():
+        return {"ok": False, "error": f"스크립트 없음: {script_path}", "summary": "script_missing"}
+    env = dict(os.environ)
+    env["PYTHONUTF8"] = "1"
+    env["PYTHONIOENCODING"] = "utf-8"
+    proc = subprocess.run(
+        [py_exe, "-u", str(script_path), "--mode", "analyze", "--process-yt-queue", "--process-ig-queue"],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        cwd=str(REPO_DIR),
+        env=env,
+        timeout=180,
+        creationflags=0x08000000 if os.name == "nt" else 0,
+    )
+    out_lines = [ln.strip() for ln in (proc.stdout or "").splitlines() if ln.strip()]
+    err_lines = [ln.strip() for ln in (proc.stderr or "").splitlines() if ln.strip()]
+    return {
+        "ok": proc.returncode == 0,
+        "exitCode": proc.returncode,
+        "summary": out_lines[-1] if out_lines else (err_lines[-1] if err_lines else "processed"),
+        "logs": (out_lines + err_lines)[-30:],
+    }

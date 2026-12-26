@@ -56,7 +56,10 @@ STATS_HIST_CANDIDATES = [
 ]
 
 # ---------------------------------------------------------------------------
-# 12 Elite Non-Duplicate Formats (Ranked by Proven Benchmark Views!)
+# 12 Elite Non-Duplicate Formats (Ranked by Proven Benchmark Views + 3-Way Platform Fit!)
+#   - "instagram" (📸 인스타 적합 · 3종)
+#   - "youtube"   (📺 유튜브 적합 · 4종)
+#   - "both"      (🔥 유튜브+인스타 모두 적합 · 5종)
 # ---------------------------------------------------------------------------
 FORMATS_CATALOG: list[dict[str, Any]] = [
     {
@@ -64,7 +67,10 @@ FORMATS_CATALOG: list[dict[str, Any]] = [
         "num": "9번 ★업그레이드",
         "id": "formatB_3d_hybrid",
         "name": "3D 시공 단면 하이브리드 (Volka 기법 통합)",
-        "badge": "유튜브 + 인스타",
+        "platform_fit": "both",
+        "platform_label": "🔥 유튜브+인스타 모두 적합",
+        "platform_reason": "3D 물리 단면+초실사 반전으로 유튜브 검색·인스타 리워치 양쪽 모두 1위",
+        "badge": "🔥 둘 다 적합",
         "ig_ok": True,
         "benchmark_views": 12700000,
         "benchmark_label": "1,270만회 (3D 단면 1위)",
@@ -85,7 +91,10 @@ FORMATS_CATALOG: list[dict[str, Any]] = [
         "num": "6번",
         "id": "before_after_detail_loop",
         "name": "15초 비포애프터 무한루프",
-        "badge": "유튜브 + 인스타",
+        "platform_fit": "instagram",
+        "platform_label": "📸 인스타 적합",
+        "platform_reason": "자막·말 0% 초단편 전후 반전 반복 — 인스타 릴스 감성 피드·리워치 최강",
+        "badge": "📸 인스타 적합",
         "ig_ok": True,
         "benchmark_views": 5880000,
         "benchmark_label": "588만회 (글로벌 루프)",
@@ -106,7 +115,10 @@ FORMATS_CATALOG: list[dict[str, Any]] = [
         "num": "10번 ★NEW",
         "id": "volka_15s_3d_asmr",
         "name": "Volka형 15초 원테이크 3D ASMR",
-        "badge": "유튜브 + 인스타",
+        "platform_fit": "both",
+        "platform_label": "🔥 유튜브+인스타 모두 적합",
+        "platform_reason": "무언어 물리 ASMR+점등 비트드롭 — 언어 장벽 없이 유튜브·인스타 동시 폭발",
+        "badge": "🔥 둘 다 적합",
         "ig_ok": True,
         "benchmark_views": 2065947,
         "benchmark_label": "206.6만회 (Volka 실측)",
@@ -127,7 +139,10 @@ FORMATS_CATALOG: list[dict[str, Any]] = [
         "num": "3번 ★업그레이드",
         "id": "viral_story_letterbox",
         "name": "썰·업계비밀 초고속 쇼츠 (썰스데이 통합)",
-        "badge": "유튜브 전용",
+        "platform_fit": "youtube",
+        "platform_label": "📺 유튜브 적합",
+        "platform_reason": "레터박스·음슴체·댓글 논쟁 특화(인스타 레터박스 제한 회피, 유튜브 쇼츠 전용)",
+        "badge": "📺 유튜브 적합",
         "ig_ok": False,
         "benchmark_views": 1050000,
         "benchmark_label": "105만회 (썰스데이 11.2만·댓글43)",
@@ -148,7 +163,10 @@ FORMATS_CATALOG: list[dict[str, Any]] = [
         "num": "4번",
         "id": "fast_list_tips",
         "name": "초고속 꿀템 리스트",
-        "badge": "유튜브 전용",
+        "platform_fit": "youtube",
+        "platform_label": "📺 유튜브 적합",
+        "platform_reason": "속사포 정보 리스트·번호 배지 — 유튜브 쇼츠 검색·저장률 특화(우리 채널 2위)",
+        "badge": "📺 유튜브 적합",
         "ig_ok": False,
         "benchmark_views": 580000,
         "benchmark_label": "58만회 (저장률 최상)",
@@ -169,7 +187,10 @@ FORMATS_CATALOG: list[dict[str, Any]] = [
         "num": "1번",
         "id": "insilvan_vlog",
         "name": "인실반 브이로그",
-        "badge": "유튜브 + 인스타",
+        "platform_fit": "instagram",
+        "platform_label": "📸 인스타 적합",
+        "platform_reason": "@insil_van 56.9만회 검증 손글씨·감성 브이로그 — 인스타 메인 릴스·팬덤 특화",
+        "badge": "📸 인스타 적합",
         "ig_ok": True,
         "benchmark_views": 569000,
         "benchmark_label": "56.9만회 (@insil_van 인스타)",
@@ -190,7 +211,10 @@ FORMATS_CATALOG: list[dict[str, Any]] = [
         "num": "5번",
         "id": "luxury_hometour",
         "name": "무자막 하이엔드 홈투어",
-        "badge": "유튜브 + 인스타",
+        "platform_fit": "instagram",
+        "platform_label": "📸 인스타 적합",
+        "platform_reason": "자막·말 0% 호텔 라운지 롱테이크 — 인스타 감성 피드·저장·DM 문의 특화",
+        "badge": "📸 인스타 적합",
         "ig_ok": True,
         "benchmark_views": 250000,
         "benchmark_label": "25만회 (프리미엄 홈투어)",
@@ -211,7 +235,10 @@ FORMATS_CATALOG: list[dict[str, Any]] = [
         "num": "8번 ★업그레이드",
         "id": "hiroom_empathy_story",
         "name": "소비자 공감·하자경고 + 체크카드 (히로움 × 세이프홈즈)",
-        "badge": "유튜브 최적화",
+        "platform_fit": "youtube",
+        "platform_label": "📺 유튜브 적합",
+        "platform_reason": "42~62초 심층 하자 경고·체크카드 — 유튜브 쇼츠 정보 검색·실수요 상담 전환 최강",
+        "badge": "📺 유튜브 적합",
         "ig_ok": False,
         "benchmark_views": 59054,
         "benchmark_label": "5.9만회 (세이프홈즈TV 실측)",
@@ -232,7 +259,10 @@ FORMATS_CATALOG: list[dict[str, Any]] = [
         "num": "11번 ★NEW",
         "id": "blueprint_3d_loop",
         "name": "순수 3D 시공 원리 인포그래픽 + 무한루프",
-        "badge": "유튜브 + 인스타",
+        "platform_fit": "both",
+        "platform_label": "🔥 유튜브+인스타 모두 적합",
+        "platform_reason": "치수 지시선·3D 도면+끝말잇기 루프 — 유튜브 완시청률·인스타 저장 모두 강점",
+        "badge": "🔥 둘 다 적합",
         "ig_ok": True,
         "benchmark_views": 7680,
         "benchmark_label": "7,680회 (당일 · Engineering Shortcuts)",
@@ -253,8 +283,11 @@ FORMATS_CATALOG: list[dict[str, Any]] = [
         "num": "보너스",
         "id": "material_lookbook",
         "name": "12초 자재 모음 룩북",
-        "badge": "유튜브 전용",
-        "ig_ok": False,
+        "platform_fit": "both",
+        "platform_label": "🔥 유튜브+인스타 모두 적합",
+        "platform_reason": "12초 무음성 어반 재즈 비트+자재 캡처 카드 — 유튜브 3위(1,318회)+인스타 저장 동시 최적",
+        "badge": "🔥 둘 다 적합",
+        "ig_ok": True,
         "benchmark_views": 1318,
         "benchmark_label": "채널 실측 1,318회 (채널 3위)",
         "woojin_views": 1318,
@@ -274,8 +307,11 @@ FORMATS_CATALOG: list[dict[str, Any]] = [
         "num": "7번",
         "id": "kinetic_whip_cinema",
         "name": "키네틱 휩팬 시네마",
-        "badge": "유튜브 전용",
-        "ig_ok": False,
+        "platform_fit": "both",
+        "platform_label": "🔥 유튜브+인스타 모두 적합",
+        "platform_reason": "124BPM 스피드램프 모션블러(레터박스 0%) — 유튜브 쇼츠·인스타 릴스 모두 역동적 소화",
+        "badge": "🔥 둘 다 적합",
+        "ig_ok": True,
         "benchmark_views": 1200,
         "benchmark_label": "신규 고속 영상감 포맷",
         "woojin_views": 0,
@@ -295,7 +331,10 @@ FORMATS_CATALOG: list[dict[str, Any]] = [
         "num": "2번",
         "id": "magazine_editorial",
         "name": "매거진 쇼룸 브리핑",
-        "badge": "유튜브 / 홈페이지",
+        "platform_fit": "youtube",
+        "platform_label": "📺 유튜브 적합",
+        "platform_reason": "40~55초 차분한 건축 스펙 HUD 해설 — 유튜브 쇼츠·홈페이지 상담 신뢰 특화",
+        "badge": "📺 유튜브 적합",
         "ig_ok": False,
         "benchmark_views": 900,
         "benchmark_label": "홈페이지·상담 신뢰 특화",
@@ -595,6 +634,9 @@ STUDIO_HTML = r"""<!doctype html>
   .pill.blue { background: rgba(88,166,255,.15); color: var(--blue); }
   .pill.gold { background: rgba(250,204,21,.16); color: var(--gold); }
   .pill.red { background: rgba(248,113,113,.16); color: var(--red); }
+  .pill.ig { background: rgba(244,114,182,.18); color: #f472b6; }
+  .pill.yt { background: rgba(248,113,113,.18); color: #fca5a5; }
+  .pill.both { background: rgba(62,207,142,.18); color: var(--green); }
   .tabs { display: flex; gap: 8px; flex-wrap: wrap; }
   .tab-btn {
     border: 1px solid var(--border); background: var(--card); color: var(--text);
@@ -749,11 +791,17 @@ STUDIO_HTML = r"""<!doctype html>
       <!-- STEP 1: VIEW-RANKED VIDEO PREVIEW CARDS -->
       <div class="section">
         <div class="section-head">
-          <h2><span class="step-num">1</span> 소재 · 포맷 선택 (12종 · 2.8초 영상 미리보기)</h2>
+          <h2><span class="step-num">1</span> 소재 · 포맷 선택 (12종 · 3대 채널 분류 · 2.8초 영상 미리보기)</h2>
           <div class="source-tabs" style="margin:0;">
             <button class="src-tab active" id="sort-bench" onclick="setSort('benchmark')">🔥 벤치마크 조회수 순</button>
             <button class="src-tab" id="sort-woojin" onclick="setSort('woojin')">📈 우리 @인실반 조회수 순</button>
           </div>
+        </div>
+        <div class="source-tabs" style="margin-bottom:10px;">
+          <button class="src-tab active" data-pfit="all" onclick="setPlatformFilter('all')">전체 (12)</button>
+          <button class="src-tab" data-pfit="instagram" onclick="setPlatformFilter('instagram')">📸 인스타 적합 (3)</button>
+          <button class="src-tab" data-pfit="youtube" onclick="setPlatformFilter('youtube')">📺 유튜브 적합 (4)</button>
+          <button class="src-tab" data-pfit="both" onclick="setPlatformFilter('both')">🔥 둘 다 적합 (5)</button>
         </div>
         <div id="format-grid" class="fmt-grid"></div>
       </div>
@@ -902,6 +950,7 @@ STUDIO_HTML = r"""<!doctype html>
 let DATA = null;
 let SAFETY = null;
 let SORT_MODE = 'benchmark';
+let PLATFORM_FILTER = 'all';
 let MODAL_FMT_ID = null;
 const STATE = {
   format_id: 'formatB_3d_hybrid',
@@ -928,13 +977,28 @@ async function init() {
 }
 
 function getSortedFormats() {
-  const arr = [...DATA.formats];
+  let arr = [...DATA.formats];
+  if (PLATFORM_FILTER !== 'all') {
+    arr = arr.filter(x => x.platform_fit === PLATFORM_FILTER);
+  }
   if (SORT_MODE === 'woojin') {
     arr.sort((a, b) => (b.woojin_views - a.woojin_views) || (b.benchmark_views - a.benchmark_views));
   } else {
     arr.sort((a, b) => b.benchmark_views - a.benchmark_views);
   }
   return arr;
+}
+
+function setPlatformFilter(pf) {
+  PLATFORM_FILTER = pf || 'all';
+  document.querySelectorAll('[data-pfit]').forEach(b => b.classList.toggle('active', b.dataset.pfit === PLATFORM_FILTER));
+  renderFormatsAndMatrix();
+}
+
+function platformPillCls(fit) {
+  if (fit === 'instagram') return 'ig';
+  if (fit === 'youtube') return 'yt';
+  return 'both';
 }
 
 function setSort(mode) {
@@ -1049,11 +1113,11 @@ function renderFormatsAndMatrix() {
           <div class="fmt-badges">
             <span class="pill gold">${rankMedal(i+1)}</span>
             <span class="pill">${f.num}</span>
-            <span class="pill ${f.ig_ok ? 'green' : 'blue'}">${f.badge}</span>
+            <span class="pill ${platformPillCls(f.platform_fit)}">${f.badge}</span>
           </div>
           <div class="fmt-title">${f.name}</div>
           <div class="fmt-views">🔥 ${f.benchmark_label}${f.woojin_views ? ` · 우리 ${f.woojin_views.toLocaleString()}회` : ''}</div>
-          <div class="fmt-desc">${f.summary}</div>
+          <div class="fmt-desc">${f.platform_reason || f.summary}</div>
         </div>
         <div class="fmt-up">✨ ${f.upgrade_note}</div>
       </div>
@@ -1067,7 +1131,7 @@ function renderFormatsAndMatrix() {
       <td><video class="tbl-vid" src="${f.preview_url}" autoplay muted loop playsinline onclick="openModal('${f.id}', event)"></video></td>
       <td><b>${f.name}</b><br><span style="color:var(--muted);font-size:11px;">${f.id}</span></td>
       <td><b style="color:var(--gold);">${f.benchmark_label}</b>${f.woojin_views ? `<br><span style="color:var(--green);font-size:11.5px;">@인실반 ${f.woojin_views.toLocaleString()}회</span>` : ''}</td>
-      <td><span class="pill ${f.ig_ok ? 'green' : 'blue'}">${f.badge}</span></td>
+      <td><span class="pill ${platformPillCls(f.platform_fit)}">${f.badge}</span><div style="font-size:10.5px;color:var(--muted);margin-top:3px;">${f.platform_reason || ''}</div></td>
       <td>${f.duration}<br><span style="color:var(--muted);font-size:11px;">${pc ? pc.name : ''}</span></td>
       <td><span style="color:var(--green);font-size:11.8px;">✨ ${f.upgrade_note}</span><br>${f.summary}<br><span style="color:var(--accent);font-size:11.5px;">추천: ${f.best_for}</span></td>
     </tr>`;
@@ -1161,18 +1225,19 @@ function buildPromptText() {
   };
 
   const badge = document.getElementById('channel-badge');
-  badge.textContent = f.badge;
-  badge.className = 'pill ' + (f.ig_ok ? 'green' : 'blue');
+  badge.textContent = f.platform_label || f.badge;
+  badge.className = 'pill ' + platformPillCls(f.platform_fit);
 
   const lines = [
     `[우진토탈하우징 숏츠 제작 요청]`,
     `1. 포맷/소재: ${rankMedal(f.rank)} ${f.num} ${f.name} (${f.id})`,
-    `2. 목소리: ${v.name}`,
-    `3. 목소리 감정/말투: ${em.name} (${em.id})`,
-    `4. 영상 속도/호흡: ${pc.name} (${pc.id})`,
-    `5. 콘텐츠 소스: ${srcDesc}`,
-    `6. 영상 방식: ${e.name}`,
-    `7. 안전 업로드(v2026.12): ${upMap[STATE.upload_mode]}`,
+    `2. 채널 적합도: ${f.platform_label || f.badge} — ${f.platform_reason || ''}`,
+    `3. 목소리: ${v.name}`,
+    `4. 목소리 감정/말투: ${em.name} (${em.id})`,
+    `5. 영상 속도/호흡: ${pc.name} (${pc.id})`,
+    `6. 콘텐츠 소스: ${srcDesc}`,
+    `7. 영상 방식: ${e.name}`,
+    `8. 안전 업로드(v2026.12): ${upMap[STATE.upload_mode]}`,
     `🛡️ 안전 운영 규칙: SNS Automation Safety Rules v2026.12 적용 (공식 API 전용 · RPA 금지 · AI 고지 · Circuit Breaker)`,
   ];
   if (extra) lines.push(`※ 추가 요청: ${extra}`);

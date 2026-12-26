@@ -14,14 +14,17 @@ from pydantic import BaseModel
 from services.shorts_bridge import (
     get_shorts_job,
     get_shorts_status,
+    get_viewer_reactions_report,
     list_shorts_jobs,
     list_shorts_outputs,
     list_shorts_projects,
     preview_shorts_quality_gate,
+    process_pending_upload_queues,
     resolve_safe_media_path,
     resolve_safe_style_preview_path,
     start_shorts_render_job,
     start_single_upload_job,
+    sync_viewer_reactions_and_reflect,
     toggle_autopilot,
 )
 
@@ -40,11 +43,18 @@ class ShortsRenderRequest(BaseModel):
     voice_id: Optional[str] = "gemini:Kore"
     emotion_id: Optional[str] = "auto"
     pace_id: Optional[str] = "standard"
-    mode: Optional[str] = "single"  # "single" | "random_pack"
+    mode: Optional[str] = "single"  # "single" | "random_pack" | "views_rank_pack"
+    platform_target: Optional[str] = "balanced"  # "balanced" | "instagram" | "youtube" | "both" | "all"
     count: int = 1
+    auto_upload: bool = False
     custom_title: Optional[str] = ""
     custom_description: Optional[str] = ""
     dry_run: bool = False
+
+
+class ShortsReactionSyncRequest(BaseModel):
+    tracking_since: Optional[str] = "2026-12-26"
+    sync_live_api: bool = True
 
 
 class ShortsAutopilotToggleRequest(BaseModel):
@@ -89,7 +99,9 @@ def shorts_render_endpoint(req: ShortsRenderRequest):
             emotion_id=req.emotion_id or "auto",
             pace_id=req.pace_id or "standard",
             mode=req.mode or "single",
+            platform_target=req.platform_target or "balanced",
             count=req.count,
+            auto_upload=req.auto_upload,
             custom_title=req.custom_title or "",
             custom_description=req.custom_description or "",
             dry_run=req.dry_run,
@@ -160,3 +172,22 @@ def shorts_upload_endpoint(req: ShortsUploadRequest):
         raise HTTPException(status_code=404, detail=str(exc))
     except (ValueError, RuntimeError) as exc:
         raise HTTPException(status_code=400, detail=str(exc))
+
+
+@router.get("/reactions")
+def shorts_reactions_report_endpoint(tracking_since: str = "2026-12-26"):
+    return get_viewer_reactions_report(tracking_since=tracking_since)
+
+
+@router.post("/reactions/sync")
+def shorts_reactions_sync_endpoint(req: Optional[ShortsReactionSyncRequest] = None):
+    body = req or ShortsReactionSyncRequest()
+    return sync_viewer_reactions_and_reflect(
+        tracking_since=body.tracking_since or "2026-12-26",
+        sync_live_api=bool(body.sync_live_api),
+    )
+
+
+@router.post("/queues/process")
+def shorts_process_queues_endpoint():
+    return process_pending_upload_queues()

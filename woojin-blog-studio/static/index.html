@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>우진토탈하우징 통합관리센터</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23181818'/%3E%3Ctext x='16' y='22' text-anchor='middle' font-family='sans-serif' font-size='18' font-weight='800' fill='%23ffffff'%3EW%3C/text%3E%3C/svg%3E" />
-  <link rel="stylesheet" href="/static/style.css?v=4.1.1" />
+  <link rel="stylesheet" href="/static/style.css?v=4.2.0" />
 </head>
 <body>
   <div class="app-shell">
@@ -1001,6 +1001,7 @@
                     <p id="shortsProjectsMeta" class="section-desc">포트 8766 통합관리센터 안에서 숏츠 기획·품질 게이트 검증·FFmpeg 렌더링·MP4 미리보기·공식 API 안전 예약 업로드를 한 번에 제어합니다.</p>
                   </div>
                   <div class="no-print" style="display:flex; gap:6px; flex-wrap:wrap;">
+                    <button id="btnShortsSyncReactions" class="btn btn-sm" onclick="syncShortsViewerReactionsNow()">📊 시청자 반응 수집 · 반영</button>
                     <button id="btnShortsAutopilotToggle" class="btn btn-sm" onclick="toggleShortsAutopilotNow()">오토파일럿 상태 확인 중...</button>
                     <button class="btn btn-primary btn-sm" onclick="loadShortsStudioAll()">새로고침</button>
                   </div>
@@ -1030,15 +1031,22 @@
                   </div>
                 </div>
 
-                <!-- 1.5 Visual 12-Format Gallery (Ranked by Views + 2.8s Live Looping Video Previews!) -->
+                <!-- 1.5 Visual 12-Format Gallery (Ranked by Views + 3-Way Platform Classification + 2.8s Live Looping Video Previews!) -->
                 <div id="shortsStyleGalleryCard" class="card card-strong mb-12">
                   <div class="card-title">
-                    <span>🎬 12대 숏츠 스타일 갤러리 (조회수 순 · 2.8초 실시간 영상 미리보기)</span>
+                    <span>🎬 12대 숏츠 스타일 갤러리 (3대 채널 분류 · 조회수 순 · 2.8초 실시간 미리보기)</span>
                     <div class="no-print" style="display:flex; gap:6px; flex-wrap:wrap;">
                       <button type="button" id="btnShortsSortBench" class="pill-btn active" onclick="setShortsStyleSort('benchmark')">🔥 벤치마크 조회수 순</button>
                       <button type="button" id="btnShortsSortWoojin" class="pill-btn" onclick="setShortsStyleSort('woojin')">📈 우리 @인실반 조회수 순</button>
                       <button type="button" id="btnShortsViewToggle" class="pill-btn" onclick="toggleShortsStyleView()">📊 12대 비교표 보기</button>
                     </div>
+                  </div>
+                  <div class="toolbar no-print" style="margin-bottom:10px;">
+                    <button type="button" id="btnShortsPfAll" class="pill-btn active" data-shorts-pf="all" onclick="setShortsPlatformFilter('all')">전체 (12)</button>
+                    <button type="button" id="btnShortsPfIg" class="pill-btn" data-shorts-pf="instagram" onclick="setShortsPlatformFilter('instagram')">📸 인스타 적합 (3)</button>
+                    <button type="button" id="btnShortsPfYt" class="pill-btn" data-shorts-pf="youtube" onclick="setShortsPlatformFilter('youtube')">📺 유튜브 적합 (4)</button>
+                    <button type="button" id="btnShortsPfBoth" class="pill-btn" data-shorts-pf="both" onclick="setShortsPlatformFilter('both')">🔥 둘 다 적합 (5)</button>
+                    <span id="shortsPlatformMixNote" class="text-muted" style="margin-left:auto;">자동 3편 기본: 📸 인스타1 + 📺 유튜브1 + 🔥 모두1 균형</span>
                   </div>
                   <div class="text-muted mb-12">카드를 클릭하면 해당 포맷의 <strong>추천 목소리·감정·속도·영상방식</strong>이 아래 제작 패널에 자동 세팅됩니다. (🔍 버튼으로 크게 보기)</div>
                   <div id="shortsStyleCardsGrid" class="shorts-style-grid"></div>
@@ -1050,7 +1058,7 @@
                           <th>2초 미리보기</th>
                           <th>포맷명</th>
                           <th>조회수 분석</th>
-                          <th>채널</th>
+                          <th>채널 적합도</th>
                           <th>업그레이드 &amp; 추천 용도</th>
                         </tr>
                       </thead>
@@ -1134,10 +1142,18 @@
                   <div id="shortsGatePreviewBox" class="mb-12" style="display:none;"></div>
 
                   <div class="flex-between no-print">
-                    <span class="text-muted">※ 렌더링·업로드는 백그라운드로 실행되어 다른 화면 작업에 지장이 없습니다.</span>
-                    <div style="display:flex; gap:8px; flex-wrap:wrap;">
-                      <button class="btn btn-sm" onclick="runShortsRender('random_pack')">🎲 랜덤 3편 일괄 생성</button>
-                      <button id="btnShortsRunRender" class="btn btn-primary" onclick="runShortsRender('single')">🎬 숏츠 생성 실행</button>
+                    <span class="text-muted">※ 조회수순 3편은 1편 즉시 API 비공개 예약 + 2·3편 3시간 안전 간격 자동 큐(규칙 v2026.12)로 발행됩니다.</span>
+                    <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+                      <select id="shortsAutopilotPlatformTarget" class="status-select" title="자동 3편 일괄 생성 채널 편성">
+                        <option value="all" selected>🏆 전체 조회수 TOP 3 순위순</option>
+                        <option value="balanced">🎯 3채널 균형 (인스타1+유튜브1+모두1)</option>
+                        <option value="instagram">📸 인스타 적합 위주 생성</option>
+                        <option value="youtube">📺 유튜브 적합 위주 생성</option>
+                        <option value="both">🔥 둘 다 적합 위주 생성</option>
+                      </select>
+                      <button class="btn btn-primary btn-sm" onclick="runShortsRender('views_rank_pack', true)">🔥 조회수순 3편 생성 + API 안전 예약</button>
+                      <button class="btn btn-sm" onclick="runShortsRender('random_pack', false)">🎲 랜덤 3편 생성</button>
+                      <button id="btnShortsRunRender" class="btn btn-sm" onclick="runShortsRender('single', false)">🎬 선택 1편 생성</button>
                     </div>
                   </div>
                 </div>
@@ -1169,7 +1185,7 @@
                 </div>
 
                 <!-- 4. Realtime Job Log & Quality Gate History -->
-                <div class="grid grid-2">
+                <div class="grid grid-2 mb-12">
                   <div class="card">
                     <div class="card-title"><span>④ 실시간 렌더링 · 업로드 작업 로그</span><span class="badge">백그라운드 실행</span></div>
                     <div id="shortsJobStatusBox" class="text-muted mb-12">진행 중인 작업이 없습니다.</div>
@@ -1193,6 +1209,55 @@
                           <tr><td colspan="4" class="text-muted">이력을 불러오는 중입니다...</td></tr>
                         </tbody>
                       </table>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- 5. Viewer Reaction Tracker (2026-12-26~) & Live Views-Ranking Feedback Loop -->
+                <div class="card card-strong mb-12">
+                  <div class="card-title">
+                    <span>⑥ 오늘(2026-12-26~) 생성 영상 시청자 반응 트래커 &amp; 조회수순 데이터 자동 반영</span>
+                    <div class="no-print" style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+                      <span id="shortsReactionsSyncMeta" class="text-muted">3시간마다 자동 수집·반영</span>
+                      <button type="button" class="btn btn-sm" onclick="syncShortsViewerReactionsNow()">🔄 지금 반응 수집·반영</button>
+                    </div>
+                  </div>
+                  <div class="grid grid-2">
+                    <div>
+                      <div class="card-title" style="font-size:13px;"><span>오늘부터 생성·예약된 영상별 시청자 반응</span><span id="shortsTrackedCountBadge" class="badge">0편</span></div>
+                      <div class="table-wrap" style="max-height:260px; overflow-y:auto;">
+                        <table>
+                          <thead>
+                            <tr>
+                              <th>생성일/순위</th>
+                              <th>현장 · 포맷</th>
+                              <th>업로드 · 예약 상태</th>
+                              <th>조회수 / 반응</th>
+                            </tr>
+                          </thead>
+                          <tbody id="shortsTrackedReactionsTbody">
+                            <tr><td colspan="4" class="text-muted">시청자 반응 데이터를 불러오는 중입니다...</td></tr>
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+                    <div>
+                      <div class="card-title" style="font-size:13px;"><span>실측 조회수순 포맷 반영 랭킹 (익일 자동생성 기준)</span><span class="badge badge-GREEN">자동 반영</span></div>
+                      <div class="table-wrap" style="max-height:260px; overflow-y:auto;">
+                        <table>
+                          <thead>
+                            <tr>
+                              <th>실측 순위</th>
+                              <th>포맷</th>
+                              <th>최고 / 평균 조회수</th>
+                              <th>좋아요 · 댓글 · 점수</th>
+                            </tr>
+                          </thead>
+                          <tbody id="shortsFormatPerfTbody">
+                            <tr><td colspan="4" class="text-muted">포맷별 실측 순위를 불러오는 중입니다...</td></tr>
+                          </tbody>
+                        </table>
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -1424,7 +1489,7 @@
 
   <script src="/static/app.js?v=4.1.1"></script>
   <script src="/static/sns_tabs.js"></script>
-  <script src="/static/shorts_tab.js"></script>
+  <script src="/static/shorts_tab.js?v=4.2.0"></script>
   <script src="/static/control_center.js?v=4.1.1"></script>
 </body>
 </html>

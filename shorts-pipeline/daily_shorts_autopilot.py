@@ -45,6 +45,8 @@ else:
 
 HISTORY_PATH = REPORTS_ROOT / "youtube_stats_history.json"
 PRODUCED_PATH = REPORTS_ROOT / "produced_history.json"
+YT_QUEUE_PATH = REPORTS_ROOT / "yt_upload_queue.json"
+REACTIONS_LEDGER_PATH = REPORTS_ROOT / "viewer_reactions_ledger.json"
 CHANNEL_SHORTS_URL = "https://www.youtube.com/channel/UCf65LLL4mbrToK67peWgi2g/shorts"
 
 
@@ -169,7 +171,7 @@ FORMAT_LABELS = {
 
 
 def load_env() -> None:
-    for p in [HERE / ".env", REPO_ROOT / ".env"]:
+    for p in [HERE / ".env", REPO_ROOT / ".env", REPO_ROOT / "woojin-blog-studio" / ".env"]:
         if p.exists():
             load_dotenv(p, override=False)
 
@@ -476,12 +478,46 @@ STUDIO_FORMAT_DEFAULTS: dict[str, dict[str, str]] = {
     "hiroom_empathy_story": {"emotion": "empathy_advice", "pace": "standard"},
     "material_lookbook": {"emotion": "auto", "pace": "turbo"},
 }
-# 대표님 확정 채널 분배 규칙: 유튜브는 전체 포맷 업로드, 인스타그램은 1·5·6·9번(3D 하이브리드) 스타일만 선별 업로드
-INSTAGRAM_ALLOWED_FORMATS = {"insilvan_vlog", "luxury_hometour", "before_after_detail_loop", "formatB_3d_hybrid"}
+# 3대 채널 적합도 분류 (Single Source of Truth — 스튜디오 UI · 오토파일럿 · 자동 업로드 공통 적용)
+#   - "instagram" (📸 인스타 적합 · 3종): 감성·비주얼·무자막·브이로그·무한루프 (릴스 저장·공유 특화)
+#   - "youtube"   (📺 유튜브 적합 · 4종): 썰·경고·리스트·스펙 브리핑 (쇼츠 검색·댓글·상담 전환 특화)
+#   - "both"      (🔥 둘 다 적합 · 5종): 3D 단면·물리 ASMR·12초 자재룩북·키네틱 휩팬 (양 플랫폼 동시 폭발)
+FORMAT_PLATFORM_FIT: dict[str, str] = {
+    # 📸 인스타 적합 (3종)
+    "insilvan_vlog": "instagram",
+    "luxury_hometour": "instagram",
+    "before_after_detail_loop": "instagram",
+    # 📺 유튜브 적합 (4종)
+    "viral_story_letterbox": "youtube",
+    "fast_list_tips": "youtube",
+    "hiroom_empathy_story": "youtube",
+    "magazine_editorial": "youtube",
+    # 🔥 유튜브+인스타 모두 적합 (5종)
+    "formatB_3d_hybrid": "both",
+    "volka_15s_3d_asmr": "both",
+    "blueprint_3d_loop": "both",
+    "material_lookbook": "both",
+    "kinetic_whip_cinema": "both",
+}
+PLATFORM_FIT_LABELS: dict[str, str] = {
+    "instagram": "📸 인스타 적합",
+    "youtube": "📺 유튜브 적합",
+    "both": "🔥 유튜브+인스타 모두 적합",
+}
+INSTAGRAM_ALLOWED_FORMATS = {k for k, v in FORMAT_PLATFORM_FIT.items() if v in ("instagram", "both")}
+
+
+def get_format_platform_fit(fmt: str) -> str:
+    return FORMAT_PLATFORM_FIT.get(fmt, "youtube")
 
 
 def channel_targets_label(fmt: str) -> str:
-    return "유튜브 쇼츠 + 인스타그램 릴스 (1·5·6·9번 허용)" if fmt in INSTAGRAM_ALLOWED_FORMATS else "유튜브 쇼츠 전용 (인스타 제외)"
+    fit = get_format_platform_fit(fmt)
+    if fit == "instagram":
+        return "📸 인스타 적합 (인스타 릴스 우선 + 유튜브 쇼츠 병행 가능)"
+    if fit == "both":
+        return "🔥 유튜브+인스타 모두 적합 (유튜브 예약 + 인스타 +2~4h 교차 발행)"
+    return "📺 유튜브 적합 (유튜브 쇼츠 전용 · 인스타 제외)"
 
 
 def pick_studio_random_slots(
@@ -490,33 +526,70 @@ def pick_studio_random_slots(
     voice_engine: str = "auto",
     gemini_voice: str | None = None,
     voice_profile: str | None = None,
+    platform_target: str = "balanced",
     rng: random.Random | None = None,
 ) -> list[dict[str, Any]]:
     """
-    숏츠 제작 스튜디오 랜덤 3편 슬롯 추출기 (대표님 확정 규칙):
-    - 스튜디오 자동 생산 가능 7대 포맷 풀(`STUDIO_RANDOM_FORMATS`)에서
-      매 실행마다 **서로 다른 3개 포맷**을 진성 랜덤으로 중복 없이 추출
-    - 직전 회차에 사용된 포맷은 후순위로 두고 신선한 포맷을 우선 랜덤 셔플
-    - 각 포맷에 스튜디오 최적 감정·속도 및 듀얼 음성(B안 Gemini 3.8 + C-1안 대표님 목소리) 자동 페어링
+    숏츠 제작 스튜디오 랜덤 편성 슬롯 추출기 (3대 채널 적합도 자동 적용):
+    - `platform_target="balanced"` (기본 · 3편 생성 시):
+        📸 인스타 적합 1편 + 📺 유튜브 적합 1편 + 🔥 모두 적합 1편을 반드시 1개씩 균형 추출!
+        (유튜브 일 3편 이하 · 인스타 일 최대 2편 이하로 SNS 안전 운영 규칙 v2026.12에 완벽 부합)
+    - `platform_target="instagram"`: 📸 인스타 적합 풀 우선, 초과 시 🔥 모두 적합에서 보충 (📺 유튜브 전용 제외)
+    - `platform_target="youtube"`: 📺 유튜브 적합 풀 우선, 초과 시 🔥 모두 적합에서 보충 (📸 인스타 전용 제외)
+    - `platform_target="both"`: 🔥 모두 적합 풀 우선, 초과 시 나머지 풀에서 보충
+    - `platform_target="all"`: 자동 생산 가능 7대 포맷 전체에서 중복 없이 랜덤 추출
     """
     r = rng or random.SystemRandom()
     n = max(1, min(count, len(STUDIO_RANDOM_FORMATS)))
     recent_fmts = {p.get("format") for p in produced[-3:] if p.get("format")}
-    fresh_fmts = [f for f in STUDIO_RANDOM_FORMATS if f not in recent_fmts]
-    older_fmts = [f for f in STUDIO_RANDOM_FORMATS if f in recent_fmts]
-    r.shuffle(fresh_fmts)
-    r.shuffle(older_fmts)
-    pool = fresh_fmts + older_fmts
-    chosen_formats = pool[:n]
+
+    def _ordered_bucket(candidates: list[str]) -> list[str]:
+        fresh = [f for f in candidates if f not in recent_fmts]
+        older = [f for f in candidates if f in recent_fmts]
+        r.shuffle(fresh)
+        r.shuffle(older)
+        return fresh + older
+
+    ig_pool = _ordered_bucket([f for f in STUDIO_RANDOM_FORMATS if get_format_platform_fit(f) == "instagram"])
+    yt_pool = _ordered_bucket([f for f in STUDIO_RANDOM_FORMATS if get_format_platform_fit(f) == "youtube"])
+    both_pool = _ordered_bucket([f for f in STUDIO_RANDOM_FORMATS if get_format_platform_fit(f) == "both"])
+
+    pt = (platform_target or "balanced").strip().lower()
+    chosen_formats: list[str] = []
+    if pt == "balanced":
+        # Guarantee 1 instagram + 1 youtube + 1 both when count >= 3
+        buckets = [ig_pool, yt_pool, both_pool]
+        for b in buckets:
+            if len(chosen_formats) < n and b:
+                chosen_formats.append(b[0])
+        if len(chosen_formats) < n:
+            rem = _ordered_bucket([f for f in STUDIO_RANDOM_FORMATS if f not in chosen_formats])
+            chosen_formats.extend(rem[: n - len(chosen_formats)])
+    elif pt == "instagram":
+        primary = ig_pool + both_pool
+        chosen_formats = primary[:n]
+    elif pt == "youtube":
+        primary = yt_pool + both_pool
+        chosen_formats = primary[:n]
+    elif pt == "both":
+        primary = both_pool + ig_pool + yt_pool
+        chosen_formats = primary[:n]
+    else:
+        chosen_formats = _ordered_bucket(list(STUDIO_RANDOM_FORMATS))[:n]
+
     r.shuffle(chosen_formats)
 
     slots: list[dict[str, Any]] = []
     voice_turn = 0
     for fmt in chosen_formats:
         fdef = STUDIO_FORMAT_DEFAULTS.get(fmt, {"emotion": "auto", "pace": "standard"})
+        pfit = get_format_platform_fit(fmt)
+        plabel = PLATFORM_FIT_LABELS.get(pfit, "📺 유튜브 적합")
         if fmt in VISUAL_FORMATS:
             slots.append({
                 "format": fmt,
+                "platform_fit": pfit,
+                "platform_label": plabel,
                 "voice_engine": "none",
                 "gemini_voice": None,
                 "voice_profile": None,
@@ -531,6 +604,8 @@ def pick_studio_random_slots(
             gv = gemini_voice or "Kore"
             slots.append({
                 "format": fmt,
+                "platform_fit": pfit,
+                "platform_label": plabel,
                 "voice_engine": "gemini",
                 "gemini_voice": gv,
                 "voice_profile": None,
@@ -543,6 +618,8 @@ def pick_studio_random_slots(
             prof = voice_profile or "ceo_main"
             slots.append({
                 "format": fmt,
+                "platform_fit": pfit,
+                "platform_label": plabel,
                 "voice_engine": "qwen",
                 "gemini_voice": None,
                 "voice_profile": prof,
@@ -556,6 +633,8 @@ def pick_studio_random_slots(
                 gv = gemini_voice or r.choice(["Kore", "Kore", "Charon", "Aoede"])
                 slots.append({
                     "format": fmt,
+                    "platform_fit": pfit,
+                    "platform_label": plabel,
                     "voice_engine": "gemini",
                     "gemini_voice": gv,
                     "voice_profile": None,
@@ -568,6 +647,8 @@ def pick_studio_random_slots(
                 prof = voice_profile or "ceo_main"
                 slots.append({
                     "format": fmt,
+                    "platform_fit": pfit,
+                    "platform_label": plabel,
                     "voice_engine": "qwen",
                     "gemini_voice": None,
                     "voice_profile": prof,
@@ -580,6 +661,19 @@ def pick_studio_random_slots(
     return slots
 
 
+# Proven benchmark views fallback (used only as tie-breaker when a format has 0 live @인실반 uploads yet)
+FORMAT_BENCHMARK_VIEWS: dict[str, int] = {
+    "formatB_3d_hybrid": 12_700_000,
+    "viral_story_letterbox": 1_050_000,
+    "fast_list_tips": 580_000,
+    "insilvan_vlog": 569_000,
+    "luxury_hometour": 250_000,
+    "hiroom_empathy_story": 59_054,
+    "material_lookbook": 1_318,
+    "kinetic_whip_cinema": 1_200,
+}
+
+
 def pick_daily_slots(
     fmt_ranking: list[dict[str, Any]],
     count: int,
@@ -587,57 +681,107 @@ def pick_daily_slots(
     voice_engine: str = "auto",
     gemini_voice: str | None = None,
     voice_profile: str | None = None,
+    platform_target: str = "all",
 ) -> list[dict[str, Any]]:
     """
-    Build `count` (default 3/day) diverse format + dual-voice (B안 Gemini 3.8 + C-1안 대표님 목소리) slots:
-    - Guarantees distinct formats within the same day across all 5 autopilot formats
-    - Rotates underrepresented formats alongside live YouTube reaction leaders
-    - In `auto` mode, pairs B안 (gemini/Kore single-pass) & C-1안 (qwen/ceo_main single-pass) cleanly
+    Build `count` (default 3/day) views-ranked diverse format + dual-voice slots:
+    - Strictly orders the 7 auto-producible formats by LIVE @인실반 views & engagement
+      (max_views -> avg_views -> avg_score -> proven benchmark views tie-breaker).
+    - Guarantees distinct formats within the same day across `STUDIO_RANDOM_FORMATS`.
+    - Supports `platform_target` ("all" | "balanced" | "youtube" | "instagram" | "both").
+    - Pairs B안 (Gemini 3.8 Kore/Charon) & C-1안 (대표님 ceo_main) cleanly in `auto` mode.
     """
-    score_map = {r["format"]: float(r.get("avg_score", 0.0)) for r in fmt_ranking}
-    hist_counts: dict[str, int] = {f: 0 for f in ALL_AUTOPILOT_FORMATS}
-    last_idx: dict[str, int] = {f: -1 for f in ALL_AUTOPILOT_FORMATS}
-    for i, item in enumerate(produced):
-        f = item.get("format")
-        if f in hist_counts:
-            hist_counts[f] += 1
-            last_idx[f] = i
+    rank_map: dict[str, dict[str, Any]] = {}
+    for r in fmt_ranking:
+        f = str(r.get("format") or "")
+        if f:
+            rank_map[f] = r
 
-    def _voice_key(f: str) -> tuple[int, int, float]:
-        # Prefer least-produced, least-recently-used, then highest live YouTube score
-        return (hist_counts[f], last_idx[f], -score_map.get(f, 0.0))
+    # Also merge persisted live viewer reactions ledger if newer/richer
+    if REACTIONS_LEDGER_PATH.exists():
+        try:
+            ledger = json.loads(REACTIONS_LEDGER_PATH.read_text(encoding="utf-8-sig"))
+            for fp in (ledger.get("formatPerformance") or []):
+                f = str(fp.get("format") or "")
+                if not f:
+                    continue
+                cur = rank_map.get(f) or {}
+                cur_max = int((cur.get("top_video") or {}).get("views", 0) or cur.get("max_views", 0) or 0)
+                led_max = int(fp.get("maxViews", 0) or 0)
+                if led_max > cur_max or not cur:
+                    rank_map[f] = {
+                        "format": f,
+                        "max_views": max(cur_max, led_max),
+                        "avg_views": max(float(cur.get("avg_views", 0) or 0), float(fp.get("avgViews", 0) or 0)),
+                        "avg_score": max(float(cur.get("avg_score", 0) or 0), float(fp.get("engagementScore", 0) or 0)),
+                    }
+        except Exception:
+            pass
 
-    # Rank voice formats: slot 1 favors YouTube leader unless heavily overused; slot 2 favors rotation
-    voice_by_yt = sorted(VOICE_FORMATS, key=lambda f: (-score_map.get(f, 0.0), hist_counts[f], last_idx[f]))
-    voice_by_rot = sorted(VOICE_FORMATS, key=_voice_key)
-    visual_by_rot = sorted(VISUAL_FORMATS, key=_voice_key)
+    def _views_sort_key(f: str) -> tuple[int, int, float, float, int]:
+        info = rank_map.get(f) or {}
+        top_v = int((info.get("top_video") or {}).get("views", 0) or info.get("max_views", 0) or 0)
+        avg_v = float(info.get("avg_views", top_v) or 0.0)
+        avg_s = float(info.get("avg_score", 0.0) or 0.0)
+        has_live = 1 if top_v > 0 else 0
+        bench = int(FORMAT_BENCHMARK_VIEWS.get(f, 0))
+        # Real @인실반 views first (descending), then avg_views, engagement score, then benchmark views
+        return (-has_live, -top_v, -avg_v, -avg_s, -bench)
+
+    ordered_all = sorted(STUDIO_RANDOM_FORMATS, key=_views_sort_key)
+    n = max(1, min(count, len(ordered_all)))
+    pt = (platform_target or "all").strip().lower()
 
     chosen_formats: list[str] = []
-    if count >= 3:
-        # Slot 1: Top voice format (or rotated leader), Slot 2: Second distinct voice format,
-        # Slot 3: Diverse visual format (alternating lookbook / hometour) so every day spans 3 distinct styles!
-        f1 = voice_by_yt[0]
-        f2 = next(f for f in voice_by_rot if f != f1)
-        # Rotate slot 3 across visual formats & 3rd voice format based on least historical count
-        third_pool = [f for f in (visual_by_rot + [x for x in voice_by_rot if x not in (f1, f2)])]
-        f3 = sorted(third_pool, key=_voice_key)[0]
-        chosen_formats = [f1, f2, f3]
-        rem_pool = [f for f in ALL_AUTOPILOT_FORMATS if f not in chosen_formats] + ALL_AUTOPILOT_FORMATS
-        for f in rem_pool:
-            if len(chosen_formats) >= count:
+    if pt == "balanced" and n >= 3:
+        for bucket_fit in ("instagram", "youtube", "both"):
+            cand = next((f for f in ordered_all if get_format_platform_fit(f) == bucket_fit and f not in chosen_formats), None)
+            if cand:
+                chosen_formats.append(cand)
+        for f in ordered_all:
+            if len(chosen_formats) >= n:
                 break
-            chosen_formats.append(f)
+            if f not in chosen_formats:
+                chosen_formats.append(f)
+        # Keep the final 3 ordered by live views descending!
+        chosen_formats.sort(key=_views_sort_key)
+    elif pt == "instagram":
+        chosen_formats = [f for f in ordered_all if get_format_platform_fit(f) in ("instagram", "both")][:n]
+    elif pt == "youtube":
+        chosen_formats = [f for f in ordered_all if get_format_platform_fit(f) in ("youtube", "both")][:n]
+    elif pt == "both":
+        chosen_formats = [f for f in ordered_all if get_format_platform_fit(f) == "both"][:n]
     else:
-        ordered = voice_by_yt + visual_by_rot
-        for i in range(max(1, count)):
-            chosen_formats.append(ordered[i % len(ordered)])
+        chosen_formats = ordered_all[:n]
+
+    for f in ordered_all:
+        if len(chosen_formats) >= n:
+            break
+        if f not in chosen_formats:
+            chosen_formats.append(f)
 
     slots: list[dict[str, Any]] = []
     voice_turn = 0
-    for fmt in chosen_formats[: max(1, count)]:
+    for rank_idx, fmt in enumerate(chosen_formats[:n], start=1):
+        fdef = STUDIO_FORMAT_DEFAULTS.get(fmt, {"emotion": "auto", "pace": "standard"})
+        pfit = get_format_platform_fit(fmt)
+        plabel = PLATFORM_FIT_LABELS.get(pfit, "📺 유튜브 적합")
+        info = rank_map.get(fmt) or {}
+        live_top_views = int((info.get("top_video") or {}).get("views", 0) or info.get("max_views", 0) or 0)
+        live_avg_score = round(float(info.get("avg_score", 0.0) or 0.0), 1)
+        base_slot = {
+            "format": fmt,
+            "views_rank": rank_idx,
+            "live_top_views": live_top_views,
+            "live_avg_score": live_avg_score,
+            "platform_fit": pfit,
+            "platform_label": plabel,
+            "video_pace": fdef["pace"],
+            "voice_emotion": fdef["emotion"],
+        }
         if fmt in VISUAL_FORMATS:
             slots.append({
-                "format": fmt,
+                **base_slot,
                 "voice_engine": "none",
                 "gemini_voice": None,
                 "voice_profile": None,
@@ -648,7 +792,7 @@ def pick_daily_slots(
 
         if voice_engine == "gemini":
             slots.append({
-                "format": fmt,
+                **base_slot,
                 "voice_engine": "gemini",
                 "gemini_voice": gemini_voice or "Kore",
                 "voice_profile": None,
@@ -658,7 +802,7 @@ def pick_daily_slots(
         elif voice_engine == "qwen":
             prof = voice_profile or "ceo_main"
             slots.append({
-                "format": fmt,
+                **base_slot,
                 "voice_engine": "qwen",
                 "gemini_voice": None,
                 "voice_profile": prof,
@@ -669,7 +813,7 @@ def pick_daily_slots(
             # Dual-voice default ("auto"): alternate B안 (Gemini 3.8 Kore) & C-1안 (대표님 ceo_main)
             if voice_turn % 2 == 0:
                 slots.append({
-                    "format": fmt,
+                    **base_slot,
                     "voice_engine": "gemini",
                     "gemini_voice": gemini_voice or "Kore",
                     "voice_profile": None,
@@ -679,7 +823,7 @@ def pick_daily_slots(
             else:
                 prof = voice_profile or "ceo_main"
                 slots.append({
-                    "format": fmt,
+                    **base_slot,
                     "voice_engine": "qwen",
                     "gemini_voice": None,
                     "voice_profile": prof,
@@ -1403,6 +1547,8 @@ def render_daily_short(
         f"{(' [' + ' / '.join(qg['warnings']) + ']') if qg['warnings'] else ''}\n"
     )
     meta_out = out_dir / (f"upload_info{file_suffix}.txt" if file_suffix else "upload_info.txt")
+    pfit = get_format_platform_fit(fmt)
+    plabel = PLATFORM_FIT_LABELS.get(pfit, "📺 유튜브 적합")
     meta_out.write_text(
         "========================================================\n"
         f"우진토탈하우징 일일 자동 생성 쇼츠 ({FORMAT_LABELS[fmt]})\n"
@@ -1410,6 +1556,7 @@ def render_daily_short(
         f"[영상 파일] {video_out}\n"
         f"[커버 파일] {cover_out}\n"
         f"[영상 길이] {total_dur:.1f}초\n"
+        f"[채널 적합도] {plabel} ({pfit})\n"
         f"[배포 채널] {channel_targets_label(fmt)}\n"
         f"{jitter_line}"
         f"{safety_line}"
@@ -1424,6 +1571,8 @@ def render_daily_short(
         "slug": slug,
         "title": project["title"],
         "format": fmt,
+        "platform_fit": pfit,
+        "platform_label": plabel,
         "video": str(video_out),
         "cover": str(cover_out),
         "meta": str(meta_out),
@@ -1431,6 +1580,174 @@ def render_daily_short(
         "voice_audit": locals().get("voice_audit", {}),
         "jitter_audit": jitter_audit,
     }
+
+
+def _load_yt_queue(queue_path: Path = YT_QUEUE_PATH) -> list[dict[str, Any]]:
+    if not queue_path.exists():
+        return []
+    try:
+        raw = json.loads(queue_path.read_text(encoding="utf-8-sig"))
+        return raw if isinstance(raw, list) else []
+    except Exception:
+        return []
+
+
+def _save_yt_queue(items: list[dict[str, Any]], queue_path: Path = YT_QUEUE_PATH) -> None:
+    queue_path.parent.mkdir(parents=True, exist_ok=True)
+    queue_path.write_text(json.dumps(items, ensure_ascii=False, indent=2), encoding="utf-8")
+
+
+def enqueue_youtube_upload(
+    *,
+    video_file: Path,
+    meta_file: Path,
+    slug: str,
+    fmt: str,
+    title: str,
+    slot_index: int,
+    scheduled_upload_kst: dt.datetime,
+    publish_at_kst: dt.datetime,
+    contains_synthetic_media: bool = True,
+    queue_path: Path = YT_QUEUE_PATH,
+) -> dict[str, Any]:
+    """Queue a YouTube Data API v3 upload with >= 3h spacing from the previous API call (Rule #1)."""
+    q = _load_yt_queue(queue_path)
+    video_str = str(video_file)
+    for existing in q:
+        if existing.get("video") == video_str and existing.get("status") in ("pending", "done"):
+            return existing
+    entry = {
+        "id": f"ytq_{dt.datetime.now().strftime('%Y%m%d%H%M%S')}_{slot_index}_{slug[:18]}",
+        "slug": slug,
+        "format": fmt,
+        "title": title,
+        "video": video_str,
+        "meta": str(meta_file),
+        "slot_index": slot_index,
+        "contains_synthetic_media": bool(contains_synthetic_media),
+        "scheduled_upload_kst": scheduled_upload_kst.isoformat(),
+        "scheduled_upload_utc": scheduled_upload_kst.astimezone(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "publish_at_kst": publish_at_kst.isoformat(),
+        "publish_at_utc": publish_at_kst.astimezone(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "status": "pending",
+        "created_at": dt.datetime.now(dt.timezone(dt.timedelta(hours=9))).isoformat(),
+    }
+    q.append(entry)
+    _save_yt_queue(q, queue_path)
+    return entry
+
+
+def process_youtube_upload_queue(
+    *,
+    queue_path: Path = YT_QUEUE_PATH,
+    produced_path: Path = PRODUCED_PATH,
+    now_utc: dt.datetime | None = None,
+) -> list[dict[str, Any]]:
+    """
+    Dispatch due items from `yt_upload_queue.json` strictly via official YouTube Data API v3.
+    Enforces Rule #1: min 3h spacing between consecutive uploads, private + 6~24h publishAt,
+    and updates `produced_history.json` with the live `video_id` & `url` upon completion.
+    """
+    from sns_safety_guard import DEFAULT_STATE_PATH, KST, SafetyBlockError, load_safety_state, precheck_youtube_upload
+    from youtube_uploader import parse_meta_txt, upload_video
+
+    q = _load_yt_queue(queue_path)
+    if not q:
+        return []
+    now = now_utc or dt.datetime.now(dt.timezone.utc)
+    processed: list[dict[str, Any]] = []
+    dirty = False
+
+    for entry in q:
+        if entry.get("status") != "pending":
+            continue
+        due_raw = entry.get("scheduled_upload_utc") or entry.get("scheduled_upload_kst")
+        if not due_raw:
+            continue
+        try:
+            due_dt = dt.datetime.fromisoformat(str(due_raw).replace("Z", "+00:00")).astimezone(dt.timezone.utc)
+        except Exception:
+            continue
+        if now < due_dt:
+            continue
+
+        video_p = Path(entry["video"])
+        meta_p = Path(entry.get("meta") or "")
+        if not video_p.exists():
+            entry["status"] = "failed"
+            entry["error"] = f"영상 파일 없음: {video_p}"
+            dirty = True
+            processed.append({"id": entry.get("id"), "status": "failed", "error": entry["error"]})
+            continue
+
+        # Check Rule #1 safety gate first (spacing / quota / circuit breaker)
+        try:
+            st = load_safety_state(DEFAULT_STATE_PATH)
+            precheck_youtube_upload(st, now_utc=now)
+        except SafetyBlockError as se:
+            # Spacing not yet reached or quota paused -> keep pending for next scheduler tick!
+            entry["last_check_note"] = str(se)[:180]
+            entry["last_checked_at"] = now.astimezone(KST).isoformat()
+            dirty = True
+            processed.append({"id": entry.get("id"), "status": "deferred", "reason": str(se)[:180]})
+            break
+
+        try:
+            meta_d = parse_meta_txt(meta_p) if meta_p.exists() else {}
+            up_res = upload_video(
+                video_file=video_p,
+                title=meta_d.get("title") or entry.get("title") or video_p.stem,
+                description=meta_d.get("description") or entry.get("title") or "",
+                tags=meta_d.get("tags") or [],
+                comment_text=meta_d.get("comment") or "",
+                publish_at=entry.get("publish_at_utc"),
+                slug=entry.get("slug") or "",
+                slot_index=int(entry.get("slot_index") or 0),
+                contains_synthetic_media=bool(entry.get("contains_synthetic_media", True)),
+                has_paid_product_placement=False,
+            )
+            entry["status"] = "done"
+            entry["uploaded_at"] = now.astimezone(KST).isoformat()
+            entry["video_id"] = up_res.get("video_id", "")
+            entry["url"] = up_res.get("url", "")
+            entry["publish_at_utc"] = up_res.get("publish_at_utc", entry.get("publish_at_utc"))
+            entry["publish_at_kst"] = up_res.get("publish_at_kst", entry.get("publish_at_kst"))
+            dirty = True
+            processed.append({"id": entry.get("id"), "status": "done", "video_id": entry["video_id"], "url": entry["url"]})
+
+            # Back-propagate live YouTube video_id & URL into produced_history.json for viewer-reaction tracking!
+            if produced_path.exists():
+                try:
+                    prod = json.loads(produced_path.read_text(encoding="utf-8-sig"))
+                    if isinstance(prod, list):
+                        for item in prod:
+                            if item.get("video") == str(video_p):
+                                item["upload"] = {
+                                    "engine": "youtube_data_api_v3",
+                                    "video_id": entry["video_id"],
+                                    "url": entry["url"],
+                                    "visibility": f"private -> scheduled {entry['publish_at_kst']}",
+                                    "publish_at_utc": entry["publish_at_utc"],
+                                    "publish_at_kst": entry["publish_at_kst"],
+                                }
+                        produced_path.write_text(json.dumps(prod, ensure_ascii=False, indent=2), encoding="utf-8")
+                except Exception:
+                    pass
+            # Upload at most 1 queued YouTube video per tick to strictly guarantee >=3h spacing!
+            break
+        except Exception as exc:
+            entry["last_check_note"] = str(exc)[:180]
+            entry["last_checked_at"] = now.astimezone(KST).isoformat()
+            if "연속 간격" not in str(exc) and "quota" not in str(exc).lower():
+                entry["status"] = "failed"
+                entry["error"] = str(exc)[:180]
+            dirty = True
+            processed.append({"id": entry.get("id"), "status": entry["status"], "error": str(exc)[:180]})
+            break
+
+    if dirty:
+        _save_yt_queue(q, queue_path)
+    return processed
 
 
 def main() -> None:
@@ -1447,6 +1764,7 @@ def main() -> None:
     parser.add_argument("--gemini-voice", default="Kore", help="Gemini 3.8 TTS 음성명 또는 voice_... ID (기본 Kore=B안)")
     parser.add_argument("--auto-upload", action="store_true", help="생성 완료 후 공식 API(YouTube Data API v3 + Instagram Graph API)로 안전 비공개 예약(6~24h 지터) 발행")
     parser.add_argument("--upload-engine", choices=["api"], default="api", help="업로드 엔진 (규칙 v2026.12: 공식 API 전용, 브라우저 RPA 영구 금지)")
+    parser.add_argument("--process-yt-queue", action="store_true", help="3시간 안전 간격이 도래한 유튜브 예약 업로드 큐 처리")
     parser.add_argument("--process-ig-queue", action="store_true", help="교차 시차(+2~4h)가 도래한 인스타 릴스 예약 큐 처리")
     parser.add_argument("--format", default=None, choices=ALL_AUTOPILOT_FORMATS, help="특정 포맷 강제 지정 (예: before_after_split_reveal)")
     parser.add_argument("--slug", default=None, help="특정 현장 slug 강제 지정 (예: busan-sasang-lucky-jurye-28py-remodeling)")
@@ -1455,6 +1773,12 @@ def main() -> None:
         choices=["studio_random", "ranking"],
         default="studio_random",
         help="3편 선정 방식 (기본 studio_random=숏츠 제작 스튜디오 랜덤 서로 다른 3개 현장 × 3개 포맷, ranking=유튜브 1위 순환)",
+    )
+    parser.add_argument(
+        "--platform-target",
+        choices=["balanced", "instagram", "youtube", "both", "all"],
+        default="balanced",
+        help="자동 생성 채널 적합도 편성 (기본 balanced=인스타1+유튜브1+모두1 균형, instagram/youtube/both/all)",
     )
     parser.add_argument("--video-pace", default=None, choices=list(PACE_FACTORS.keys()), help="영상 속도/호흡 템포 (생략 시 포맷 기본값 자동 적용)")
     parser.add_argument("--voice-emotion", default=None, help="목소리 감정/말투 (생략 시 포맷 기본값 자동 적용)")
@@ -1470,11 +1794,17 @@ def main() -> None:
     )
     from instagram_graph_uploader import IG_QUEUE_PATH, enqueue_instagram_reel, process_instagram_queue
 
-    if args.process_ig_queue:
-        q_res = process_instagram_queue()
-        print(f"[인스타 교차 발행 큐 처리 완료] {len(q_res)}건 처리")
-        for r in q_res:
-            print(f"  - {r}")
+    if args.process_yt_queue or args.process_ig_queue:
+        if args.process_yt_queue:
+            ytq_res = process_youtube_upload_queue()
+            print(f"[유튜브 3시간 간격 업로드 큐 처리 완료] {len(ytq_res)}건 처리")
+            for r in ytq_res:
+                print(f"  - {r}")
+        if args.process_ig_queue:
+            q_res = process_instagram_queue()
+            print(f"[인스타 교차 발행 큐 처리 완료] {len(q_res)}건 처리")
+            for r in q_res:
+                print(f"  - {r}")
         if args.mode == "analyze":
             return
 
@@ -1524,19 +1854,31 @@ def main() -> None:
     fmt_ranking = []
     for f, items in by_fmt.items():
         avg_score = round(sum(x["score"] + x["views_delta"] * 2.0 for x in items) / len(items), 1)
+        avg_views = round(sum(int(x.get("views", 0) or 0) for x in items) / len(items), 1)
         top_v = max(items, key=lambda x: x["views"])
-        fmt_ranking.append({"format": f, "label": FORMAT_LABELS.get(f, f), "count": len(items), "avg_score": avg_score, "top_video": top_v})
-    fmt_ranking.sort(key=lambda x: x["avg_score"], reverse=True)
+        fmt_ranking.append({
+            "format": f,
+            "label": FORMAT_LABELS.get(f, f),
+            "count": len(items),
+            "max_views": int(top_v.get("views", 0) or 0),
+            "avg_views": avg_views,
+            "avg_score": avg_score,
+            "top_video": top_v,
+        })
+    fmt_ranking.sort(key=lambda x: (x["max_views"], x["avg_views"], x["avg_score"]), reverse=True)
 
-    winner_fmt = fmt_ranking[0]["format"] if fmt_ranking else "material_lookbook"
-    print(f"[2/3] 오늘의 반응 1위 포맷: {winner_fmt} ({FORMAT_LABELS.get(winner_fmt)})")
+    winner_fmt = fmt_ranking[0]["format"] if fmt_ranking else "insilvan_vlog"
+    print(f"[2/3] 오늘의 조회수 1위 포맷: {winner_fmt} ({FORMAT_LABELS.get(winner_fmt)})")
     for r in fmt_ranking:
-        print(f"      - {r['format']:22s} | 점수 {r['avg_score']:7.1f} | 최고 조회수 {r['top_video']['views']} ({r['top_video']['title'][:28]})")
+        print(
+            f"      - {r['format']:22s} | 최고 조회수 {r['max_views']:5,d} | 평균 {r['avg_views']:6.1f} | "
+            f"반응점수 {r['avg_score']:7.1f} ({r['top_video']['title'][:26]})"
+        )
 
     produced = json.loads(PRODUCED_PATH.read_text(encoding="utf-8")) if PRODUCED_PATH.exists() else []
     generated_items = []
     if args.mode == "full":
-        print("[#1 최우선 규칙] SNS Automation Safety Rules v2026.12 적용 (공식 API 전용 · 비공개 6~24h 지터 예약 · Circuit Breaker)")
+        print("[#1 최우선 규칙] SNS Automation Safety Rules v2026.12 적용 (공식 API 전용 · 비공개 6~24h 지터 예약 · 3시간 간격 큐 · Circuit Breaker)")
         if args.selection_mode == "studio_random":
             daily_slots = pick_studio_random_slots(
                 count=max(1, args.count),
@@ -1544,8 +1886,10 @@ def main() -> None:
                 voice_engine=args.voice_engine,
                 gemini_voice=args.gemini_voice if args.voice_engine == "gemini" else None,
                 voice_profile=args.voice_profile,
+                platform_target=args.platform_target,
             )
-            print(f"[스튜디오 랜덤 3편 모드] 서로 다른 {len(daily_slots)}개 현장 × {len(daily_slots)}개 포맷 랜덤 추첨 완료")
+            mix_desc = ", ".join(f"{s['platform_label']}({s['format']})" for s in daily_slots)
+            print(f"[스튜디오 랜덤 {len(daily_slots)}편 · {args.platform_target}] 편성 완료: {mix_desc}")
         else:
             daily_slots = pick_daily_slots(
                 fmt_ranking,
@@ -1554,9 +1898,17 @@ def main() -> None:
                 voice_engine=args.voice_engine,
                 gemini_voice=args.gemini_voice,
                 voice_profile=args.voice_profile,
+                platform_target=args.platform_target,
             )
+            rank_desc = ", ".join(
+                f"{s.get('views_rank', i+1)}위 {s['format']}({s.get('live_top_views', 0):,}회·{s.get('platform_label', '')})"
+                for i, s in enumerate(daily_slots)
+            )
+            print(f"[조회수순 랭킹 {len(daily_slots)}편 · {args.platform_target}] 편성 완료: {rank_desc}")
         used_today_slugs: set[str] = set()
         shared_cloner: QwenVoiceCloner | None = None
+        ig_queued_today = 0
+        last_ig_scheduled_kst: dt.datetime | None = None
         for idx, slot in enumerate(daily_slots):
             use_fmt = args.format if (args.format and idx == 0) else slot["format"]
             if args.slug and idx == 0:
@@ -1579,7 +1931,16 @@ def main() -> None:
                 f"[{proj['slug']}] × [{use_fmt}] × [{slot['voice_label']}] (속도={slot_pace}, 감정={slot_emotion}) 렌더링 중..."
             )
             if slot["voice_engine"] == "qwen" and shared_cloner is None:
-                shared_cloner = QwenVoiceCloner()
+                try:
+                    shared_cloner = QwenVoiceCloner()
+                except Exception as q_err:
+                    fallback_voice = "Charon" if use_fmt in ("hiroom_empathy_story", "viral_story_letterbox", "magazine_editorial") else (gemini_voice or "Kore")
+                    print(f"  [Voice Fallback] 로컬 Qwen3-TTS 미설치/불가 ({q_err}) -> Gemini 3.8 Flash TTS ({fallback_voice}) 자동 전환")
+                    slot["voice_engine"] = "gemini"
+                    slot["gemini_voice"] = fallback_voice
+                    slot["voice_profile"] = None
+                    slot["voice_label"] = f"B안 Gemini 3.8 ({fallback_voice} · 자동전환)"
+                    slot["file_suffix"] = "_B안_gemini38"
             out_sub = day_dir / f"{proj['slug']}_{use_fmt}"
             res = render_daily_short(
                 proj,
@@ -1596,59 +1957,135 @@ def main() -> None:
             )
             res["date"] = today
             res["voice_label"] = slot["voice_label"]
+            res["selection_mode"] = args.selection_mode
+            res["views_rank"] = slot.get("views_rank", idx + 1)
+            res["live_top_views_basis"] = slot.get("live_top_views", 0)
 
-            # Official API-Only Auto-Upload (YouTube Data API v3 private+publishAt 6~24h;
-            # Instagram Graph API deferred +2~4h queue for styles 1/5/6/9 ONLY — NEVER simultaneous!)
+            # Official API-Only Auto-Upload (Rule #1):
+            #   - Slot 0 uploads immediately via YouTube Data API v3 (private + 6~24h jittered publishAt)
+            #   - Slot 1+ are queued into yt_upload_queue.json with >= 3h 15m jittered spacing so consecutive
+            #     YouTube API calls NEVER violate the 3~6h spacing guard, and APScheduler dispatches them cleanly!
+            #   - Instagram Graph API deferred +2~4h queue for allowed formats ONLY (max 2/day, >=4.5h spacing)
+            # If slot 0 already uploaded today (e.g. partial retry), queue instead of violating 3h spacing!
+            from sns_safety_guard import precheck_youtube_upload, SafetyBlockError as _SafetyBlockError
+            can_upload_now = (idx == 0)
+            if args.auto_upload and can_upload_now:
+                try:
+                    _st_chk = load_safety_state(DEFAULT_STATE_PATH)
+                    precheck_youtube_upload(_st_chk)
+                except _SafetyBlockError:
+                    can_upload_now = False
+
             if args.auto_upload:
                 is_ai_media = slot["voice_engine"] != "none"
-                yt_pub_kst = compute_safe_youtube_publish_at(slot_index=idx, now_kst=dt.datetime.now(KST))
+                now_kst_cur = dt.datetime.now(KST)
+                yt_pub_kst = compute_safe_youtube_publish_at(slot_index=idx, now_kst=now_kst_cur)
                 yt_pub_iso = yt_pub_kst.astimezone(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-                try:
-                    from youtube_uploader import parse_meta_txt, upload_video
-                    meta_d = parse_meta_txt(Path(res["meta"]))
-                    print(
-                        f"  [유튜브 공식 API v3 비공개 예약 ({idx+1}/{len(daily_slots)})] "
-                        f"공개 예정: {yt_pub_kst.strftime('%Y-%m-%d %H:%M KST')} (지터·사전검수 적용)"
-                    )
-                    up_res = upload_video(
+                if can_upload_now:
+                    try:
+                        from youtube_uploader import parse_meta_txt, upload_video
+                        meta_d = parse_meta_txt(Path(res["meta"]))
+                        print(
+                            f"  [유튜브 공식 API v3 비공개 예약 ({idx+1}/{len(daily_slots)})] "
+                            f"공개 예정: {yt_pub_kst.strftime('%Y-%m-%d %H:%M KST')} (지터·사전검수 적용)"
+                        )
+                        up_res = upload_video(
+                            video_file=Path(res["video"]),
+                            title=meta_d.get("title") or res["title"],
+                            description=meta_d.get("description") or res["title"],
+                            tags=meta_d.get("tags") or [],
+                            comment_text=meta_d.get("comment") or "",
+                            publish_at=yt_pub_iso,
+                            slug=proj["slug"],
+                            slot_index=idx,
+                            contains_synthetic_media=is_ai_media,
+                            has_paid_product_placement=False,
+                        )
+                        res["upload"] = {
+                            "engine": "youtube_data_api_v3",
+                            "video_id": up_res.get("video_id", ""),
+                            "url": up_res["url"],
+                            "visibility": f"private -> scheduled {up_res['publish_at_kst']}",
+                            "publish_at_utc": up_res["publish_at_utc"],
+                            "publish_at_kst": up_res["publish_at_kst"],
+                        }
+                    except Exception as ue:
+                        print(f"  [유튜브 공식 API 업로드 보류] {str(ue)[:180]}")
+                        res["upload"] = {"engine": "skipped", "error": str(ue)[:180]}
+                else:
+                    # Enforce >= 3h 15m..3h 45m jittered spacing from the latest upload OR pending queue item!
+                    from sns_safety_guard import apply_mandatory_jitter
+                    rng_q = random.SystemRandom()
+                    ref_kst = now_kst_cur
+                    existing_ytq = _load_yt_queue(YT_QUEUE_PATH)
+                    for qit in existing_ytq:
+                        if qit.get("status") == "pending" and qit.get("scheduled_upload_kst"):
+                            try:
+                                q_dt = dt.datetime.fromisoformat(str(qit["scheduled_upload_kst"]).replace("Z", "+00:00")).astimezone(KST)
+                                if q_dt > ref_kst:
+                                    ref_kst = q_dt
+                            except Exception:
+                                pass
+                    step_mult = 1 if ref_kst > now_kst_cur else max(1, idx)
+                    sched_up_kst = apply_mandatory_jitter(ref_kst + dt.timedelta(hours=3.5 * step_mult), rng=rng_q)
+                    if (sched_up_kst - ref_kst).total_seconds() < 3.15 * 3600:
+                        sched_up_kst = apply_mandatory_jitter(ref_kst + dt.timedelta(hours=3.45), rng=rng_q)
+                    # Ensure publishAt is at least 6.5h AFTER the scheduled upload call too!
+                    pub_after_up = compute_safe_youtube_publish_at(slot_index=0, now_kst=sched_up_kst)
+                    if pub_after_up > yt_pub_kst:
+                        yt_pub_kst = pub_after_up
+                    q_yt = enqueue_youtube_upload(
                         video_file=Path(res["video"]),
-                        title=meta_d.get("title") or res["title"],
-                        description=meta_d.get("description") or res["title"],
-                        tags=meta_d.get("tags") or [],
-                        comment_text=meta_d.get("comment") or "",
-                        publish_at=yt_pub_iso,
+                        meta_file=Path(res["meta"]),
                         slug=proj["slug"],
+                        fmt=use_fmt,
+                        title=res["title"],
                         slot_index=idx,
+                        scheduled_upload_kst=sched_up_kst,
+                        publish_at_kst=yt_pub_kst,
                         contains_synthetic_media=is_ai_media,
-                        has_paid_product_placement=False,
+                    )
+                    print(
+                        f"  [유튜브 3시간 안전 간격 큐 등록 ({idx+1}/{len(daily_slots)})] "
+                        f"API 업로드 예정: {q_yt['scheduled_upload_kst'][:16]} KST -> 공개 예정: {q_yt['publish_at_kst'][:16]} KST"
                     )
                     res["upload"] = {
-                        "engine": "youtube_data_api_v3",
-                        "url": up_res["url"],
-                        "visibility": f"private -> scheduled {up_res['publish_at_kst']}",
-                        "publish_at_utc": up_res["publish_at_utc"],
+                        "engine": "youtube_data_api_v3_queued",
+                        "queue_id": q_yt["id"],
+                        "status": "queued_3h_spacing",
+                        "scheduled_upload_kst": q_yt["scheduled_upload_kst"],
+                        "publish_at_utc": q_yt["publish_at_utc"],
+                        "publish_at_kst": q_yt["publish_at_kst"],
                     }
-                except Exception as ue:
-                    print(f"  [유튜브 공식 API 업로드 보류] {str(ue)[:180]}")
-                    res["upload"] = {"engine": "skipped", "error": str(ue)[:180]}
 
-                # Instagram Reels: strictly allowed styles (1, 5, 6, 9) -> queue +2~4h AFTER YouTube!
-                if use_fmt in INSTAGRAM_ALLOWED_FORMATS:
+                # Instagram Reels: strictly allowed formats (instagram / both), daily safe cap <= 2, min 4.5h spacing!
+                if use_fmt in INSTAGRAM_ALLOWED_FORMATS and ig_queued_today < 2:
                     try:
                         from youtube_uploader import parse_meta_txt
                         meta_d = parse_meta_txt(Path(res["meta"]))
                         ig_caption = meta_d.get("description") or meta_d.get("title") or res["title"]
+                        ig_ref_yt_kst = yt_pub_kst
+                        if last_ig_scheduled_kst is not None:
+                            # Ensure at least 4.5h spacing between Instagram Reels queued on the same day
+                            min_next_ref = last_ig_scheduled_kst + dt.timedelta(hours=2, minutes=45)
+                            if ig_ref_yt_kst < min_next_ref:
+                                ig_ref_yt_kst = min_next_ref
                         q_entry = enqueue_instagram_reel(
                             video_file=Path(res["video"]),
                             caption_text=ig_caption,
                             slug=proj["slug"],
                             fmt=use_fmt,
-                            youtube_publish_kst=yt_pub_kst,
+                            youtube_publish_kst=ig_ref_yt_kst,
                             is_ai_generated=is_ai_media,
                         )
+                        ig_queued_today += 1
+                        try:
+                            last_ig_scheduled_kst = dt.datetime.fromisoformat(q_entry["scheduled_ig_kst"])
+                        except Exception:
+                            last_ig_scheduled_kst = ig_ref_yt_kst + dt.timedelta(hours=3)
                         print(
-                            f"  [인스타 교차 발행 예약 큐 등록] 허용 스타일({use_fmt}) -> "
-                            f"{q_entry['scheduled_ig_kst'][:16]} KST (유튜브 대비 +2~4h 시차)"
+                            f"  [인스타 교차 발행 예약 큐 등록 ({ig_queued_today}/2)] {PLATFORM_FIT_LABELS.get(get_format_platform_fit(use_fmt))}({use_fmt}) -> "
+                            f"{q_entry['scheduled_ig_kst'][:16]} KST (유튜브 대비 +2~4h · 인스타 간 4~5h 간격)"
                         )
                         res["instagram_upload"] = {
                             "status": "queued_cross_offset",
@@ -1657,9 +2094,13 @@ def main() -> None:
                     except Exception as ige:
                         print(f"  [인스타 큐 등록 보류] {str(ige)[:180]}")
                         res["instagram_upload"] = {"error": str(ige)[:180]}
+                elif use_fmt in INSTAGRAM_ALLOWED_FORMATS:
+                    print(f"  [인스타 안전 상한 보호] 오늘 인스타 큐 2편 상한 도달 -> {use_fmt} 인스타 예약 생략 (유튜브만 발행)")
 
             produced.append(res)
             generated_items.append(res)
+            # Persist incrementally after each slot so earlier rendered/uploaded videos are never lost!
+            PRODUCED_PATH.write_text(json.dumps(produced, ensure_ascii=False, indent=2), encoding="utf-8")
 
         if args.auto_upload:
             q_done = process_instagram_queue()
@@ -1724,7 +2165,7 @@ def main() -> None:
     if DRIVE_HANDOFF_ROOT.exists() and drive_day.resolve() != day_dir.resolve():
         try:
             shutil.copytree(day_dir, drive_day, dirs_exist_ok=True)
-            for state_p in (HISTORY_PATH, PRODUCED_PATH, DEFAULT_STATE_PATH, IG_QUEUE_PATH):
+            for state_p in (HISTORY_PATH, PRODUCED_PATH, DEFAULT_STATE_PATH, YT_QUEUE_PATH, IG_QUEUE_PATH, REACTIONS_LEDGER_PATH):
                 if state_p.exists():
                     shutil.copy2(state_p, drive_reports_root / state_p.name)
             print(f"[동기화] Google Drive 미러링 완료 (리포트 + 이력/안전상태 JSON): {drive_day}")

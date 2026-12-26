@@ -23,6 +23,7 @@ const shortsState = {
   detail3dTopics: [],
   selectedFormatId: "formatB_3d_hybrid",
   styleSortMode: "benchmark",
+  platformFilter: "all",
   styleTableMode: false,
   sourceTab: "site",
   modalFormatId: "",
@@ -55,6 +56,7 @@ async function loadShortsStudioAll() {
     loadShortsProjects(),
     loadShortsOutputs(),
     loadShortsJobsList(),
+    loadShortsViewerReactions(),
   ]);
 }
 
@@ -84,8 +86,10 @@ async function loadShortsStatus() {
     // 2. Today publish count
     const pubVal = document.getElementById("shortsKpiTodayPub");
     const pubSub = document.getElementById("shortsKpiTodayPubSub");
-    if (pubVal) pubVal.textContent = `${Number(ap.todayPublished || 0)} / ${Number(ap.dailyTarget || 3)}편`;
-    if (pubSub) pubSub.textContent = "공식 API 비공개 6~24h 예약 · 하루 최대 3편";
+    const todayGen = Number(ap.todayGenerated || 0);
+    const ytQ = Number(ap.ytQueuePending || 0);
+    if (pubVal) pubVal.textContent = `${Number(ap.todayPublished || 0)} / ${Number(ap.dailyTarget || 3)}편 (생성 ${todayGen}편)`;
+    if (pubSub) pubSub.textContent = ytQ > 0 ? `3h 간격 API 예약 대기 ${ytQ}편 · 비공개 6~24h 공개` : "공식 API 비공개 6~24h 예약 · 하루 최대 3편";
 
     // 3. FFmpeg / Uploader readiness
     const envVal = document.getElementById("shortsKpiEnv");
@@ -117,7 +121,19 @@ async function loadShortsStatus() {
     shortsState.hiroomTopics = cats.hiroomTopics || [];
     shortsState.detail3dTopics = cats.detail3dTopics || [];
 
-    _populateSelectOptions("shortsFormatSelect", shortsState.formats, (x) => `[${x.rank}위] ${x.num} ${x.name} (${x.duration})`, "id");
+    const pSum = cats.platformSummary || {};
+    const pfMap = {
+      btnShortsPfAll: `전체 (${Number(pSum.all || shortsState.formats.length)})`,
+      btnShortsPfIg: `📸 인스타 적합 (${Number(pSum.instagram || 0)})`,
+      btnShortsPfYt: `📺 유튜브 적합 (${Number(pSum.youtube || 0)})`,
+      btnShortsPfBoth: `🔥 둘 다 적합 (${Number(pSum.both || 0)})`,
+    };
+    Object.entries(pfMap).forEach(([id, txt]) => {
+      const el = document.getElementById(id);
+      if (el) el.textContent = txt;
+    });
+
+    _populateSelectOptions("shortsFormatSelect", shortsState.formats, (x) => `[${x.rank}위 · ${x.badge}] ${x.num} ${x.name} (${x.duration})`, "id");
     _populateSelectOptions("shortsVoiceSelect", shortsState.voices, (x) => x.name, "id");
     _populateSelectOptions("shortsEmotionSelect", shortsState.emotions, (x) => x.name, "id");
     _populateSelectOptions("shortsPaceSelect", shortsState.paces, (x) => x.name, "id");
@@ -170,8 +186,25 @@ function _rankMedalLabel(rank) {
   return `${rank}위`;
 }
 
+function _platformBadgeClass(platformFit) {
+  if (platformFit === "instagram") return "badge-IG";
+  if (platformFit === "youtube") return "badge-YT";
+  return "badge-BOTH";
+}
+
+function setShortsPlatformFilter(pf) {
+  shortsState.platformFilter = pf || "all";
+  document.querySelectorAll("[data-shorts-pf]").forEach((b) => {
+    b.classList.toggle("active", b.dataset.shortsPf === shortsState.platformFilter);
+  });
+  renderShortsStyleGallery();
+}
+
 function _getSortedShortsFormats() {
-  const arr = (shortsState.formats || []).slice();
+  let arr = (shortsState.formats || []).slice();
+  if (shortsState.platformFilter && shortsState.platformFilter !== "all") {
+    arr = arr.filter((x) => x.platformFit === shortsState.platformFilter);
+  }
   if (shortsState.styleSortMode === "woojin") {
     arr.sort((a, b) => (Number(b.woojinViews || 0) - Number(a.woojinViews || 0)) || (Number(b.benchmarkViews || 0) - Number(a.benchmarkViews || 0)));
   } else {
@@ -213,7 +246,8 @@ function renderShortsStyleGallery() {
       const dispRank = idx + 1;
       const isSel = f.id === shortsState.selectedFormatId;
       const woojinStr = Number(f.woojinViews || 0) > 0 ? ` · 우리 ${Number(f.woojinViews).toLocaleString()}회` : "";
-      const chCls = f.igOk ? "badge-GREEN" : "badge-LOCK";
+      const chCls = _platformBadgeClass(f.platformFit);
+      const apTag = f.autopilot ? `<span class="badge badge-WHITE">자동생성</span>` : "";
       const vidHtml = f.previewUrl
         ? `<video src="${safeUrl(f.previewUrl)}" autoplay muted loop playsinline preload="metadata"></video>`
         : `<div class="shorts-thumb-empty" style="width:100%;height:100%;">2초</div>`;
@@ -228,10 +262,11 @@ function renderShortsStyleGallery() {
               <span class="badge badge-WARN">${escapeHtml(_rankMedalLabel(dispRank))}</span>
               <span class="badge">${escapeHtml(f.num)}</span>
               <span class="badge ${chCls}">${escapeHtml(f.badge)}</span>
+              ${apTag}
             </div>
             <div class="shorts-style-title">${escapeHtml(f.name)}</div>
             <div class="shorts-style-views">🔥 ${escapeHtml(f.benchmarkLabel || "")}${escapeHtml(woojinStr)}</div>
-            <div class="shorts-style-desc">${escapeHtml(f.summary || "")}</div>
+            <div class="shorts-style-desc">${escapeHtml(f.platformReason || f.summary || "")}</div>
             <div class="shorts-style-up">✨ ${escapeHtml(f.upgradeNote || "")}</div>
           </div>
         </div>
@@ -244,7 +279,7 @@ function renderShortsStyleGallery() {
       .map((f, idx) => {
         const dispRank = idx + 1;
         const woojinStr = Number(f.woojinViews || 0) > 0 ? `<div style="color:#15803d;font-size:12px;">@인실반 ${Number(f.woojinViews).toLocaleString()}회</div>` : "";
-        const chCls = f.igOk ? "badge-GREEN" : "badge-LOCK";
+        const chCls = _platformBadgeClass(f.platformFit);
         const vidHtml = f.previewUrl
           ? `<video class="shorts-style-tbl-vid" src="${safeUrl(f.previewUrl)}" autoplay muted loop playsinline onclick="openShortsStyleModal('${escapeHtml(f.id)}', event)"></video>`
           : "-";
@@ -252,9 +287,9 @@ function renderShortsStyleGallery() {
           <tr style="cursor:pointer;" onclick="selectShortsStyleCard('${escapeHtml(f.id)}')">
             <td><span class="badge badge-WARN">${escapeHtml(_rankMedalLabel(dispRank))}</span><div class="text-muted">${escapeHtml(f.num)}</div></td>
             <td>${vidHtml}</td>
-            <td><strong>${escapeHtml(f.name)}</strong><div class="text-muted">${escapeHtml(f.duration || "")}</div></td>
+            <td><strong>${escapeHtml(f.name)}</strong><div class="text-muted">${escapeHtml(f.duration || "")}${f.autopilot ? " · 자동생성" : ""}</div></td>
             <td><strong style="color:#9a5b13;">${escapeHtml(f.benchmarkLabel || "")}</strong>${woojinStr}</td>
-            <td><span class="badge ${chCls}">${escapeHtml(f.badge)}</span></td>
+            <td><span class="badge ${chCls}">${escapeHtml(f.platformLabel || f.badge)}</span><div class="text-muted" style="font-size:11.5px;margin-top:3px;">${escapeHtml(f.platformReason || "")}</div></td>
             <td><div style="color:#15803d;font-size:12px;">✨ ${escapeHtml(f.upgradeNote || "")}</div><div class="text-muted">${escapeHtml(f.bestFor || "")}</div></td>
           </tr>
         `;
@@ -308,10 +343,12 @@ function openShortsStyleModal(formatId, ev) {
   const vid = document.getElementById("shortsStyleModalVideo");
   if (vid && f.previewUrl) vid.src = f.previewUrl;
   const setTxt = (id, txt) => { const el = document.getElementById(id); if (el) el.textContent = txt; };
-  setTxt("shortsStyleModalRank", `${_rankMedalLabel(f.rank)} · ${f.num} · ${f.badge}`);
+  const rankBadge = document.getElementById("shortsStyleModalRank");
+  if (rankBadge) rankBadge.className = `badge ${_platformBadgeClass(f.platformFit)}`;
+  setTxt("shortsStyleModalRank", `${_rankMedalLabel(f.rank)} · ${f.num} · ${f.platformLabel || f.badge}`);
   setTxt("shortsStyleModalTitle", f.name);
   setTxt("shortsStyleModalViews", `🔥 ${f.benchmarkLabel || ""}` + (f.woojinViews ? ` · @인실반 ${Number(f.woojinViews).toLocaleString()}회` : ""));
-  setTxt("shortsStyleModalSummary", f.summary || "");
+  setTxt("shortsStyleModalSummary", `${f.platformReason ? "[" + f.platformReason + "] " : ""}${f.summary || ""}`);
   setTxt("shortsStyleModalUpgrade", `✨ ${f.upgradeNote || ""}`);
   if (modal) modal.style.display = "flex";
 }
@@ -347,11 +384,12 @@ function copyShortsAntigravityPrompt() {
   const lines = [
     "[우진토탈하우징 숏츠 제작 요청 — 통합관리센터]",
     `1. 포맷/소재: ${_rankMedalLabel(f.rank)} ${f.num} ${f.name} (${f.id})`,
-    `2. 목소리: ${getSelText("shortsVoiceSelect")}`,
-    `3. 목소리 감정/말투: ${getSelText("shortsEmotionSelect")}`,
-    `4. 영상 속도/호흡: ${getSelText("shortsPaceSelect")}`,
-    `5. 영상 렌더링 방식: ${getSelText("shortsEngineSelect")}`,
-    `6. 콘텐츠 소스: ${srcDesc}`,
+    `2. 채널 적합도: ${f.platformLabel || f.badge || ""}${f.platformReason ? " — " + f.platformReason : ""}`,
+    `3. 목소리: ${getSelText("shortsVoiceSelect")}`,
+    `4. 목소리 감정/말투: ${getSelText("shortsEmotionSelect")}`,
+    `5. 영상 속도/호흡: ${getSelText("shortsPaceSelect")}`,
+    `6. 영상 렌더링 방식: ${getSelText("shortsEngineSelect")}`,
+    `7. 콘텐츠 소스: ${srcDesc}`,
     "🛡️ 안전 운영 규칙: SNS Automation Safety Rules v2026.12 (공식 API 전용 · 비공개 6~24h 예약 · 지터 · AI 고지)",
   ];
   if (titleVal) lines.push(`※ 희망 제목: ${titleVal}`);
@@ -548,12 +586,13 @@ function applyGatePreviewToInputs() {
   showGlobalBanner("✔ 7대 오타 교정 및 공식 전환 블록이 반영된 제목·설명란을 적용했습니다.", "green");
 }
 
-async function runShortsRender(mode = "single") {
+async function runShortsRender(mode = "single", autoUpload = false) {
   const slug = (document.getElementById("shortsProjectSelect")?.value || "").trim();
   const format_id = document.getElementById("shortsFormatSelect")?.value || "insilvan_vlog";
   const voice_id = document.getElementById("shortsVoiceSelect")?.value || "gemini:Kore";
   const emotion_id = document.getElementById("shortsEmotionSelect")?.value || "auto";
   const pace_id = document.getElementById("shortsPaceSelect")?.value || "standard";
+  const platform_target = document.getElementById("shortsAutopilotPlatformTarget")?.value || "all";
   const custom_title = (document.getElementById("shortsTitleInput")?.value || "").trim();
   const custom_description = (document.getElementById("shortsDescInput")?.value || "").trim();
 
@@ -561,8 +600,17 @@ async function runShortsRender(mode = "single") {
     alert("먼저 숏츠를 생성할 시공 현장을 선택해 주세요.");
     return;
   }
-  const msg = mode === "random_pack"
-    ? "서로 다른 3개 현장 × 3개 포맷 랜덤 3편 자동 생성을 백그라운드로 시작할까요?"
+  const targetDescMap = {
+    all: "🏆 @인실반 실측 조회수 TOP 3 포맷 순",
+    balanced: "3채널 균형 편성 (📸 인스타 1편 + 📺 유튜브 1편 + 🔥 모두 1편)",
+    instagram: "📸 인스타 적합 위주 3편",
+    youtube: "📺 유튜브 적합 위주 3편",
+    both: "🔥 유튜브+인스타 모두 적합 위주 3편",
+  };
+  const msg = mode === "views_rank_pack"
+    ? `[${targetDescMap[platform_target] || platform_target}] 조회수순 3편 생성 + 공식 API 안전 예약(1편 즉시 비공개 예약 · 2~3편 3시간 간격 자동 큐)을 실행할까요?`
+    : mode === "random_pack"
+    ? `[${targetDescMap[platform_target] || platform_target}] 서로 다른 3개 현장 자동 생성을 백그라운드로 시작할까요?`
     : `선택한 현장(${slug})의 쇼츠 영상 렌더링을 백그라운드로 시작할까요?`;
   if (!confirm(msg)) return;
 
@@ -576,7 +624,9 @@ async function runShortsRender(mode = "single") {
       emotion_id,
       pace_id,
       mode,
-      count: mode === "random_pack" ? 3 : 1,
+      platform_target,
+      count: mode === "single" ? 1 : 3,
+      auto_upload: Boolean(autoUpload),
       custom_title,
       custom_description,
     }),
@@ -591,6 +641,97 @@ async function runShortsRender(mode = "single") {
   renderActiveJobPanel(d.job);
   pollShortsJob(d.job.jobId);
   loadShortsStatus();
+}
+
+async function loadShortsViewerReactions() {
+  const trBody = document.getElementById("shortsTrackedReactionsTbody");
+  const fpBody = document.getElementById("shortsFormatPerfTbody");
+  const cntBadge = document.getElementById("shortsTrackedCountBadge");
+  const syncMeta = document.getElementById("shortsReactionsSyncMeta");
+  if (!trBody && !fpBody) return;
+  try {
+    const res = await fetch("/api/shorts/reactions");
+    if (!res.ok) return;
+    const d = await res.json();
+    const tracked = d.trackedVideos || [];
+    const perf = d.formatPerformance || [];
+    if (cntBadge) cntBadge.textContent = `${tracked.length}편`;
+    if (syncMeta) {
+      const ts = d.syncedAt ? String(d.syncedAt).slice(0, 16).replace("T", " ") : "미수집";
+      syncMeta.textContent = `최근 반영: ${ts} · 채널 쇼츠 ${Number(d.channelShortsCount || 0)}편 누적 ${Number(d.totalChannelShortsViews || 0).toLocaleString()}회`;
+    }
+    if (trBody) {
+      if (!tracked.length) {
+        setEmptyTableRow(trBody, 4, "오늘(2026-12-26) 이후 생성된 영상이 아직 없습니다. [🔥 조회수순 3편 생성 + API 안전 예약]을 실행해 주세요.");
+      } else {
+        trBody.innerHTML = tracked
+          .map((v) => {
+            const stCls = v.uploadStatus === "scheduled_private" ? "badge-GREEN" : v.uploadStatus === "queued_3h_spacing" ? "badge-WARN" : "badge";
+            const linkHtml = v.youtubeUrl
+              ? `<a href="${safeUrl(v.youtubeUrl)}" target="_blank" rel="noopener noreferrer" style="font-size:12px;text-decoration:underline;">YouTube 확인 ↗</a>`
+              : "";
+            const deltaStr = Number(v.viewsDelta || 0) > 0 ? ` (+${Number(v.viewsDelta).toLocaleString()})` : "";
+            return `
+              <tr>
+                <td><span class="badge badge-WARN">${v.viewsRank ? `${v.viewsRank}위` : "-"}</span><div class="text-muted">${escapeHtml(v.date || "-")}</div></td>
+                <td><strong>${escapeHtml(v.title || v.slug)}</strong><div class="text-muted">${escapeHtml(v.formatName || v.format)} · ${escapeHtml(v.voiceLabel || "")}</div></td>
+                <td><span class="badge ${stCls}">${escapeHtml(v.uploadLabel || v.uploadStatus)}</span><div>${linkHtml}</div></td>
+                <td><strong>${Number(v.views || 0).toLocaleString()}회${escapeHtml(deltaStr)}</strong><div class="text-muted">👍 ${Number(v.likes || 0)} · 💬 ${Number(v.comments || 0)} · 문의 ${Number(v.inquiryComments || 0)}</div></td>
+              </tr>
+            `;
+          })
+          .join("");
+      }
+    }
+    if (fpBody) {
+      if (!perf.length) {
+        setEmptyTableRow(fpBody, 4, "실측 조회수 데이터가 아직 없습니다.");
+      } else {
+        fpBody.innerHTML = perf
+          .map((fp) => {
+            const dStr = Number(fp.viewsDelta || 0) > 0 ? ` (+${Number(fp.viewsDelta).toLocaleString()})` : "";
+            return `
+              <tr>
+                <td><span class="badge badge-GREEN">${Number(fp.liveViewsRank || 0)}위</span></td>
+                <td><strong>${escapeHtml(fp.formatName || fp.format)}</strong><div class="text-muted">${Number(fp.videoCount || 0)}편 실측</div></td>
+                <td><strong>${Number(fp.maxViews || 0).toLocaleString()}회${escapeHtml(dStr)}</strong><div class="text-muted">평균 ${Number(fp.avgViews || 0).toLocaleString()}회</div></td>
+                <td>👍 ${Number(fp.likes || 0)} · 💬 ${Number(fp.comments || 0)}<div class="text-muted">반응점수 ${Number(fp.engagementScore || 0)}</div></td>
+              </tr>
+            `;
+          })
+          .join("");
+      }
+    }
+  } catch (e) {
+    console.error("Shorts viewer reactions load error:", e);
+  }
+}
+
+async function syncShortsViewerReactionsNow() {
+  const btn = document.getElementById("btnShortsSyncReactions");
+  if (btn) btn.disabled = true;
+  try {
+    showGlobalBanner("📊 @인실반 유튜브 실시간 시청자 반응(조회수·좋아요·댓글·문의)을 수집해 데이터에 반영하는 중입니다...", "yellow");
+    const res = await fetch("/api/shorts/reactions/sync", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ tracking_since: "2026-12-26", sync_live_api: true }),
+    });
+    const d = await res.json();
+    if (!res.ok || !d.ok) {
+      showGlobalBanner(`시청자 반응 수집 실패: ${d.detail || "오류"}`, "red");
+      return;
+    }
+    showGlobalBanner(
+      `✅ 시청자 반응 수집·반영 완료! 채널 쇼츠 ${Number(d.channelShortsCount || 0)}편(누적 ${Number(d.totalChannelShortsViews || 0).toLocaleString()}회) · 오늘~ 추적 ${Number(d.trackedCount || 0)}편 반영됨`,
+      "green"
+    );
+    await Promise.all([loadShortsStatus(), loadShortsViewerReactions()]);
+  } catch (e) {
+    showGlobalBanner(`시청자 반응 수집 오류: ${e.message}`, "red");
+  } finally {
+    if (btn) btn.disabled = false;
+  }
 }
 
 async function toggleShortsAutopilotNow() {
@@ -753,7 +894,7 @@ async function pollShortsJob(jobId) {
     if (d.job.status === "running" || d.job.status === "queued") {
       shortsState.pollTimer = setTimeout(() => pollShortsJob(jobId), 2500);
     } else {
-      await Promise.all([loadShortsOutputs(), loadShortsStatus()]);
+      await Promise.all([loadShortsOutputs(), loadShortsStatus(), loadShortsViewerReactions()]);
     }
   } catch (_) {}
 }
