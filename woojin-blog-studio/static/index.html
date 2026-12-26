@@ -416,6 +416,41 @@
                   </div>
                 </div>
 
+                <!-- Chrome Extension Direct Edit Bridge Card -->
+                <div class="card card-strong mb-12">
+                  <div class="card-title">
+                    <span>🧩 크롬 확장 직접 수정 브릿지 (사진 100% 보존 · 보호 49편 차단 · 수동 발행)</span>
+                    <div class="no-print" style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+                      <span id="bridgeStatusBadge" class="badge">준비 중...</span>
+                      <a class="btn btn-sm" href="/api/editor-bridge/download-zip" download="woojin-editor-bridge-chrome-ext.zip">크롬 확장 ZIP 받기</a>
+                      <button type="button" class="btn btn-sm btn-ghost" onclick="toggleBridgeInstallGuide()">30초 설치법</button>
+                      <button type="button" class="btn btn-sm" onclick="loadEditorBridgePatches()">새로고침</button>
+                    </div>
+                  </div>
+                  <div id="bridgeInstallGuideBox" class="alert" style="display:none; margin-bottom:10px;">
+                    <strong>크롬 30초 설치 (대표님 PC · 담당자 PC 공통):</strong><br/>
+                    1) 크롬 주소창에 <code>chrome://extensions</code> 입력 → 우측 상단 <strong>개발자 모드 ON</strong><br/>
+                    2) 좌측 상단 <strong>[압축해제된 확장 프로그램을 로드합니다]</strong> 클릭 → 대표님 PC는 <code>d:\woojin home\woojin-blog-studio\chrome-extension</code> 선택 (담당자 PC는 위 <strong>[크롬 확장 ZIP 받기]</strong> 압축 해제 폴더 선택 후 확장 아이콘에서 <strong>담당자 PC</strong> 클릭)<br/>
+                    3) 아래 표에서 안 잠긴 글의 <strong>[수정패치]</strong> 클릭 → 네이버 수정창 우측 하단 패널에서 ① 반영 → ② 발행창 태그 입력 → 눈으로 확인 후 네이버 <strong>[발행]</strong> 직접 클릭!
+                  </div>
+                  <div id="bridgeActionBanner" class="alert" style="display:none; margin-bottom:10px;"></div>
+                  <div class="table-wrap">
+                    <table>
+                      <thead>
+                        <tr>
+                          <th>상태</th>
+                          <th>글번호 / 수정 제목</th>
+                          <th>적용 항목 (사진 100% 보존)</th>
+                          <th class="no-print" style="width:230px;">작업</th>
+                        </tr>
+                      </thead>
+                      <tbody id="bridgePatchesTbody">
+                        <tr><td colspan="4" class="text-muted">대기 중인 크롬 수정 패치가 없습니다. 아래 표에서 잠기지 않은 글의 [수정패치]를 눌러 보내세요.</td></tr>
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+
                 <div class="card mb-12">
                   <div class="card-title">
                     <span>글 수정 기록 &amp; 7일·14일 뒤 순위 변화 표 <button class="help-q" onclick="focusHelp('h2-track')">?</button></span>
@@ -486,6 +521,7 @@
                     <button class="btn btn-sm" onclick="loadSampleDraft()">예시 글 넣어보기</button>
                     <button class="btn btn-sm" onclick="saveServerDraft(true)">임시저장(직원공유)</button>
                     <button class="btn btn-sm" onclick="printCurrentView(true)">검사표 인쇄</button>
+                    <button id="btnSendDraftBridgeTop" class="btn btn-sm" onclick="sendDraftToChromeBridge()">🧩 크롬 수정패치 전송</button>
                     <button id="btnBlogAiHybrid" class="btn btn-ai btn-sm" onclick="runBlogAiHybridPolish()">✨ Gemini 하이브리드 제안</button>
                     <button class="btn btn-primary btn-sm" onclick="runDraftAnalyze()">검사하기 (1초)</button>
                   </div>
@@ -1549,7 +1585,7 @@
     </div>
   </div>
 
-  <script src="/static/app.js?v=4.1.1"></script>
+  <script src="/static/app.js?v=4.2.1"></script>
   <script src="/static/sns_tabs.js"></script>
   <script src="/static/shorts_tab.js?v=4.2.0"></script>
   <script src="/static/control_center.js?v=4.1.1"></script>

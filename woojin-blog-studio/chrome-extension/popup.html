@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <title>우진 블로그 에디터 브릿지</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      width: 360px;
+      background: #F8F7F4;
+      color: #181818;
+      font-family: 'Pretendard', 'Malgun Gothic', sans-serif;
+      font-size: 13px;
+      line-height: 1.5;
+    }
+    .head {
+      background: #181818;
+      color: #FFFFFF;
+      padding: 12px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .head-title { font-weight: 700; font-size: 14px; }
+    .head-sub { font-size: 11px; color: #D4D1C8; }
+    .wrap { padding: 12px 14px; }
+    .card {
+      background: #FFFFFF;
+      border: 1px solid #E5E3DD;
+      padding: 10px 12px;
+      margin-bottom: 10px;
+    }
+    .card-title {
+      font-weight: 700;
+      font-size: 12.5px;
+      margin-bottom: 6px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    label { display: block; font-size: 11.5px; color: #57544F; margin-bottom: 4px; }
+    input {
+      width: 100%;
+      padding: 7px 8px;
+      border: 1px solid #CFCBC2;
+      background: #FFFFFF;
+      color: #181818;
+      font-size: 12.5px;
+      margin-bottom: 6px;
+    }
+    .btn-row { display: flex; gap: 6px; margin-bottom: 6px; }
+    button {
+      padding: 7px 10px;
+      border: 1px solid #181818;
+      background: #FFFFFF;
+      color: #181818;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    button.primary { background: #181818; color: #FFFFFF; }
+    button.ghost { border-color: #CFCBC2; font-weight: 600; }
+    .status {
+      padding: 8px 10px;
+      border: 1px solid #E5E3DD;
+      background: #FFFFFF;
+      font-size: 12px;
+      margin-bottom: 10px;
+    }
+    .status.ok { border-color: #166534; background: #F0FDF4; color: #166534; }
+    .status.err { border-color: #991B1B; background: #FEF2F2; color: #991B1B; }
+    .patch-item {
+      border-top: 1px solid #E5E3DD;
+      padding: 8px 0;
+    }
+    .patch-item:first-child { border-top: none; padding-top: 0; }
+    .patch-title { font-weight: 700; font-size: 12.5px; margin-bottom: 3px; }
+    .patch-meta { font-size: 11.5px; color: #57544F; margin-bottom: 6px; }
+    .muted { color: #57544F; font-size: 12px; }
+  </style>
+</head>
+<body>
+  <div class="head">
+    <div>
+      <div class="head-title">우진 블로그 에디터 브릿지</div>
+      <div class="head-sub">사진 100% 보존 · 보호 49편 차단 · 수동 최종 발행</div>
+    </div>
+    <span class="head-sub">v1.0</span>
+  </div>
+
+  <div class="wrap">
+    <div id="connStatus" class="status">통합관리센터 연결 확인 중...</div>
+
+    <div class="card">
+      <div class="card-title">
+        <span>① 통합관리센터 서버 주소</span>
+      </div>
+      <div class="btn-row">
+        <button id="btnPresetOwner" class="ghost" style="flex:1;">대표님 PC (localhost)</button>
+        <button id="btnPresetStaff" class="ghost" style="flex:1;">담당자 PC (100.100.215.25)</button>
+      </div>
+      <label for="serverUrlInput">서버 주소</label>
+      <input id="serverUrlInput" type="text" placeholder="http://localhost:8766" />
+      <label for="tokenInput">보안 토큰 (미설정 시 비워두세요)</label>
+      <input id="tokenInput" type="password" placeholder="선택 항목 (X-Studio-Token)" />
+      <div class="btn-row" style="margin-bottom:0;">
+        <button id="btnSaveCfg" class="primary" style="flex:1;">저장 및 연결 확인</button>
+        <button id="btnOpenCenter" class="ghost">관리센터 열기</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">
+        <span>② 대기 중인 수정 패치</span>
+        <button id="btnRefreshPatches" class="ghost" style="padding:3px 7px; font-size:11px;">새로고침</button>
+      </div>
+      <div id="patchList" class="muted">불러오는 중...</div>
+    </div>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>

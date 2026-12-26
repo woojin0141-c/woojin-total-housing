@@ -692,6 +692,7 @@ async function loadPosts() {
         <td style="white-space:nowrap;">
           <button class="btn btn-sm" onclick="openPostModal('${safeLogNo}')">보기</button>
           <button class="btn btn-sm btn-ghost" onclick="sendPostToAnalyzer('${safeLogNo}')">검사하기</button>
+          ${p.is_locked ? "" : `<button class="btn btn-sm" style="background:#181818;color:#fff;" onclick="sendPostToChromeBridge('${safeLogNo}')">수정패치</button>`}
         </td>
       </tr>
     `;
@@ -727,8 +728,9 @@ async function openPostModal(logNo) {
         <span class="badge">${esc(p.category_name)}</span>
         <span class="badge">${p.char_count_no_space.toLocaleString()}자 / 사진 ${p.image_count}장</span>
       </div>
-      <div style="display:flex;gap:6px;">
+      <div style="display:flex;gap:6px;flex-wrap:wrap;">
         <a class="btn btn-sm" href="${safeUrl(p.url)}" target="_blank" rel="noopener noreferrer">네이버에서 보기</a>
+        ${p.is_locked ? "" : `<button class="btn btn-sm" style="background:#181818;color:#fff;" onclick="sendPostToChromeBridge('${escapeHtml(p.log_no)}'); closePostModal();">🧩 크롬 수정패치</button>`}
         <button class="btn btn-primary btn-sm" onclick="sendPostToAnalyzer('${escapeHtml(p.log_no)}'); closePostModal();">글쓰기 검사로 보내기</button>
       </div>
     </div>
@@ -1462,6 +1464,184 @@ async function runTargetMorphemes() {
   }
 }
 
+// ---------- CHROME EDITOR BRIDGE (HUMAN-IN-THE-LOOP) ----------
+function toggleBridgeInstallGuide() {
+  const el = document.getElementById("bridgeInstallGuideBox");
+  if (!el) return;
+  el.style.display = el.style.display === "none" ? "block" : "none";
+}
+
+function showBridgeBanner(message, tone = "green") {
+  const el = document.getElementById("bridgeActionBanner");
+  if (!el) return;
+  el.style.display = "block";
+  el.className = `alert alert-${tone}`;
+  el.textContent = message;
+}
+
+async function loadEditorBridgePatches() {
+  const badge = document.getElementById("bridgeStatusBadge");
+  const tbody = document.getElementById("bridgePatchesTbody");
+  if (!tbody) return;
+  try {
+    const [stRes, listRes] = await Promise.all([
+      fetch("/api/editor-bridge/status"),
+      fetch("/api/editor-bridge/patches?limit=20"),
+    ]);
+    const st = await stRes.json();
+    const list = await listRes.json();
+    if (badge && st.ok) {
+      badge.textContent = `대기 ${st.pendingPatchesCount}건 · 이번 주 남은 수정 ${st.weeklyRemaining}/${st.weeklyLimit}편 · 🔒${st.lockedPostsCount}편 보호`;
+    }
+    const items = (list.items || []).filter((x) => x.status !== "CANCELLED");
+    if (!items.length) {
+      setEmptyTableRow(
+        tbody,
+        4,
+        "대기 중인 크롬 수정 패치가 없습니다. 아래 표에서 잠기지 않은 글의 [수정패치]를 눌러 보내세요."
+      );
+      return;
+    }
+
+    const statusLabel = {
+      READY: "적용 대기",
+      APPLIED: "에디터 반영됨",
+      PUBLISHED: "발행 기록 완료",
+    };
+    const statusCls = {
+      READY: "badge-WARN",
+      APPLIED: "badge-YELLOW",
+      PUBLISHED: "badge-PASS",
+    };
+
+    tbody.innerHTML = items
+      .map((p) => {
+        const repCnt = (p.replacements || []).length;
+        const remCnt = (p.removeLines || []).length;
+        const tagCnt = (p.newTags || []).length;
+        const editUrl = safeUrl(p.naverEditUrl);
+        const actions =
+          p.status === "PUBLISHED"
+            ? `<span class="text-muted">14일 쿨다운 등록됨</span>`
+            : `
+              <a class="btn btn-primary btn-sm" href="${editUrl}" target="_blank" rel="noopener noreferrer">네이버 수정창 열기</a>
+              <button class="btn btn-sm" onclick="markBridgePatchPublished(${Number(p.id)}, '${escapeHtml(p.logNo)}')">발행 기록</button>
+              <button class="btn btn-sm btn-ghost" onclick="cancelBridgePatch(${Number(p.id)})">취소</button>
+            `;
+        return `
+          <tr>
+            <td><span class="badge ${statusCls[p.status] || ""}">${escapeHtml(statusLabel[p.status] || p.status)}</span></td>
+            <td>
+              <strong>${escapeHtml(p.logNo)}</strong>
+              <div style="font-weight:600;">${escapeHtml(p.newTitle || p.origTitle)}</div>
+              <div class="text-muted">${escapeHtml(p.editSummary || "")}</div>
+            </td>
+            <td>
+              <div>제목 ${p.titleChanged ? "교정" : "유지"} · 오타/치환 ${repCnt}건 · 구 문구 제거 ${remCnt}줄</div>
+              <div class="text-muted">하단 ${escapeHtml(p.ctaRotation)}형 CTA · 3+3+2 태그 ${tagCnt}개</div>
+            </td>
+            <td class="no-print" style="white-space:nowrap;">${actions}</td>
+          </tr>
+        `;
+      })
+      .join("");
+  } catch (_) {
+    if (badge) badge.textContent = "브릿지 확인 실패";
+  }
+}
+
+async function sendPostToChromeBridge(logNo, customPayload = null) {
+  const cleanNo = String(logNo || "").replace(/[^0-9]/g, "");
+  if (!cleanNo) {
+    alert("기존 블로그 글 번호(숫자)가 필요합니다. 새 글은 기존 [완성본 전체 복사]를 사용해 주세요.");
+    return;
+  }
+  const body = Object.assign(
+    {
+      log_no: cleanNo,
+      created_by: window.location.hostname === "localhost" ? "대표님PC" : "담당자PC",
+    },
+    customPayload || {}
+  );
+
+  try {
+    const res = await fetch("/api/editor-bridge/patches", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    const d = await res.json();
+    if (!res.ok) {
+      const msg = d.detail || "수정 패치 생성 차단";
+      showBridgeBanner(`✖ ${msg}`, "red");
+      alert(msg);
+      return;
+    }
+    const p = d.patch;
+    showBridgeBanner(
+      `✔ [${p.logNo}] 크롬 수정 패치 준비 완료 (${p.editSummary}). 네이버 수정창에서 우측 하단 패널 ①→② 실행 후 직접 [발행]을 눌러주세요.`,
+      "green"
+    );
+    await loadEditorBridgePatches();
+    const shouldOpen = confirm(
+      `[${p.logNo}] 크롬 수정 패치가 준비되었습니다!\n\n• 적용 내용: ${p.editSummary}\n• 기존 사진 100% 보존 · 최종 [발행]은 직접 클릭\n\n지금 네이버 블로그 수정창을 새 탭으로 열까요?`
+    );
+    if (shouldOpen && p.naverEditUrl && /^https:\/\/blog\.naver\.com\//i.test(p.naverEditUrl)) {
+      window.open(p.naverEditUrl, "_blank", "noopener,noreferrer");
+    }
+  } catch (err) {
+    alert(`크롬 수정 패치 전송 오류: ${err.message}`);
+  }
+}
+
+async function sendDraftToChromeBridge() {
+  const f = readDraftFields();
+  const cleanNo = String(f.editing_log_no || "").replace(/[^0-9]/g, "");
+  if (!cleanNo) {
+    alert("기존 블로그 글을 수정할 때만 크롬 수정패치를 보낼 수 있습니다.\n④ [옛날 글 번호] 칸에 수정할 글 번호를 넣거나, 전체 글 관리 탭에서 [검사하기]로 불러와 주세요.");
+    return;
+  }
+  await sendPostToChromeBridge(cleanNo, {
+    custom_title: f.title || null,
+    custom_body: f.body || null,
+  });
+}
+
+async function markBridgePatchPublished(patchId, logNo) {
+  if (
+    !confirm(
+      `글번호 ${logNo}의 네이버 [발행]을 직접 완료하셨나요?\n확인 시 수정 기록과 14일 쿨다운·7일/14일 순위 알림이 자동 저장됩니다.`
+    )
+  ) {
+    return;
+  }
+  const res = await fetch(`/api/editor-bridge/patches/${patchId}/mark-published`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({}),
+  });
+  const d = await res.json();
+  if (!res.ok) {
+    alert(d.detail || "발행 기록 실패");
+    return;
+  }
+  showBridgeBanner(
+    `✔ [${logNo}] 발행 기록 완료! 7일 확인(${d.cooldown.nextCheck7d}) · 14일 쿨다운(${d.cooldown.lockUntil14d}) 자동 등록됨.`,
+    "green"
+  );
+  loadEditorBridgePatches();
+  loadCooldown();
+  loadPosts();
+}
+
+async function cancelBridgePatch(patchId) {
+  if (!confirm("대기 중인 이 수정 패치를 취소할까요?")) return;
+  const res = await fetch(`/api/editor-bridge/patches/${patchId}`, { method: "DELETE" });
+  if (res.ok) {
+    loadEditorBridgePatches();
+  }
+}
+
 // ---------- BOOT ----------
 renderHelpSidebar("tab1");
 try {
@@ -1473,6 +1653,7 @@ loadHealth();
 loadDashboard();
 loadPosts();
 loadCooldown();
+loadEditorBridgePatches();
 loadSavedDraftsList();
 loadPlans();
 restoreLocalDraft();

@@ -1,0 +1,37 @@
+{
+  "manifest_version": 3,
+  "name": "우진 블로그 에디터 브릿지 (Woojin Editor Bridge)",
+  "version": "1.0.0",
+  "description": "우진토탈하우징 통합관리센터 전용 — 기존 사진 100% 보존 · 보호 49편 차단 · 사람 최종 확인 발행 보조 도구",
+  "permissions": [
+    "storage",
+    "clipboardWrite"
+  ],
+  "host_permissions": [
+    "https://blog.naver.com/*",
+    "http://localhost:8766/*",
+    "http://127.0.0.1:8766/*",
+    "http://100.100.215.25:8766/*",
+    "http://192.168.*/*",
+    "http://100.*/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "우진 블로그 에디터 브릿지"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://blog.naver.com/*"
+      ],
+      "js": [
+        "content_script.js"
+      ],
+      "run_at": "document_idle",
+      "all_frames": true
+    }
+  ]
+}
