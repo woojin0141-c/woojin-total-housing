@@ -130,10 +130,10 @@ if errorlevel 1 (
 )
 echo.
 
-REM 5) 바탕화면 바로가기 자동 생성
-echo [5/6] 바탕화면 바로가기(우진토탈하우징 통합관리센터) 생성 중...
-powershell -NoProfile -ExecutionPolicy Bypass -Command "$ws = New-Object -ComObject WScript.Shell; $lnk = $ws.CreateShortcut([Environment]::GetFolderPath('Desktop') + '\우진토탈하우징 통합관리센터.lnk'); $lnk.TargetPath = '!STUDIO_DIR!\우진통합관리센터.bat'; $lnk.WorkingDirectory = '!STUDIO_DIR!'; $lnk.Description = '우진토탈하우징 통합관리센터 v4.1 (http://localhost:8766)'; $lnk.Save()"
-echo   -> 바탕화면에 [우진토탈하우징 통합관리센터] 바로가기 생성 완료!
+REM 5) 바탕화면 바로가기 + Windows 부팅 시 자동실행(시작프로그램) 등록
+echo [5/6] 바탕화면 바로가기 및 Windows 로그인 시 자동실행 등록 중...
+powershell -NoProfile -ExecutionPolicy Bypass -Command "$ws = New-Object -ComObject WScript.Shell; $lnk = $ws.CreateShortcut([Environment]::GetFolderPath('Desktop') + '\우진토탈하우징 통합관리센터.lnk'); $lnk.TargetPath = '!STUDIO_DIR!\우진통합관리센터.bat'; $lnk.WorkingDirectory = '!STUDIO_DIR!'; $lnk.Description = '우진토탈하우징 통합관리센터 v4.1 (http://localhost:8766)'; $lnk.Save(); $auto = $ws.CreateShortcut([Environment]::GetFolderPath('Startup') + '\우진토탈하우징 통합관리센터 자동실행.lnk'); $auto.TargetPath = 'powershell.exe'; $auto.Arguments = '-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File \"!STUDIO_DIR!\start_background.ps1\"'; $auto.WorkingDirectory = '!STUDIO_DIR!'; $auto.WindowStyle = 7; $auto.Description = 'Windows 로그인 시 우진토탈하우징 통합관리센터 v4.1(포트 8766) 자동 백그라운드 실행'; $auto.Save()"
+echo   -> 바탕화면 바로가기 + Windows 자동실행 등록 완료!
 echo.
 
 REM 6) 통합관리센터 v4.1 실행
