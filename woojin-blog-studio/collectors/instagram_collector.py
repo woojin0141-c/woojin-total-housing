@@ -461,12 +461,19 @@ class InstagramCollector:
         now_kst = datetime.now(KST)
         now_iso = now_kst.isoformat()
 
-        # Account-level conversion metrics (strictly allowed whitelist)
-        acct_insights = self.fetch_account_insights(
-            metrics=["reach", "accounts_engaged", "profile_links_taps", "follows_and_unfollows"],
-            followers_count=followers,
-            account_handle=handle,
-        )
+        # Account-level conversion metrics (strictly allowed whitelist; degrade gracefully if insights scope not granted yet)
+        insights_warning = ""
+        try:
+            acct_insights = self.fetch_account_insights(
+                metrics=["reach", "accounts_engaged", "profile_links_taps", "follows_and_unfollows"],
+                followers_count=followers,
+                account_handle=handle,
+            )
+        except InstagramReauthRequiredError:
+            raise
+        except Exception as exc:
+            insights_warning = str(exc)[:220]
+            acct_insights = {"ok": False, "metrics": {}, "warning": insights_warning}
 
         with write_tx(self.db_path) as conn:
             acc = conn.execute(
@@ -508,16 +515,18 @@ class InstagramCollector:
                 else:
                     m_list = ["views", "reach", "saved", "shares", "reposts"]
 
-                try:
-                    ins = self.fetch_media_insights(
-                        norm["content_id"],
-                        metrics=m_list,
-                        followers_count=followers,
-                        account_handle=handle,
-                    )
-                    mvals = ins.get("metrics") or {}
-                except Exception:
-                    mvals = {}
+                mvals: Dict[str, Any] = {}
+                if not ("(#10)" in insights_warning or "permission" in insights_warning.lower()):
+                    try:
+                        ins = self.fetch_media_insights(
+                            norm["content_id"],
+                            metrics=m_list,
+                            followers_count=followers,
+                            account_handle=handle,
+                        )
+                        mvals = ins.get("metrics") or {}
+                    except Exception:
+                        mvals = {}
 
                 conn.execute(
                     """
