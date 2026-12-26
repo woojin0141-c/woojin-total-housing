@@ -1,6 +1,102 @@
 {
   "synced": [
     {
+      "folderId": "manual-2612-daeyeon-lotte-castle-25py",
+      "maskedFolderName": "26.12 대연롯데캐슬레전드",
+      "slug": "busan-namgu-daeyeon-lotte-castle-25py-remodeling",
+      "title": "우물천장 실링팬 & LX 디아망 회벽, 부산 남구 대연롯데캐슬레전드 25평 미니멀 리모델링",
+      "markdownPath": "src/content/projects/busan-namgu-daeyeon-lotte-castle-25py-remodeling.md",
+      "blogMatched": false,
+      "manualOverride": true,
+      "imageCounts": {
+        "cover": 1,
+        "detail": 8,
+        "before": 0,
+        "excluded": 0
+      },
+      "syncedAt": "2026-12-26T04:48:00.000Z"
+    },
+    {
+      "folderId": "manual-2606-yeonje-parkcity-34py-theroom",
+      "maskedFolderName": "26.06 연산파크시티 34평_더룸",
+      "slug": "busan-yeonje-thesharp-parkcity-34py-kids-room",
+      "title": "아지트 독서 벤치 & 맞춤 공부방, 부산 연산 더샵파크시티 34평 리바트 더룸 솔루션 아이방",
+      "markdownPath": "src/content/projects/busan-yeonje-thesharp-parkcity-34py-kids-room.md",
+      "blogMatched": true,
+      "manualOverride": true,
+      "imageCounts": {
+        "cover": 1,
+        "detail": 7,
+        "before": 0,
+        "excluded": 0
+      },
+      "syncedAt": "2026-12-26T04:48:00.000Z"
+    },
+    {
+      "folderId": "manual-2511-jeonggwan-haemoro-39py-kids-rooms",
+      "maskedFolderName": "25.11 더룸솔루션 정관해모로 (남아방·여중학생방)",
+      "slug": "busan-gijang-jeonggwan-haemoro-39py-kids-rooms",
+      "title": "중·고생 남매 2개 방 3D 맞춤 설계, 부산 기장 정관 한진해모로 39평 리바트 더룸 솔루션",
+      "markdownPath": "src/content/projects/busan-gijang-jeonggwan-haemoro-39py-kids-rooms.md",
+      "blogMatched": true,
+      "manualOverride": true,
+      "imageCounts": {
+        "cover": 1,
+        "detail": 8,
+        "before": 2,
+        "excluded": 0
+      },
+      "syncedAt": "2026-12-26T04:48:00.000Z"
+    },
+    {
+      "folderId": "1IZmhwTluGUgIAQcRwas-FIqiXzQ6KNuA",
+      "maskedFolderName": "동래동일스위트",
+      "slug": "busan-dongnae-dongil-suite-30py-remodeling",
+      "title": "ㄷ자에서 대면형 11자 주방으로 — 부산 동래구 명장동 동일스위트 30평 화이트&우드 리모델링",
+      "markdownPath": "src/content/projects/busan-dongnae-dongil-suite-30py-remodeling.md",
+      "blogMatched": true,
+      "manualOverride": true,
+      "imageCounts": {
+        "cover": 1,
+        "detail": 7,
+        "before": 1,
+        "excluded": 0
+      },
+      "syncedAt": "2026-12-26T04:48:00.000Z"
+    },
+    {
+      "folderId": "manual-2504-myeongji-jungheung-terrace",
+      "maskedFolderName": "25.04 명지중흥더테라스",
+      "slug": "busan-gangseo-myeongji-jungheung-terrace-remodeling",
+      "title": "한솔 400×900 무이네화이트 마루 & 보닥필름 S216 리폼, 명지 중흥더테라스 30평대 미니멀 리뉴얼",
+      "markdownPath": "src/content/projects/busan-gangseo-myeongji-jungheung-terrace-remodeling.md",
+      "blogMatched": false,
+      "manualOverride": true,
+      "imageCounts": {
+        "cover": 1,
+        "detail": 7,
+        "before": 0,
+        "excluded": 0
+      },
+      "syncedAt": "2026-12-26T04:48:00.000Z"
+    },
+    {
+      "folderId": "10cekCOh5v7YBe1SImXXUKBVAqcICTzsz",
+      "maskedFolderName": "25.02 구평자유",
+      "slug": "busan-saha-gupyeong-jayu-23py-remodeling",
+      "title": "아치형 간접 니치 & 리바트 창호·주방·바스 풀패키지, 사하구 구평자유아파트 23평 구축 올수리",
+      "markdownPath": "src/content/projects/busan-saha-gupyeong-jayu-23py-remodeling.md",
+      "blogMatched": false,
+      "manualOverride": true,
+      "imageCounts": {
+        "cover": 1,
+        "detail": 8,
+        "before": 2,
+        "excluded": 0
+      },
+      "syncedAt": "2026-12-26T04:48:00.000Z"
+    },
+    {
       "folderId": "1LUd_LEFWRh7FwhLTbleooJy8IB4kDJ-e",
       "maskedFolderName": "25.05 명지 더샵퍼스트월드2단지",
       "slug": "busan-gangseo-myeongji-thesharp-firstworld2-remodeling",
