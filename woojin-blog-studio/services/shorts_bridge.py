@@ -50,6 +50,14 @@ SHORTS_REPORTS_ROOT = Path(
         else str(SHORTS_OUTPUT_DIR / "_daily_reports"),
     )
 )
+SHORTS_LONGFORM_ROOT = Path(
+    os.getenv(
+        "WOOJIN_LONGFORM_ROOT",
+        str(SHORTS_SOURCE_ROOT / "_longform")
+        if SHORTS_SOURCE_ROOT.exists()
+        else str(SHORTS_OUTPUT_DIR / "_longform"),
+    )
+)
 SAFETY_STATE_PATH = Path(
     os.getenv("WOOJIN_SHORTS_SAFETY_STATE", str(SHORTS_REPORTS_ROOT / "sns_safety_state.json"))
 )
@@ -604,8 +612,8 @@ def get_shorts_status() -> Dict[str, Any]:
     today_generated = sum(1 for p in produced_items if isinstance(p, dict) and str(p.get("date") or "") == today_kst_str)
     yt_queue_items = _load_json_safe(YT_UPLOAD_QUEUE_PATH, [])
     ig_queue_items = _load_json_safe(IG_PUBLISH_QUEUE_PATH, [])
-    yt_queue_pending = sum(1 for x in yt_queue_items if isinstance(x, dict) and x.get("status") == "pending")
-    ig_queue_pending = sum(1 for x in ig_queue_items if isinstance(x, dict) and x.get("status") == "pending")
+    yt_queue_pending = sum(1 for x in yt_queue_items if isinstance(x, dict) and x.get("status") in ("pending", "queued"))
+    ig_queue_pending = sum(1 for x in ig_queue_items if isinstance(x, dict) and x.get("status") in ("pending", "queued"))
     ledger_meta = _load_json_safe(VIEWER_REACTIONS_LEDGER_PATH, {})
     last_reaction_sync = str(ledger_meta.get("syncedAt") or "") if isinstance(ledger_meta, dict) else ""
 
@@ -917,6 +925,8 @@ def preview_shorts_quality_gate(
 def _scan_output_directories() -> List[Dict[str, Any]]:
     """Discover generated MP4 videos, cover images, and upload_info*.txt across approved output roots."""
     roots: List[tuple[str, Path]] = []
+    if SHORTS_LONGFORM_ROOT.exists():
+        roots.append(("longform_16x9", SHORTS_LONGFORM_ROOT))
     if SHORTS_REPORTS_ROOT.exists():
         roots.append(("daily_reports", SHORTS_REPORTS_ROOT))
     if SHORTS_OUTPUT_DIR.exists():
@@ -1020,6 +1030,7 @@ def resolve_safe_media_path(output_id: str, kind: str) -> Optional[Path]:
 
     real_target = os.path.realpath(raw_path)
     allowed_roots = [
+        os.path.realpath(str(SHORTS_LONGFORM_ROOT)),
         os.path.realpath(str(SHORTS_REPORTS_ROOT)),
         os.path.realpath(str(SHORTS_OUTPUT_DIR)),
         os.path.realpath(str(SHORTS_SOURCE_ROOT)),
@@ -1794,3 +1805,109 @@ def process_pending_upload_queues() -> Dict[str, Any]:
         "summary": out_lines[-1] if out_lines else (err_lines[-1] if err_lines else "processed"),
         "logs": (out_lines + err_lines)[-30:],
     }
+
+
+def start_longform_render_job(
+    *,
+    query: str = "더룸",
+    voice_id: str = "gemini:Kore",
+    target_duration_sec: int = 300,
+    dry_run: bool = False,
+) -> Dict[str, Any]:
+    """Start a background 16:9 5-minute Longform render job fusing Control Center SQLite blog posts + Google Drive."""
+    q = (query or "더룸").strip()[:40]
+    dur = max(120, min(600, int(target_duration_sec or 300)))
+    _, _, v_name = (voice_id or "gemini:Kore").partition(":")
+    voice_name = v_name if v_name in ("Kore", "Charon", "Aoede") else "Kore"
+
+    py_exe = _resolve_shorts_python()
+    script_path = SHORTS_PIPELINE_DIR / "build_longform_video.py"
+    cmd = [
+        py_exe,
+        "-u",
+        str(script_path),
+        "--query", q,
+        "--voice", voice_name,
+        "--target-duration", str(dur),
+    ]
+    job_id = dt.datetime.now(KST).strftime("longform_%Y%m%d_%H%M%S_%f")[:27]
+    job: Dict[str, Any] = {
+        "jobId": job_id,
+        "type": "longform",
+        "mode": "longform_16x9",
+        "query": q,
+        "voiceId": f"gemini:{voice_name}",
+        "targetDurationSec": dur,
+        "status": "done" if dry_run else "running",
+        "progressPct": 100 if dry_run else 8,
+        "createdAt": dt.datetime.now(KST).strftime("%Y-%m-%d %H:%M:%S"),
+        "finishedAt": dt.datetime.now(KST).strftime("%Y-%m-%d %H:%M:%S") if dry_run else "",
+        "command": " ".join(cmd),
+        "logs": [
+            f"[통합관리센터 v4.1] 16:9 5분 롱폼 영상 생성 시작 (주제={q}, 목표={dur}초, 음성=Gemini 3.8 {voice_name})",
+            f"[실행 명령] {' '.join(cmd)}",
+        ],
+    }
+
+    if dry_run:
+        job["logs"].append("[DRY-RUN] 5분 롱폼 생성 명령 검증 완료 (실제 FFmpeg 실행 생략)")
+        with JOBS_LOCK:
+            ACTIVE_SHORTS_JOBS[job_id] = job
+        _persist_job(job)
+        return dict(job)
+
+    if not script_path.exists():
+        job["status"] = "failed"
+        job["progressPct"] = 100
+        job["logs"].append(f"[오류] 롱폼 생성 스크립트를 찾을 수 없습니다: {script_path}")
+        with JOBS_LOCK:
+            ACTIVE_SHORTS_JOBS[job_id] = job
+        _persist_job(job)
+        return dict(job)
+
+    with JOBS_LOCK:
+        ACTIVE_SHORTS_JOBS[job_id] = job
+    _persist_job(job)
+
+    def _lf_runner() -> None:
+        env = dict(os.environ)
+        env["PYTHONUTF8"] = "1"
+        env["PYTHONIOENCODING"] = "utf-8"
+        try:
+            proc = subprocess.Popen(
+                cmd,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.STDOUT,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+                cwd=str(REPO_DIR),
+                env=env,
+                creationflags=0x08000000 if os.name == "nt" else 0,
+            )
+            assert proc.stdout is not None
+            for line in proc.stdout:
+                with JOBS_LOCK:
+                    ACTIVE_SHORTS_JOBS[job_id]["logs"].append(line.rstrip())
+                    ACTIVE_SHORTS_JOBS[job_id]["logs"] = ACTIVE_SHORTS_JOBS[job_id]["logs"][-220:]
+                    ACTIVE_SHORTS_JOBS[job_id]["progressPct"] = _estimate_job_progress(
+                        ACTIVE_SHORTS_JOBS[job_id]["logs"], "running"
+                    )
+            rc = proc.wait()
+            with JOBS_LOCK:
+                ACTIVE_SHORTS_JOBS[job_id]["status"] = "done" if rc == 0 else "failed"
+                ACTIVE_SHORTS_JOBS[job_id]["progressPct"] = 100
+                ACTIVE_SHORTS_JOBS[job_id]["finishedAt"] = dt.datetime.now(KST).strftime("%Y-%m-%d %H:%M:%S")
+                ACTIVE_SHORTS_JOBS[job_id]["logs"].append(f"[종료] exit_code={rc}")
+                _persist_job(ACTIVE_SHORTS_JOBS[job_id])
+            _scan_output_directories()
+        except Exception as exc:
+            with JOBS_LOCK:
+                ACTIVE_SHORTS_JOBS[job_id]["status"] = "failed"
+                ACTIVE_SHORTS_JOBS[job_id]["progressPct"] = 100
+                ACTIVE_SHORTS_JOBS[job_id]["finishedAt"] = dt.datetime.now(KST).strftime("%Y-%m-%d %H:%M:%S")
+                ACTIVE_SHORTS_JOBS[job_id]["logs"].append(f"[예외] {exc}")
+                _persist_job(ACTIVE_SHORTS_JOBS[job_id])
+
+    threading.Thread(target=_lf_runner, daemon=True).start()
+    return dict(job)

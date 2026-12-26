@@ -22,6 +22,7 @@ from services.shorts_bridge import (
     process_pending_upload_queues,
     resolve_safe_media_path,
     resolve_safe_style_preview_path,
+    start_longform_render_job,
     start_shorts_render_job,
     start_single_upload_job,
     sync_viewer_reactions_and_reflect,
@@ -55,6 +56,13 @@ class ShortsRenderRequest(BaseModel):
 class ShortsReactionSyncRequest(BaseModel):
     tracking_since: Optional[str] = "2026-12-26"
     sync_live_api: bool = True
+
+
+class LongformRenderRequest(BaseModel):
+    query: Optional[str] = "더룸"
+    voice_id: Optional[str] = "gemini:Kore"
+    target_duration_sec: int = 300
+    dry_run: bool = False
 
 
 class ShortsAutopilotToggleRequest(BaseModel):
@@ -191,3 +199,14 @@ def shorts_reactions_sync_endpoint(req: Optional[ShortsReactionSyncRequest] = No
 @router.post("/queues/process")
 def shorts_process_queues_endpoint():
     return process_pending_upload_queues()
+
+
+@router.post("/longform/render")
+def shorts_longform_render_endpoint(req: LongformRenderRequest):
+    job = start_longform_render_job(
+        query=req.query or "더룸",
+        voice_id=req.voice_id or "gemini:Kore",
+        target_duration_sec=req.target_duration_sec,
+        dry_run=req.dry_run,
+    )
+    return {"ok": True, "job": job}

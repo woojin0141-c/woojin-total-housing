@@ -55,11 +55,11 @@ IG_QUEUE_PATH = REPORTS_ROOT / "ig_publish_queue.json"
 
 
 def _load_ig_env() -> tuple[str, str, str]:
-    for env_p in (HERE / ".env", HERE.parent / ".env"):
+    for env_p in (HERE / ".env", HERE.parent / ".env", HERE.parent / "woojin-blog-studio" / ".env"):
         if env_p.exists():
             load_dotenv(env_p, override=False)
-    ig_user_id = (os.getenv("IG_USER_ID") or "").strip()
-    ig_token = (os.getenv("IG_ACCESS_TOKEN") or "").strip()
+    ig_user_id = (os.getenv("IG_USER_ID") or os.getenv("META_IG_BUSINESS_ID") or "").strip()
+    ig_token = (os.getenv("IG_ACCESS_TOKEN") or os.getenv("META_GRAPH_ACCESS_TOKEN") or "").strip()
     public_base = (os.getenv("IG_PUBLIC_VIDEO_BASE_URL") or "").strip().rstrip("/")
     return ig_user_id, ig_token, public_base
 

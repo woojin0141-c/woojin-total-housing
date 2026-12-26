@@ -643,6 +643,35 @@ async function runShortsRender(mode = "single", autoUpload = false) {
   loadShortsStatus();
 }
 
+async function runLongform5MinRender(defaultQuery = "더룸") {
+  const voice_id = document.getElementById("shortsVoiceSelect")?.value || "gemini:Kore";
+  if (
+    !confirm(
+      `[${defaultQuery}] 주제로 통합관리센터 블로그 게시글 + 구글 드라이브 자료를 취합해 16:9 Full HD 5분 롱폼 영상을 생성할까요?`
+    )
+  ) {
+    return;
+  }
+  const res = await fetch("/api/shorts/longform/render", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      query: defaultQuery,
+      voice_id,
+      target_duration_sec: 300,
+    }),
+  });
+  const d = await res.json();
+  if (!res.ok || !d.ok) {
+    alert(d.detail || "5분 롱폼 영상 생성 시작 실패");
+    return;
+  }
+  shortsState.activeJobId = d.job.jobId;
+  showGlobalBanner(`🎞️ 5분 롱폼 영상 생성(${d.job.jobId})이 시작되었습니다. 완료 시 결과물 보관함에서 바로 미리보기할 수 있습니다.`, "green");
+  renderActiveJobPanel(d.job);
+  pollShortsJob(d.job.jobId);
+}
+
 async function loadShortsViewerReactions() {
   const trBody = document.getElementById("shortsTrackedReactionsTbody");
   const fpBody = document.getElementById("shortsFormatPerfTbody");

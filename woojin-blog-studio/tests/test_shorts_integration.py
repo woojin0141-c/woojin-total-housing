@@ -522,4 +522,18 @@ def test_views_ranked_3pack_and_viewer_reaction_feedback_loop(tmp_path, monkeypa
         js = client.get("/static/shorts_tab.js").text
         assert "loadShortsViewerReactions" in js
         assert "syncShortsViewerReactionsNow" in js
+        assert "runLongform5MinRender" in js
+
+        # 4) Longform 16:9 5-minute endpoint dry-run & UI button check
+        r_lf = client.post(
+            "/api/shorts/longform/render",
+            json={"query": "더룸", "voice_id": "gemini:Kore", "target_duration_sec": 300, "dry_run": True},
+        )
+        assert r_lf.status_code == 200
+        lf_job = r_lf.json()["job"]
+        assert lf_job["mode"] == "longform_16x9"
+        assert "build_longform_video.py" in lf_job["command"]
+        assert "--target-duration 300" in lf_job["command"]
+        assert "runLongform5MinRender" in html
+
 
