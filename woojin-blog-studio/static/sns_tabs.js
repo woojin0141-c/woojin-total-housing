@@ -246,6 +246,7 @@ async function refreshAllSnsTabs() {
     await loadRoiMatrix();
     renderYoutubeTab();
     renderInstagramTab();
+    await loadLowExposurePanels();
     snsState.loadedOnce = true;
   } catch (err) {
     console.error("SNS tabs load error:", err);
@@ -1044,6 +1045,210 @@ function exportWeeklyRoiExcel() {
 
 function exportNotebooklmMd() {
   window.location.href = `/api/sns/export/notebooklm-md?demo=${snsState.demoMode ? "true" : "false"}`;
+}
+
+// ---------- LOW-EXPOSURE YOUTUBE & INSTAGRAM OPTIMIZER ----------
+snsState.ytLowExpItems = [];
+snsState.igLowExpItems = [];
+snsState.selectedYtOptIds = new Set();
+
+function updateYtBatchBtn() {
+  const btn = document.getElementById("btnYtBatchApply");
+  if (btn) btn.textContent = `선택 영상 공식 API 반영 (${snsState.selectedYtOptIds.size}/5)`;
+}
+
+function toggleYtOptSelect(videoId, checkbox) {
+  if (checkbox.checked) {
+    if (snsState.selectedYtOptIds.size >= 5) {
+      checkbox.checked = false;
+      alert("안전 규칙상 1회 최대 5편까지만 공식 API로 반영할 수 있습니다.");
+      return;
+    }
+    snsState.selectedYtOptIds.add(videoId);
+  } else {
+    snsState.selectedYtOptIds.delete(videoId);
+  }
+  updateYtBatchBtn();
+}
+
+async function loadLowExposurePanels() {
+  try {
+    const [ytRes, igRes] = await Promise.all([
+      fetch("/api/sns/low-exposure?platform=YOUTUBE&limit=20"),
+      fetch("/api/sns/low-exposure?platform=INSTAGRAM&limit=20"),
+    ]);
+    if (ytRes.ok) {
+      const ytData = await ytRes.json();
+      snsState.ytLowExpItems = ytData.items || [];
+      renderYtLowExposureTable(ytData);
+    }
+    if (igRes.ok) {
+      const igData = await igRes.json();
+      snsState.igLowExpItems = igData.items || [];
+      renderIgLowExposureTable(igData);
+    }
+  } catch (err) {
+    console.error("Low-exposure optimizer load error:", err);
+  }
+}
+
+function renderYtLowExposureTable(data) {
+  const tbody = document.getElementById("ytLowExpTbody");
+  const badge = document.getElementById("ytLowExpCountBadge");
+  if (!tbody) return;
+  const items = (data && data.items) || [];
+  if (badge) {
+    badge.textContent = `개선 대상 ${Number(data.needsOptimizationCount || items.length)}편 · 완료 ${Number(data.optimizedCount || 0)}편`;
+    badge.className = items.length ? "badge badge-WARN" : "badge badge-PASS";
+  }
+  if (!items.length) {
+    setEmptyTableRow(tbody, 4, "모든 유튜브 영상의 제목·설명·링크·태그가 최적화되었습니다!");
+    return;
+  }
+  tbody.innerHTML = items.map((it, idx) => {
+    const checked = snsState.selectedYtOptIds.has(it.contentId) ? "checked" : "";
+    const issueBadges = (it.issues || []).map((x) => `<span class="badge badge-RED" style="margin:2px 3px 2px 0;">${escapeHtml(x)}</span>`).join("");
+    const titleDiff = it.proposedTitle !== it.currentTitle
+      ? `<div><strong>새 제목:</strong> ${escapeHtml(it.proposedTitle)}</div>`
+      : `<div class="text-muted"><strong>제목 유지:</strong> ${escapeHtml(it.titleNote || "")}</div>`;
+    const tagsStr = (it.proposedHashtags || []).map((t) => "#" + t).join(" ");
+    return `
+      <tr>
+        <td><input type="checkbox" ${checked} onchange="toggleYtOptSelect('${escapeHtml(it.contentId)}', this)" /></td>
+        <td>
+          <div style="font-weight:700;">
+            <a href="${safeUrl(it.permalink)}" target="_blank" rel="noopener noreferrer" style="color:inherit;">${escapeHtml(it.currentTitle || it.contentId)}</a>
+          </div>
+          <div class="text-muted" style="margin:3px 0;">조회 <strong>${Number(it.views || 0).toLocaleString()}회</strong> · 좋아요 ${Number(it.likes || 0)} · ${escapeHtml(it.publishedAt || "-")}</div>
+          <div>${issueBadges}</div>
+        </td>
+        <td>
+          ${titleDiff}
+          <div class="text-muted" style="margin-top:4px; white-space:pre-line; max-height:84px; overflow:hidden;">${escapeHtml((it.proposedDescription || "").slice(0, 180))}...</div>
+          <div style="margin-top:4px; font-size:12px; color:#166534;"><strong>${escapeHtml(tagsStr)}</strong> · 검색태그 ${Number((it.proposedYoutubeTags || []).length)}개</div>
+        </td>
+        <td class="no-print" style="white-space:nowrap;">
+          <button type="button" class="btn btn-primary btn-sm" onclick="applySingleYoutubeOptimization('${escapeHtml(it.contentId)}')">API 즉시 반영</button>
+          <button type="button" class="btn btn-sm btn-ghost" style="margin-top:4px;" onclick="copyYtOptimizedPlan(${idx})">개선안 복사</button>
+        </td>
+      </tr>
+    `;
+  }).join("");
+}
+
+function copyYtOptimizedPlan(idx) {
+  const it = snsState.ytLowExpItems[idx];
+  if (!it) return;
+  const txt = `[제목]\n${it.proposedTitle}\n\n[설명란]\n${it.proposedDescription}\n\n[태그]\n${(it.proposedYoutubeTags || []).join(", ")}`;
+  if (typeof copyTextSafe === "function") {
+    copyTextSafe(txt, "유튜브 개선 제목·설명·태그가 복사되었습니다.");
+  }
+}
+
+async function applySingleYoutubeOptimization(videoId) {
+  if (!confirm(`영상(${videoId})의 제목·설명란·태그를 공식 YouTube Data API v3로 안전 업데이트할까요?\n(영상을 삭제하거나 재업로드하지 않고 메타데이터만 개선합니다.)`)) {
+    return;
+  }
+  await runYoutubeOptimizationApi([videoId]);
+}
+
+async function applySelectedYoutubeOptimizations() {
+  const ids = Array.from(snsState.selectedYtOptIds);
+  if (!ids.length) {
+    alert("개선할 유튜브 영상을 1~5개 체크해 주세요.");
+    return;
+  }
+  if (!confirm(`체크한 ${ids.length}편의 제목·설명란·태그를 공식 YouTube Data API v3로 업데이트할까요?\n(삭제·재업로드 없이 메타데이터만 안전 개선 · 예상 사용량 ${ids.length * 51}유닛)`)) {
+    return;
+  }
+  await runYoutubeOptimizationApi(ids);
+}
+
+async function runYoutubeOptimizationApi(videoIds) {
+  const fb = document.getElementById("ytLowExpFeedback");
+  if (fb) {
+    fb.style.display = "block";
+    setPlainAlert(fb, `공식 YouTube Data API v3로 ${videoIds.length}편 메타데이터를 안전 업데이트 중...`, "alert alert-yellow");
+  }
+  try {
+    const res = await fetch("/api/sns/yt/optimize-metadata", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ video_ids: videoIds, dry_run: false }),
+    });
+    const d = await res.json();
+    if (!res.ok || !d.ok) {
+      if (fb) setPlainAlert(fb, `안내: ${d.detail || d.error || d.circuitReason || "업데이트 실패"}`, "alert alert-red");
+      return;
+    }
+    if (fb) setPlainAlert(fb, `✔ ${Number(d.updatedCount || 0)}편의 유튜브 제목·설명란·태그를 공식 API로 안전 반영했습니다!`, "alert alert-green");
+    videoIds.forEach((id) => snsState.selectedYtOptIds.delete(id));
+    updateYtBatchBtn();
+    await refreshAllSnsTabs();
+  } catch (e) {
+    if (fb) setPlainAlert(fb, `요청 오류: ${e.message}`, "alert alert-red");
+  }
+}
+
+function renderIgLowExposureTable(data) {
+  const tbody = document.getElementById("igLowExpTbody");
+  const badge = document.getElementById("igLowExpCountBadge");
+  if (!tbody) return;
+  const items = (data && data.items) || [];
+  if (badge) {
+    badge.textContent = `개선 대상 ${Number(data.needsOptimizationCount || items.length)}개 · 완료 ${Number(data.optimizedCount || 0)}개`;
+    badge.className = items.length ? "badge badge-WARN" : "badge badge-PASS";
+  }
+  if (!items.length) {
+    setEmptyTableRow(tbody, 3, "개선이 필요한 저노출 인스타 게시물이 없습니다!");
+    return;
+  }
+  tbody.innerHTML = items.map((it, idx) => {
+    const issueBadges = (it.issues || []).map((x) => `<span class="badge badge-RED" style="margin:2px 3px 2px 0;">${escapeHtml(x)}</span>`).join("");
+    const notesStr = (it.fixNotes || []).join(" · ");
+    return `
+      <tr>
+        <td>
+          <div style="font-weight:700;">${escapeHtml(it.currentTitle || it.contentId)}</div>
+          <div class="text-muted" style="margin:3px 0;">좋아요 <strong>${Number(it.likes || 0)}</strong> · 현재 태그 ${Number(it.currentHashtagCount || 0)}개 · ${escapeHtml(it.publishedAt || "-")}</div>
+          <div>${issueBadges}</div>
+        </td>
+        <td>
+          <div style="font-size:12px; color:#166534; font-weight:600; margin-bottom:4px;">✨ ${escapeHtml(notesStr || "5태그·키워드 최적화")}</div>
+          <pre class="code-block" style="max-height:120px; overflow-y:auto; margin:0; font-size:12px;">${escapeHtml(it.proposedCaption || "")}</pre>
+        </td>
+        <td class="no-print" style="white-space:nowrap;">
+          <button type="button" class="btn btn-primary btn-sm" onclick="copyIgOptimizedCaption(${idx})">개선 캡션 복사</button>
+          ${it.permalink ? `<a class="btn btn-sm" style="margin-top:4px; display:inline-block;" href="${safeUrl(it.permalink)}" target="_blank" rel="noopener noreferrer">인스타 열기</a>` : ""}
+          <button type="button" class="btn btn-sm btn-ghost" style="margin-top:4px; display:block;" onclick="markIgOptimized('${escapeHtml(it.contentId)}')">수정 완료 표시</button>
+        </td>
+      </tr>
+    `;
+  }).join("");
+}
+
+function copyIgOptimizedCaption(idx) {
+  const it = snsState.igLowExpItems[idx];
+  if (!it) return;
+  if (typeof copyTextSafe === "function") {
+    copyTextSafe(it.proposedCaption || "", "5태그 이하·초반 125자 키워드 최적화 캡션이 복사되었습니다! [인스타 열기]를 눌러 수정에 붙여넣어 주세요.");
+  }
+}
+
+async function markIgOptimized(contentId) {
+  const res = await fetch("/api/sns/ig/mark-optimized", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ content_id: contentId }),
+  });
+  if (res.ok) {
+    const fb = document.getElementById("igLowExpFeedback");
+    if (fb) {
+      fb.style.display = "block";
+      setPlainAlert(fb, "✔ 해당 인스타 게시물을 수정 완료로 기록했습니다.", "alert alert-green");
+    }
+    await loadLowExposurePanels();
+  }
 }
 
 // ---------- WIRE CSV DROPZONES & TAB SWITCH EVENTS ----------

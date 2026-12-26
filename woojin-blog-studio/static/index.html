@@ -682,6 +682,37 @@
                 <div id="ytApiGuideBanner" class="alert alert-yellow" style="display:none;"></div>
                 <div id="ytActionBanner" class="alert" style="display:none;"></div>
 
+                <!-- Low-Exposure YouTube Optimizer (Official YouTube Data API v3 videos.update) -->
+                <div id="ytLowExposureCard" class="card card-surface card-strong mb-12">
+                  <div class="card-title">
+                    <span>🔧 노출 부족 유튜브 영상 자동 개선 &amp; 공식 API 즉시 반영 (삭제·재업로드 없음)</span>
+                    <div class="no-print" style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+                      <span id="ytLowExpCountBadge" class="badge">분석 중...</span>
+                      <button type="button" class="btn btn-sm" onclick="loadLowExposurePanels()">다시 스캔</button>
+                      <button type="button" id="btnYtBatchApply" class="btn btn-primary btn-sm" onclick="applySelectedYoutubeOptimizations()">선택 영상 공식 API 반영 (0/5)</button>
+                    </div>
+                  </div>
+                  <p class="text-muted" style="margin:0 0 10px;">
+                    조회수가 낮거나 홈페이지 링크·대표전화·해시태그가 빠진 기존 영상을 찾아 <strong>삭제·재업로드 없이 제목·설명란·태그만 공식 YouTube Data API v3로 안전하게 개선</strong>합니다. *(인기 영상 500회 이상은 제목 자동 보호 · 1회 최대 5편 안전 상한)*
+                  </p>
+                  <div id="ytLowExpFeedback" class="mb-12" style="display:none;"></div>
+                  <div class="table-wrap">
+                    <table>
+                      <thead>
+                        <tr>
+                          <th style="width:36px;">선택</th>
+                          <th>현재 영상 / 조회수 / 문제점</th>
+                          <th>개선 제안 (제목 · 설명란 핵심 · 태그)</th>
+                          <th class="no-print" style="width:150px;">작업</th>
+                        </tr>
+                      </thead>
+                      <tbody id="ytLowExpTbody">
+                        <tr><td colspan="4" class="text-muted">저노출 유튜브 영상을 분석 중입니다...</td></tr>
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+
                 <div class="grid grid-4 mb-12">
                   <div class="card card-surface">
                     <div class="card-title"><span>유튜브 종합 점수</span><span id="ytGradeBadge" class="badge">-</span></div>
@@ -798,6 +829,36 @@
                 <div id="igStatusBar" class="sns-status-bar mb-12"></div>
                 <div id="igApiGuideBanner" class="alert alert-yellow" style="display:none;"></div>
                 <div id="igActionBanner" class="alert" style="display:none;"></div>
+
+                <!-- Low-Exposure Instagram Optimizer (<=5 Hashtags, First-125 Keyword Frontload) -->
+                <div id="igLowExposureCard" class="card card-surface card-strong mb-12">
+                  <div class="card-title">
+                    <span>🔧 노출 부족 인스타 게시물 자동 개선 (5태그 압축 · 초반 125자 키워드 보강)</span>
+                    <div class="no-print" style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+                      <span id="igLowExpCountBadge" class="badge">분석 중...</span>
+                      <button type="button" class="btn btn-sm" onclick="loadLowExposurePanels()">다시 스캔</button>
+                    </div>
+                  </div>
+                  <p class="text-muted" style="margin:0 0 10px;">
+                    해시태그 5개 초과(10~14개 과다)·초반 125자 키워드 누락·오타·링크 누락으로 노출이 떨어진 기존 릴스/피드의 <strong>즉시 복붙용 개선 캡션</strong>을 자동 생성합니다.
+                    *(Meta 공식 API 정책상 기존 게시물 수정은 인스타 앱·Meta Business Suite에서 [개선 캡션 복사] 후 붙여넣어 주세요 · 삭제 후 재업로드 금지)*
+                  </p>
+                  <div id="igLowExpFeedback" class="mb-12" style="display:none;"></div>
+                  <div class="table-wrap">
+                    <table>
+                      <thead>
+                        <tr>
+                          <th>현재 게시물 / 반응 / 문제점</th>
+                          <th>개선 캡션 미리보기 (5태그 이하 · 초반 키워드 · 공식 NAP)</th>
+                          <th class="no-print" style="width:170px;">작업</th>
+                        </tr>
+                      </thead>
+                      <tbody id="igLowExpTbody">
+                        <tr><td colspan="3" class="text-muted">저노출 인스타 게시물을 분석 중입니다...</td></tr>
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
 
                 <!-- Pre-publish IG Caption, 5-tag & Typo Checker (Prominent for Daily Use) -->
                 <div id="igCaptionCheckerCard" class="card card-surface card-strong mb-12">

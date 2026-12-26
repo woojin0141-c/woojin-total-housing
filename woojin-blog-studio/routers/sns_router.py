@@ -32,6 +32,11 @@ from services.project_sync import (
     load_homepage_projects,
     save_manual_content_mapping,
 )
+from services.sns_low_exposure_optimizer import (
+    apply_youtube_metadata_updates,
+    list_low_exposure_posts,
+    mark_instagram_post_optimized,
+)
 
 router = APIRouter(prefix="/api/sns", tags=["sns"])
 
@@ -75,6 +80,17 @@ class ContentProjectMapRequest(BaseModel):
 
 class CommentIntentRequest(BaseModel):
     comments: List[str]
+
+
+class YouTubeMetadataOptimizeRequest(BaseModel):
+    video_ids: List[str]
+    custom_overrides: Optional[Dict[str, Dict[str, Any]]] = None
+    dry_run: bool = False
+
+
+class InstagramMarkOptimizedRequest(BaseModel):
+    content_id: str
+    note: Optional[str] = ""
 
 
 @router.get("/status")
@@ -413,3 +429,40 @@ def download_notebooklm_markdown(demo: bool = Query(False)):
         media_type="text/markdown; charset=utf-8",
         headers={"Content-Disposition": "attachment; filename=woojin_3channel_notebooklm_backup.md"},
     )
+
+
+# --- Low-Exposure YouTube & Instagram Optimizer (Official API / Policy Safe) ---
+@router.get("/low-exposure")
+def get_low_exposure_candidates(
+    platform: str = Query("YOUTUBE"),
+    limit: int = Query(25, ge=1, le=50),
+    include_optimized: bool = Query(False),
+):
+    try:
+        return list_low_exposure_posts(
+            platform=platform,
+            limit=limit,
+            include_optimized=include_optimized,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+
+@router.post("/yt/optimize-metadata")
+def optimize_youtube_metadata_endpoint(req: YouTubeMetadataOptimizeRequest):
+    res = apply_youtube_metadata_updates(
+        video_ids=req.video_ids,
+        custom_overrides=req.custom_overrides,
+        dry_run=req.dry_run,
+    )
+    if not res.get("ok") and not res.get("results"):
+        raise HTTPException(status_code=400, detail=res.get("error", "YouTube 메타데이터 개선 실패"))
+    return res
+
+
+@router.post("/ig/mark-optimized")
+def mark_instagram_optimized_endpoint(req: InstagramMarkOptimizedRequest):
+    res = mark_instagram_post_optimized(req.content_id, req.note or "")
+    if not res.get("ok"):
+        raise HTTPException(status_code=404, detail=res.get("error", "처리 실패"))
+    return res
