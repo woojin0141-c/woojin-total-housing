@@ -89,6 +89,14 @@ if defined PRIV_DRIVE (
         copy /Y "!PRIV_DRIVE!\youtube_client_secret.json" "!STUDIO_DIR!\secrets\youtube_client_secret.json" >nul
         echo   -> 통합관리센터 YouTube OAuth 파일 동기화 완료
     )
+    if exist "!PRIV_DRIVE!\shorts_pipeline.env" (
+        if not exist "!SHORTS_DIR!\.env" (
+            copy /Y "!PRIV_DRIVE!\shorts_pipeline.env" "!SHORTS_DIR!\.env" >nul
+            echo   -> shorts-pipeline\.env (Gemini TTS/Omni API 키) 동기화 완료
+        ) else (
+            echo   -> 기존 shorts-pipeline\.env 유지 (덮어쓰기 방지)
+        )
+    )
     if exist "!PRIV_DRIVE!\client_secrets.json" (
         copy /Y "!PRIV_DRIVE!\client_secrets.json" "!SHORTS_DIR!\client_secrets.json" >nul
     )
@@ -130,15 +138,45 @@ if errorlevel 1 (
 )
 echo.
 
+REM 4-B) 숏츠 파이프라인 가상환경(.venv) · 음성 프로필 · 2.8초 미리보기 점검
+if not exist "!SHORTS_DIR!\.venv\Scripts\python.exe" (
+    echo   -> shorts-pipeline 가상환경(.venv) 초기 생성 및 필수 패키지 설치 중...
+    cd /d "!SHORTS_DIR!"
+    py -3.11 -m venv .venv >nul 2>&1
+    if errorlevel 1 py -3 -m venv .venv >nul 2>&1
+    if errorlevel 1 python -m venv .venv
+    if exist ".venv\Scripts\pip.exe" (
+        ".venv\Scripts\pip.exe" install -r requirements.txt >nul 2>&1
+    )
+    cd /d "!STUDIO_DIR!"
+)
+if exist "!SHORTS_DIR!\.venv\Scripts\python.exe" (
+    echo   -> Google Drive 공용 음성 프로필(ceo_main · insil_van_sig 등) 동기화 중...
+    "!SHORTS_DIR!\.venv\Scripts\python.exe" -c "import sys; sys.path.insert(0, r'!SHORTS_DIR!'); from daily_shorts_autopilot import ensure_local_voices_from_drive; ensure_local_voices_from_drive()" >nul 2>&1
+)
+if exist "!SHORTS_DIR!\preview_clips\formatB_3d_hybrid.mp4" (
+    echo   -> 12대 숏츠 2.8초 미리보기 영상(preview_clips) 준비 완료!
+)
+if exist "%LOCALAPPDATA%\Programs\Blender\blender-5.3.1-windows-x64\blender.exe" (
+    echo   -> Portable Blender 5.3.1 (3D 시공 단면 엔진) 설치 확인 완료!
+) else (
+    echo   -> [선택] 3D 시공 단면 직접 렌더링 시 Blender 5.3.1 포터블이 필요합니다 (통합관리센터 UI/실사 숏츠는 즉시 작동).
+)
+echo.
+
 REM 5) 바탕화면 바로가기 + Windows 부팅 시 자동실행(시작프로그램) 등록
 echo [5/6] 바탕화면 바로가기 및 Windows 로그인 시 자동실행 등록 중...
-powershell -NoProfile -ExecutionPolicy Bypass -Command "$ws = New-Object -ComObject WScript.Shell; $lnk = $ws.CreateShortcut([Environment]::GetFolderPath('Desktop') + '\우진토탈하우징 통합관리센터.lnk'); $lnk.TargetPath = '!STUDIO_DIR!\우진통합관리센터.bat'; $lnk.WorkingDirectory = '!STUDIO_DIR!'; $lnk.Description = '우진토탈하우징 통합관리센터 v4.1 (http://localhost:8766)'; $lnk.Save(); $auto = $ws.CreateShortcut([Environment]::GetFolderPath('Startup') + '\우진토탈하우징 통합관리센터 자동실행.lnk'); $auto.TargetPath = 'powershell.exe'; $auto.Arguments = '-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File \"!STUDIO_DIR!\start_background.ps1\"'; $auto.WorkingDirectory = '!STUDIO_DIR!'; $auto.WindowStyle = 7; $auto.Description = 'Windows 로그인 시 우진토탈하우징 통합관리센터 v4.1(포트 8766) 자동 백그라운드 실행'; $auto.Save()"
+powershell -NoProfile -ExecutionPolicy Bypass -Command "$ws = New-Object -ComObject WScript.Shell; $lnk = $ws.CreateShortcut([Environment]::GetFolderPath('Desktop') + '\우진토탈하우징 통합관리센터.lnk'); $lnk.TargetPath = '!STUDIO_DIR!\우진통합관리센터.bat'; $lnk.WorkingDirectory = '!STUDIO_DIR!'; $lnk.Description = '우진토탈하우징 통합관리센터 v4.2 (http://localhost:8766)'; $lnk.Save(); $auto = $ws.CreateShortcut([Environment]::GetFolderPath('Startup') + '\우진토탈하우징 통합관리센터 자동실행.lnk'); $auto.TargetPath = 'powershell.exe'; $auto.Arguments = '-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File \"!STUDIO_DIR!\start_background.ps1\"'; $auto.WorkingDirectory = '!STUDIO_DIR!'; $auto.WindowStyle = 7; $auto.Description = 'Windows 로그인 시 우진토탈하우징 통합관리센터 v4.2(포트 8766) 자동 백그라운드 실행'; $auto.Save()"
 echo   -> 바탕화면 바로가기 + Windows 자동실행 등록 완료!
 echo.
 
-REM 6) 통합관리센터 v4.1 실행
-echo [6/6] 설치 완료! 우진토탈하우징 통합관리센터 v4.1(http://localhost:8766)을 실행합니다...
+REM 6) 기존 구버전 포트 8766 서버가 실행 중이면 깔끔하게 재기동 후 통합관리센터 열기
+echo [6/6] 기존 구버전 서버(포트 8766) 정리 후 최신 통합관리센터를 실행합니다...
+powershell -NoProfile -ExecutionPolicy Bypass -Command "$c = Get-NetTCPConnection -LocalPort 8766 -State Listen -ErrorAction SilentlyContinue; foreach ($x in $c) { Stop-Process -Id $x.OwningProcess -Force -ErrorAction SilentlyContinue }"
+timeout /t 1 /nobreak >nul
 echo ============================================================
+echo   * 조회수 순 12대 숏츠 포맷 · 2.8초 실시간 미리보기 · 감정/속도 제어
+echo   * SNS 안전 운영 규칙(v2026.12) 적용 완료!
 echo   * 사무실 PC Antigravity -> Automations 에서
 echo     'Daily YouTube Shorts Autopilot' 은 DISABLED 상태를 유지해 주세요.
 echo   * 사내 다른 PC에서도 접속하려면 open_office_firewall.bat 을 관리자 권한 실행하세요.

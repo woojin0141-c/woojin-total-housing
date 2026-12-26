@@ -29,7 +29,10 @@ from build_formatB_highend import (
 from build_formatB_sample import build_step_caption_png
 from media_utils import get_ffmpeg_exe, run_ffmpeg
 
-BLENDER_EXE = Path(r"C:\Users\wooji\AppData\Local\Programs\Blender\blender-5.3.1-windows-x64\blender.exe")
+import os
+BLENDER_EXE = Path(os.getenv("WOOJIN_BLENDER_EXE", "")) if os.getenv("WOOJIN_BLENDER_EXE") else (
+    Path(os.getenv("LOCALAPPDATA", str(Path.home() / "AppData" / "Local"))) / "Programs" / "Blender" / "blender-5.3.1-windows-x64" / "blender.exe"
+)
 BLENDER_SCRIPT = HERE / "render3d" / "blender_highend_shadowgap.py"
 OUT_DIR = HERE / "output" / "formatB_cycles"
 WORK_DIR = OUT_DIR / "_work"

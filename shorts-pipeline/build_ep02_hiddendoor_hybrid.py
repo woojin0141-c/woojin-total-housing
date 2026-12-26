@@ -29,9 +29,11 @@ from build_formatB_sample import build_step_caption_png
 from gemini_tts import _call_gemini_tts_rest, _polish_scene_wav
 from media_utils import HEIGHT, WIDTH, get_ffmpeg_exe, probe_media_info, run_ffmpeg
 
-BLENDER_EXE = Path(r"C:\Users\wooji\AppData\Local\Programs\Blender\blender-5.3.1-windows-x64\blender.exe")
+BLENDER_EXE = Path(os.getenv("WOOJIN_BLENDER_EXE", "")) if os.getenv("WOOJIN_BLENDER_EXE") else (
+    Path(os.getenv("LOCALAPPDATA", str(Path.home() / "AppData" / "Local"))) / "Programs" / "Blender" / "blender-5.3.1-windows-x64" / "blender.exe"
+)
 BLENDER_SCRIPT = HERE / "render3d" / "blender_ep02_hiddendoor_v2.py"
-OMNI_GEN_SCRIPT = Path(r"C:\Users\wooji\.gemini\config\plugins\gemini-api\skills\gemini-omni-flash-api\scripts\video\generate_video.py")
+OMNI_GEN_SCRIPT = Path.home() / ".gemini" / "config" / "plugins" / "gemini-api" / "skills" / "gemini-omni-flash-api" / "scripts" / "video" / "generate_video.py"
 LOGO_TRANSPARENT = HERE / "brand_assets" / "logo_transparent.png"
 FONT_HAND = HERE / "fonts" / "Gaegu-Bold.ttf"
 
