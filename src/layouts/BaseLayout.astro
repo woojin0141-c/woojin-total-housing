@@ -852,11 +852,58 @@ const navItems = [
       })();
     </script>
     {!noindex && company.analytics?.cloudflareBeaconToken && (
-      <script
-        defer
-        src="https://static.cloudflareinsights.com/beacon.min.js"
-        data-cf-beacon={JSON.stringify({ token: company.analytics.cloudflareBeaconToken })}
-      ></script>
+      <script is:inline define:vars={{ cfBeaconToken: company.analytics.cloudflareBeaconToken }}>
+        (function () {
+          var KEY = 'woojin_analytics_exclude';
+          var excluded = false;
+          var toggled = null;
+          try {
+            var params = new URLSearchParams(window.location.search);
+            var flag = params.get('woojin_exclude');
+            if (flag === '1' || flag === 'true') {
+              localStorage.setItem(KEY, '1');
+              toggled = 'on';
+            } else if (flag === '0' || flag === 'false') {
+              localStorage.removeItem(KEY);
+              toggled = 'off';
+            }
+            if (toggled && window.history && window.history.replaceState) {
+              params.delete('woojin_exclude');
+              var qs = params.toString();
+              var cleanUrl = window.location.pathname + (qs ? '?' + qs : '') + window.location.hash;
+              window.history.replaceState({}, '', cleanUrl);
+            }
+            excluded = localStorage.getItem(KEY) === '1';
+          } catch (_) {
+            // localStorage 차단 환경 무시
+          }
+
+          if (toggled) {
+            var notice = document.createElement('div');
+            notice.textContent =
+              toggled === 'on'
+                ? '이 기기의 방문자 집계 제외가 켜졌습니다. (내부 접속 미집계)'
+                : '이 기기의 방문자 집계 제외가 해제되었습니다.';
+            notice.style.cssText =
+              'position:fixed;top:16px;left:50%;transform:translateX(-50%);z-index:9999;background:#181818;color:#FFFFFF;padding:10px 18px;font-size:13px;border:1px solid #E5E3DD;';
+            document.body.appendChild(notice);
+            setTimeout(function () {
+              if (notice.parentNode) notice.parentNode.removeChild(notice);
+            }, 4000);
+          }
+
+          var host = window.location.hostname || '';
+          var isLocal = host === 'localhost' || host === '127.0.0.1';
+          var isAutomated = Boolean(navigator.webdriver);
+          if (excluded || isLocal || isAutomated) return;
+
+          var s = document.createElement('script');
+          s.defer = true;
+          s.src = 'https://static.cloudflareinsights.com/beacon.min.js';
+          s.setAttribute('data-cf-beacon', JSON.stringify({ token: cfBeaconToken }));
+          document.head.appendChild(s);
+        })();
+      </script>
     )}
   </body>
 </html>
