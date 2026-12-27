@@ -20,10 +20,10 @@ const allProjects = (await getCollection('projects')).sort(
 const visualEstimatorEnabled = company.featureFlags?.visualEstimatorEnabled !== false;
 
 const heroStatements = [
-  { line1: '좋은 자재, 바른 시공.', line2: '25년 현장의 기준.' },
-  { line1: '불필요한 선을 비우고,', line2: '공간의 품격을 채웁니다.' },
-  { line1: '1층 건자재 직영부터,', line2: '2층 맞춤 설계·시공까지.' },
-  { line1: '주거·상업·관공서까지,', line2: '끝까지 책임지는 마감.' },
+  { line1: '30년 뿌리, 2세대의 설계.', line2: '좋은 자재, 바른 시공.' },
+  { line1: '임대료 거품은 비우고,', line2: '고객 집의 마감에 채웁니다.' },
+  { line1: '1층 30년 실무 자재부터,', line2: '2층 예약제 프라이빗 쇼룸까지.' },
+  { line1: '기초 리폼부터 74평·관공서까지,', line2: '끝까지 책임지는 올라운더.' },
 ];
 
 const categories = ['전체', '주거 리모델링', '상업 공간', '관공서·공공기관'] as const;
@@ -61,9 +61,9 @@ const services = [
     summary:
       '공간의 비례와 선의 연속성에 집중해 구조 변경부터 설비, 목공, 마감까지 직접 시공합니다.',
     points: [
-      '무몰딩 · 무걸레받이 · 9mm 슬림 문선 · 히든도어 미니멀 마감 특화',
-      '현대리바트 주방·바스·맞춤가구 및 삼성 파트너십 연계 설계',
-      '1층 건자재 직영 공급을 통한 투명하고 합리적인 공정별 견적',
+      '구축 1등급 창호·거주 중 부분 시공·보닥필름·아이방부터 74평·조적욕조·무몰딩/히든도어까지 전 범위 대응',
+      '현대리바트 주요 공정(주방·바스·창호·맞춤가구) 본사 직접 계약·직영 시공(최대 3년 A/S) 이중 안심 구조',
+      '1층 30년 실무 자재 베이스 직영 공급으로 투명하고 합리적인 공정별 견적',
     ],
   },
   {
@@ -146,7 +146,7 @@ const services = [
 
         <div class="studio-hero-enter-delay min-w-0 lg:col-span-5 lg:pb-1 lg:pl-8">
           <p class="text-[13px] leading-[1.8] text-studio-muted sm:text-[15px] sm:leading-[1.9]">
-            부산·경남 주거·상업 리모델링부터 건자재 직영 쇼룸까지, 우진토탈하우징이 설계하고 직접 마감합니다.
+            30년 전 아버지의 바닥재·건자재 뿌리 위에 2013년 2세 경영인이 3D 설계와 하이엔드 디테일을 더한 2세대 가족기업입니다. 해운대 로드숍의 비싼 임대료 거품 없이, 1층 직영 자재와 2층 100% 예약제 프라이빗 쇼룸으로 아낀 고정비를 오직 고객 집의 마감 스펙에 씁니다.
           </p>
           <div class="mt-5 flex flex-col items-start gap-3.5 min-[400px]:flex-row min-[400px]:flex-wrap min-[400px]:items-center min-[400px]:gap-5 sm:mt-7 sm:gap-6">
             <a
@@ -191,24 +191,24 @@ const services = [
       <!-- 핵심 지표 1px 미니멀 인덱스 (숫자 카운트업) -->
       <div class="mt-10 grid grid-cols-2 gap-6 border-t border-studio-charcoal pt-8 lg:grid-cols-4" data-reveal>
         <div>
-          <p class="text-[11px] font-medium tracking-[0.14em] text-studio-muted uppercase">Experience</p>
-          <p class="mt-2 text-2xl font-semibold tracking-[-0.03em] text-studio-charcoal sm:text-3xl" data-count-to="25" data-count-suffix="년+">25년+</p>
-          <p class="mt-1 text-xs text-studio-muted">부산·경남 현장 시공 경력</p>
+          <p class="text-[11px] font-medium tracking-[0.14em] text-studio-muted uppercase">2nd-Gen Heritage</p>
+          <p class="mt-2 text-2xl font-semibold tracking-[-0.03em] text-studio-charcoal sm:text-3xl" data-count-to="30" data-count-suffix="년+">30년+</p>
+          <p class="mt-1 text-xs text-studio-muted">패밀리 현장·자재 뿌리 (2013~ 2세 합류)</p>
         </div>
         <div>
-          <p class="text-[11px] font-medium tracking-[0.14em] text-studio-muted uppercase">Archive</p>
+          <p class="text-[11px] font-medium tracking-[0.14em] text-studio-muted uppercase">Verified Archive</p>
           <p class="mt-2 text-2xl font-semibold tracking-[-0.03em] text-studio-charcoal sm:text-3xl" data-count-to={allProjects.length} data-count-suffix="건+">{allProjects.length}건+</p>
-          <p class="mt-1 text-xs text-studio-muted">공식 포트폴리오 시공 사례</p>
+          <p class="mt-1 text-xs text-studio-muted">부산·경남·울산 공식 실준공 사례</p>
         </div>
         <div>
-          <p class="text-[11px] font-medium tracking-[0.14em] text-studio-muted uppercase">Direct Space</p>
-          <p class="mt-2 text-2xl font-semibold tracking-[-0.03em] text-studio-charcoal sm:text-3xl">1F · 2F</p>
-          <p class="mt-1 text-xs text-studio-muted">건자재 도소매 · 자재 쇼룸 직영</p>
+          <p class="text-[11px] font-medium tracking-[0.14em] text-studio-muted uppercase">1F × 2F Direct</p>
+          <p class="mt-2 text-2xl font-semibold tracking-[-0.03em] text-studio-charcoal sm:text-3xl">임대료 거품 0</p>
+          <p class="mt-1 text-xs text-studio-muted">1F 실무 자재 직영 · 2F 100% 예약제 쇼룸</p>
         </div>
         <div>
-          <p class="text-[11px] font-medium tracking-[0.14em] text-studio-muted uppercase">Public Contract</p>
-          <p class="mt-2 text-2xl font-semibold tracking-[-0.03em] text-studio-charcoal sm:text-3xl">여성기업</p>
-          <p class="mt-1 text-xs text-studio-muted">관공서·공공기관 수의계약 가능</p>
+          <p class="text-[11px] font-medium tracking-[0.14em] text-studio-muted uppercase">Dual Safety</p>
+          <p class="mt-2 text-2xl font-semibold tracking-[-0.03em] text-studio-charcoal sm:text-3xl">이중 안심</p>
+          <p class="mt-1 text-xs text-studio-muted">리바트 본사 직영 3년 A/S · 여성기업 수의계약</p>
         </div>
       </div>
 
@@ -488,19 +488,19 @@ const services = [
             취급 브랜드 및 자재 안내
           </h2>
           <p class="mt-4 text-sm leading-[1.85] text-studio-muted">
-            현대L&amp;C 보닥필름 경남 총판/대리점 및 현대리바트·삼성 파트너십을 기반으로 검증된 정품 자재만 공급·시공합니다.
+            해운대 로드숍의 비싼 임대료 거품을 견적에 얹지 않습니다. 1층 30년 세월의 실무 자재 베이스 위에 2층 100% 예약제 프라이빗 상담 쇼룸을 직접 운영해, 아낀 고정비를 오직 고객 집의 마감 스펙에 씁니다.
           </p>
           <div class="mt-6 grid grid-cols-2 gap-4 border-t border-studio-line pt-6 text-xs">
             <div>
-              <p class="font-semibold text-studio-charcoal">1F 건자재 도소매</p>
+              <p class="font-semibold text-studio-charcoal">1F 30년 실무 자재 베이스</p>
               <p class="mt-1 leading-relaxed text-studio-muted">
-                보닥필름·준불연 보닥월·벽지·바닥재·부자재 재고 직공급
+                현대L&amp;C 보닥필름 경남 총판 · 준불연 보닥월 · 1등급 창호·마루·부자재 직공급
               </p>
             </div>
             <div>
-              <p class="font-semibold text-studio-charcoal">2F 인테리어 쇼룸</p>
+              <p class="font-semibold text-studio-charcoal">2F 100% 예약제 프라이빗 쇼룸</p>
               <p class="mt-1 leading-relaxed text-studio-muted">
-                실물 샘플 비교 및 1:1 맞춤 설계·견적 상담 (사전 예약 권장)
+                3D 설계 · 실물 샘플 비교 · 현대리바트 본사 직영(3년 A/S) 이중 안심 계약 상담
               </p>
             </div>
           </div>

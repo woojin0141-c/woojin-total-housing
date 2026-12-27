@@ -51,7 +51,7 @@ beforeImages:
     alt: "시공 전 1993년 구축의 오래된 대리석 아트월과 어두운 바닥재가 있던 거실"
   - src: "/images/projects/busan-saha-44py-full-remodeling/before-02.webp"
     alt: "시공 전 낡은 벽타일과 구형 싱크대가 설치되어 있던 기존 주방 상태"
-blogUrl: "https://blog.naver.com/woojin0141/224347231712"
+blogUrl: "https://blog.naver.com/woojin0141/224217915488"
 ---
 
 ## 프로젝트 개요
@@ -77,4 +77,4 @@ blogUrl: "https://blog.naver.com/woojin0141/224347231712"
 
 30년 넘은 구축 아파트의 낡은 흔적을 완전히 지우고, 부드러운 곡선 마감과 은은한 간접조명이 어우러진 44평 하이엔드 주거 공간으로 완성했습니다.
 
-> 자세한 시공 전후 비교와 세부 공정은 [우진토탈하우징 네이버 블로그 원문](https://blog.naver.com/woojin0141/224347231712)에서도 확인하실 수 있습니다.
+> 자세한 시공 전후 비교와 세부 공정은 [우진토탈하우징 네이버 블로그 원문](https://blog.naver.com/woojin0141/224217915488)에서도 확인하실 수 있습니다.
