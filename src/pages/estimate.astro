@@ -452,8 +452,8 @@ const bootstrapPayload = {
         })();
       </script>
 
-      <!-- 고객별 상담 견적서 보관함 (날짜 · 고객명/현장명 다중 저장 · 불러오기 · 최종 확정 계약서 연동) -->
-      <div class="mt-6 border border-studio-charcoal bg-studio-ivory p-4 sm:p-5">
+      <!-- 고객별 상담 견적서 보관함 (스태프 전용 ?staff=1 모드에서만 표시) -->
+      <div data-staff-only class="mt-6 hidden border border-studio-charcoal bg-studio-ivory p-4 sm:p-5">
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div class="flex flex-wrap items-center gap-2">
             <span class="text-[10px] font-semibold tracking-[0.16em] text-studio-muted uppercase">
@@ -716,12 +716,13 @@ const bootstrapPayload = {
                 </div>
               </div>
 
-              <!-- ④ 상담용 견적 복사 + 계약서 작성 + 원클릭 상담 신청 버튼 -->
+              <!-- ④ 상담용 견적 복사 + 원클릭 상담 신청 버튼 (계약서 작성은 ?staff=1 스태프 전용) -->
               <div class="mt-4 space-y-2">
                 <button
                   type="button"
+                  data-staff-only
                   data-open-contract-current
-                  class="w-full cursor-pointer border border-studio-charcoal bg-studio-charcoal px-4 py-3 text-xs font-semibold tracking-[0.01em] text-studio-white transition-colors hover:bg-studio-white hover:text-studio-charcoal"
+                  class="hidden w-full cursor-pointer border border-studio-charcoal bg-studio-charcoal px-4 py-3 text-xs font-semibold tracking-[0.01em] text-studio-white transition-colors hover:bg-studio-white hover:text-studio-charcoal"
                 >
                   최종 확정 · 이 견적으로 계약서 작성 &rarr;
                 </button>
@@ -731,12 +732,12 @@ const bootstrapPayload = {
                     data-copy-estimate
                     class="cursor-pointer border border-studio-line bg-studio-ivory px-2.5 py-2.5 text-[11px] font-semibold text-studio-charcoal transition-colors hover:border-studio-charcoal"
                   >
-                    상담 내역 복사
+                    견적 요약 복사
                   </button>
                   <button
                     type="button"
                     data-handoff-inquiry
-                    class="cursor-pointer border border-studio-line bg-studio-white px-2.5 py-2.5 text-[11px] font-semibold text-studio-charcoal transition-colors hover:border-studio-charcoal"
+                    class="cursor-pointer border border-studio-charcoal bg-studio-charcoal px-2.5 py-2.5 text-[11px] font-semibold text-studio-white transition-colors hover:bg-studio-white hover:text-studio-charcoal"
                   >
                     상담 예약 전달 &rarr;
                   </button>
@@ -2614,11 +2615,20 @@ const bootstrapPayload = {
         window.open(targetUrl, '_blank', 'noopener');
       });
 
+      // 스태프 전용 모드(?staff=1)일 때만 내부 견적서 보관함·계약서 작성 UI 노출
+      const isStaffMode = new URLSearchParams(window.location.search).get('staff') === '1';
+      if (isStaffMode) {
+        document.querySelectorAll('[data-staff-only]').forEach((node) => {
+          node.classList.remove('hidden');
+        });
+      }
+
       // 저장된 견적서 액션 + 현재 견적 계약서 버튼 위임
       document.addEventListener('click', (e) => {
         const el = e.target as HTMLElement;
 
         if (el?.closest('[data-open-contract-current]')) {
+          if (!isStaffMode) return;
           openContractModal(buildCurrentQuoteRecord(currentQuoteId));
           return;
         }
