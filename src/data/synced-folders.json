@@ -1,6 +1,102 @@
 {
   "synced": [
     {
+      "folderId": "manual-hwamyeong-daelim-ssangyong-24py",
+      "maskedFolderName": "화명동대림쌍용24평",
+      "slug": "busan-bukgu-hwamyeong-daelim-ssangyong-24py",
+      "title": "체리몰딩 구축에서 밝은 화이트 신혼집으로 — 부산 북구 화명동 대림쌍용강변타운 24평 리모델링",
+      "markdownPath": "src/content/projects/busan-bukgu-hwamyeong-daelim-ssangyong-24py.md",
+      "blogMatched": false,
+      "manualOverride": true,
+      "imageCounts": {
+        "cover": 1,
+        "detail": 6,
+        "before": 2,
+        "excluded": 0
+      },
+      "syncedAt": "2026-12-27T03:40:04.000Z"
+    },
+    {
+      "folderId": "manual-2504-jangrim-wilderheim-24py-reform",
+      "maskedFolderName": "25.04 장림윌더하임24평 리폼필름,도배,장판2.2t",
+      "slug": "busan-saha-jangrim-wilderheim-24py-reform",
+      "title": "현대L&C 보닥필름 리폼 + 2.2T 장판·실크도배, 부산 사하구 장림동 윌더하임 24평 실속 리뉴얼",
+      "markdownPath": "src/content/projects/busan-saha-jangrim-wilderheim-24py-reform.md",
+      "blogMatched": false,
+      "manualOverride": true,
+      "imageCounts": {
+        "cover": 1,
+        "detail": 6,
+        "before": 0,
+        "excluded": 0
+      },
+      "syncedAt": "2026-12-27T03:40:04.000Z"
+    },
+    {
+      "folderId": "manual-2407-guseo-lotte-castle-1",
+      "maskedFolderName": "24.07 구서롯데캐슬1단지",
+      "slug": "busan-geumjeong-guseo-lotte-castle-remodeling",
+      "title": "스톤 텍스처 무몰딩 벽면 & 실링팬 — 부산 금정구 구서롯데캐슬1단지 대형 구축 하이엔드 리모델링",
+      "markdownPath": "src/content/projects/busan-geumjeong-guseo-lotte-castle-remodeling.md",
+      "blogMatched": false,
+      "manualOverride": true,
+      "imageCounts": {
+        "cover": 1,
+        "detail": 7,
+        "before": 2,
+        "excluded": 0
+      },
+      "syncedAt": "2026-12-27T03:40:04.000Z"
+    },
+    {
+      "folderId": "manual-2407-hadan-skview",
+      "maskedFolderName": "24.07 하단SK뷰",
+      "slug": "busan-saha-hadan-skview-remodeling",
+      "title": "우드 실링팬 & 아치형 동선 없이도 따뜻한 우드·화이트 미니멀 — 부산 사하구 하단 SK뷰 리모델링",
+      "markdownPath": "src/content/projects/busan-saha-hadan-skview-remodeling.md",
+      "blogMatched": false,
+      "manualOverride": true,
+      "imageCounts": {
+        "cover": 1,
+        "detail": 7,
+        "before": 2,
+        "excluded": 0
+      },
+      "syncedAt": "2026-12-27T03:40:04.000Z"
+    },
+    {
+      "folderId": "manual-2410-choryang-dongwon",
+      "maskedFolderName": "24.10 초량동원",
+      "slug": "busan-donggu-choryang-dongwon-remodeling",
+      "title": "라운드 우물 간접조명 & 블랙 실링팬 — 부산 동구 초량동원로얄듀크 파노라마 뷰 전체 리모델링",
+      "markdownPath": "src/content/projects/busan-donggu-choryang-dongwon-remodeling.md",
+      "blogMatched": false,
+      "manualOverride": true,
+      "imageCounts": {
+        "cover": 1,
+        "detail": 7,
+        "before": 2,
+        "excluded": 0
+      },
+      "syncedAt": "2026-12-27T03:40:04.000Z"
+    },
+    {
+      "folderId": "manual-hakjang-muhak-32py",
+      "maskedFolderName": "학장무학32평",
+      "slug": "busan-sasang-hakjang-muhak-32py-remodeling",
+      "title": "무몰딩·히든도어·프레임리스 유리 중문 — 부산 사상구 학장동 무학아파트 32평 올화이트 미니멀 리모델링",
+      "markdownPath": "src/content/projects/busan-sasang-hakjang-muhak-32py-remodeling.md",
+      "blogMatched": false,
+      "manualOverride": true,
+      "imageCounts": {
+        "cover": 1,
+        "detail": 7,
+        "before": 0,
+        "excluded": 0
+      },
+      "syncedAt": "2026-12-27T03:40:04.000Z"
+    },
+    {
       "folderId": "manual-2612-daeyeon-lotte-castle-25py",
       "maskedFolderName": "26.12 대연롯데캐슬레전드",
       "slug": "busan-namgu-daeyeon-lotte-castle-25py-remodeling",

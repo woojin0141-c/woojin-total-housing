@@ -137,7 +137,7 @@ async function fetchCloudflareTraffic(dates) {
             sum { visits }
           }
           topPages: rumPageloadEventsAdaptiveGroups(
-            limit: 5
+            limit: 10
             orderBy: [sum_visits_DESC]
             filter: { siteTag: $siteTag, datetime_geq: $wStart, datetime_lt: $yEnd }
           ) {
@@ -146,7 +146,7 @@ async function fetchCloudflareTraffic(dates) {
             dimensions { requestPath }
           }
           topReferrers: rumPageloadEventsAdaptiveGroups(
-            limit: 5
+            limit: 15
             orderBy: [sum_visits_DESC]
             filter: { siteTag: $siteTag, datetime_geq: $wStart, datetime_lt: $yEnd }
           ) {
@@ -187,21 +187,25 @@ async function fetchCloudflareTraffic(dates) {
     const y = acct.yesterday?.[0] || { count: 0, sum: { visits: 0 } };
     const w = acct.week?.[0] || { count: 0, sum: { visits: 0 } };
 
+    const topPages = (acct.topPages || []).map((row) => ({
+      path: row.dimensions?.requestPath || '/',
+      visits: Number(row.sum?.visits || 0),
+      pageviews: Number(row.count || 0),
+    }));
+    const topReferrers = (acct.topReferrers || []).map((row) => ({
+      host: row.dimensions?.refererHost || '직접 접속 (Direct)',
+      visits: Number(row.sum?.visits || 0),
+    }));
+
     return {
       status: 'ok',
       yesterdayVisits: Number(y.sum?.visits || 0),
       yesterdayPageviews: Number(y.count || 0),
       weekVisits: Number(w.sum?.visits || 0),
       weekPageviews: Number(w.count || 0),
-      topPages: (acct.topPages || []).map((row) => ({
-        path: row.dimensions?.requestPath || '/',
-        visits: Number(row.sum?.visits || 0),
-        pageviews: Number(row.count || 0),
-      })),
-      topReferrers: (acct.topReferrers || []).map((row) => ({
-        host: row.dimensions?.refererHost || '직접 접속 (Direct)',
-        visits: Number(row.sum?.visits || 0),
-      })),
+      topPages,
+      topReferrers,
+      channelBreakdown: classifyTrafficChannels(topReferrers, topPages),
     };
   } catch (err) {
     return {
@@ -382,6 +386,55 @@ async function checkServicesHealth() {
 // ============================================================
 // 4. 보고서 포맷 생성 (Markdown · Slack · HTML Email)
 // ============================================================
+function classifyTrafficChannels(referrers = [], pages = []) {
+  const buckets = new Map();
+  const add = (label, visits) => {
+    if (!visits) return;
+    buckets.set(label, (buckets.get(label) || 0) + visits);
+  };
+
+  for (const r of referrers) {
+    const h = String(r.host || '').toLowerCase();
+    const v = Number(r.visits || 0);
+    if (!h || h.includes('직접') || h === 'direct' || h.includes('woojin-total-housing.pages.dev')) {
+      add('직접 접속 · 즐겨찾기/링크', v);
+    } else if (h.includes('blog.naver.com') || h.includes('m.blog.naver.com')) {
+      add('네이버 블로그 (woojin0141)', v);
+    } else if (h.includes('map.naver.com') || h.includes('place.naver.com') || h.includes('m.place.naver.com')) {
+      add('네이버 스마트플레이스/지도', v);
+    } else if (h.includes('naver.com')) {
+      add('네이버 검색', v);
+    } else if (h.includes('google.')) {
+      add('구글 검색 · 지도', v);
+    } else if (h.includes('daangn.') || h.includes('karrot')) {
+      add('당근 비즈프로필', v);
+    } else if (h.includes('youtube.com') || h.includes('youtu.be')) {
+      add('유튜브 (@인실반)', v);
+    } else if (h.includes('instagram.com') || h.includes('l.instagram.com')) {
+      add('인스타그램 (@insil_van)', v);
+    } else if (h.includes('bing.com') || h.includes('chatgpt.com') || h.includes('perplexity.ai') || h.includes('claude.ai')) {
+      add('AI 검색 · Bing (ChatGPT/Perplexity)', v);
+    } else if (h.includes('daum.net') || h.includes('kakao.com')) {
+      add('다음 · 카카오', v);
+    } else {
+      add(`기타 외부 (${r.host})`, v);
+    }
+  }
+
+  const landingHighlights = {
+    daangnVisits: pages.filter((p) => String(p.path || '').startsWith('/daangn')).reduce((s, p) => s + Number(p.visits || 0), 0),
+    estimateVisits: pages.filter((p) => String(p.path || '').startsWith('/estimate')).reduce((s, p) => s + Number(p.visits || 0), 0),
+    guideVisits: pages.filter((p) => String(p.path || '').startsWith('/guides')).reduce((s, p) => s + Number(p.visits || 0), 0),
+    projectVisits: pages.filter((p) => String(p.path || '').startsWith('/projects')).reduce((s, p) => s + Number(p.visits || 0), 0),
+  };
+
+  const channels = Array.from(buckets.entries())
+    .map(([channel, visits]) => ({ channel, visits }))
+    .sort((a, b) => b.visits - a.visits);
+
+  return { channels, landingHighlights };
+}
+
 function escapeHtml(text) {
   return String(text ?? '')
     .replace(/&/g, '&amp;')
@@ -412,15 +465,27 @@ function buildReports({ dates, traffic, gsc, health }) {
     `- ${trafficLine}`,
   ];
 
+  const channels = traffic.channelBreakdown?.channels || classifyTrafficChannels(traffic.topReferrers, traffic.topPages).channels;
+  const landing = traffic.channelBreakdown?.landingHighlights || classifyTrafficChannels(traffic.topReferrers, traffic.topPages).landingHighlights;
+
+  if (channels.length > 0) {
+    mdLines.push('', '### 최근 7일 채널별 유입 분석');
+    for (const c of channels.slice(0, 7)) {
+      mdLines.push(`- ${c.channel} — ${c.visits}명`);
+    }
+    mdLines.push(
+      `- 주요 랜딩 방문: 시공 사례 ${landing.projectVisits}명 · 가이드 ${landing.guideVisits}명 · 셀프 견적 ${landing.estimateVisits}명 · 당근 혜택 ${landing.daangnVisits}명`
+    );
+  }
   if (traffic.topPages?.length > 0) {
     mdLines.push('', '### 최근 7일 인기 페이지 Top 5');
-    for (const p of traffic.topPages) {
+    for (const p of traffic.topPages.slice(0, 5)) {
       mdLines.push(`- \`${p.path}\` — 방문 ${p.visits}명 / 조회 ${p.pageviews}회`);
     }
   }
   if (traffic.topReferrers?.length > 0) {
-    mdLines.push('', '### 최근 7일 유입 경로 Top 5');
-    for (const r of traffic.topReferrers) {
+    mdLines.push('', '### 최근 7일 원시 유입 도메인 Top 5');
+    for (const r of traffic.topReferrers.slice(0, 5)) {
       mdLines.push(`- ${r.host} — ${r.visits}명`);
     }
   }
@@ -449,11 +514,12 @@ function buildReports({ dates, traffic, gsc, health }) {
     '',
     `*1) 접속자 현황*`,
     `• ${trafficLine.replace(/\*\*/g, '*')}`,
+    ...(channels.length
+      ? [`• 채널별 유입(7일): ${channels.slice(0, 4).map((c) => `${c.channel}(${c.visits})`).join(', ')}`]
+      : []),
+    `• 주요 랜딩(7일): 사례 ${landing.projectVisits} · 가이드 ${landing.guideVisits} · 셀프견적 ${landing.estimateVisits} · 당근 ${landing.daangnVisits}`,
     ...(traffic.topPages?.length
       ? [`• 인기 페이지: ${traffic.topPages.slice(0, 3).map((p) => `${p.path}(${p.visits})`).join(', ')}`]
-      : []),
-    ...(traffic.topReferrers?.length
-      ? [`• 유입 경로: ${traffic.topReferrers.slice(0, 3).map((r) => `${r.host}(${r.visits})`).join(', ')}`]
       : []),
     '',
     `*2) 검색 키워드 유입 (구글)*`,
@@ -501,8 +567,19 @@ function buildReports({ dates, traffic, gsc, health }) {
       <p style="margin:0;font-size:11px;letter-spacing:0.12em;color:#6B6A66;text-transform:uppercase;">WOOJIN TOTAL HOUSING · DAILY BRIEFING</p>
       <h1 style="margin:8px 0 20px;font-size:20px;border-bottom:1px solid #181818;padding-bottom:12px;">${escapeHtml(headline)}</h1>
       <div style="background:#F8F7F4;border:1px solid #E5E3DD;padding:16px;margin-bottom:16px;">
-        <h2 style="margin:0 0 8px;font-size:14px;">1. 홈페이지 접속자 현황</h2>
+        <h2 style="margin:0 0 8px;font-size:14px;">1. 홈페이지 접속자 & 채널별 유입 현황</h2>
         <p style="margin:0;font-size:13px;line-height:1.7;">${escapeHtml(trafficLine.replace(/\*\*/g, ''))}</p>
+        ${
+          channels.length
+            ? `<div style="margin-top:10px;padding-top:10px;border-top:1px solid #E5E3DD;font-size:12px;line-height:1.8;">
+                <strong>채널별 유입(7일):</strong> ${channels
+                  .slice(0, 5)
+                  .map((c) => `${escapeHtml(c.channel)} ${c.visits}명`)
+                  .join(' · ')}<br/>
+                <strong>핵심 랜딩(7일):</strong> 시공사례 ${landing.projectVisits}명 · 가이드 ${landing.guideVisits}명 · 셀프견적 ${landing.estimateVisits}명 · 당근혜택 ${landing.daangnVisits}명
+              </div>`
+            : ''
+        }
       </div>
       <div style="background:#FFFFFF;border:1px solid #E5E3DD;padding:16px;margin-bottom:16px;">
         <h2 style="margin:0 0 8px;font-size:14px;">2. 검색 키워드 유입 (Google Search Console)</h2>
