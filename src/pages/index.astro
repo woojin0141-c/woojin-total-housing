@@ -231,6 +231,34 @@ const services = [
     </div>
   </section>
 
+  <!-- 1-1. 실시간 시공 슬롯 안내 (긴급 수주 전환 스트립) -->
+  <section aria-label="실시간 시공 슬롯 안내" class="border-y border-studio-charcoal bg-studio-ivory">
+    <div class="mx-auto flex max-w-[1320px] flex-col items-start justify-between gap-4 px-4 py-4 sm:px-10 lg:flex-row lg:items-center">
+      <div class="flex items-start gap-3 sm:items-center">
+        <span class="mt-0.5 shrink-0 border border-studio-charcoal bg-studio-charcoal px-2 py-0.5 text-[10px] font-semibold tracking-[0.12em] text-studio-white uppercase sm:mt-0">
+          LIVE SLOT
+        </span>
+        <p class="text-xs font-medium leading-relaxed text-studio-charcoal sm:text-sm">
+          2027년 1월 단기 착공(창호·거주 중 욕실/주방·신학기 아이방·보닥필름) 및 2~3월 올수리 월 4세대 선계약 상담 접수 중
+        </p>
+      </div>
+      <div class="flex w-full shrink-0 flex-wrap items-center gap-2.5 sm:w-auto">
+        <a
+          href="/estimate"
+          class="inline-flex flex-1 items-center justify-center border border-studio-charcoal bg-studio-charcoal px-4 py-2 text-xs font-medium text-studio-white transition-colors hover:bg-studio-white hover:text-studio-charcoal sm:flex-none"
+        >
+          30초 가견적 보기 &rarr;
+        </a>
+        <a
+          href="/#reservation"
+          class="inline-flex flex-1 items-center justify-center border border-studio-charcoal bg-studio-white px-4 py-2 text-xs font-medium text-studio-charcoal transition-colors hover:bg-studio-ivory sm:flex-none"
+        >
+          무료 실측·쇼룸 예약 &rarr;
+        </a>
+      </div>
+    </div>
+  </section>
+
   <!-- 1-2. 공식·주요 취급 브랜드 모노톤 마퀴 바 (1F 건자재 직영 · 정품 유통 신뢰 스트립) -->
   {brandPartners.length > 0 && (
     <section aria-label="주요 취급 브랜드 안내" class="border-t border-studio-line bg-studio-white py-6">
@@ -1259,8 +1287,10 @@ const services = [
       const feedback = document.getElementById('inquiry-feedback');
       if (!form || !feedback) return;
 
-      // URL 쿼리(?location=...&area=...&scope=...&budget=...&ref=...&estimateSummary=...) 및 sessionStorage 연동 자동 입력
-      const params = new URLSearchParams(window.location.search);
+      // URL 쿼리(?location=...&area=...&scope=...&budget=...&timing=...&grade=...&ref=...&estimateSummary=...) 및 #reservation?... + sessionStorage 연동 자동 입력
+      const rawHash = window.location.hash || '';
+      const hashQuery = rawHash.includes('?') ? rawHash.slice(rawHash.indexOf('?') + 1) : '';
+      const params = new URLSearchParams(window.location.search || hashQuery);
       let storedHandoff = null;
       try {
         const raw = window.sessionStorage.getItem('woojin_estimate_handoff');
@@ -1276,6 +1306,8 @@ const services = [
       const prefillArea = params.get('area') || (storedHandoff && storedHandoff.area) || '';
       const prefillScope = params.get('scope') || (storedHandoff && storedHandoff.scope) || '';
       const prefillBudget = params.get('budget') || (storedHandoff && storedHandoff.budget) || '';
+      const prefillTiming = params.get('timing') || (storedHandoff && storedHandoff.timing) || '';
+      const prefillGrade = params.get('grade') || (storedHandoff && storedHandoff.grade) || '';
       const prefillRef = params.get('ref');
       const prefillEstimateSummary =
         (storedHandoff && storedHandoff.summary) || params.get('estimateSummary') || '';
@@ -1290,6 +1322,7 @@ const services = [
       if (prefillLocation) setVal('inquiry-location', prefillLocation);
       if (prefillArea) setVal('inquiry-area', prefillArea);
       if (prefillBudget) setVal('inquiry-budget', prefillBudget);
+      if (prefillTiming) setVal('inquiry-schedule', prefillTiming);
       if (prefillScope) {
         const scopeRadios = Array.from(form.querySelectorAll('input[name="scope"]'));
         const matchedRadio = scopeRadios.find(
@@ -1303,6 +1336,21 @@ const services = [
         const msgEl = document.getElementById('inquiry-message');
         if (msgEl && 'value' in msgEl) {
           msgEl.value = prefillEstimateSummary;
+          if ('rows' in msgEl) msgEl.rows = 7;
+        }
+      } else if (prefillTiming || prefillGrade) {
+        const msgEl = document.getElementById('inquiry-message');
+        if (msgEl && 'value' in msgEl && !String(msgEl.value).trim()) {
+          const lines = [
+            '[30초 셀프 가견적 선택 조건]',
+            prefillScope ? `- 시공 유형: ${prefillScope}` : '',
+            prefillArea ? `- 평형대: ${prefillArea}` : '',
+            prefillTiming ? `- 희망 착공 시기: ${prefillTiming}` : '',
+            prefillGrade ? `- 마감 등급: ${prefillGrade}` : '',
+            prefillBudget ? `- 참고 예산 범위: ${prefillBudget}` : '',
+            '위 조건으로 2층 쇼룸 무료 상담 및 현장 실측을 신청합니다.',
+          ].filter(Boolean);
+          msgEl.value = lines.join('\n');
           if ('rows' in msgEl) msgEl.rows = 7;
         }
       } else if (prefillRef) {

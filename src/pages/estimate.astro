@@ -168,6 +168,290 @@ const bootstrapPayload = {
         </div>
       </div>
 
+      <!-- 30초 셀프 가견적기 MVP (시공 유형 · 평형대 · 착공 시기 · 마감 등급 → 즉시 참고 범위 & 예약 연동) -->
+      <div id="quick-30s-estimator" class="mt-8 border border-studio-charcoal bg-studio-white p-5 sm:p-8">
+        <div class="flex flex-wrap items-end justify-between gap-4 border-b border-studio-line pb-5">
+          <div>
+            <p class="text-[11px] font-semibold tracking-[0.16em] text-studio-muted uppercase">
+              30-Second Quick Estimate · Instant Reference
+            </p>
+            <h2 class="mt-1.5 text-xl font-semibold tracking-[-0.025em] text-studio-charcoal sm:text-2xl">
+              30초 셀프 가견적기
+            </h2>
+            <p class="mt-1 text-xs leading-relaxed text-studio-muted">
+              시공 유형·평형·희망 시기만 선택하면 예상 공사 기간과 참고 예산 범위를 바로 확인하고 2층 쇼룸 무료 상담으로 연결할 수 있습니다.
+            </p>
+          </div>
+          <a
+            href="#estimator-tabs"
+            class="border-b border-studio-charcoal pb-0.5 text-xs font-medium text-studio-charcoal hover:opacity-65"
+          >
+            자재별 상세 비주얼 견적기로 바로 이동 &darr;
+          </a>
+        </div>
+
+        <div class="mt-6 grid gap-8 lg:grid-cols-12">
+          <div class="space-y-6 lg:col-span-8">
+            <!-- Step 1: 시공 유형 -->
+            <div>
+              <p class="text-xs font-semibold tracking-[0.06em] text-studio-charcoal">
+                STEP 1. 시공 유형 선택
+              </p>
+              <div class="mt-2.5 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3" data-q30-group="type">
+                <button type="button" data-q30-val="full" class="q30-btn cursor-pointer border border-studio-charcoal bg-studio-charcoal p-3.5 text-left text-studio-white transition-colors">
+                  <span class="block text-xs font-semibold">① 전체 올수리</span>
+                  <span class="mt-1 block text-[11px] opacity-80">기초 ~ 하이엔드 전 범위</span>
+                </button>
+                <button type="button" data-q30-val="partial" class="q30-btn cursor-pointer border border-studio-line bg-studio-white p-3.5 text-left text-studio-charcoal transition-colors hover:border-studio-charcoal">
+                  <span class="block text-xs font-semibold">② 거주 중 부분 시공</span>
+                  <span class="mt-1 block text-[11px] text-studio-muted">욕실·주방·중문 (1월 단기 착공)</span>
+                </button>
+                <button type="button" data-q30-val="window" class="q30-btn cursor-pointer border border-studio-line bg-studio-white p-3.5 text-left text-studio-charcoal transition-colors hover:border-studio-charcoal">
+                  <span class="block text-xs font-semibold">③ 1등급 창호·단열·결로</span>
+                  <span class="mt-1 block text-[11px] text-studio-muted">5대 브랜드 창호 (1월 단기 착공)</span>
+                </button>
+                <button type="button" data-q30-val="kids" class="q30-btn cursor-pointer border border-studio-line bg-studio-white p-3.5 text-left text-studio-charcoal transition-colors hover:border-studio-charcoal">
+                  <span class="block text-xs font-semibold">④ 신학기 아이방·맞춤가구</span>
+                  <span class="mt-1 block text-[11px] text-studio-muted">현대리바트 더룸 솔루션 직영</span>
+                </button>
+                <button type="button" data-q30-val="film" class="q30-btn cursor-pointer border border-studio-line bg-studio-white p-3.5 text-left text-studio-charcoal transition-colors hover:border-studio-charcoal sm:col-span-2 lg:col-span-2">
+                  <span class="block text-xs font-semibold">⑤ 보닥필름 원톤 리폼</span>
+                  <span class="mt-1 block text-[11px] text-studio-muted">교체 대비 50~70% 비용 절감 · 경남 총판 정품</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Step 2: 평형대 -->
+            <div>
+              <p class="text-xs font-semibold tracking-[0.06em] text-studio-charcoal">
+                STEP 2. 평형대 선택
+              </p>
+              <div class="mt-2.5 grid grid-cols-2 gap-2.5 sm:grid-cols-4" data-q30-group="area">
+                <button type="button" data-q30-val="20평대(59~82㎡)" class="q30-btn cursor-pointer border border-studio-line bg-studio-white px-3 py-2.5 text-xs font-medium text-studio-charcoal transition-colors hover:border-studio-charcoal">
+                  20평대(59~82㎡)
+                </button>
+                <button type="button" data-q30-val="30평대(84~115㎡)" class="q30-btn cursor-pointer border border-studio-charcoal bg-studio-charcoal px-3 py-2.5 text-xs font-medium text-studio-white transition-colors">
+                  30평대(84~115㎡)
+                </button>
+                <button type="button" data-q30-val="40평대 이상(129㎡+)" class="q30-btn cursor-pointer border border-studio-line bg-studio-white px-3 py-2.5 text-xs font-medium text-studio-charcoal transition-colors hover:border-studio-charcoal">
+                  40평대 이상(129㎡+)
+                </button>
+                <button type="button" data-q30-val="단독·상가·관공서" class="q30-btn cursor-pointer border border-studio-line bg-studio-white px-3 py-2.5 text-xs font-medium text-studio-charcoal transition-colors hover:border-studio-charcoal">
+                  단독·상가·관공서
+                </button>
+              </div>
+            </div>
+
+            <!-- Step 3: 희망 착공 시기 -->
+            <div>
+              <p class="text-xs font-semibold tracking-[0.06em] text-studio-charcoal">
+                STEP 3. 희망 착공 시기
+              </p>
+              <div class="mt-2.5 grid grid-cols-2 gap-2.5 sm:grid-cols-4" data-q30-group="timing">
+                <button type="button" data-q30-val="2027년 1월 (긴급·단기)" class="q30-btn cursor-pointer border border-studio-charcoal bg-studio-charcoal px-3 py-2.5 text-xs font-medium text-studio-white transition-colors">
+                  2027년 1월 (긴급·단기)
+                </button>
+                <button type="button" data-q30-val="2027년 2월" class="q30-btn cursor-pointer border border-studio-line bg-studio-white px-3 py-2.5 text-xs font-medium text-studio-charcoal transition-colors hover:border-studio-charcoal">
+                  2027년 2월
+                </button>
+                <button type="button" data-q30-val="2027년 3월 이후" class="q30-btn cursor-pointer border border-studio-line bg-studio-white px-3 py-2.5 text-xs font-medium text-studio-charcoal transition-colors hover:border-studio-charcoal">
+                  2027년 3월 이후
+                </button>
+                <button type="button" data-q30-val="미정·상담 후 결정" class="q30-btn cursor-pointer border border-studio-line bg-studio-white px-3 py-2.5 text-xs font-medium text-studio-charcoal transition-colors hover:border-studio-charcoal">
+                  미정·상담 후 결정
+                </button>
+              </div>
+            </div>
+
+            <!-- Step 4: 마감 등급 (전체 올수리 선택 시 표시) -->
+            <div id="q30-grade-wrap">
+              <p class="text-xs font-semibold tracking-[0.06em] text-studio-charcoal">
+                STEP 4. 마감 등급 (전체 올수리 기준)
+              </p>
+              <div class="mt-2.5 grid gap-2.5 sm:grid-cols-3" data-q30-group="grade">
+                <button type="button" data-q30-val="실속·기초형" class="q30-btn cursor-pointer border border-studio-line bg-studio-white px-3 py-2.5 text-left text-xs font-medium text-studio-charcoal transition-colors hover:border-studio-charcoal">
+                  실속·기초형
+                </button>
+                <button type="button" data-q30-val="스탠다드(리바트 직영)" class="q30-btn cursor-pointer border border-studio-charcoal bg-studio-charcoal px-3 py-2.5 text-left text-xs font-medium text-studio-white transition-colors">
+                  스탠다드(리바트 직영)
+                </button>
+                <button type="button" data-q30-val="하이엔드(무몰딩·9mm·라인조명)" class="q30-btn cursor-pointer border border-studio-line bg-studio-white px-3 py-2.5 text-left text-xs font-medium text-studio-charcoal transition-colors hover:border-studio-charcoal">
+                  하이엔드(무몰딩·9mm·라인조명)
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 실시간 결과 카드 -->
+          <div class="flex flex-col justify-between border border-studio-charcoal bg-studio-ivory p-5 lg:col-span-4">
+            <div>
+              <p class="text-[10px] font-semibold tracking-[0.16em] text-studio-muted uppercase">
+                Instant Estimate Result
+              </p>
+              <p id="q30-summary-title" class="mt-2 text-sm font-semibold text-studio-charcoal">
+                전체 올수리 · 30평대(84~115㎡)
+              </p>
+              <div class="mt-4 border-y border-studio-line py-4">
+                <p class="text-[11px] text-studio-muted">대략적 참고 예산 범위</p>
+                <p id="q30-budget-text" class="mt-1 text-2xl font-bold tracking-[-0.03em] text-studio-charcoal">
+                  약 4,300만 ~ 5,300만 원
+                </p>
+                <p class="mt-3 text-[11px] text-studio-muted">예상 공사 기간</p>
+                <p id="q30-duration-text" class="mt-0.5 text-sm font-semibold text-studio-charcoal">
+                  약 4주 ~ 5주 (양생 포함)
+                </p>
+              </div>
+              <p class="mt-3.5 text-[11px] leading-relaxed text-studio-muted">
+                현장 실측 및 자재 선택에 따라 변동되는 참고 범위이며, 리바트 직영 공정과 우진 마감 공정을 항목별로 투명하게 구분해 확정 견적서를 드립니다.
+              </p>
+            </div>
+            <div class="mt-5 space-y-2">
+              <a
+                id="q30-cta-link"
+                href="/?scope=%EC%A0%84%EC%B2%B4%20%EB%A6%AC%EB%AA%A8%EB%8D%B8%EB%A7%81#reservation"
+                class="flex w-full items-center justify-center border border-studio-charcoal bg-studio-charcoal px-4 py-3 text-xs font-semibold text-studio-white transition-colors hover:bg-studio-white hover:text-studio-charcoal"
+              >
+                이 조건으로 2층 쇼룸 무료 상담 · 실측 신청 &rarr;
+              </a>
+              <a
+                href={`tel:${company.phone}`}
+                class="flex w-full items-center justify-center border border-studio-line bg-studio-white px-4 py-2.5 text-xs font-medium text-studio-charcoal transition-colors hover:border-studio-charcoal"
+              >
+                바로 전화 상담 ({company.phone})
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <script is:inline>
+        (() => {
+          const root = document.getElementById('quick-30s-estimator');
+          if (!root) return;
+
+          const state = {
+            type: 'full',
+            area: '30평대(84~115㎡)',
+            timing: '2027년 1월 (긴급·단기)',
+            grade: '스탠다드(리바트 직영)',
+          };
+
+          const TYPE_LABELS = {
+            full: { name: '전체 올수리', formScope: '전체 리모델링' },
+            partial: { name: '거주 중 부분 시공 (욕실·주방·중문)', formScope: '부분 시공' },
+            window: { name: '1등급 창호·단열·결로 개선', formScope: '부분 시공' },
+            kids: { name: '신학기 아이방·맞춤가구 (리바트 더룸)', formScope: '부분 시공' },
+            film: { name: '보닥필름 원톤 리폼', formScope: '부분 시공' },
+          };
+
+          const MATRIX = {
+            full: {
+              '20평대(59~82㎡)': {
+                '실속·기초형': ['약 2,200만 ~ 3,000만 원', '약 3주 ~ 4주'],
+                '스탠다드(리바트 직영)': ['약 3,100만 ~ 3,800만 원', '약 4주'],
+                '하이엔드(무몰딩·9mm·라인조명)': ['약 4,000만 ~ 5,000만 원', '약 4주 ~ 5주'],
+              },
+              '30평대(84~115㎡)': {
+                '실속·기초형': ['약 3,200만 ~ 4,200만 원', '약 4주'],
+                '스탠다드(리바트 직영)': ['약 4,300만 ~ 5,300만 원', '약 4주 ~ 5주'],
+                '하이엔드(무몰딩·9mm·라인조명)': ['약 5,500만 ~ 6,800만 원', '약 5주 ~ 6주'],
+              },
+              '40평대 이상(129㎡+)': {
+                '실속·기초형': ['약 4,600만 ~ 5,800만 원', '약 5주'],
+                '스탠다드(리바트 직영)': ['약 6,000만 ~ 7,300만 원', '약 5주 ~ 6주'],
+                '하이엔드(무몰딩·9mm·라인조명)': ['약 7,800만 ~ 9,500만 원+', '약 6주 ~ 8주'],
+              },
+              '단독·상가·관공서': {
+                '실속·기초형': ['현장 실측 후 맞춤 산출 (1,500만~)', '약 2주 ~ 4주'],
+                '스탠다드(리바트 직영)': ['현장 실측 후 맞춤 산출 (3,000만~)', '약 3주 ~ 5주'],
+                '하이엔드(무몰딩·9mm·라인조명)': ['현장 실측 후 3D 설계 제안', '약 4주 ~ 8주'],
+              },
+            },
+            partial: {
+              '20평대(59~82㎡)': ['약 350만 ~ 950만 원', '약 3일 ~ 7일 (거주 중 가능)'],
+              '30평대(84~115㎡)': ['약 450만 ~ 1,350만 원', '약 4일 ~ 10일 (거주 중 가능)'],
+              '40평대 이상(129㎡+)': ['약 650만 ~ 1,800만 원', '약 5일 ~ 12일 (거주 중 가능)'],
+              '단독·상가·관공서': ['현장 실측 후 항목별 산출', '주말·야간 압축 공정 가능'],
+            },
+            window: {
+              '20평대(59~82㎡)': ['약 750만 ~ 1,100만 원 (외부창 단독 시 절감)', '1일 ~ 2일'],
+              '30평대(84~115㎡)': ['약 1,000만 ~ 1,550만 원 (5대 브랜드 비교)', '1일 ~ 2일'],
+              '40평대 이상(129㎡+)': ['약 1,450만 ~ 2,100만 원', '2일 ~ 3일'],
+              '단독·상가·관공서': ['현장 실측 후 창호 스펙 산출', '2일 ~ 4일'],
+            },
+            kids: {
+              '20평대(59~82㎡)': ['약 180만 ~ 320만 원 (1개 방 기준)', '시공 1일 ~ 2일 (제작 2주)'],
+              '30평대(84~115㎡)': ['약 220만 ~ 380만 원 (1개 방 기준)', '시공 1일 ~ 2일 (제작 2주)'],
+              '40평대 이상(129㎡+)': ['약 280만 ~ 550만 원 (1~2개 방)', '시공 2일 (제작 2주)'],
+              '단독·상가·관공서': ['3D 실측 맞춤 수납 설계', '제작 2주 · 시공 1~2일'],
+            },
+            film: {
+              '20평대(59~82㎡)': ['약 120만 ~ 220만 원 (교체 대비 50~70% 절감)', '1일 ~ 2일'],
+              '30평대(84~115㎡)': ['약 170만 ~ 290만 원 (교체 대비 50~70% 절감)', '2일 ~ 3일'],
+              '40평대 이상(129㎡+)': ['약 240만 ~ 390만 원', '2일 ~ 4일'],
+              '단독·상가·관공서': ['방염·준불연 보닥필름 실측 산출', '1일 ~ 3일'],
+            },
+          };
+
+          const gradeWrap = document.getElementById('q30-grade-wrap');
+          const titleEl = document.getElementById('q30-summary-title');
+          const budgetEl = document.getElementById('q30-budget-text');
+          const durEl = document.getElementById('q30-duration-text');
+          const ctaEl = document.getElementById('q30-cta-link');
+
+          const render = () => {
+            const isFull = state.type === 'full';
+            if (gradeWrap) gradeWrap.classList.toggle('hidden', !isFull);
+
+            const info = TYPE_LABELS[state.type];
+            const pair = isFull ? MATRIX.full[state.area][state.grade] : MATRIX[state.type][state.area];
+            const [budget, duration] = pair || ['현장 실측 후 투명 산출', '공정별 협의'];
+
+            if (titleEl) {
+              titleEl.textContent = isFull
+                ? `${info.name} · ${state.area} · ${state.grade}`
+                : `${info.name} · ${state.area}`;
+            }
+            if (budgetEl) budgetEl.textContent = budget;
+            if (durEl) durEl.textContent = duration;
+
+            if (ctaEl) {
+              const qs = new URLSearchParams({
+                scope: info.formScope,
+                area: state.area,
+                timing: state.timing,
+                budget,
+                ref: '30초셀프가견적기',
+              });
+              if (isFull) qs.set('grade', state.grade);
+              ctaEl.setAttribute('href', `/?${qs.toString()}#reservation`);
+            }
+          };
+
+          root.querySelectorAll('[data-q30-group]').forEach((groupEl) => {
+            const key = groupEl.getAttribute('data-q30-group');
+            const btns = Array.from(groupEl.querySelectorAll('[data-q30-val]'));
+            btns.forEach((btn) => {
+              btn.addEventListener('click', () => {
+                state[key] = btn.getAttribute('data-q30-val');
+                btns.forEach((b) => {
+                  const active = b === btn;
+                  b.classList.toggle('border-studio-charcoal', active);
+                  b.classList.toggle('bg-studio-charcoal', active);
+                  b.classList.toggle('text-studio-white', active);
+                  b.classList.toggle('border-studio-line', !active);
+                  b.classList.toggle('bg-studio-white', !active);
+                  b.classList.toggle('text-studio-charcoal', !active);
+                });
+                render();
+              });
+            });
+          });
+
+          render();
+        })();
+      </script>
+
       <!-- 고객별 상담 견적서 보관함 (날짜 · 고객명/현장명 다중 저장 · 불러오기 · 최종 확정 계약서 연동) -->
       <div class="mt-6 border border-studio-charcoal bg-studio-ivory p-4 sm:p-5">
         <div class="flex flex-wrap items-center justify-between gap-3">

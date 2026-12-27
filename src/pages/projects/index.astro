@@ -3,17 +3,87 @@ import { getCollection } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import company from '../../data/company.json';
 
-const allProjects = (await getCollection('projects')).sort(
-  (a, b) => a.data.order - b.data.order
-);
+// 하이엔드·대표 올수리 6대 플래그십 우선 노출 (사상구 저가 편견 해소)
+const FLAGSHIP_PRIORITY = [
+  'busan-dongnae-anlak-skview-74py-remodeling',
+  'busan-namgu-daeyeon-hillstate-prugio-remodeling',
+  'busan-bukgu-hwamyeong-kolon-45py',
+  'busan-haeundae-banyeo-seonsuchon-48py',
+  'busanjingu-samhan-goldenview-35py-remodeling',
+  'gijang-jeonggwan-pastella-bathroom-remodeling',
+];
 
-const categories = ['전체', '주거 리모델링', '상업 공간', '관공서·공공기관'] as const;
+const allProjects = (await getCollection('projects')).sort((a, b) => {
+  const pa = FLAGSHIP_PRIORITY.indexOf(a.id);
+  const pb = FLAGSHIP_PRIORITY.indexOf(b.id);
+  if (pa !== -1 || pb !== -1) {
+    if (pa === -1) return 1;
+    if (pb === -1) return -1;
+    return pa - pb;
+  }
+  return a.data.order - b.data.order;
+});
+
+const FILTER_TIERS = [
+  '전체',
+  '하이엔드 · 대형 올수리',
+  '스탠다드 · 신축 · 리바트',
+  '기초 · 거주 중 부분 · 아이방',
+  '관공서 · 공공기관',
+] as const;
+
+type FilterTier = (typeof FILTER_TIERS)[number];
+
+function classifyProjectTiers(project: (typeof allProjects)[number]): FilterTier[] {
+  const { category, title, area, summary, highlights, materials } = project.data;
+  const blob = [title, area, summary, ...highlights, ...materials].join(' ');
+  const tiers = new Set<FilterTier>();
+
+  if (category === '관공서·공공기관' || category === '상업 공간') {
+    tiers.add('관공서 · 공공기관');
+    return Array.from(tiers);
+  }
+
+  const pyMatch = area.match(/(\d+(?:\.\d+)?)\s*평/);
+  const py = pyMatch ? parseFloat(pyMatch[1]) : 0;
+
+  if (
+    FLAGSHIP_PRIORITY.includes(project.id) ||
+    py >= 40 ||
+    /무몰딩|히든도어|조적욕조|라인조명|대면형|74평|53평|48평|47평|46평|45평|44평|하이엔드/.test(blob)
+  ) {
+    tiers.add('하이엔드 · 대형 올수리');
+  }
+
+  if (
+    /신축|우미린|리바트|30평|31평|32평|33평|34평|35평|호반|더샵|포세린/.test(blob) &&
+    !/아이방|학생방|더룸|더 룸|거주 중|리폼/.test(title)
+  ) {
+    tiers.add('스탠다드 · 신축 · 리바트');
+  }
+
+  if (
+    (py > 0 && py <= 29) ||
+    /거주 중|거주중|부분|아이방|학생방|더룸|더 룸|리폼|보닥필름|창호|샤시|욕실 2개|욕실 단독|욕실 리모델링/.test(blob)
+  ) {
+    tiers.add('기초 · 거주 중 부분 · 아이방');
+  }
+
+  if (tiers.size === 0) {
+    tiers.add('스탠다드 · 신축 · 리바트');
+  }
+
+  return Array.from(tiers);
+}
+
+const projectTierMap = new Map(allProjects.map((p) => [p.id, classifyProjectTiers(p)]));
+
 const categoryCounts = Object.fromEntries(
-  categories.map((cat) => [
-    cat,
-    cat === '전체'
+  FILTER_TIERS.map((tier) => [
+    tier,
+    tier === '전체'
       ? allProjects.length
-      : allProjects.filter((p) => p.data.category === cat).length,
+      : allProjects.filter((p) => (projectTierMap.get(p.id) || []).includes(tier)).length,
   ])
 );
 
@@ -81,11 +151,11 @@ const collectionSchema = {
 
       <div
         role="tablist"
-        aria-label="시공 사례 분류 필터"
+        aria-label="시공 사례 올라운더 3단 필터"
         class="mt-8 flex flex-wrap gap-2"
         data-filter-tabs="archive-projects"
       >
-        {categories.map((cat, idx) => (
+        {FILTER_TIERS.map((cat, idx) => (
           <button
             type="button"
             role="tab"
@@ -115,6 +185,7 @@ const collectionSchema = {
           <article
             class="group flex flex-col"
             data-project-category={project.data.category}
+            data-project-tiers={(projectTierMap.get(project.id) || []).join('|')}
             data-reveal
             data-reveal-delay={String(index % 3)}
           >
@@ -195,8 +266,9 @@ const collectionSchema = {
       const applyFilter = (selected, syncUrl = true) => {
         let visibleCount = 0;
         cards.forEach((card) => {
-          const cat = card.getAttribute('data-project-category');
-          const show = selected === '전체' || cat === selected;
+          const cat = card.getAttribute('data-project-category') || '';
+          const tiers = (card.getAttribute('data-project-tiers') || '').split('|');
+          const show = selected === '전체' || cat === selected || tiers.includes(selected);
           card.classList.toggle('hidden', !show);
           if (show) {
             card.classList.add('is-visible');

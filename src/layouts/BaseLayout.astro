@@ -678,16 +678,15 @@ const navItems = [
           href={`tel:${company.phone}`}
           class="flex min-w-0 items-center justify-center whitespace-nowrap border-r border-studio-line px-2 py-3.5 text-[11px] font-semibold tracking-[0.01em] text-studio-charcoal active:bg-studio-ivory min-[390px]:text-xs"
         >
-          <span class="hidden min-[390px]:inline">전화 상담 ·&nbsp;</span>
-          <span class="min-[390px]:hidden">전화 ·&nbsp;</span>
-          <span>{company.phone}</span>
+          <span class="hidden min-[390px]:inline">전화 상담 ({company.phone})</span>
+          <span class="min-[390px]:hidden">전화 · {company.phone}</span>
         </a>
         <a
-          href="/#reservation"
+          href="/estimate"
           class="flex min-w-0 items-center justify-center whitespace-nowrap bg-studio-charcoal px-2 py-3.5 text-[11px] font-semibold tracking-[0.01em] text-studio-white active:opacity-85 min-[390px]:text-xs"
         >
-          <span class="hidden min-[390px]:inline">무료 견적 · 쇼룸 예약</span>
-          <span class="min-[390px]:hidden">무료 견적 · 예약</span>
+          <span class="hidden min-[390px]:inline">30초 무료 가견적 · 예약</span>
+          <span class="min-[390px]:hidden">30초 가견적 · 예약</span>
         </a>
       </div>
     )}
