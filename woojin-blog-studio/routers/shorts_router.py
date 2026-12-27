@@ -12,12 +12,16 @@ from fastapi.responses import FileResponse, PlainTextResponse
 from pydantic import BaseModel
 
 from services.shorts_bridge import (
+    DuplicateUploadBlockedError,
+    cancel_upload_queue_item,
+    check_shorts_duplicate,
     get_shorts_job,
     get_shorts_status,
     get_viewer_reactions_report,
     list_shorts_jobs,
     list_shorts_outputs,
     list_shorts_projects,
+    list_upload_queues,
     preview_shorts_quality_gate,
     process_pending_upload_queues,
     resolve_safe_media_path,
@@ -51,6 +55,21 @@ class ShortsRenderRequest(BaseModel):
     custom_title: Optional[str] = ""
     custom_description: Optional[str] = ""
     dry_run: bool = False
+    force_duplicate: bool = False
+
+
+class ShortsDuplicateCheckRequest(BaseModel):
+    platform: Optional[str] = "youtube"
+    project_slug: Optional[str] = ""
+    output_id: Optional[str] = ""
+    title: Optional[str] = ""
+    description: Optional[str] = ""
+    cooldown_days: int = 21
+
+
+class ShortsQueueCancelRequest(BaseModel):
+    platform: Optional[str] = "youtube"
+    reason: Optional[str] = "통합관리센터 관리자 수동 취소"
 
 
 class ShortsReactionSyncRequest(BaseModel):
@@ -62,6 +81,8 @@ class LongformRenderRequest(BaseModel):
     query: Optional[str] = "더룸"
     voice_id: Optional[str] = "gemini:Kore"
     target_duration_sec: int = 300
+    style: Optional[str] = "videomug"
+    speed_factor: float = 1.22
     dry_run: bool = False
 
 
@@ -75,6 +96,7 @@ class ShortsUploadRequest(BaseModel):
     description: Optional[str] = ""
     slot_index: int = 0
     dry_run: bool = False
+    force_duplicate: bool = False
 
 
 @router.get("/status")
@@ -97,6 +119,38 @@ def shorts_preview_gate_endpoint(req: ShortsPreviewGateRequest):
     )
 
 
+@router.post("/duplicate-check")
+def shorts_duplicate_check_endpoint(req: ShortsDuplicateCheckRequest):
+    return check_shorts_duplicate(
+        platform=req.platform or "youtube",
+        project_slug=req.project_slug or "",
+        output_id=req.output_id or "",
+        title=req.title or "",
+        description=req.description or "",
+        cooldown_days=req.cooldown_days,
+    )
+
+
+@router.get("/upload-queues")
+def shorts_upload_queues_endpoint():
+    return list_upload_queues()
+
+
+@router.post("/queues/{queue_id}/cancel")
+def shorts_cancel_queue_endpoint(queue_id: str, req: Optional[ShortsQueueCancelRequest] = None):
+    body = req or ShortsQueueCancelRequest()
+    try:
+        return cancel_upload_queue_item(
+            queue_id=queue_id,
+            platform=body.platform or "youtube",
+            reason=body.reason or "통합관리센터 관리자 수동 취소",
+        )
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+
 @router.post("/render")
 def shorts_render_endpoint(req: ShortsRenderRequest):
     try:
@@ -113,8 +167,11 @@ def shorts_render_endpoint(req: ShortsRenderRequest):
             custom_title=req.custom_title or "",
             custom_description=req.custom_description or "",
             dry_run=req.dry_run,
+            force_duplicate=req.force_duplicate,
         )
         return {"ok": True, "job": job}
+    except DuplicateUploadBlockedError as exc:
+        raise HTTPException(status_code=409, detail={"message": str(exc), "duplicate": exc.duplicate_report})
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
 
@@ -174,8 +231,11 @@ def shorts_upload_endpoint(req: ShortsUploadRequest):
             description=req.description or "",
             slot_index=req.slot_index,
             dry_run=req.dry_run,
+            force_duplicate=req.force_duplicate,
         )
         return {"ok": True, "job": job}
+    except DuplicateUploadBlockedError as exc:
+        raise HTTPException(status_code=409, detail={"message": str(exc), "duplicate": exc.duplicate_report})
     except FileNotFoundError as exc:
         raise HTTPException(status_code=404, detail=str(exc))
     except (ValueError, RuntimeError) as exc:
@@ -207,6 +267,8 @@ def shorts_longform_render_endpoint(req: LongformRenderRequest):
         query=req.query or "더룸",
         voice_id=req.voice_id or "gemini:Kore",
         target_duration_sec=req.target_duration_sec,
+        style=req.style or "videomug",
+        speed_factor=req.speed_factor,
         dry_run=req.dry_run,
     )
     return {"ok": True, "job": job}

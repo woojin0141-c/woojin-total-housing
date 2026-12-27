@@ -34,16 +34,20 @@ if str(HERE) not in sys.path:
     sys.path.insert(0, str(HERE))
 
 from sns_safety_guard import (
+    DEFAULT_SITE_COOLDOWN_DAYS,
     DEFAULT_STATE_PATH,
     KST,
     YT_COMMENT_UNIT_COST,
     YT_INSERT_UNIT_COST,
     SafetyBlockError,
+    assert_not_duplicate_upload,
     check_caption_variation_and_ymyl,
+    compute_file_sha256,
     compute_safe_youtube_publish_at,
     enforce_hashtag_hygiene,
     ensure_youtube_conversion_footer,
     handle_youtube_api_error,
+    infer_project_slug,
     inspect_video_media_safety,
     load_safety_state,
     precheck_youtube_upload,
@@ -80,9 +84,10 @@ def parse_meta_txt(meta_path: Path) -> dict[str, Any]:
     sections: dict[str, str] = {}
     cur_key = None
     buf: list[str] = []
+    top_section_tokens = ("제목", "설명란", "태그", "해시태그", "고정 댓글", "최종 영상", "대표 썸네일", "비교 썸네일", "규격", "공통 품질")
     for line in raw.splitlines():
         m = re.match(r"^\[(.+?)\]\s*$", line.strip())
-        if m:
+        if m and any(tok in m.group(1) for tok in top_section_tokens):
             if cur_key is not None:
                 sections[cur_key] = "\n".join(buf).strip()
             cur_key = m.group(1)
@@ -194,6 +199,7 @@ def build_youtube_insert_body(
     publish_at_iso: str,
     contains_synthetic_media: bool = True,
     has_paid_product_placement: bool = False,
+    is_longform: bool = False,
 ) -> dict[str, Any]:
     """Build YouTube Data API v3 `videos.insert` request body strictly enforcing Rule v2026.12."""
     status_obj: dict[str, Any] = {
@@ -202,7 +208,7 @@ def build_youtube_insert_body(
         "selfDeclaredMadeForKids": False,
         "containsSyntheticMedia": bool(contains_synthetic_media),
     }
-    qg = run_youtube_quality_gate(title, description)
+    qg = run_youtube_quality_gate(title, description, is_longform=is_longform)
     return {
         "snippet": {
             "title": qg["title"][:98],
@@ -236,12 +242,17 @@ def upload_video(
     notify_subscribers: bool | None = None,
     allow_over_three_silent: bool = False,
     strict_publish_at: bool = False,
+    allow_duplicate: bool = False,
+    cooldown_days: int = DEFAULT_SITE_COOLDOWN_DAYS,
+    exclude_queue_id: str = "",
     state_path: Path = DEFAULT_STATE_PATH,
     youtube_service: Any = None,
+    is_longform: bool = False,
+    thumbnail_file: Path | None = None,
 ) -> dict[str, Any]:
     """
-    Upload a Short strictly via official `YouTube Data API v3` (`videos.insert`)
-    with full safety pre-checks, mandatory private+publishAt, AI disclosure, and Circuit Breaker.
+    Upload a Short or Longform video strictly via official `YouTube Data API v3` (`videos.insert`)
+    with full safety pre-checks, mandatory private+publishAt, AI disclosure, thumbnail upload, and Circuit Breaker.
     """
     if not video_file.exists():
         raise FileNotFoundError(f"영상 파일이 없습니다: {video_file}")
@@ -252,6 +263,12 @@ def upload_video(
         platform="youtube",
         has_copyrighted_music=has_copyrighted_music,
     )
+    eff_longform = bool(
+        is_longform
+        or float(media_audit.get("duration_sec") or 0.0) > 65.0
+        or "16x9" in video_file.name.lower()
+        or "longform" in str(video_file).lower()
+    )
 
     # 2) Load safety state + unified quality gate (7 typos, legacy Dongnae strip, UTM footer, SEO warnings)
     #    + enforce hashtag <=5, duplicate check, YMYL AI check
@@ -260,9 +277,9 @@ def upload_video(
         description,
         platform="youtube",
         max_tags=5,
-        require_shorts_tag=True,
+        require_shorts_tag=not eff_longform,
     )
-    qg = run_youtube_quality_gate(title, clean_desc, state=state, slug=slug)
+    qg = run_youtube_quality_gate(title, clean_desc, state=state, slug=slug, is_longform=eff_longform)
     title = qg["title"]
     clean_desc = qg["description"]
     if qg["warnings"]:
@@ -275,6 +292,23 @@ def upload_video(
         platform="youtube",
         is_ai_persona=contains_synthetic_media,
     )
+
+    # 2.5) Unified cross-source duplicate upload gate (Studio DB + Queues + Safety Registry + SHA-256)
+    eff_slug = infer_project_slug(slug=slug, video_path=video_file, title=title, description=clean_desc)
+    video_sha256 = compute_file_sha256(video_file)
+    if not allow_duplicate:
+        assert_not_duplicate_upload(
+            platform="youtube",
+            slug=eff_slug,
+            video_path=video_file,
+            title=title,
+            description=clean_desc,
+            cooldown_days=cooldown_days,
+            state=state,
+            state_path=state_path,
+            exclude_queue_id=exclude_queue_id,
+            save_audit_on_block=True,
+        )
 
     # 3) Quota, daily/weekly cap, spacing, and circuit breaker gate
     units_needed = YT_INSERT_UNIT_COST + (YT_COMMENT_UNIT_COST if comment_text.strip() else 0)
@@ -301,6 +335,7 @@ def upload_video(
         publish_at_iso=publish_at_iso,
         contains_synthetic_media=contains_synthetic_media,
         has_paid_product_placement=has_paid_product_placement,
+        is_longform=eff_longform,
     )
 
     if youtube_service is None:
@@ -344,8 +379,23 @@ def upload_video(
 
     assert resp is not None
     vid_id = resp["id"]
-    url = f"https://www.youtube.com/shorts/{vid_id}"
+    url = f"https://www.youtube.com/watch?v={vid_id}" if eff_longform else f"https://www.youtube.com/shorts/{vid_id}"
     print(f"[YouTube API v3 비공개 예약 완료] {url} -> 공개 예정: {publish_kst.strftime('%Y-%m-%d %H:%M KST')}")
+
+    thumbnail_uploaded = False
+    if thumbnail_file and Path(thumbnail_file).exists():
+        try:
+            t_path = Path(thumbnail_file)
+            t_ext = t_path.suffix.lower()
+            t_mime = "image/png" if t_ext == ".png" else "image/jpeg"
+            youtube_service.thumbnails().set(
+                videoId=vid_id,
+                media_body=MediaFileUpload(str(t_path), mimetype=t_mime),
+            ).execute()
+            thumbnail_uploaded = True
+            print(f"[YouTube 썸네일 등록 완료] {t_path.name}")
+        except Exception as e:
+            print(f"[YouTube 썸네일 경고] 썸네일 업로드 건너뜀: {e}")
 
     comment_posted = False
     used_units = YT_INSERT_UNIT_COST
@@ -368,10 +418,15 @@ def upload_video(
 
     record_youtube_upload_success(
         state,
-        slug=slug or video_file.stem,
+        slug=eff_slug or slug or video_file.stem,
         caption=f"{title}\n{clean_desc}",
         hashtags=kept_tags,
         units_used=used_units,
+        video_id=vid_id,
+        video_sha256=video_sha256,
+        file_name=video_file.name,
+        title=title,
+        publish_at_utc=publish_at_iso,
     )
     save_safety_state(state, state_path)
 
@@ -386,6 +441,8 @@ def upload_video(
         "notify_subscribers": eff_notify,
         "hashtags": kept_tags,
         "comment_posted": comment_posted,
+        "thumbnail_uploaded": thumbnail_uploaded,
+        "is_longform": eff_longform,
         "media_audit": media_audit,
     }
 
@@ -409,11 +466,16 @@ def main() -> None:
     parser.add_argument("--title", default=None)
     parser.add_argument("--description", default=None)
     parser.add_argument("--tags", default=None, help="쉼표 구분 태그")
+    parser.add_argument("--slug", default="", help="현장 프로젝트 slug (중복 업로드 검수용)")
     parser.add_argument("--publish-at", default=None, help="예약 공개 UTC ISO 시각 (생략 시 6~24h 지터 자동 배정)")
     parser.add_argument("--slot-index", type=int, default=0, help="당일 슬롯 순번 (0, 1, 2)")
+    parser.add_argument("--allow-duplicate", action="store_true", help="중복 차단 경고 확인 후 강제 업로드 허용 (기본 False)")
     parser.add_argument("--no-synthetic-media", action="store_true", help="실사·육성 전용(AI 합성 미포함)인 경우 지정")
     parser.add_argument("--paid-placement", action="store_true", help="유료 광고 포함 시 지정 (기본 False)")
     parser.add_argument("--copyrighted-music", action="store_true", help="저작권 음원 포함 시 지정 (60초 미만 강제)")
+    parser.add_argument("--longform", action="store_true", help="16:9 롱폼 영상 모드 (#shorts 미강제, utm_medium=longform)")
+    parser.add_argument("--thumbnail", default=None, help="커스텀 썸네일 이미지 경로 (PNG/JPG)")
+    parser.add_argument("--comment", default=None, help="고정 댓글 추천 텍스트")
     parser.add_argument("--secrets", default=None)
     args = parser.parse_args()
 
@@ -423,18 +485,23 @@ def main() -> None:
         title = args.title or meta["title"] or "우진토탈하우징 인테리어 리모델링 #shorts"
         desc = args.description or meta["description"]
         tags = [t.strip() for t in args.tags.split(",") if t.strip()] if args.tags else meta["tags"]
+        comment_text = args.comment if args.comment is not None else meta.get("comment", "")
         res = upload_video(
             Path(args.video),
             title,
             desc,
             tags,
-            comment_text=meta.get("comment", ""),
+            comment_text=comment_text,
             secrets_path=sec,
             publish_at=args.publish_at,
+            slug=args.slug,
             slot_index=args.slot_index,
             contains_synthetic_media=not args.no_synthetic_media,
             has_paid_product_placement=args.paid_placement,
             has_copyrighted_music=args.copyrighted_music,
+            allow_duplicate=args.allow_duplicate,
+            is_longform=args.longform,
+            thumbnail_file=Path(args.thumbnail) if args.thumbnail else None,
         )
         print(json.dumps(res, ensure_ascii=False, indent=2))
     elif args.dir:

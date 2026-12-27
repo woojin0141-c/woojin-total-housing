@@ -693,6 +693,74 @@ class TestSNSSafetyRules(unittest.TestCase):
         lo_score, _ = ap.estimate_project_quality_score(small_partial_proj)
         self.assertGreater(hi_score, lo_score + 50)
 
+    def test_13_instagram_graph_resumable_upload_without_public_url(self) -> None:
+        """Verify official Meta Resumable Upload works when no public HTTPS video_url is supplied."""
+        st = guard.load_safety_state(self.state_path)
+        st["instagram"]["account_ready"] = {
+            "professional_account": True,
+            "two_fa_enabled": True,
+            "manual_warmup_days": 21,
+        }
+        guard.save_safety_state(st, self.state_path)
+
+        fake_mp4 = self.tmp / "resumable_sample.mp4"
+        fake_mp4.write_bytes(b"\x00\x00\x00\x18ftypmp42" + b"0" * 512)
+
+        calls: list[tuple[str, str, dict]] = []
+
+        class _Resp:
+            def __init__(self, status_code: int, body: dict):
+                self.status_code = status_code
+                self._body = body
+
+            def json(self):
+                return self._body
+
+        class _FakeSession:
+            def get(self, url, params=None, timeout=20):
+                calls.append(("GET", url, params or {}))
+                if url.endswith("/content_publishing_limit"):
+                    return _Resp(200, {"data": [{"quota_usage": 0, "config": {"quota_total": 100}}]})
+                return _Resp(200, {"status_code": "FINISHED", "status": "ok"})
+
+            def post(self, url, data=None, headers=None, timeout=30):
+                calls.append(("POST", url, {"data_type": type(data).__name__, "headers": headers or {}, "data": data if isinstance(data, dict) else len(data or b"")}))
+                if url.endswith("/media"):
+                    return _Resp(200, {"id": "CID_RESUMABLE_1", "uri": "https://rupload.facebook.com/ig-api-upload/v22.0/CID_RESUMABLE_1"})
+                if "rupload.facebook.com" in url:
+                    return _Resp(200, {"success": True})
+                if url.endswith("/media_publish"):
+                    return _Resp(200, {"id": "IG_PUB_RESUMABLE_99"})
+                return _Resp(400, {"error": {"code": 400, "message": "unexpected"}})
+
+        orig_audit = ig_up.inspect_video_media_safety
+        ig_up.inspect_video_media_safety = lambda *a, **k: {"duration_sec": 22.0, "has_audio": True, "mean_db": -22.0, "letterbox": False}
+        try:
+            res = ig_up.publish_reel_via_graph_api(
+                fake_mp4,
+                "부산 해운대 신축 입주 인테리어 홈투어! #부산인테리어 #해운대인테리어 #우진토탈하우징",
+                video_public_url=None,
+                slug="test-resumable-unique-site",
+                is_ai_generated=False,
+                allow_duplicate=True,
+                state_path=self.state_path,
+                ig_user_id="178414000000",
+                access_token="TEST_TOKEN_ONLY",
+                session=_FakeSession(),
+                poll_interval_sec=0,
+            )
+        finally:
+            ig_up.inspect_video_media_safety = orig_audit
+
+        self.assertEqual(res["upload_mode"], "resumable")
+        self.assertEqual(res["media_id"], "IG_PUB_RESUMABLE_99")
+        create_call = [c for c in calls if c[0] == "POST" and c[1].endswith("/media")][0]
+        self.assertEqual(create_call[2]["data"].get("upload_type"), "resumable")
+        self.assertNotIn("video_url", create_call[2]["data"])
+        rupload_calls = [c for c in calls if c[0] == "POST" and "rupload.facebook.com" in c[1]]
+        self.assertEqual(len(rupload_calls), 1)
+        self.assertEqual(rupload_calls[0][2]["headers"].get("offset"), "0")
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

@@ -20,6 +20,7 @@ from __future__ import annotations
 import argparse
 import datetime as dt
 import json
+import random
 import re
 import subprocess
 import sys
@@ -504,6 +505,53 @@ JOBS_LOCK = threading.Lock()
 ACTIVE_JOBS: dict[str, dict[str, Any]] = {}
 
 
+def preview_random_pack(count: int = 3, rng: random.Random | None = None) -> list[dict[str, Any]]:
+    """
+    숏츠 제작 스튜디오 랜덤 3편 조합 미리보기:
+    - 자동 생산 가능 포맷 중 서로 다른 3개 포맷 랜덤 선택
+    - 실제 포트폴리오 현장 중 서로 다른 3개 현장 랜덤 선택
+      (최근 21일 내 업로드·대기 중인 현장은 가능한 한 제외 — 중복 업로드 방지)
+    """
+    r = rng or random.SystemRandom()
+    auto_fmts = [f for f in FORMATS_CATALOG if f.get("autopilot_supported")]
+    all_projects = scan_projects()
+    projects = [p for p in all_projects if p.get("photo_count", 0) >= 3] or all_projects
+    try:
+        from sns_safety_guard import get_recently_uploaded_slugs
+        recent = set(get_recently_uploaded_slugs(platform="youtube").keys())
+        fresh = [p for p in projects if p["slug"] not in recent]
+        if len(fresh) >= count:
+            projects = fresh
+    except Exception:
+        pass
+    n = max(1, min(count, len(auto_fmts), len(projects)))
+    picked_fmts = r.sample(auto_fmts, n)
+    picked_projs = r.sample(projects, n)
+    voice_by_id = {v["id"]: v for v in VOICES_CATALOG}
+    em_by_id = {e["id"]: e for e in EMOTIONS_CATALOG}
+    pc_by_id = {p["id"]: p for p in PACES_CATALOG}
+    pack: list[dict[str, Any]] = []
+    for idx, (f, p) in enumerate(zip(picked_fmts, picked_projs), 1):
+        v = voice_by_id.get(f.get("default_voice", ""), VOICES_CATALOG[0])
+        em = em_by_id.get(f.get("default_emotion", "auto"), EMOTIONS_CATALOG[0])
+        pc = pc_by_id.get(f.get("default_pace", "standard"), PACES_CATALOG[0])
+        pack.append({
+            "slot": idx,
+            "format_id": f["id"],
+            "format_num": f.get("num", ""),
+            "format_name": f.get("name", f["id"]),
+            "badge": f.get("badge", ""),
+            "site_slug": p["slug"],
+            "site_title": p["title"],
+            "site_location": p.get("location") or "부산",
+            "site_area": p.get("area") or "",
+            "voice_name": v.get("name", ""),
+            "emotion_name": em.get("name", ""),
+            "pace_name": pc.get("name", ""),
+        })
+    return pack
+
+
 def start_production_job(payload: dict[str, Any]) -> dict[str, Any]:
     job_id = dt.datetime.now().strftime("job_%Y%m%d_%H%M%S")
     job_file = JOBS_DIR / f"{job_id}.json"
@@ -558,6 +606,20 @@ def start_production_job(payload: dict[str, Any]) -> dict[str, Any]:
         cmd += ["--voice-engine", "qwen", "--voice-profile", v_name or "ceo_main"]
     else:
         cmd += ["--voice-engine", "auto"]
+    if upload_mode in ("youtube_safe_schedule", "youtube_then_ig_staggered") and site_slug:
+        try:
+            from sns_safety_guard import check_duplicate_upload
+            dup_chk = check_duplicate_upload(platform="youtube", slug=site_slug)
+            if dup_chk.get("blocked"):
+                job_record["status"] = "blocked_duplicate"
+                job_record["logs"].append(f"[중복 업로드 차단] {dup_chk['reason']}")
+                job_file.write_text(json.dumps(job_record, ensure_ascii=False, indent=2), encoding="utf-8")
+                with JOBS_LOCK:
+                    ACTIVE_JOBS[job_id] = job_record
+                return job_record
+        except Exception:
+            pass
+
     if upload_mode in ("youtube_safe_schedule", "youtube_then_ig_staggered"):
         cmd += ["--auto-upload", "--upload-engine", "api"]
 

@@ -1170,7 +1170,7 @@
                     <span>① 원클릭 숏츠 제작 패널 (블로그 🟢 1위 · 유튜브 미제작 현장 최상단 강조)</span>
                     <div class="no-print" style="display:flex; gap:6px; flex-wrap:wrap;">
                       <button id="btnShortsFetchHooks" class="btn btn-ai btn-sm" onclick="fetchGeminiHooksForShorts()">✨ Gemini 후킹 제목 3안 불러오기</button>
-                      <button class="btn btn-sm" onclick="runShortsQualityGatePreview()">🛡️ 품질 게이트 미리보기</button>
+                      <button class="btn btn-sm" onclick="runShortsQualityGatePreview()">🛡️ 품질·중복 통합 검사</button>
                       <button type="button" class="btn btn-sm" onclick="copyShortsAntigravityPrompt()">📋 안티 요청문 복사</button>
                     </div>
                   </div>
@@ -1279,6 +1279,35 @@
                     </div>
                     <div class="card-title">upload_info.txt 메타 미리보기</div>
                     <pre id="shortsMetaPreviewPre" class="code-block" style="max-height:180px; overflow-y:auto;">결과물을 선택하면 제목·설명란·태그가 표시됩니다.</pre>
+                  </div>
+                </div>
+
+                <!-- 3.5 Upload Queue & Unified Duplicate Guard Control Panel -->
+                <div class="card card-strong mb-12">
+                  <div class="card-title">
+                    <span>🛡️ 업로드 대기열 · 자동/수동 중복 차단 제어판 (21일 현장 쿨다운 · 파일 SHA-256 검증)</span>
+                    <div class="no-print" style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+                      <span id="shortsDupGuardBadge" class="badge badge-GREEN">중복 차단 ON</span>
+                      <span id="shortsQueueSummaryBadge" class="badge">대기 0 · 차단 0</span>
+                      <button type="button" class="btn btn-sm" onclick="loadShortsUploadQueues()">새로고침</button>
+                    </div>
+                  </div>
+                  <div id="shortsDupGuardMeta" class="text-muted mb-12">자동 오토파일럿·예약 대기열·수동 단건 업로드 모두 실제 채널 DB와 대조해 중복 업로드를 자동 차단합니다.</div>
+                  <div class="table-wrap" style="max-height:240px; overflow-y:auto;">
+                    <table>
+                      <thead>
+                        <tr>
+                          <th>채널</th>
+                          <th>현장 · 제목</th>
+                          <th>예약 / 공개 시각</th>
+                          <th>상태 · 차단 사유</th>
+                          <th>제어</th>
+                        </tr>
+                      </thead>
+                      <tbody id="shortsUploadQueuesTbody">
+                        <tr><td colspan="5" class="text-muted">업로드 대기열을 불러오는 중입니다...</td></tr>
+                      </tbody>
+                    </table>
                   </div>
                 </div>
 
@@ -1587,7 +1616,7 @@
 
   <script src="/static/app.js?v=4.2.1"></script>
   <script src="/static/sns_tabs.js"></script>
-  <script src="/static/shorts_tab.js?v=4.2.0"></script>
+  <script src="/static/shorts_tab.js?v=4.3.0"></script>
   <script src="/static/control_center.js?v=4.1.1"></script>
 </body>
 </html>

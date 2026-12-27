@@ -55,6 +55,7 @@ async function loadShortsStudioAll() {
     loadShortsStatus(),
     loadShortsProjects(),
     loadShortsOutputs(),
+    loadShortsUploadQueues(),
     loadShortsJobsList(),
     loadShortsViewerReactions(),
   ]);
@@ -110,6 +111,18 @@ async function loadShortsStatus() {
     const qSub = document.getElementById("shortsKpiQuotaSub");
     if (qVal) qVal.textContent = `${Number(q.videosInsertRemaining || 0)} / ${Number(q.videosInsertCap || 100)}`;
     if (qSub) qSub.textContent = `PT 기준 (${q.ptDate || "-"}) · 오늘 사용 ${Number(q.videosInsertUsed || 0)}회`;
+
+    // 4.5 Unified duplicate guard summary
+    const dg = d.duplicateGuard || {};
+    const dgBadge = document.getElementById("shortsDupGuardBadge");
+    const dgMeta = document.getElementById("shortsDupGuardMeta");
+    if (dgBadge) {
+      dgBadge.className = "badge badge-GREEN";
+      dgBadge.textContent = `자동+수동 중복 차단 ON (${Number(dg.cooldownDays || 21)}일 쿨다운)`;
+    }
+    if (dgMeta) {
+      dgMeta.textContent = `현재 21일 쿨다운 보호 현장 ${Number(dg.recentYoutubeSitesCount || 0)}곳 · 대기열 ${Number(dg.pendingQueueCount || 0)}건 · 중복 차단 ${Number(dg.blockedQueueCount || 0)}건 (실제 유튜브 DB + 대기열 + 파일 해시 대조)`;
+    }
 
     // Populate Format / Voice / Emotion / Pace / Engine / Topic dropdowns + Visual 12-Style Gallery
     const cats = d.catalogs || {};
@@ -416,7 +429,9 @@ async function loadShortsProjects() {
         `<option value="">숏츠로 제작할 시공 현장을 선택하세요...</option>` +
         shortsState.projects
           .map((p) => {
-            const tag = p.recommendedPriority
+            const tag = p.cooldownBlocked
+              ? "🔒 [21일 중복차단] "
+              : p.recommendedPriority
               ? "★ [블로그🟢·쇼츠미제작] "
               : p.youtubeVideoCount === 0
               ? "[미제작] "
@@ -445,7 +460,14 @@ function onShortsProjectSelected() {
     infoEl.textContent = "현장을 선택하면 사진 수, 블로그 순위, 유튜브 제작 여부가 표시됩니다.";
     return;
   }
-  const badge = p.recommendedPriority ? "🟢 쇼츠 제작 1순위 (블로그 인기글 · 유튜브 0편)" : p.youtubeVideoCount === 0 ? "🟡 유튜브 미제작 현장" : `유튜브 ${p.youtubeVideoCount}편 (${Number(p.youtubeViews || 0).toLocaleString()}회)`;
+  const cd = p.cooldownInfo;
+  const badge = p.cooldownBlocked
+    ? `🔴 21일 중복 차단 중 (${cd?.date || "최근"} 업로드됨 · ${cd?.videoId || cd?.source || "기존 영상"})`
+    : p.recommendedPriority
+    ? "🟢 쇼츠 제작 1순위 (블로그 인기글 · 유튜브 0편)"
+    : p.youtubeVideoCount === 0
+    ? "🟡 유튜브 미제작 현장"
+    : `유튜브 ${p.youtubeVideoCount}편 (${Number(p.youtubeViews || 0).toLocaleString()}회)`;
   infoEl.textContent = `${badge} · 사진 ${Number(p.photoCount || 0)}장 · ${p.location || "-"} · ${p.area || "-"}`;
 
   // Auto-fill clean starter title if title box is empty
@@ -542,20 +564,34 @@ async function runShortsQualityGatePreview() {
     return;
   }
   box.style.display = "block";
-  const res = await fetch("/api/shorts/preview-gate", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ title, description, project_slug: slug }),
-  });
+  const [res, dupRes] = await Promise.all([
+    fetch("/api/shorts/preview-gate", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ title, description, project_slug: slug }),
+    }),
+    fetch("/api/shorts/duplicate-check", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ platform: "youtube", project_slug: slug, title, description }),
+    }),
+  ]);
   const d = await res.json();
+  const dup = dupRes.ok ? await dupRes.json() : { blocked: false, reason: "" };
   shortsState.lastGatePreview = d;
 
   const vCls = d.verdict === "GREEN" ? "PASS" : d.verdict === "YELLOW" ? "WARN" : "FAIL";
   const vLbl = d.verdict === "GREEN" ? "🟢 품질 게이트 통과 (즉시 발행 가능)" : d.verdict === "YELLOW" ? "🟡 보완 권장 항목 확인" : "🔴 수정 필요";
   const fixes = (d.typoFixes || []).concat((d.legacyRemoved || []).map((x) => `구 표현 제거: ${x}`));
   const warns = d.warnings || [];
+  const dupHtml = dup.blocked
+    ? `<div class="alert alert-red" style="margin-bottom:8px;"><strong>🚫 중복 업로드 차단 감지:</strong> ${escapeHtml(dup.reason || "이미 업로드된 현장/영상입니다.")}</div>`
+    : dup.severity === "warning"
+    ? `<div class="alert alert-yellow" style="margin-bottom:8px;"><strong>⚠️ 과거 업로드 이력 참고:</strong> ${escapeHtml(dup.reason || "")}</div>`
+    : `<div class="alert alert-green" style="margin-bottom:8px;"><strong>🟢 중복 검사 통과:</strong> 최근 21일 내 동일 현장·동일 영상 업로드 이력 없음</div>`;
 
   box.innerHTML = `
+    ${dupHtml}
     <div class="verdict-banner ${vCls}">
       <div class="verdict-headline">
         <span>${vLbl}</span>
@@ -633,7 +669,8 @@ async function runShortsRender(mode = "single", autoUpload = false) {
   });
   const d = await res.json();
   if (!res.ok || !d.ok) {
-    alert(d.detail || "숏츠 생성 시작 실패");
+    const errMsg = typeof d.detail === "object" ? (d.detail.message || JSON.stringify(d.detail)) : (d.detail || "숏츠 생성 시작 실패");
+    alert(errMsg);
     return;
   }
   shortsState.activeJobId = d.job.jobId;
@@ -798,6 +835,16 @@ async function loadShortsOutputs() {
       .slice(0, 12)
       .map((item) => {
         const isSel = item.outputId === shortsState.selectedOutputId;
+        const dup = item.duplicateCheck || {};
+        const isDupBlocked = Boolean(dup.blocked);
+        const dupBadgeHtml = isDupBlocked
+          ? `<div style="margin-top:4px;"><span class="badge badge-RED">🚫 중복 차단</span> <span class="text-muted" style="font-size:11.5px;">${escapeHtml(dup.reason || "이미 업로드된 현장/영상")}</span></div>`
+          : dup.severity === "warning"
+          ? `<div style="margin-top:4px;"><span class="badge badge-WARN">⚠️ 과거 이력</span> <span class="text-muted" style="font-size:11.5px;">${escapeHtml(dup.reason || "")}</span></div>`
+          : `<div style="margin-top:4px;"><span class="badge badge-GREEN">🟢 중복 없음 · 업로드 가능</span></div>`;
+        const uploadBtnHtml = isDupBlocked
+          ? `<button type="button" class="btn btn-sm" style="border-color:#c0392b; color:#c0392b;" onclick="uploadSingleShortsOutput('${escapeHtml(item.outputId)}')">🚫 중복 차단됨</button>`
+          : `<button type="button" class="btn btn-sm" onclick="uploadSingleShortsOutput('${escapeHtml(item.outputId)}')">🚀 안전 업로드</button>`;
         const thumbHtml = item.thumbnailUrl
           ? `<img src="${safeUrl(item.thumbnailUrl)}" alt="${escapeHtml(item.fileName)}" class="shorts-thumb" loading="lazy" />`
           : `<div class="shorts-thumb shorts-thumb-empty">MP4</div>`;
@@ -809,12 +856,13 @@ async function loadShortsOutputs() {
                 <div style="font-weight:700; font-size:13.5px; word-break:break-word;">${escapeHtml(item.folderName)}</div>
                 <div class="text-muted" style="word-break:break-all;">${escapeHtml(item.fileName)}</div>
                 <div class="text-muted">${Number(item.sizeMb || 0)} MB · ${escapeHtml(item.modifiedAt || "-")}</div>
+                ${dupBadgeHtml}
               </div>
             </div>
             <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:10px;">
               <button type="button" class="btn btn-primary btn-sm" onclick="selectShortsOutputPreview('${escapeHtml(item.outputId)}')">▶ 미리보기</button>
               ${item.hasMeta ? `<button type="button" class="btn btn-sm" onclick="copyShortsOutputMeta('${escapeHtml(item.outputId)}')">upload_info 복사</button>` : ""}
-              <button type="button" class="btn btn-sm" onclick="uploadSingleShortsOutput('${escapeHtml(item.outputId)}')">🚀 안전 업로드</button>
+              ${uploadBtnHtml}
             </div>
           </div>
         `;
@@ -864,9 +912,26 @@ function copyShortsOutputMeta(outputId) {
 async function uploadSingleShortsOutput(outputId) {
   const item = shortsState.outputs.find((x) => x.outputId === outputId);
   if (!item) return;
+
+  // Live pre-upload duplicate verification before user confirmation (covers manual uploads too!)
+  const dupPre = await fetch("/api/shorts/duplicate-check", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ platform: "youtube", output_id: outputId }),
+  });
+  const dupData = dupPre.ok ? await dupPre.json() : { blocked: false };
+  if (dupData.blocked) {
+    alert(
+      `🚫 [통합관리센터 중복 업로드 차단]\n\n` +
+        `${dupData.reason || "이미 업로드된 현장 또는 동일 영상입니다."}\n\n` +
+        `같은 현장·영상의 중복 업로드는 추천 노출 저하 방지를 위해 자동 차단됩니다.`
+    );
+    return;
+  }
+
   if (
     !confirm(
-      `[${item.fileName}] 영상을 공통 품질 게이트(7대 오타·UTM 전환 블록·5태그) 검증 후 공식 YouTube Data API v3 비공개(6~24시간 뒤 예약 공개)로 업로드할까요?`
+      `[${item.fileName}] 영상을 중복 검사 통과 + 공통 품질 게이트(7대 오타·UTM 전환 블록·5태그) 검증 후 공식 YouTube Data API v3 비공개(6~24시간 뒤 예약 공개)로 업로드할까요?`
     )
   ) {
     return;
@@ -878,14 +943,102 @@ async function uploadSingleShortsOutput(outputId) {
   });
   const d = await res.json();
   if (!res.ok || !d.ok) {
-    alert(d.detail || "안전 업로드 시작 실패");
+    const errMsg = typeof d.detail === "object" ? (d.detail.message || JSON.stringify(d.detail)) : (d.detail || "안전 업로드 시작 실패");
+    alert(errMsg);
+    loadShortsStatus();
+    loadShortsOutputs();
     return;
   }
   shortsState.activeJobId = d.job.jobId;
-  showGlobalBanner(`🚀 단건 안전 업로드(${d.job.jobId})가 시작되었습니다. 품질 게이트 통과 완료.`, "green");
+  showGlobalBanner(`🚀 단건 안전 업로드(${d.job.jobId})가 시작되었습니다. 중복·품질 게이트 통과 완료.`, "green");
   renderActiveJobPanel(d.job);
   pollShortsJob(d.job.jobId);
   loadShortsStatus();
+  loadShortsUploadQueues();
+}
+
+async function loadShortsUploadQueues() {
+  const tbody = document.getElementById("shortsUploadQueuesTbody");
+  const badge = document.getElementById("shortsQueueSummaryBadge");
+  if (!tbody) return;
+  try {
+    const res = await fetch("/api/shorts/upload-queues");
+    if (!res.ok) return;
+    const d = await res.json();
+    const sum = d.summary || {};
+    if (badge) {
+      badge.textContent = `대기 ${Number(sum.pending || 0)} · 중복차단 ${Number(sum.blockedDuplicate || 0)} · 완료 ${Number(sum.done || 0)}`;
+    }
+    const items = d.items || [];
+    if (!items.length) {
+      setEmptyTableRow(tbody, 5, "등록된 업로드 대기열 항목이 없습니다.");
+      return;
+    }
+    const stLabelMap = {
+      pending: { txt: "⏳ 업로드 대기", cls: "badge-WARN" },
+      queued: { txt: "⏳ 교차 대기", cls: "badge-WARN" },
+      done: { txt: "🟢 예약 완료", cls: "badge-GREEN" },
+      published: { txt: "🟢 발행 완료", cls: "badge-GREEN" },
+      blocked_duplicate: { txt: "🚫 중복 차단", cls: "badge-RED" },
+      deleted_duplicate: { txt: "🗑️ 중복 삭제됨", cls: "badge" },
+      cancelled: { txt: "⚪ 취소됨", cls: "badge" },
+      failed: { txt: "🔴 실패", cls: "badge-RED" },
+    };
+    tbody.innerHTML = items
+      .slice(0, 20)
+      .map((it) => {
+        const stMeta = stLabelMap[it.status] || { txt: it.status, cls: "badge" };
+        const canCancel = it.status === "pending" || it.status === "queued";
+        const linkHtml = it.url
+          ? `<a href="${safeUrl(it.url)}" target="_blank" rel="noopener noreferrer" style="font-size:12px;text-decoration:underline;">링크 ↗</a>`
+          : "";
+        return `
+          <tr>
+            <td><span class="badge">${escapeHtml((it.platform || "youtube").toUpperCase())}</span></td>
+            <td>
+              <div style="font-weight:700;">${escapeHtml(it.title || it.slug || "-")}</div>
+              <div class="text-muted" style="font-size:11.5px;">${escapeHtml(it.slug || "-")} · ${escapeHtml(it.format || "-")}</div>
+            </td>
+            <td class="text-muted" style="white-space:nowrap; font-size:12px;">
+              <div>업로드: ${escapeHtml((it.scheduledUploadKst || "-").slice(0, 16).replace("T", " "))}</div>
+              <div>공개: ${escapeHtml((it.publishAtKst || "-").slice(0, 16).replace("T", " "))}</div>
+            </td>
+            <td>
+              <span class="badge ${stMeta.cls}">${escapeHtml(stMeta.txt)}</span> ${linkHtml}
+              ${it.blockReason ? `<div class="text-muted" style="font-size:11.5px; margin-top:3px;">${escapeHtml(it.blockReason)}</div>` : ""}
+            </td>
+            <td>
+              ${
+                canCancel
+                  ? `<button type="button" class="btn btn-sm" onclick="cancelShortsQueueItem('${escapeHtml(it.id)}', '${escapeHtml(it.platform || "youtube")}')">대기 취소</button>`
+                  : `<span class="text-muted">-</span>`
+              }
+            </td>
+          </tr>
+        `;
+      })
+      .join("");
+  } catch (e) {
+    console.error("Upload queues load error:", e);
+  }
+}
+
+async function cancelShortsQueueItem(queueId, platform = "youtube") {
+  if (!confirm("이 업로드 대기 항목을 취소할까요?")) return;
+  const res = await fetch(`/api/shorts/queues/${encodeURIComponent(queueId)}/cancel`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ platform, reason: "통합관리센터 관리자 수동 취소" }),
+  });
+  const d = await res.json();
+  if (!res.ok || !d.ok) {
+    alert(d.detail || "대기 취소 실패");
+    return;
+  }
+  showGlobalBanner(`✔ 업로드 대기 항목(${queueId})을 취소했습니다.`, "green");
+  loadShortsUploadQueues();
+  loadShortsStatus();
+  loadShortsOutputs();
 }
 
 async function loadShortsJobsList() {

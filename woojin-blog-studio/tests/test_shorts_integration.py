@@ -524,16 +524,115 @@ def test_views_ranked_3pack_and_viewer_reaction_feedback_loop(tmp_path, monkeypa
         assert "syncShortsViewerReactionsNow" in js
         assert "runLongform5MinRender" in js
 
-        # 4) Longform 16:9 5-minute endpoint dry-run & UI button check
+        # 4) Longform 16:9 5-minute endpoint dry-run (VideoMug +15% default & studio) & UI button check
         r_lf = client.post(
             "/api/shorts/longform/render",
-            json={"query": "더룸", "voice_id": "gemini:Kore", "target_duration_sec": 300, "dry_run": True},
+            json={"query": "더룸", "voice_id": "gemini:Kore", "style": "videomug", "speed_factor": 1.22, "dry_run": True},
         )
         assert r_lf.status_code == 200
         lf_job = r_lf.json()["job"]
         assert lf_job["mode"] == "longform_16x9"
-        assert "build_longform_video.py" in lf_job["command"]
-        assert "--target-duration 300" in lf_job["command"]
+        assert "build_longform_videomug.py" in lf_job["command"]
+        assert "--speed 1.22" in lf_job["command"]
         assert "runLongform5MinRender" in html
+
+
+def test_unified_duplicate_guard_control_center_auto_and_manual(monkeypatch, tmp_path):
+    import json
+    import app as studio_app
+    import services.shorts_bridge as sb
+
+    monkeypatch.setenv("STUDIO_DISABLE_SCHEDULER", "1")
+    # Isolate queue & safety files so live reports are untouched
+    q_path = tmp_path / "yt_upload_queue.json"
+    ig_q_path = tmp_path / "ig_publish_queue.json"
+    st_path = tmp_path / "sns_safety_state.json"
+    q_path.write_text(
+        json.dumps([
+            {
+                "id": "ytq_test_pending_1",
+                "slug": "busan-sasang-eomgung-daelim-32py-remodeling",
+                "format": "hiroom_empathy_story",
+                "title": "엄궁대림 32평 리모델링 테스트",
+                "status": "pending",
+                "scheduled_upload_kst": "2026-12-27T10:15:00+09:00",
+                "publish_at_kst": "2026-12-27T18:20:00+09:00",
+            }
+        ], ensure_ascii=False),
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(sb, "YT_UPLOAD_QUEUE_PATH", q_path)
+    monkeypatch.setattr(sb, "IG_PUBLISH_QUEUE_PATH", ig_q_path)
+    monkeypatch.setattr(sb, "SAFETY_STATE_PATH", st_path)
+    monkeypatch.setattr(sb, "DRIVE_REPORTS_MIRROR_DIR", tmp_path / "no_drive")
+
+    # Create a fake output MP4 in an approved temp root matching a recently uploaded site
+    fake_out_dir = tmp_path / "changwon-previllage-custom-furniture_material_lookbook"
+    fake_out_dir.mkdir(parents=True, exist_ok=True)
+    fake_mp4 = fake_out_dir / "shorts_test.mp4"
+    fake_mp4.write_bytes(b"FAKE_MP4_DATA" * 64)
+    monkeypatch.setattr(sb, "SHORTS_OUTPUT_DIR", tmp_path)
+    monkeypatch.setattr(sb, "SHORTS_REPORTS_ROOT", tmp_path)
+    monkeypatch.setattr(sb, "SHORTS_LONGFORM_ROOT", tmp_path / "no_lf")
+    monkeypatch.setattr(sb, "PRODUCED_HISTORY_PATH", tmp_path / "produced_history.json")
+    monkeypatch.setattr(sb, "YT_STATS_HISTORY_PATH", tmp_path / "youtube_stats_history.json")
+
+    test_app = studio_app.create_app()
+    with TestClient(test_app) as client:
+        # 1) /api/shorts/status exposes duplicateGuard metadata
+        st_res = client.get("/api/shorts/status")
+        assert st_res.status_code == 200
+        assert st_res.json()["duplicateGuard"]["enabled"] is True
+        assert st_res.json()["duplicateGuard"]["coversAutoAndManual"] is True
+
+        # 2) /api/shorts/duplicate-check detects pending queue / live DB duplicate
+        dup_res = client.post(
+            "/api/shorts/duplicate-check",
+            json={"platform": "youtube", "project_slug": "busan-sasang-eomgung-daelim-32py-remodeling"},
+        )
+        assert dup_res.status_code == 200
+        assert dup_res.json()["blocked"] is True
+
+        # 3) Auto-upload single render on duplicate site -> HTTP 409 blocked!
+        r_auto_blk = client.post(
+            "/api/shorts/render",
+            json={
+                "mode": "single",
+                "project_slug": "busan-sasang-eomgung-daelim-32py-remodeling",
+                "format_id": "insilvan_vlog",
+                "auto_upload": True,
+                "dry_run": True,
+            },
+        )
+        assert r_auto_blk.status_code == 409
+
+        # 4) Manual upload of duplicate MP4 -> HTTP 409 blocked!
+        outs = client.get("/api/shorts/outputs").json()["items"]
+        target_out = next(o for o in outs if o["fileName"] == "shorts_test.mp4")
+        assert target_out["duplicateCheck"]["blocked"] is True
+        r_man_blk = client.post(
+            "/api/shorts/upload",
+            json={"output_id": target_out["outputId"], "dry_run": True},
+        )
+        assert r_man_blk.status_code == 409
+
+        # 5) Queue list & manual cancellation endpoint
+        q_list = client.get("/api/shorts/upload-queues")
+        assert q_list.status_code == 200
+        assert q_list.json()["summary"]["pending"] == 1
+        r_cancel = client.post("/api/shorts/queues/ytq_test_pending_1/cancel", json={"platform": "youtube"})
+        assert r_cancel.status_code == 200
+        assert r_cancel.json()["status"] == "cancelled"
+        assert client.get("/api/shorts/upload-queues").json()["summary"]["pending"] == 0
+
+        # 6) UI exposes duplicate guard & queue controls
+        html = client.get("/").text
+        assert "shortsUploadQueuesTbody" in html
+        assert "shortsDupGuardBadge" in html
+        js = client.get("/static/shorts_tab.js").text
+        assert "loadShortsUploadQueues" in js
+        assert "cancelShortsQueueItem" in js
+        assert "/api/shorts/duplicate-check" in js
+
 
 

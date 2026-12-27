@@ -30,10 +30,12 @@ and Instagram Graph API automation pipelines:
 from __future__ import annotations
 
 import datetime as dt
+import hashlib
 import json
 import os
 import random
 import re
+import sqlite3
 import subprocess
 import tempfile
 from pathlib import Path
@@ -42,8 +44,18 @@ from typing import Any
 KST = dt.timezone(dt.timedelta(hours=9))
 PT = dt.timezone(dt.timedelta(hours=-8))  # Pacific Standard Time (conservative reset boundary)
 
+REPO_ROOT = Path(__file__).resolve().parent.parent
 REPORTS_ROOT = Path(os.getenv("WOOJIN_REPORTS_ROOT", r"D:\숏츠\_daily_reports"))
 DEFAULT_STATE_PATH = REPORTS_ROOT / "sns_safety_state.json"
+DEFAULT_STUDIO_DB_PATH = Path(
+    os.getenv("WOOJIN_STUDIO_DB_PATH", str(REPO_ROOT / "woojin-blog-studio" / "data" / "studio.db"))
+)
+DEFAULT_PROJECTS_MD_DIR = REPO_ROOT / "src" / "content" / "projects"
+DEFAULT_YT_QUEUE_PATH = REPORTS_ROOT / "yt_upload_queue.json"
+DEFAULT_IG_QUEUE_PATH = REPORTS_ROOT / "ig_publish_queue.json"
+DEFAULT_PRODUCED_HISTORY_PATH = REPORTS_ROOT / "produced_history.json"
+DEFAULT_YT_STATS_HISTORY_PATH = REPORTS_ROOT / "youtube_stats_history.json"
+DEFAULT_SITE_COOLDOWN_DAYS = 21
 
 YT_VIDEOS_INSERT_DAILY_BUCKET = 100
 YT_GENERAL_DAILY_UNITS = 10_000
@@ -123,6 +135,8 @@ def _default_state() -> dict[str, Any]:
             "recent_hashtag_sets": [],
         },
         "cross_platform_slugs": {},  # slug -> {"youtube_utc": ..., "instagram_utc": ...}
+        "uploaded_registry": [],  # [{platform, slug, title, video_id, file_name, video_sha256, uploaded_at_utc, publish_at_utc}]
+        "deleted_video_ids": [],  # Video IDs explicitly deleted by admin (ignored by duplicate matcher)
         "audit_log": [],
     }
 
@@ -137,6 +151,10 @@ def load_safety_state(state_path: Path = DEFAULT_STATE_PATH) -> dict[str, Any]:
                     base[k].update(raw[k])
             if isinstance(raw.get("cross_platform_slugs"), dict):
                 base["cross_platform_slugs"] = raw["cross_platform_slugs"]
+            if isinstance(raw.get("uploaded_registry"), list):
+                base["uploaded_registry"] = raw["uploaded_registry"][-300:]
+            if isinstance(raw.get("deleted_video_ids"), list):
+                base["deleted_video_ids"] = list(dict.fromkeys(str(x) for x in raw["deleted_video_ids"] if x))[-200:]
             if isinstance(raw.get("audit_log"), list):
                 base["audit_log"] = raw["audit_log"][-100:]
         except Exception:
@@ -152,6 +170,8 @@ def load_safety_state(state_path: Path = DEFAULT_STATE_PATH) -> dict[str, Any]:
 
 def save_safety_state(state: dict[str, Any], state_path: Path = DEFAULT_STATE_PATH) -> None:
     state_path.parent.mkdir(parents=True, exist_ok=True)
+    state["uploaded_registry"] = (state.get("uploaded_registry") or [])[-300:]
+    state["deleted_video_ids"] = list(dict.fromkeys(str(x) for x in (state.get("deleted_video_ids") or []) if x))[-200:]
     state["audit_log"] = (state.get("audit_log") or [])[-120:]
     state_path.write_text(json.dumps(state, ensure_ascii=False, indent=2), encoding="utf-8")
 
@@ -310,6 +330,11 @@ def record_youtube_upload_success(
     hashtags: list[str],
     units_used: int = YT_INSERT_UNIT_COST,
     now_utc: dt.datetime | None = None,
+    video_id: str = "",
+    video_sha256: str = "",
+    file_name: str = "",
+    title: str = "",
+    publish_at_utc: str = "",
 ) -> None:
     now = now_utc or _now_utc()
     yt = state["youtube"]
@@ -323,7 +348,18 @@ def record_youtube_upload_success(
     yt["recent_hashtag_sets"] = yt["recent_hashtag_sets"][-10:]
     if slug:
         state.setdefault("cross_platform_slugs", {}).setdefault(slug, {})["youtube_utc"] = _iso(now)
-    _append_audit(state, "youtube", "upload_success", f"slug={slug} units={units_used}")
+    state.setdefault("uploaded_registry", []).append({
+        "platform": "youtube",
+        "slug": slug or "",
+        "title": (title or (caption.splitlines()[0] if caption else ""))[:120],
+        "video_id": video_id or "",
+        "file_name": file_name or "",
+        "video_sha256": video_sha256 or "",
+        "uploaded_at_utc": _iso(now),
+        "publish_at_utc": publish_at_utc or "",
+    })
+    state["uploaded_registry"] = state["uploaded_registry"][-300:]
+    _append_audit(state, "youtube", "upload_success", f"slug={slug} video_id={video_id or '-'} units={units_used}")
 
 
 def precheck_instagram_publish(
@@ -400,6 +436,9 @@ def record_instagram_publish_success(
     caption: str,
     hashtags: list[str],
     now_utc: dt.datetime | None = None,
+    video_id: str = "",
+    video_sha256: str = "",
+    file_name: str = "",
 ) -> None:
     now = now_utc or _now_utc()
     ig = state["instagram"]
@@ -411,7 +450,18 @@ def record_instagram_publish_success(
     ig["recent_hashtag_sets"] = ig["recent_hashtag_sets"][-10:]
     if slug:
         state.setdefault("cross_platform_slugs", {}).setdefault(slug, {})["instagram_utc"] = _iso(now)
-    _append_audit(state, "instagram", "publish_success", f"slug={slug}")
+    state.setdefault("uploaded_registry", []).append({
+        "platform": "instagram",
+        "slug": slug or "",
+        "title": (caption.splitlines()[0] if caption else "")[:120],
+        "video_id": video_id or "",
+        "file_name": file_name or "",
+        "video_sha256": video_sha256 or "",
+        "uploaded_at_utc": _iso(now),
+        "publish_at_utc": _iso(now),
+    })
+    state["uploaded_registry"] = state["uploaded_registry"][-300:]
+    _append_audit(state, "instagram", "publish_success", f"slug={slug} media_id={video_id or '-'}")
 
 
 # ---------------------------------------------------------------------------
@@ -543,17 +593,21 @@ def ensure_youtube_conversion_footer(
     description: str,
     *,
     rules: dict[str, Any] | None = None,
+    is_longform: bool = False,
 ) -> str:
     """
     Idempotently guarantee the mandatory Woojin conversion block (homepage UTM reservation URL,
     phone 051-311-0141, address & business hours) is included in every newly generated/uploaded
-    YouTube Shorts description without duplicating it.
+    YouTube description without duplicating it. Respects `utm_medium=longform` for longform videos.
     """
     cfg = rules or load_woojin_quality_rules()
     yt_cfg = cfg.get("youtube") or {}
     nap_cfg = cfg.get("nap") or {}
     conv_url = yt_cfg.get("conversionUrl") or YOUTUBE_CONVERSION_URL
     footer_block = yt_cfg.get("conversionFooterBlock") or YOUTUBE_CONVERSION_FOOTER_BLOCK
+    if is_longform or "utm_medium=longform" in (description or ""):
+        conv_url = conv_url.replace("utm_medium=shorts", "utm_medium=longform")
+        footer_block = footer_block.replace("utm_medium=shorts", "utm_medium=longform")
     phone = nap_cfg.get("phone") or "051-311-0141"
     hours_short = nap_cfg.get("hoursShort") or "평일 08:30~18:00 / 토 08:30~16:00"
 
@@ -581,9 +635,10 @@ def run_youtube_quality_gate(
     state: dict[str, Any] | None = None,
     slug: str = "",
     rules: dict[str, Any] | None = None,
+    is_longform: bool = False,
 ) -> dict[str, Any]:
     """
-    Unified Woojin Pre-Upload Quality Gate for YouTube Shorts:
+    Unified Woojin Pre-Upload Quality Gate for YouTube Shorts/Longform:
     1) Auto-fix all 7 standard spelling/brand typos in title & description
     2) Strip legacy `동래점 쇼룸` mentions
     3) Enforce mandatory conversion block (UTM reservation URL, phone 051-311-0141, business hours)
@@ -611,7 +666,7 @@ def run_youtube_quality_gate(
     if not re.search(area_pat, core_copy):
         warnings.append("평형/공간 키워드 누락 (예: 34평·욕실·주방·거실·관공서·필름)")
 
-    final_desc = ensure_youtube_conversion_footer(clean_desc_pre, rules=cfg)
+    final_desc = ensure_youtube_conversion_footer(clean_desc_pre, rules=cfg, is_longform=is_longform)
     typo_fixes = list(dict.fromkeys(title_typos + desc_typos))
     legacy_removed = list(dict.fromkeys(title_legacy + desc_legacy))
 
@@ -941,3 +996,812 @@ def trigger_instagram_reach_warning(state: dict[str, Any], reason: str, now_utc:
     ig["paused_until_utc"] = _iso(now + dt.timedelta(hours=72))
     ig["pause_reason"] = f"[Instagram 성과/계정 상태 조기 경보] {reason}"
     _append_audit(state, "instagram", "early_warning_pause", ig["pause_reason"])
+
+
+# ---------------------------------------------------------------------------
+# 5. Unified Cross-Source Duplicate Upload Guard (Auto + Manual + Control Center)
+# ---------------------------------------------------------------------------
+_GENERIC_SITE_STOPWORDS = {
+    "부산", "부산광역시", "경남", "경상남도", "울산", "울산광역시", "양산", "김해", "창원", "창원시", "거제",
+    "사상", "사상구", "사하", "사하구", "해운대", "해운대구", "기장", "기장군", "동래", "동래구", "북구", "남구",
+    "수영", "수영구", "연제", "연제구", "금정", "금정구", "강서", "강서구", "부산진", "부산진구", "진구", "중구", "서구", "동구", "영도", "영도구",
+    "성산구", "의창구", "진해구", "울주군", "정관읍", "명지동",
+    "아파트", "주택", "빌라", "타운하우스", "오피스텔", "상가", "매장", "사무실", "관공서",
+    "인테리어", "리모델링", "시공", "사례", "현장", "부분", "전체", "전면", "구축", "신축", "거주중", "거주", "입주",
+    "주방", "욕실", "거실", "현관", "안방", "아이방", "방", "베란다", "창호", "필름", "도배", "장판", "마루", "타일",
+    "가구", "맞춤", "맞춤가구", "붙박이장", "책장", "싱크대", "중문", "조명", "수리", "교체", "리폼",
+    "우진", "우진토탈하우징", "우진인테리어", "우진인테리어디자인", "우진디자인", "인실반", "인테리어실무반",
+    "현대", "리바트", "현대리바트", "더룸", "엘엑스", "보닥", "보닥필름", "브랜드", "정품", "하이엔드", "미니멀",
+    "우드", "화이트", "톤", "그레이지", "얼씨그레이지", "실용적인", "모던", "감성", "정석", "완성", "변신",
+    "호텔식", "600각", "포세린", "베이지", "매립", "타일선반", "간접조명", "무몰딩", "히든도어", "라인조명",
+    "터닝도어", "안전손잡이", "시뮬레이션", "준불연", "보닥월", "회의실", "2개소", "3연동", "단열", "실링팬",
+    "팬트리", "드레스룸", "북카페", "서재", "확장", "올수리", "컬러", "포인트", "디테일", "스튜디오", "블랙",
+    "올블랙", "노랑", "그레이", "아이보리", "월넛", "오크", "매트", "슬림", "초슬림", "아치형", "루바",
+    "템바보드", "실크", "강마루", "원목마루", "데코타일", "디아망", "휴젠뜨", "깜포르테", "아메리칸스탠다드",
+    "리바트키친", "더룸", "풀월", "반매립", "무문선", "무걸레받이", "마이너스", "환경개선", "공공기관", "관공서",
+    "shorts", "short", "before", "after", "vlog", "reel", "reels",
+    "1차", "2차", "3차", "4차", "5차", "1단지", "2단지", "3단지", "4단지",
+}
+
+_DISTRICTS = (
+    "강서", "명지", "사하", "장림", "사상", "엄궁", "주례", "덕포", "괘법", "모라", "학장",
+    "해운대", "좌동", "재송", "우동", "반여", "수영", "광안", "민락", "동래", "명륜", "사직", "온천", "안락",
+    "부산진", "서면", "부암", "개금", "당감", "북구", "화명", "덕천", "구포", "만덕",
+    "남구", "대연", "용호", "문현", "기장", "정관", "일광", "연제", "거제", "연산", "금정", "구서", "장전", "부곡",
+    "울산", "다운", "창원", "성산", "김해", "율하", "장유", "양산", "물금",
+)
+
+# Extra site aliases for known complexes whose short/colloquial names appear in YouTube titles/descriptions
+_SITE_ALIAS_MAP: dict[str, list[str]] = {
+    "busan-saha-jangrim-gqvill-23py-remodeling": ["장림신세대지큐빌", "장림지큐빌", "지큐빌", "장림동 24평", "24년된 부모님", "24년 차 부모님"],
+    "busan-sasang-eomgung-daelim-32py-remodeling": ["엄궁대림", "엄궁대림아파트", "엄궁 대림"],
+    "changwon-previllage-custom-furniture": ["창원 프리빌리지", "프리빌리지", "프리빌리지 1차", "창원 33평 거실 서재"],
+    "gijang-jeonggwan-pastella-bathroom-remodeling": ["정관파스텔라", "정관 파스텔라", "파스텔라", "3층 노랑", "2층 올블랙"],
+    "haeundae-jwadong-sk-view-24py-remodeling": ["좌동 sk뷰", "좌동sk뷰", "해운대 좌동 sk"],
+    "ulsan-daun2-umirin-34py-interior": ["울산 다운2", "다운2 우미린", "우미린 어반하이츠"],
+    "dongnae-myeongryun-ipark-25py-remodeling": ["명륜2차아이파크", "명륜 2차 아이파크", "명륜아이파크"],
+}
+
+_PROJECT_CATALOG_CACHE: dict[str, tuple[float, dict[str, dict[str, Any]]]] = {}
+
+
+def compute_file_sha256(video_path: Path | None) -> str:
+    """Compute SHA-256 hex digest of a media file in streaming 1MB chunks."""
+    if not video_path:
+        return ""
+    try:
+        p = Path(video_path)
+        if not p.is_file():
+            return ""
+        h = hashlib.sha256()
+        with p.open("rb") as f:
+            while True:
+                chunk = f.read(1024 * 1024)
+                if not chunk:
+                    break
+                h.update(chunk)
+        return h.hexdigest()
+    except Exception:
+        return ""
+
+
+def _parse_any_date_to_utc(raw: str | None) -> dt.datetime | None:
+    if not raw:
+        return None
+    s = str(raw).strip()
+    if not s:
+        return None
+    parsed = _parse_iso(s)
+    if parsed is not None:
+        return parsed.astimezone(dt.timezone.utc) if parsed.tzinfo else parsed.replace(tzinfo=KST).astimezone(dt.timezone.utc)
+    m = re.search(r"(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})(?:[ T](\d{1,2}):(\d{2}))?", s)
+    if m:
+        try:
+            y, mo, d = int(m.group(1)), int(m.group(2)), int(m.group(3))
+            hh = int(m.group(4) or 12)
+            mm = int(m.group(5) or 0)
+            return dt.datetime(y, mo, d, hh, mm, tzinfo=KST).astimezone(dt.timezone.utc)
+        except Exception:
+            return None
+    return None
+
+
+def _normalize_title_tokens(text: str) -> set[str]:
+    """Extract distinctive Korean/alphanumeric tokens for duplicate title similarity checks."""
+    s = (text or "").lower()
+    s = re.sub(r"https?://\S+", " ", s)
+    s = re.sub(r"#[가-힣a-z0-9_]+", " ", s)
+    s = re.sub(r"[^가-힣a-z0-9\s]", " ", s)
+    toks = set()
+    for raw in s.split():
+        t = raw.strip()
+        if len(t) < 2 or t in _GENERIC_SITE_STOPWORDS:
+            continue
+        # Normalize Korean particles at tail for common nouns (e.g., 창호랑 -> 창호, 주방과 -> 주방)
+        t_clean = re.sub(r"(?:이랑|랑|으로|로|에서|에게|에는|으로|까지|부터|보다|처럼|만|은|는|이|가|을|를|의|와|과|도)$", "", t)
+        cand = t_clean if len(t_clean) >= 2 else t
+        if cand not in _GENERIC_SITE_STOPWORDS:
+            toks.add(cand)
+    return toks
+
+
+def _extract_project_tokens_from_frontmatter(slug: str, title: str, location: str, area: str) -> dict[str, Any]:
+    """Extract high-specificity complex tokens, district tokens, and pyeong for a project."""
+    raw_all = f"{title} {location} {area}"
+    m_py = re.search(r"(\d+(?:\.\d+)?)\s*평", raw_all)
+    pyeong = m_py.group(1) if m_py else ""
+
+    districts = [d for d in _DISTRICTS if d in raw_all]
+
+    # Strong complex/facility tokens: prefer the site-name clause after comma (", <단지/기관명>") when present
+    site_clause = title.rsplit(",", 1)[-1].strip() if "," in (title or "") else (title or "")
+    title_clean = re.sub(r"[^가-힣a-zA-Z0-9\s]", " ", site_clause)
+    strong_tokens: list[str] = []
+    for raw in title_clean.split():
+        low = raw.lower().strip()
+        if len(low) < 2 or low in _GENERIC_SITE_STOPWORDS:
+            continue
+        if re.fullmatch(r"\d+평형?|\d+㎡|\d+년차?|\d+호|\d+층|\d+개소", low):
+            continue
+        # Strip trailing 아파트/빌라/타운하우스 to get bare complex root (e.g. 엄궁대림아파트 -> 엄궁대림)
+        root = re.sub(r"(?:아파트|빌라|타운하우스|오피스텔|주택)$", "", low)
+        if len(root) >= 3 and root not in _GENERIC_SITE_STOPWORDS:
+            strong_tokens.append(root)
+        elif len(low) >= 3 and low not in _GENERIC_SITE_STOPWORDS:
+            strong_tokens.append(low)
+
+    # Also add explicit known aliases
+    aliases = [a.lower() for a in _SITE_ALIAS_MAP.get(slug, [])]
+    strong_tokens = list(dict.fromkeys(strong_tokens))
+
+    # Extract distinctive slug tokens (length >= 5 non-generic English complex/facility names)
+    en_stop = {
+        "busan", "ulsan", "changwon", "gimhae", "yangsan", "gijang", "sasang", "saha",
+        "haeundae", "dongnae", "bukgu", "namgu", "suyeong", "yeonje", "geumjeong", "gangseo", "busanjin",
+        "remodeling", "interior", "bathroom", "kitchen", "living", "custom", "furniture",
+        "office", "public", "commercial", "apartment", "house", "villa", "store", "shop", "partial",
+        "conference", "room", "floor", "wall", "door", "tile", "film", "wood", "white", "black",
+        "modern", "hotel", "minimal", "cafe", "school", "center", "hall", "bank", "clinic", "hospital",
+        "studio", "tour", "view", "park", "city", "town", "hill", "river", "ocean", "beach",
+        "space", "design", "work", "works", "project", "projects", "home", "homes", "full", "kids",
+        "lounge", "bakery", "salon", "academy", "church", "library", "welfare", "building", "window",
+    }
+    slug_en = [
+        part for part in slug.lower().split("-")
+        if len(part) >= 5 and part not in en_stop and not re.fullmatch(r"\d+py", part)
+    ]
+
+    return {
+        "slug": slug,
+        "title": title,
+        "location": location,
+        "area": area,
+        "pyeong": pyeong,
+        "districts": list(dict.fromkeys(districts)),
+        "strong_tokens": strong_tokens,
+        "aliases": aliases,
+        "slug_en": slug_en,
+    }
+
+
+def _load_project_catalog(projects_dir: Path = DEFAULT_PROJECTS_MD_DIR) -> dict[str, dict[str, Any]]:
+    key = str(projects_dir.resolve()) if projects_dir.exists() else str(projects_dir)
+    now_ts = dt.datetime.now().timestamp()
+    cached = _PROJECT_CATALOG_CACHE.get(key)
+    if cached and (now_ts - cached[0]) < 60.0:
+        return cached[1]
+
+    catalog: dict[str, dict[str, Any]] = {}
+    if projects_dir.exists():
+        for md in sorted(projects_dir.glob("*.md")):
+            try:
+                raw = md.read_text(encoding="utf-8", errors="replace")
+                m = re.match(r"^---\s*\n([\s\S]*?)\n---", raw)
+                fm = m.group(1) if m else ""
+                def _fm_val(field: str) -> str:
+                    mf = re.search(rf"^{field}:\s*['\"]?(.+?)['\"]?\s*$", fm, re.MULTILINE)
+                    return mf.group(1).strip() if mf else ""
+                slug = md.stem
+                catalog[slug] = _extract_project_tokens_from_frontmatter(
+                    slug=slug,
+                    title=_fm_val("title") or slug,
+                    location=_fm_val("location"),
+                    area=_fm_val("area"),
+                )
+            except Exception:
+                continue
+    _PROJECT_CATALOG_CACHE[key] = (now_ts, catalog)
+    return catalog
+
+
+def _match_text_to_project_slug(text: str, catalog: dict[str, dict[str, Any]]) -> str:
+    """Match a YouTube/Instagram title+caption to the single best homepage project slug (or '')."""
+    if not text or not catalog:
+        return ""
+    low = text.lower()
+    compact = re.sub(r"\s+", "", low)
+
+    best_slug = ""
+    best_score = 0.0
+
+    for slug, info in catalog.items():
+        # 1) Direct slug mention
+        if slug.lower() in low:
+            return slug
+
+        score = 0.0
+        # 2) Explicit known alias match (highest precision)
+        for alias in info.get("aliases", []):
+            if alias in low or re.sub(r"\s+", "", alias) in compact:
+                score += 10.0
+
+        # 3) Strong Korean complex/facility tokens
+        matched_strong: list[str] = []
+        for tok in info.get("strong_tokens", []):
+            tok_c = re.sub(r"\s+", "", tok)
+            if tok in low or (len(tok_c) >= 3 and tok_c in compact):
+                matched_strong.append(tok)
+        if matched_strong:
+            max_len = max(len(t) for t in matched_strong)
+            # Require either a distinctive >=4-char complex name OR 2+ strong tokens OR (>=3-char token + district/pyeong)
+            dist_hit = any(d in low for d in info.get("districts", []))
+            py = info.get("pyeong") or ""
+            py_hit = bool(py and re.search(rf"(?<!\d){re.escape(py)}\s*평", low))
+            if max_len >= 4:
+                score += sum(4.0 if len(t) >= 4 else 2.0 for t in matched_strong)
+                if dist_hit:
+                    score += 1.5
+                if py_hit:
+                    score += 1.5
+            elif len(matched_strong) >= 2:
+                score += 5.0 + (1.5 if dist_hit else 0.0) + (1.5 if py_hit else 0.0)
+            elif dist_hit and py_hit:
+                score += 5.5
+
+        # 4) Distinctive English slug token (word-boundary match, e.g. gqvill, previllage, pastella, umirin)
+        for en in info.get("slug_en", []):
+            if re.search(rf"(?<![a-z0-9]){re.escape(en)}(?![a-z0-9])", low):
+                score += 6.0
+
+        if score >= 5.0 and score > best_score:
+            best_score = score
+            best_slug = slug
+
+    return best_slug
+
+
+def infer_project_slug(
+    *,
+    slug: str = "",
+    video_path: Path | None = None,
+    title: str = "",
+    description: str = "",
+    projects_dir: Path = DEFAULT_PROJECTS_MD_DIR,
+) -> str:
+    """Infer canonical homepage project slug from explicit slug, file/folder path, or title+description."""
+    catalog = _load_project_catalog(projects_dir)
+    s_clean = (slug or "").strip()
+    if s_clean:
+        if s_clean in catalog:
+            return s_clean
+        # Handle folder-style slug like "<slug>_insilvan_vlog"
+        for k in sorted(catalog.keys(), key=len, reverse=True):
+            if s_clean == k or s_clean.startswith(k + "_") or s_clean.startswith(k + "-"):
+                return k
+
+    if video_path:
+        p = Path(video_path)
+        haystack = f"{p.parent.name} {p.stem}".lower()
+        for k in sorted(catalog.keys(), key=len, reverse=True):
+            if k.lower() in haystack:
+                return k
+
+    matched = _match_text_to_project_slug(f"{title}\n{description}", catalog)
+    if matched:
+        return matched
+    return s_clean
+
+
+def record_deleted_video_ids(
+    video_ids: list[str],
+    *,
+    state_path: Path = DEFAULT_STATE_PATH,
+) -> None:
+    """Record explicitly deleted video IDs so stale local DB snapshots do not trigger false duplicates."""
+    st = load_safety_state(state_path)
+    cur = list(st.get("deleted_video_ids") or [])
+    for vid in video_ids:
+        v = str(vid or "").strip()
+        if v and v not in cur:
+            cur.append(v)
+    st["deleted_video_ids"] = cur[-200:]
+    # Also prune deleted IDs from uploaded_registry
+    del_set = set(st["deleted_video_ids"])
+    st["uploaded_registry"] = [
+        item for item in (st.get("uploaded_registry") or [])
+        if str(item.get("video_id") or "") not in del_set
+    ]
+    _append_audit(st, "youtube", "deleted_duplicate_cleanup", f"deleted={','.join(video_ids)}")
+    save_safety_state(st, state_path)
+
+
+def _collect_existing_uploads(
+    platform: str,
+    *,
+    state: dict[str, Any] | None = None,
+    state_path: Path = DEFAULT_STATE_PATH,
+    db_path: Path = DEFAULT_STUDIO_DB_PATH,
+    yt_queue_path: Path = DEFAULT_YT_QUEUE_PATH,
+    ig_queue_path: Path = DEFAULT_IG_QUEUE_PATH,
+    produced_path: Path = DEFAULT_PRODUCED_HISTORY_PATH,
+    stats_history_path: Path = DEFAULT_YT_STATS_HISTORY_PATH,
+    projects_dir: Path = DEFAULT_PROJECTS_MD_DIR,
+    exclude_queue_id: str = "",
+) -> list[dict[str, Any]]:
+    """Aggregate all live, scheduled, queued, and registered uploads for `platform` across all SSOT sources."""
+    plat = (platform or "youtube").strip().lower()
+    st = state if state is not None else load_safety_state(state_path)
+    deleted_ids = set(str(x) for x in (st.get("deleted_video_ids") or []) if x)
+    catalog = _load_project_catalog(projects_dir)
+
+    records: list[dict[str, Any]] = []
+    seen_keys: set[tuple[str, str]] = set()
+
+    def _add(rec: dict[str, Any]) -> None:
+        vid = str(rec.get("video_id") or "").strip()
+        if vid and vid in deleted_ids:
+            return
+        dedup_k = (rec.get("source", ""), vid or rec.get("queue_id") or rec.get("video_path") or rec.get("title", "")[:60])
+        if dedup_k in seen_keys:
+            return
+        seen_keys.add(dedup_k)
+        # Auto-infer slug if missing
+        if not rec.get("slug"):
+            rec["slug"] = infer_project_slug(
+                video_path=Path(rec["video_path"]) if rec.get("video_path") else None,
+                title=rec.get("title", ""),
+                description=rec.get("description", ""),
+                projects_dir=projects_dir,
+            )
+        records.append(rec)
+
+    # 1) Control Center SQLite (`studio.db` -> `sns_contents`) — live channel ground truth!
+    if db_path and Path(db_path).exists():
+        try:
+            con = sqlite3.connect(f"file:{Path(db_path)}?mode=ro", uri=True, timeout=3.0)
+            try:
+                plat_db = "YOUTUBE" if plat == "youtube" else "INSTAGRAM"
+                rows = con.execute(
+                    "SELECT content_id, title, caption, permalink, published_at FROM sns_contents WHERE UPPER(platform) = ?",
+                    (plat_db,),
+                ).fetchall()
+                for cid, title, caption, permalink, pub_at in rows:
+                    cid_s = str(cid or "").strip()
+                    if cid_s in deleted_ids:
+                        continue
+                    _add({
+                        "source": "studio_db",
+                        "platform": plat,
+                        "video_id": cid_s,
+                        "title": str(title or ""),
+                        "description": str(caption or ""),
+                        "url": str(permalink or (f"https://www.youtube.com/shorts/{cid_s}" if plat == "youtube" and cid_s else "")),
+                        "date": str(pub_at or ""),
+                        "status": "published",
+                        "slug": _match_text_to_project_slug(f"{title or ''}\n{caption or ''}", catalog),
+                    })
+            finally:
+                con.close()
+        except Exception:
+            pass
+
+    # 2) Safety state `uploaded_registry` (catches brand-new / scheduled-private uploads before DB sync + SHA-256 hashes)
+    for item in (st.get("uploaded_registry") or []):
+        if not isinstance(item, dict) or (item.get("platform") or "").lower() != plat:
+            continue
+        vid = str(item.get("video_id") or "").strip()
+        if vid and vid in deleted_ids:
+            continue
+        _add({
+            "source": "safety_registry",
+            "platform": plat,
+            "video_id": vid,
+            "slug": str(item.get("slug") or ""),
+            "title": str(item.get("title") or ""),
+            "file_name": str(item.get("file_name") or ""),
+            "video_sha256": str(item.get("video_sha256") or ""),
+            "date": str(item.get("uploaded_at_utc") or item.get("publish_at_utc") or ""),
+            "url": f"https://www.youtube.com/shorts/{vid}" if (plat == "youtube" and vid) else "",
+            "status": "scheduled_or_published",
+        })
+
+    # 3) Safety state `cross_platform_slugs` (backward compat for earlier uploads without registry entry)
+    ts_key = "youtube_utc" if plat == "youtube" else "instagram_utc"
+    for slug_k, info in (st.get("cross_platform_slugs") or {}).items():
+        if isinstance(info, dict) and info.get(ts_key):
+            # Only add if slug_k looks like a real project slug in catalog (or explicit non-empty)
+            if slug_k in catalog:
+                _add({
+                    "source": "safety_slugs",
+                    "platform": plat,
+                    "slug": slug_k,
+                    "title": catalog[slug_k].get("title", slug_k),
+                    "date": str(info.get(ts_key) or ""),
+                    "status": "uploaded",
+                })
+
+    # 4) Pending / Done Upload Queues (`yt_upload_queue.json` or `ig_publish_queue.json`)
+    inactive_queue_ids: set[str] = set()
+    q_path = yt_queue_path if plat == "youtube" else ig_queue_path
+    if q_path and Path(q_path).exists():
+        try:
+            q_raw = json.loads(Path(q_path).read_text(encoding="utf-8-sig"))
+            q_items = q_raw if isinstance(q_raw, list) else []
+            for qit in q_items:
+                if not isinstance(qit, dict):
+                    continue
+                qid = str(qit.get("id") or "")
+                q_st = str(qit.get("status") or "").lower()
+                if q_st in ("blocked_duplicate", "deleted_duplicate", "cancelled", "failed"):
+                    if qid:
+                        inactive_queue_ids.add(qid)
+                    continue
+                if exclude_queue_id and qid == exclude_queue_id:
+                    continue
+                if q_st not in ("pending", "queued", "done", "published"):
+                    continue
+                vid = str(qit.get("video_id") or "").strip()
+                if vid and vid in deleted_ids:
+                    continue
+                _add({
+                    "source": "yt_queue" if plat == "youtube" else "ig_queue",
+                    "platform": plat,
+                    "queue_id": qid,
+                    "video_id": vid,
+                    "slug": str(qit.get("slug") or ""),
+                    "title": str(qit.get("title") or qit.get("caption", "")[:80] or ""),
+                    "video_path": str(qit.get("video") or qit.get("video_file") or ""),
+                    "date": str(qit.get("uploaded_at") or qit.get("scheduled_upload_kst") or qit.get("scheduled_ig_kst") or qit.get("created_at") or ""),
+                    "url": str(qit.get("url") or (f"https://www.youtube.com/shorts/{vid}" if plat == "youtube" and vid else "")),
+                    "status": q_st,
+                })
+        except Exception:
+            pass
+
+    # 5) YouTube stats history snapshot (`youtube_stats_history.json`)
+    if plat == "youtube" and stats_history_path and Path(stats_history_path).exists():
+        try:
+            sh = json.loads(Path(stats_history_path).read_text(encoding="utf-8-sig"))
+            if isinstance(sh, dict):
+                # Support both {"2026-12-26": {"videos": [...]}} and {"videos": [...]}
+                vids_list: list[dict[str, Any]] = []
+                if isinstance(sh.get("videos"), list):
+                    vids_list = sh["videos"]
+                else:
+                    date_keys = sorted(k for k in sh.keys() if re.match(r"^\d{4}-\d{2}-\d{2}$", str(k)))
+                    if date_keys:
+                        latest = sh.get(date_keys[-1])
+                        if isinstance(latest, dict) and isinstance(latest.get("videos"), list):
+                            vids_list = latest["videos"]
+                for v in vids_list:
+                    if not isinstance(v, dict):
+                        continue
+                    vid = str(v.get("id") or v.get("video_id") or "").strip()
+                    if vid and vid in deleted_ids:
+                        continue
+                    v_title = str(v.get("title") or "")
+                    v_desc = str(v.get("description") or "")
+                    _add({
+                        "source": "stats_history",
+                        "platform": "youtube",
+                        "video_id": vid,
+                        "title": v_title,
+                        "description": v_desc,
+                        "date": str(v.get("upload_date") or v.get("published_at") or ""),
+                        "url": str(v.get("url") or (f"https://www.youtube.com/shorts/{vid}" if vid else "")),
+                        "status": "published",
+                        "slug": _match_text_to_project_slug(f"{v_title}\n{v_desc}", catalog),
+                    })
+        except Exception:
+            pass
+
+    # 6) Produced history (`produced_history.json`) — ONLY entries that actually have an active upload/queue record
+    if produced_path and Path(produced_path).exists():
+        try:
+            ph = json.loads(Path(produced_path).read_text(encoding="utf-8-sig"))
+            p_items = ph if isinstance(ph, list) else (ph.get("items", []) if isinstance(ph, dict) else [])
+            for pit in p_items:
+                if not isinstance(pit, dict):
+                    continue
+                up = pit.get("upload") if plat == "youtube" else pit.get("instagram_upload")
+                if not isinstance(up, dict):
+                    continue
+                vid = str(up.get("video_id") or "").strip()
+                u_st = str(up.get("status") or "").lower()
+                if vid and vid in deleted_ids:
+                    continue
+                if u_st in ("blocked_duplicate", "deleted_duplicate", "cancelled") or up.get("engine") == "skipped":
+                    continue
+                if not vid and u_st not in ("queued_3h_spacing", "queued_cross_offset", "done", "published"):
+                    continue
+                if exclude_queue_id and str(up.get("queue_id") or "") == exclude_queue_id:
+                    continue
+                if str(up.get("queue_id") or "") in inactive_queue_ids:
+                    continue
+                _add({
+                    "source": "produced_history",
+                    "platform": plat,
+                    "video_id": vid,
+                    "slug": str(pit.get("slug") or ""),
+                    "title": str(pit.get("title") or ""),
+                    "video_path": str(pit.get("video") or ""),
+                    "date": str(up.get("publish_at_utc") or pit.get("date") or ""),
+                    "url": str(up.get("url") or ""),
+                    "status": u_st or "uploaded",
+                })
+        except Exception:
+            pass
+
+    return records
+
+
+def check_duplicate_upload(
+    *,
+    platform: str = "youtube",
+    slug: str = "",
+    video_path: Path | None = None,
+    title: str = "",
+    description: str = "",
+    cooldown_days: int = DEFAULT_SITE_COOLDOWN_DAYS,
+    state: dict[str, Any] | None = None,
+    state_path: Path = DEFAULT_STATE_PATH,
+    db_path: Path = DEFAULT_STUDIO_DB_PATH,
+    yt_queue_path: Path = DEFAULT_YT_QUEUE_PATH,
+    ig_queue_path: Path = DEFAULT_IG_QUEUE_PATH,
+    produced_path: Path = DEFAULT_PRODUCED_HISTORY_PATH,
+    stats_history_path: Path = DEFAULT_YT_STATS_HISTORY_PATH,
+    projects_dir: Path = DEFAULT_PROJECTS_MD_DIR,
+    now_utc: dt.datetime | None = None,
+    exclude_queue_id: str = "",
+    existing_records: list[dict[str, Any]] | None = None,
+    include_file_hash: bool = True,
+) -> dict[str, Any]:
+    """
+    Unified 4-layer duplicate check for BOTH automatic and manual uploads:
+      1) Exact MP4 SHA-256 hash or exact file path match -> permanent block
+      2) Same project slug pending in upload queue -> block
+      3) Same project slug already uploaded on this platform within `cooldown_days` (default 21d) -> block
+         (outside cooldown -> informational warning only)
+      4) High title/topic token similarity against live channel/queued items -> block within cooldown
+         (>= 0.85 near-identical title -> permanent block)
+    """
+    plat = (platform or "youtube").strip().lower()
+    now = now_utc or _now_utc()
+    eff_slug = infer_project_slug(
+        slug=slug,
+        video_path=video_path,
+        title=title,
+        description=description,
+        projects_dir=projects_dir,
+    )
+    vid_sha = compute_file_sha256(video_path) if (video_path and include_file_hash) else ""
+    vid_real = os.path.realpath(str(video_path)) if (video_path and Path(video_path).exists()) else (str(video_path) if video_path else "")
+
+    records = (
+        existing_records
+        if existing_records is not None
+        else _collect_existing_uploads(
+            plat,
+            state=state,
+            state_path=state_path,
+            db_path=db_path,
+            yt_queue_path=yt_queue_path,
+            ig_queue_path=ig_queue_path,
+            produced_path=produced_path,
+            stats_history_path=stats_history_path,
+            projects_dir=projects_dir,
+            exclude_queue_id=exclude_queue_id,
+        )
+    )
+
+    cur_title_toks = _normalize_title_tokens(title)
+    matches: list[dict[str, Any]] = []
+    block_reasons: list[str] = []
+    warn_reasons: list[str] = []
+    seen_match_keys: set[tuple[str, str]] = set()
+
+    for rec in records:
+        rec_dt = _parse_any_date_to_utc(rec.get("date"))
+        days_ago: float | None = None
+        if rec_dt is not None:
+            days_ago = round((now - rec_dt).total_seconds() / 86400.0, 1)
+        in_cooldown = (days_ago is None) or (days_ago <= float(cooldown_days))
+        rec_status = str(rec.get("status") or "")
+        is_pending_q = rec_status in ("pending", "queued", "queued_3h_spacing", "queued_cross_offset")
+        rec_vid = str(rec.get("video_id") or "")
+        rec_title = str(rec.get("title") or "")
+        rec_slug = str(rec.get("slug") or "")
+        rec_date_disp = str(rec.get("date") or "")[:10] or "날짜미상"
+
+        def _push_match(mtype: str, reason_msg: str, is_block: bool) -> None:
+            mk = (mtype, rec_vid or rec.get("queue_id") or rec_title[:40] or rec_slug)
+            if mk in seen_match_keys:
+                return
+            seen_match_keys.add(mk)
+            matches.append({
+                "matchType": mtype,
+                "source": rec.get("source", ""),
+                "videoId": rec_vid,
+                "title": rec_title,
+                "slug": rec_slug,
+                "date": rec_date_disp,
+                "daysAgo": days_ago,
+                "url": rec.get("url", ""),
+                "status": rec_status,
+                "blocking": is_block,
+            })
+            if is_block:
+                block_reasons.append(reason_msg)
+            else:
+                warn_reasons.append(reason_msg)
+
+        # Layer 1: Exact file SHA-256 or exact file path match
+        if vid_sha and rec.get("video_sha256") and vid_sha == rec.get("video_sha256"):
+            _push_match(
+                "exact_file_hash",
+                f"동일 MP4 파일(SHA-256 일치) 이미 업로드됨: {rec_title[:36]} ({rec_date_disp}, {rec_vid or rec.get('source')})",
+                True,
+            )
+            continue
+        if vid_real and rec.get("video_path"):
+            rec_real = os.path.realpath(rec["video_path"]) if Path(rec["video_path"]).exists() else rec["video_path"]
+            if rec_real == vid_real:
+                _push_match(
+                    "exact_file_path",
+                    f"동일 영상 파일이 이미 {'예약 대기' if is_pending_q else '업로드'} 중: {rec_title[:36]} ({rec_date_disp})",
+                    True,
+                )
+                continue
+
+        # Layer 2 & 3: Same project slug match
+        if eff_slug and rec_slug and eff_slug == rec_slug:
+            if is_pending_q:
+                _push_match(
+                    "pending_queue",
+                    f"동일 현장({eff_slug}) 영상이 이미 업로드 대기열에 등록됨: {rec_title[:36]}",
+                    True,
+                )
+            elif in_cooldown:
+                d_txt = f"{max(0, int(days_ago))}일 전" if days_ago is not None else "최근"
+                _push_match(
+                    "same_site_cooldown",
+                    f"동일 현장({eff_slug})이 {d_txt}({rec_date_disp}) 이미 업로드됨 [{rec_vid or rec.get('source')}]: {rec_title[:36]} (쿨다운 {cooldown_days}일)",
+                    True,
+                )
+            else:
+                _push_match(
+                    "same_site_older",
+                    f"참고: 동일 현장({eff_slug}) 과거 영상 있음 ({rec_date_disp}, {int(days_ago or 0)}일 전 — 쿨다운 {cooldown_days}일 경과)",
+                    False,
+                )
+            continue
+
+        # Layer 4: High title / topic similarity (catches non-slug or re-titled duplicates)
+        if cur_title_toks and rec_title:
+            rec_toks = _normalize_title_tokens(rec_title)
+            if rec_toks:
+                inter = cur_title_toks & rec_toks
+                union = cur_title_toks | rec_toks
+                jaccard = len(inter) / max(1, len(union))
+                overlap_min = len(inter) / max(1, min(len(cur_title_toks), len(rec_toks)))
+                if jaccard >= 0.82 or (len(inter) >= 4 and overlap_min >= 0.85):
+                    _push_match(
+                        "high_title_similarity",
+                        f"거의 동일한 제목/주제 영상이 이미 존재함 ({rec_date_disp}, {rec_vid or rec.get('source')}): {rec_title[:38]}",
+                        True,
+                    )
+                elif in_cooldown and len(inter) >= 3 and (jaccard >= 0.55 or overlap_min >= 0.75):
+                    _push_match(
+                        "high_title_similarity",
+                        f"최근 {cooldown_days}일 내 유사 주제 영상 존재 ({rec_date_disp}, {rec_vid or rec.get('source')}): {rec_title[:38]}",
+                        True,
+                    )
+
+    blocked = len(block_reasons) > 0
+    severity = "blocked" if blocked else ("warning" if warn_reasons else "clear")
+    all_reasons = block_reasons + warn_reasons
+    summary_reason = block_reasons[0] if block_reasons else (warn_reasons[0] if warn_reasons else "중복 없음 (업로드 가능)")
+
+    return {
+        "ok": True,
+        "isDuplicate": blocked,
+        "blocked": blocked,
+        "severity": severity,
+        "platform": plat,
+        "inferredSlug": eff_slug,
+        "videoSha256": vid_sha,
+        "cooldownDays": int(cooldown_days),
+        "reason": summary_reason,
+        "reasons": all_reasons[:5],
+        "matches": matches[:5],
+    }
+
+
+def assert_not_duplicate_upload(
+    *,
+    platform: str = "youtube",
+    slug: str = "",
+    video_path: Path | None = None,
+    title: str = "",
+    description: str = "",
+    cooldown_days: int = DEFAULT_SITE_COOLDOWN_DAYS,
+    state: dict[str, Any] | None = None,
+    state_path: Path = DEFAULT_STATE_PATH,
+    db_path: Path = DEFAULT_STUDIO_DB_PATH,
+    yt_queue_path: Path = DEFAULT_YT_QUEUE_PATH,
+    ig_queue_path: Path = DEFAULT_IG_QUEUE_PATH,
+    produced_path: Path = DEFAULT_PRODUCED_HISTORY_PATH,
+    stats_history_path: Path = DEFAULT_YT_STATS_HISTORY_PATH,
+    projects_dir: Path = DEFAULT_PROJECTS_MD_DIR,
+    now_utc: dt.datetime | None = None,
+    exclude_queue_id: str = "",
+    save_audit_on_block: bool = True,
+) -> dict[str, Any]:
+    """Run `check_duplicate_upload` and raise `SafetyBlockError` immediately if blocked."""
+    res = check_duplicate_upload(
+        platform=platform,
+        slug=slug,
+        video_path=video_path,
+        title=title,
+        description=description,
+        cooldown_days=cooldown_days,
+        state=state,
+        state_path=state_path,
+        db_path=db_path,
+        yt_queue_path=yt_queue_path,
+        ig_queue_path=ig_queue_path,
+        produced_path=produced_path,
+        stats_history_path=stats_history_path,
+        projects_dir=projects_dir,
+        now_utc=now_utc,
+        exclude_queue_id=exclude_queue_id,
+    )
+    if res["blocked"]:
+        st = state if state is not None else load_safety_state(state_path)
+        _append_audit(st, platform, "duplicate_upload_blocked", f"slug={res['inferredSlug'] or '-'} | {res['reason']}")
+        if save_audit_on_block:
+            save_safety_state(st, state_path)
+        raise SafetyBlockError(f"[{platform} 중복 업로드 차단] {res['reason']}")
+    return res
+
+
+def get_recently_uploaded_slugs(
+    *,
+    platform: str = "youtube",
+    cooldown_days: int = DEFAULT_SITE_COOLDOWN_DAYS,
+    state: dict[str, Any] | None = None,
+    state_path: Path = DEFAULT_STATE_PATH,
+    db_path: Path = DEFAULT_STUDIO_DB_PATH,
+    yt_queue_path: Path = DEFAULT_YT_QUEUE_PATH,
+    ig_queue_path: Path = DEFAULT_IG_QUEUE_PATH,
+    produced_path: Path = DEFAULT_PRODUCED_HISTORY_PATH,
+    stats_history_path: Path = DEFAULT_YT_STATS_HISTORY_PATH,
+    projects_dir: Path = DEFAULT_PROJECTS_MD_DIR,
+    now_utc: dt.datetime | None = None,
+) -> dict[str, dict[str, Any]]:
+    """Return `{slug: {date, daysAgo, videoId, title, source, status}}` for all sites uploaded/queued within cooldown."""
+    now = now_utc or _now_utc()
+    records = _collect_existing_uploads(
+        platform,
+        state=state,
+        state_path=state_path,
+        db_path=db_path,
+        yt_queue_path=yt_queue_path,
+        ig_queue_path=ig_queue_path,
+        produced_path=produced_path,
+        stats_history_path=stats_history_path,
+        projects_dir=projects_dir,
+    )
+    recent: dict[str, dict[str, Any]] = {}
+    for rec in records:
+        sl = str(rec.get("slug") or "").strip()
+        if not sl:
+            continue
+        rec_dt = _parse_any_date_to_utc(rec.get("date"))
+        days_ago = round((now - rec_dt).total_seconds() / 86400.0, 1) if rec_dt is not None else 0.0
+        is_pending = str(rec.get("status") or "") in ("pending", "queued", "queued_3h_spacing", "queued_cross_offset")
+        if not is_pending and days_ago > float(cooldown_days):
+            continue
+        prev = recent.get(sl)
+        if prev is None or days_ago < prev.get("daysAgo", 9999):
+            recent[sl] = {
+                "slug": sl,
+                "date": str(rec.get("date") or "")[:10],
+                "daysAgo": max(0.0, days_ago),
+                "videoId": str(rec.get("video_id") or ""),
+                "title": str(rec.get("title") or ""),
+                "url": str(rec.get("url") or ""),
+                "source": str(rec.get("source") or ""),
+                "status": str(rec.get("status") or ""),
+            }
+    return recent

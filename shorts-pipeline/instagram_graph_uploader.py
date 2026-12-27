@@ -35,14 +35,19 @@ if str(HERE) not in sys.path:
     sys.path.insert(0, str(HERE))
 
 from sns_safety_guard import (
+    DEFAULT_SITE_COOLDOWN_DAYS,
     DEFAULT_STATE_PATH,
     KST,
     REPORTS_ROOT,
     SafetyBlockError,
+    assert_not_duplicate_upload,
     check_caption_variation_and_ymyl,
+    check_duplicate_upload,
+    compute_file_sha256,
     compute_safe_instagram_cross_time,
     enforce_hashtag_hygiene,
     handle_instagram_api_error,
+    infer_project_slug,
     inspect_video_media_safety,
     load_safety_state,
     precheck_instagram_publish,
@@ -112,6 +117,9 @@ def publish_reel_via_graph_api(
     video_public_url: str | None = None,
     slug: str = "",
     is_ai_generated: bool = True,
+    allow_duplicate: bool = False,
+    cooldown_days: int = DEFAULT_SITE_COOLDOWN_DAYS,
+    exclude_queue_id: str = "",
     state_path: Path = DEFAULT_STATE_PATH,
     ig_user_id: str | None = None,
     access_token: str | None = None,
@@ -135,11 +143,11 @@ def publish_reel_via_graph_api(
     pub_url = (video_public_url or "").strip()
     if not pub_url and env_pub_base:
         pub_url = f"{env_pub_base}/{video_file.name}"
-    if not pub_url or not pub_url.startswith("https://"):
+    if pub_url and not pub_url.startswith("https://"):
         raise SafetyBlockError(
-            "[Instagram Graph API 공개 HTTPS URL 필요] Graph API `POST /{ig-user-id}/media`는 "
-            "공개 HTTPS MP4 `video_url`이 필요합니다 (`IG_PUBLIC_VIDEO_BASE_URL` 또는 `--video-url` 설정 필요)."
+            "[Instagram Graph API 공개 HTTPS URL 오류] `video_url`은 반드시 `https://`로 시작해야 합니다."
         )
+    use_resumable = not bool(pub_url)
 
     # 1) Pre-upload media gate (<=60s, non-muted, NO black letterbox bars, NO third-party watermark)
     media_audit = inspect_video_media_safety(video_file, platform="instagram")
@@ -161,6 +169,23 @@ def publish_reel_via_graph_api(
         is_ai_persona=is_ai_generated,
     )
 
+    # 2.5) Unified duplicate upload gate (Instagram Studio DB + Queues + Registry + SHA-256)
+    eff_slug = infer_project_slug(slug=slug, video_path=video_file, title="", description=clean_caption)
+    video_sha256 = compute_file_sha256(video_file)
+    if not allow_duplicate:
+        assert_not_duplicate_upload(
+            platform="instagram",
+            slug=eff_slug,
+            video_path=video_file,
+            title=clean_caption.splitlines()[0] if clean_caption else "",
+            description=clean_caption,
+            cooldown_days=cooldown_days,
+            state=state,
+            state_path=state_path,
+            exclude_queue_id=exclude_queue_id,
+            save_audit_on_block=True,
+        )
+
     # 3) Dynamic rolling 24h limit API query + precheck gate
     http = session or requests
     limit_info = fetch_content_publishing_limit(uid, tok, session=http)
@@ -172,13 +197,18 @@ def publish_reel_via_graph_api(
     )
 
     # 4) Step A: Create Reels Media Container (`POST /{ig-user-id}/media`)
+    #    - If public HTTPS `video_url` is supplied -> standard URL pull
+    #    - Otherwise -> official Meta Resumable Upload (`upload_type=resumable` -> `rupload.facebook.com`)
     create_payload: dict[str, Any] = {
         "media_type": "REELS",
-        "video_url": pub_url,
         "caption": clean_caption,
         "share_to_feed": "true",
         "access_token": tok,
     }
+    if use_resumable:
+        create_payload["upload_type"] = "resumable"
+    else:
+        create_payload["video_url"] = pub_url
     if is_ai_generated:
         # Transparent AI disclosure flag (Rule Section 3 — never strip or hide)
         create_payload["is_ai_generated"] = "true"
@@ -196,6 +226,30 @@ def publish_reel_via_graph_api(
     creation_id = str(d_create.get("id") or "")
     if not creation_id:
         raise SafetyBlockError(f"[Instagram Container ID 누락] 응답: {str(d_create)[:160]}")
+
+    # 4.5) Step A-2 (Resumable only): Stream raw MP4 bytes to Meta rupload endpoint
+    if use_resumable:
+        upload_uri = str(d_create.get("uri") or f"https://rupload.facebook.com/ig-api-upload/v22.0/{creation_id}")
+        video_bytes = video_file.read_bytes()
+        r_up = http.post(
+            upload_uri,
+            headers={
+                "Authorization": f"OAuth {tok}",
+                "offset": "0",
+                "file_size": str(len(video_bytes)),
+                "Content-Type": "application/octet-stream",
+            },
+            data=video_bytes,
+            timeout=180,
+        )
+        d_up = r_up.json() if hasattr(r_up, "json") else {}
+        if r_up.status_code >= 400 or (isinstance(d_up, dict) and "error" in d_up):
+            code, sub, msg = _extract_graph_error(d_up if isinstance(d_up, dict) else {}, r_up.status_code)
+            decision = handle_instagram_api_error(state, code=code, subcode=sub, message=msg)
+            save_safety_state(state, state_path)
+            raise SafetyBlockError(
+                f"[Instagram Resumable 업로드 실패] action={decision['action']} | code={code}/subcode={sub}: {msg[:180]}"
+            )
 
     # 5) Step B: Poll container status until `FINISHED` (max 5 min; 9007/2207027 is NOT a pause!)
     deadline = time.monotonic() + max_wait_sec
@@ -249,14 +303,18 @@ def publish_reel_via_graph_api(
 
     record_instagram_publish_success(
         state,
-        slug=slug or video_file.stem,
+        slug=eff_slug or slug or video_file.stem,
         caption=clean_caption,
         hashtags=kept_tags,
+        video_id=pub_id,
+        video_sha256=video_sha256,
+        file_name=video_file.name,
     )
     save_safety_state(state, state_path)
 
     return {
         "engine": "instagram_graph_api",
+        "upload_mode": "resumable" if use_resumable else "video_url",
         "media_id": pub_id,
         "creation_id": creation_id,
         "url": f"https://www.instagram.com/insil_van/ (media_id={pub_id})",
@@ -285,7 +343,17 @@ def enqueue_instagram_reel(
     clean_caption, kept_tags = enforce_hashtag_hygiene(caption_text, platform="instagram", max_tags=5)
     queue_path.parent.mkdir(parents=True, exist_ok=True)
     items: list[dict[str, Any]] = json.loads(queue_path.read_text(encoding="utf-8")) if queue_path.exists() else []
+    dup_chk = check_duplicate_upload(
+        platform="instagram",
+        slug=slug,
+        video_path=video_file,
+        title=clean_caption.splitlines()[0] if clean_caption else "",
+        description=clean_caption,
+        ig_queue_path=queue_path,
+    )
+    entry_id = f"igq_{dt.datetime.now().strftime('%Y%m%d%H%M%S')}_{slug[:18]}"
     entry = {
+        "id": entry_id,
         "slug": slug,
         "format": fmt,
         "video_file": str(video_file),
@@ -295,10 +363,13 @@ def enqueue_instagram_reel(
         "youtube_publish_kst": youtube_publish_kst.isoformat(),
         "scheduled_ig_kst": target_kst.isoformat(),
         "scheduled_ig_utc": target_kst.astimezone(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-        "status": "queued",
+        "status": "blocked_duplicate" if dup_chk["blocked"] else "queued",
+        "block_reason": dup_chk["reason"] if dup_chk["blocked"] else "",
     }
     items.append(entry)
     queue_path.write_text(json.dumps(items[-60:], ensure_ascii=False, indent=2), encoding="utf-8")
+    if dup_chk["blocked"]:
+        raise SafetyBlockError(f"[Instagram 중복 예약 차단] {dup_chk['reason']}")
     return entry
 
 
@@ -333,8 +404,14 @@ def process_instagram_queue(
             item["result"] = res
             results.append({"slug": item["slug"], "status": "published", "result": res})
         except Exception as e:
-            item["last_error"] = str(e)[:220]
-            results.append({"slug": item["slug"], "status": "deferred", "error": str(e)[:220]})
+            err_s = str(e)[:220]
+            item["last_error"] = err_s
+            if "중복" in err_s:
+                item["status"] = "blocked_duplicate"
+                item["block_reason"] = err_s
+                results.append({"slug": item["slug"], "status": "blocked_duplicate", "error": err_s})
+                continue
+            results.append({"slug": item["slug"], "status": "deferred", "error": err_s})
             break  # Stop immediately on circuit breaker / gap block — never hammer API
     queue_path.write_text(json.dumps(items[-60:], ensure_ascii=False, indent=2), encoding="utf-8")
     return results

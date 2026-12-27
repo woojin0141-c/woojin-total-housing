@@ -720,7 +720,7 @@ def get_system_overview():
     return {
         "ok": True,
         "appTitle": "우진토탈하우징 통합관리센터",
-        "version": "4.0.0",
+        "version": "4.1.0",
         "scheduler": get_scheduler_status(),
         "backups": {
             "count": len(backup_files),

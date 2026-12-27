@@ -47,6 +47,9 @@ woojin-blog-studio/.venv/
 woojin-blog-studio/data/studio.db
 woojin-blog-studio/data/studio.db-wal
 woojin-blog-studio/data/studio.db-shm
+woojin-blog-studio/data/studio.db.*
+woojin-blog-studio/data/*.bak
+woojin-blog-studio/data/*.log
 woojin-blog-studio/data/stats_uploads/
 woojin-blog-studio/backups/
 backups/

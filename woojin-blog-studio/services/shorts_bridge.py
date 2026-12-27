@@ -71,6 +71,179 @@ DEFAULT_TRACKING_SINCE = "2026-12-26"
 AUTOPILOT_TASK_NAME = "WoojinDailyShortsAutopilot"
 YT_VIDEOS_INSERT_DAILY_CAP = 100
 DAILY_PUBLISH_TARGET = 3
+DEFAULT_DUPLICATE_COOLDOWN_DAYS = 21
+
+
+class DuplicateUploadBlockedError(RuntimeError):
+    """Raised when an auto or manual upload is blocked by the unified duplicate upload guard."""
+
+    def __init__(self, message: str, duplicate_report: Optional[Dict[str, Any]] = None) -> None:
+        super().__init__(message)
+        self.duplicate_report = duplicate_report or {}
+
+
+def _get_safety_guard_module():
+    """Import SSOT `shorts-pipeline/sns_safety_guard.py` safely."""
+    sp_str = str(SHORTS_PIPELINE_DIR)
+    if sp_str not in sys.path:
+        sys.path.insert(0, sp_str)
+    import sns_safety_guard as guard_mod
+    return guard_mod
+
+
+def _extract_meta_title_desc(meta_text: str) -> tuple[str, str]:
+    raw = meta_text or ""
+    t = ""
+    d = ""
+    m_t = re.search(r"\[제목[^\]]*\]\s*\n([^\n]+)", raw)
+    if m_t:
+        t = m_t.group(1).strip()
+    m_d = re.search(r"\[설명란[^\]]*\]\s*\n([\s\S]+?)(?:\n\[|$)", raw)
+    if m_d:
+        d = m_d.group(1).strip()
+    return t, d
+
+
+def check_shorts_duplicate(
+    *,
+    platform: str = "youtube",
+    project_slug: str = "",
+    output_id: str = "",
+    title: str = "",
+    description: str = "",
+    cooldown_days: int = DEFAULT_DUPLICATE_COOLDOWN_DAYS,
+    include_file_hash: bool = True,
+) -> Dict[str, Any]:
+    """Run unified 4-layer duplicate check (Studio DB + Upload Queues + Safety Registry + File SHA-256)."""
+    guard = _get_safety_guard_module()
+    video_path: Optional[Path] = None
+    eff_title = (title or "").strip()
+    eff_desc = (description or "").strip()
+
+    if output_id:
+        video_path = resolve_safe_media_path(output_id, "video")
+        meta_path = resolve_safe_media_path(output_id, "meta")
+        if meta_path and (not eff_title or not eff_desc):
+            mt, md = _extract_meta_title_desc(meta_path.read_text(encoding="utf-8", errors="replace"))
+            eff_title = eff_title or mt
+            eff_desc = eff_desc or md
+
+    db_path = Path(REPO_DIR) / "woojin-blog-studio" / "data" / "studio.db"
+    return guard.check_duplicate_upload(
+        platform=platform or "youtube",
+        slug=project_slug or "",
+        video_path=video_path,
+        title=eff_title,
+        description=eff_desc,
+        cooldown_days=max(1, int(cooldown_days or DEFAULT_DUPLICATE_COOLDOWN_DAYS)),
+        state_path=SAFETY_STATE_PATH,
+        db_path=db_path,
+        yt_queue_path=YT_UPLOAD_QUEUE_PATH,
+        ig_queue_path=IG_PUBLISH_QUEUE_PATH,
+        produced_path=PRODUCED_HISTORY_PATH,
+        stats_history_path=YT_STATS_HISTORY_PATH,
+        projects_dir=Path(REPO_DIR) / "src" / "content" / "projects",
+        include_file_hash=include_file_hash,
+    )
+
+
+def list_upload_queues() -> Dict[str, Any]:
+    """Return YouTube & Instagram upload queues with live duplicate status for Control Center visibility."""
+    yt_items = _load_json_safe(YT_UPLOAD_QUEUE_PATH, [])
+    ig_items = _load_json_safe(IG_PUBLISH_QUEUE_PATH, [])
+    if not isinstance(yt_items, list):
+        yt_items = []
+    if not isinstance(ig_items, list):
+        ig_items = []
+
+    def _norm_items(raw_list: List[Dict[str, Any]], plat: str) -> List[Dict[str, Any]]:
+        out: List[Dict[str, Any]] = []
+        for idx, it in enumerate(reversed(raw_list[-30:])):
+            if not isinstance(it, dict):
+                continue
+            st = str(it.get("status") or "pending")
+            out.append({
+                "id": str(it.get("id") or f"{plat}_{idx}"),
+                "platform": plat,
+                "slug": str(it.get("slug") or ""),
+                "format": str(it.get("format") or ""),
+                "title": str(it.get("title") or (it.get("caption") or "").splitlines()[0] if it.get("caption") else it.get("slug") or ""),
+                "status": st,
+                "videoId": str(it.get("video_id") or ""),
+                "url": str(it.get("url") or ""),
+                "scheduledUploadKst": str(it.get("scheduled_upload_kst") or it.get("scheduled_ig_kst") or ""),
+                "publishAtKst": str(it.get("publish_at_kst") or ""),
+                "blockReason": str(it.get("block_reason") or it.get("error") or it.get("last_check_note") or ""),
+                "createdAt": str(it.get("created_at") or ""),
+            })
+        return out
+
+    yt_norm = _norm_items(yt_items, "youtube")
+    ig_norm = _norm_items(ig_items, "instagram")
+    combined = yt_norm + ig_norm
+    return {
+        "ok": True,
+        "summary": {
+            "total": len(combined),
+            "pending": sum(1 for x in combined if x["status"] in ("pending", "queued")),
+            "blockedDuplicate": sum(1 for x in combined if x["status"] == "blocked_duplicate"),
+            "deletedDuplicate": sum(1 for x in combined if x["status"] == "deleted_duplicate"),
+            "done": sum(1 for x in combined if x["status"] in ("done", "published")),
+            "cancelled": sum(1 for x in combined if x["status"] == "cancelled"),
+        },
+        "youtube": yt_norm,
+        "instagram": ig_norm,
+        "items": combined,
+    }
+
+
+def cancel_upload_queue_item(
+    *,
+    queue_id: str,
+    platform: str = "youtube",
+    reason: str = "통합관리센터 관리자 수동 취소",
+) -> Dict[str, Any]:
+    """Cancel a pending YouTube/Instagram upload queue item cleanly and mirror to Google Drive."""
+    plat = (platform or "youtube").strip().lower()
+    q_path = YT_UPLOAD_QUEUE_PATH if plat == "youtube" else IG_PUBLISH_QUEUE_PATH
+    items = _load_json_safe(q_path, [])
+    if not isinstance(items, list):
+        raise FileNotFoundError(f"업로드 대기열이 비어 있습니다: {q_path}")
+
+    found = None
+    now_iso = dt.datetime.now(KST).isoformat()
+    for it in items:
+        if isinstance(it, dict) and str(it.get("id") or "") == queue_id:
+            found = it
+            break
+    if not found:
+        raise FileNotFoundError(f"대기열 항목을 찾을 수 없습니다: {queue_id}")
+
+    if str(found.get("status") or "") not in ("pending", "queued"):
+        raise ValueError(f"이미 처리된 항목입니다 (현재 상태: {found.get('status')}).")
+
+    found["status"] = "cancelled"
+    found["block_reason"] = reason
+    found["blocked_at"] = now_iso
+    q_path.parent.mkdir(parents=True, exist_ok=True)
+    q_path.write_text(json.dumps(items, ensure_ascii=False, indent=2), encoding="utf-8")
+
+    # Mirror to Google Drive if available
+    try:
+        if DRIVE_REPORTS_MIRROR_DIR.exists():
+            shutil.copy2(q_path, DRIVE_REPORTS_MIRROR_DIR / q_path.name)
+    except Exception:
+        pass
+
+    st = _load_safety_state()
+    st.setdefault("audit_log", []).append({
+        "ts_utc": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "platform": plat,
+        "event": "queue_cancelled_manual",
+        "detail": f"id={queue_id} slug={found.get('slug', '')} | {reason}",
+    })
+    _save_safety_state(st)
+    return {"ok": True, "queueId": queue_id, "platform": plat, "status": "cancelled", "reason": reason}
 
 # 12 Elite Non-Duplicate Formats Ranked by Proven Views (2026-12-26 Volka/Engineering/SafeHomes/Ssul Upgrade)
 # 3-Way Platform Classification (`platformFit`):
@@ -614,6 +787,25 @@ def get_shorts_status() -> Dict[str, Any]:
     ig_queue_items = _load_json_safe(IG_PUBLISH_QUEUE_PATH, [])
     yt_queue_pending = sum(1 for x in yt_queue_items if isinstance(x, dict) and x.get("status") in ("pending", "queued"))
     ig_queue_pending = sum(1 for x in ig_queue_items if isinstance(x, dict) and x.get("status") in ("pending", "queued"))
+    yt_queue_blocked_dup = sum(1 for x in yt_queue_items if isinstance(x, dict) and x.get("status") == "blocked_duplicate")
+    ig_queue_blocked_dup = sum(1 for x in ig_queue_items if isinstance(x, dict) and x.get("status") == "blocked_duplicate")
+    recent_yt_slugs: Dict[str, Any] = {}
+    try:
+        guard = _get_safety_guard_module()
+        recent_yt_slugs = guard.get_recently_uploaded_slugs(
+            platform="youtube",
+            cooldown_days=DEFAULT_DUPLICATE_COOLDOWN_DAYS,
+            state=safety,
+            state_path=SAFETY_STATE_PATH,
+            db_path=Path(REPO_DIR) / "woojin-blog-studio" / "data" / "studio.db",
+            yt_queue_path=YT_UPLOAD_QUEUE_PATH,
+            ig_queue_path=IG_PUBLISH_QUEUE_PATH,
+            produced_path=PRODUCED_HISTORY_PATH,
+            stats_history_path=YT_STATS_HISTORY_PATH,
+            projects_dir=Path(REPO_DIR) / "src" / "content" / "projects",
+        )
+    except Exception:
+        recent_yt_slugs = {}
     ledger_meta = _load_json_safe(VIEWER_REACTIONS_LEDGER_PATH, {})
     last_reaction_sync = str(ledger_meta.get("syncedAt") or "") if isinstance(ledger_meta, dict) else ""
 
@@ -674,6 +866,15 @@ def get_shorts_status() -> Dict[str, Any]:
             "instagramPauseReason": ig_st.get("pause_reason", ""),
             "auditLog": audit_entries,
         },
+        "duplicateGuard": {
+            "enabled": True,
+            "cooldownDays": DEFAULT_DUPLICATE_COOLDOWN_DAYS,
+            "coversAutoAndManual": True,
+            "pendingQueueCount": yt_queue_pending + ig_queue_pending,
+            "blockedQueueCount": yt_queue_blocked_dup + ig_queue_blocked_dup,
+            "recentYoutubeSitesCount": len(recent_yt_slugs),
+            "recentYoutubeSlugs": sorted(recent_yt_slugs.keys()),
+        },
         "catalogs": {
             "formats": (enriched_formats := get_enriched_shorts_formats()),
             "platformSummary": {
@@ -722,6 +923,23 @@ def list_shorts_projects() -> Dict[str, Any]:
         except Exception:
             pass
 
+    recent_yt_map: Dict[str, Any] = {}
+    try:
+        guard = _get_safety_guard_module()
+        recent_yt_map = guard.get_recently_uploaded_slugs(
+            platform="youtube",
+            cooldown_days=DEFAULT_DUPLICATE_COOLDOWN_DAYS,
+            state_path=SAFETY_STATE_PATH,
+            db_path=Path(REPO_DIR) / "woojin-blog-studio" / "data" / "studio.db",
+            yt_queue_path=YT_UPLOAD_QUEUE_PATH,
+            ig_queue_path=IG_PUBLISH_QUEUE_PATH,
+            produced_path=PRODUCED_HISTORY_PATH,
+            stats_history_path=YT_STATS_HISTORY_PATH,
+            projects_dir=Path(REPO_DIR) / "src" / "content" / "projects",
+        )
+    except Exception:
+        recent_yt_map = {}
+
     enriched: List[Dict[str, Any]] = []
     for r in rows:
         slug = r["slug"]
@@ -733,7 +951,9 @@ def list_shorts_projects() -> Dict[str, Any]:
         )
         blog_grade = str((r.get("blog") or {}).get("gradeCode") or "")
         yt_count = int((r.get("youtube") or {}).get("videoCount", 0))
-        is_priority_recommend = (blog_grade == "GREEN" and yt_count == 0)
+        cooldown_info = recent_yt_map.get(slug)
+        cooldown_blocked = bool(cooldown_info)
+        is_priority_recommend = (blog_grade == "GREEN" and yt_count == 0 and not cooldown_blocked)
         enriched.append({
             "slug": slug,
             "siteName": r["siteName"],
@@ -749,6 +969,8 @@ def list_shorts_projects() -> Dict[str, Any]:
             "youtubeViews": int((r.get("youtube") or {}).get("views", 0)),
             "previouslyProducedLocally": slug in produced_slugs,
             "recommendedPriority": is_priority_recommend,
+            "cooldownBlocked": cooldown_blocked,
+            "cooldownInfo": cooldown_info,
         })
 
     # Sort: Blog GREEN + YouTube 0 first, then YouTube 0 with >=3 photos, then by recency
@@ -785,7 +1007,12 @@ def list_shorts_projects() -> Dict[str, Any]:
     }
 
 
-def _ensure_youtube_conversion_footer(description: str, rules: Dict[str, Any]) -> str:
+def _ensure_youtube_conversion_footer(
+    description: str,
+    rules: Dict[str, Any],
+    *,
+    is_longform: bool = False,
+) -> str:
     yt_cfg = rules.get("youtube") or {}
     nap = rules.get("nap") or {}
     conv_url = yt_cfg.get("conversionUrl") or "https://woojin-total-housing.pages.dev/?utm_source=youtube&utm_medium=shorts#reservation"
@@ -797,6 +1024,9 @@ def _ensure_youtube_conversion_footer(description: str, rules: Dict[str, Any]) -
         "▶ 위치: 부산 사상구 강변대로 570, D동 7호 (평일 08:30~18:00 / 토 08:30~16:00)\n"
         "---"
     )
+    if is_longform or "utm_medium=longform" in (description or ""):
+        conv_url = conv_url.replace("utm_medium=shorts", "utm_medium=longform")
+        footer_block = footer_block.replace("utm_medium=shorts", "utm_medium=longform")
     phone = nap.get("phone") or "051-311-0141"
     hours_short = nap.get("hoursShort") or "평일 08:30~18:00 / 토 08:30~16:00"
 
@@ -819,6 +1049,7 @@ def preview_shorts_quality_gate(
     description: str,
     project_slug: str = "",
     record_audit: bool = False,
+    is_longform: bool = False,
 ) -> Dict[str, Any]:
     """
     Apply Woojin Unified Quality Gate (`config/woojin_quality_rules.json`) to a Shorts title & description:
@@ -866,8 +1097,9 @@ def preview_shorts_quality_gate(
     # Extract standalone hashtags (excluding URL anchors like #reservation)
     raw_tags = re.findall(r"(?:(?<=\s)|^)(#[가-힣a-zA-Z0-9_]+)(?=\s|$)", fixed_desc)
     max_tags = int(yt_cfg.get("maxHashtags", 5))
-    kept_tags: List[str] = ["#shorts"]
-    seen_tags = {"#shorts"}
+    eff_longform = bool(is_longform or "utm_medium=longform" in fixed_desc)
+    kept_tags: List[str] = [] if eff_longform else ["#shorts"]
+    seen_tags = set() if eff_longform else {"#shorts"}
     for t in raw_tags:
         low = t.lower()
         if low in seen_tags:
@@ -882,7 +1114,7 @@ def preview_shorts_quality_gate(
     # Strip old standalone tags and re-attach clean footer + <=5 tags
     desc_no_tags = re.sub(r"(?:(?<=\s)|^)(#[가-힣a-zA-Z0-9_]+)(?=\s|$)", "", fixed_desc)
     desc_no_tags = re.sub(r"[ \t]+\n", "\n", desc_no_tags).strip()
-    desc_with_footer = _ensure_youtube_conversion_footer(desc_no_tags, rules)
+    desc_with_footer = _ensure_youtube_conversion_footer(desc_no_tags, rules, is_longform=eff_longform)
     final_desc = f"{desc_with_footer}\n\n{' '.join(kept_tags)}".strip()
     final_title = fixed_title[:98]
 
@@ -999,9 +1231,50 @@ def _scan_output_directories() -> List[Dict[str, Any]]:
         for it in found:
             OUTPUT_INDEX[it["outputId"]] = it
 
+    # Fast batch duplicate evaluation across top 40 output cards (single DB read, no per-card SHA-256)
+    top_items = found[:40]
+    try:
+        guard = _get_safety_guard_module()
+        db_path = Path(REPO_DIR) / "woojin-blog-studio" / "data" / "studio.db"
+        proj_dir = Path(REPO_DIR) / "src" / "content" / "projects"
+        existing_yt = guard._collect_existing_uploads(
+            "youtube",
+            state_path=SAFETY_STATE_PATH,
+            db_path=db_path,
+            yt_queue_path=YT_UPLOAD_QUEUE_PATH,
+            ig_queue_path=IG_PUBLISH_QUEUE_PATH,
+            produced_path=PRODUCED_HISTORY_PATH,
+            stats_history_path=YT_STATS_HISTORY_PATH,
+            projects_dir=proj_dir,
+        )
+        for it in top_items:
+            mt, md = _extract_meta_title_desc(it.get("metaPreview", ""))
+            dup = guard.check_duplicate_upload(
+                platform="youtube",
+                video_path=Path(it["_mp4Path"]),
+                title=mt or it["folderName"],
+                description=md,
+                cooldown_days=DEFAULT_DUPLICATE_COOLDOWN_DAYS,
+                projects_dir=proj_dir,
+                existing_records=existing_yt,
+                include_file_hash=False,
+            )
+            it["inferredSlug"] = dup.get("inferredSlug", "")
+            it["duplicateCheck"] = {
+                "isDuplicate": bool(dup.get("blocked")),
+                "blocked": bool(dup.get("blocked")),
+                "severity": dup.get("severity", "clear"),
+                "reason": dup.get("reason", ""),
+                "matches": dup.get("matches", [])[:2],
+            }
+    except Exception:
+        for it in top_items:
+            it.setdefault("inferredSlug", "")
+            it.setdefault("duplicateCheck", {"isDuplicate": False, "blocked": False, "severity": "clear", "reason": "", "matches": []})
+
     return [
         {k: v for k, v in it.items() if not k.startswith("_") and k != "mtimeEpoch"}
-        for it in found[:40]
+        for it in top_items
     ]
 
 
@@ -1088,11 +1361,35 @@ def start_shorts_render_job(
     custom_title: str = "",
     custom_description: str = "",
     dry_run: bool = False,
+    force_duplicate: bool = False,
 ) -> Dict[str, Any]:
     """Start a background Shorts render job wrapping `shorts-pipeline/daily_shorts_autopilot.py`."""
     pt = (platform_target or "balanced").strip().lower()
     if pt not in VALID_PLATFORM_TARGETS:
         raise ValueError(f"지원하지 않는 플랫폼 편성 기준입니다: {platform_target}")
+
+    # Unified duplicate upload pre-check when auto_upload=True on a specific site
+    if auto_upload and mode == "single" and project_slug and not force_duplicate:
+        dup = check_shorts_duplicate(
+            platform="youtube",
+            project_slug=project_slug,
+            title=custom_title,
+            description=custom_description,
+            include_file_hash=False,
+        )
+        if dup.get("blocked"):
+            st = _load_safety_state()
+            st.setdefault("audit_log", []).append({
+                "ts_utc": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+                "platform": "youtube",
+                "event": "render_autoupload_duplicate_blocked",
+                "detail": f"slug={project_slug} | {dup.get('reason', '')}"[:240],
+            })
+            _save_safety_state(st)
+            raise DuplicateUploadBlockedError(
+                f"[자동 업로드 중복 차단] {dup['reason']}",
+                duplicate_report=dup,
+            )
     job_id = dt.datetime.now(KST).strftime("shorts_%Y%m%d_%H%M%S_%f")[:25]
     py_exe = _resolve_shorts_python()
     script_path = SHORTS_PIPELINE_DIR / "daily_shorts_autopilot.py"
@@ -1306,10 +1603,11 @@ def start_single_upload_job(
     description: str = "",
     slot_index: int = 0,
     dry_run: bool = False,
+    force_duplicate: bool = False,
 ) -> Dict[str, Any]:
     """
     Safe single-video upload via official YouTube Data API v3 (`youtube_uploader.py`).
-    MANDATORY: Runs unified Woojin Quality Gate + Circuit Breaker pre-check BEFORE launching.
+    MANDATORY: Runs Circuit Breaker + Unified Duplicate Guard + Quality Gate BEFORE launching.
     """
     video_path = resolve_safe_media_path(output_id, "video")
     if not video_path:
@@ -1333,12 +1631,40 @@ def start_single_upload_job(
     if yt_status == "kill_switch":
         raise RuntimeError(f"YouTube 안전 차단기(Kill Switch) 작동 중: {safety['youtube'].get('pause_reason', '')}")
 
+    # 1.5) Mandatory Unified Duplicate Upload Guard (Manual + Auto SSOT)
+    dup_check = check_shorts_duplicate(
+        platform="youtube",
+        output_id=output_id,
+        title=title,
+        description=description,
+        include_file_hash=True,
+    )
+    inferred_slug = str(dup_check.get("inferredSlug") or "")
+    if dup_check.get("blocked") and not force_duplicate:
+        safety.setdefault("audit_log", []).append({
+            "ts_utc": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+            "platform": "youtube",
+            "event": "manual_upload_duplicate_blocked",
+            "detail": f"output={video_path.name} slug={inferred_slug or '-'} | {dup_check.get('reason', '')}"[:240],
+        })
+        _save_safety_state(safety)
+        raise DuplicateUploadBlockedError(
+            f"[수동 업로드 중복 차단] {dup_check['reason']}",
+            duplicate_report=dup_check,
+        )
+
     # 2) Mandatory Quality Gate check
+    is_longform = bool(
+        "_longform" in str(video_path).lower()
+        or "16x9" in video_path.name.lower()
+        or "longform" in video_path.name.lower()
+    )
     gate = preview_shorts_quality_gate(
         title=title,
         description=description,
-        project_slug=video_path.parent.name,
+        project_slug=inferred_slug or video_path.parent.name,
         record_audit=True,
+        is_longform=is_longform,
     )
     if not gate["passed"]:
         raise ValueError(f"공통 품질 게이트 미통과: {gate['warnings']}")
@@ -1356,6 +1682,15 @@ def start_single_upload_job(
         "--tags", tags_csv,
         "--slot-index", str(max(0, min(2, int(slot_index or 0)))),
     ]
+    if is_longform:
+        cmd.append("--longform")
+    thumb_path = resolve_safe_media_path(output_id, "thumb")
+    if thumb_path and thumb_path.exists():
+        cmd += ["--thumbnail", str(thumb_path)]
+    if inferred_slug:
+        cmd += ["--slug", inferred_slug]
+    if force_duplicate:
+        cmd.append("--allow-duplicate")
 
     job_id = dt.datetime.now(KST).strftime("upload_%Y%m%d_%H%M%S_%f")[:25]
     job: Dict[str, Any] = {
@@ -1812,29 +2147,53 @@ def start_longform_render_job(
     query: str = "더룸",
     voice_id: str = "gemini:Kore",
     target_duration_sec: int = 300,
+    style: str = "videomug",
+    speed_factor: float = 1.22,
     dry_run: bool = False,
 ) -> Dict[str, Any]:
     """Start a background 16:9 5-minute Longform render job fusing Control Center SQLite blog posts + Google Drive."""
     q = (query or "더룸").strip()[:40]
     dur = max(120, min(600, int(target_duration_sec or 300)))
+    st_mode = (style or "videomug").strip().lower()
+    spd = max(0.85, min(1.35, float(speed_factor or 1.22)))
     _, _, v_name = (voice_id or "gemini:Kore").partition(":")
     voice_name = v_name if v_name in ("Kore", "Charon", "Aoede") else "Kore"
 
     py_exe = _resolve_shorts_python()
-    script_path = SHORTS_PIPELINE_DIR / "build_longform_video.py"
-    cmd = [
-        py_exe,
-        "-u",
-        str(script_path),
-        "--query", q,
-        "--voice", voice_name,
-        "--target-duration", str(dur),
-    ]
+    if st_mode in ("ebs", "ebs_broadcast", "golden"):
+        script_path = SHORTS_PIPELINE_DIR / "build_longform_v5_ebs.py"
+        cmd = [
+            py_exe,
+            "-u",
+            str(script_path),
+        ]
+    elif st_mode == "videomug":
+        script_path = SHORTS_PIPELINE_DIR / "build_longform_videomug.py"
+        cmd = [
+            py_exe,
+            "-u",
+            str(script_path),
+            "--query", q,
+            "--voice", voice_name,
+            "--speed", f"{spd:.2f}",
+        ]
+    else:
+        script_path = SHORTS_PIPELINE_DIR / "build_longform_video.py"
+        cmd = [
+            py_exe,
+            "-u",
+            str(script_path),
+            "--query", q,
+            "--voice", voice_name,
+            "--target-duration", str(dur),
+        ]
     job_id = dt.datetime.now(KST).strftime("longform_%Y%m%d_%H%M%S_%f")[:27]
     job: Dict[str, Any] = {
         "jobId": job_id,
         "type": "longform",
         "mode": "longform_16x9",
+        "style": st_mode,
+        "speedFactor": spd,
         "query": q,
         "voiceId": f"gemini:{voice_name}",
         "targetDurationSec": dur,
@@ -1844,7 +2203,7 @@ def start_longform_render_job(
         "finishedAt": dt.datetime.now(KST).strftime("%Y-%m-%d %H:%M:%S") if dry_run else "",
         "command": " ".join(cmd),
         "logs": [
-            f"[통합관리센터 v4.1] 16:9 5분 롱폼 영상 생성 시작 (주제={q}, 목표={dur}초, 음성=Gemini 3.8 {voice_name})",
+            f"[통합관리센터 v4.1] 16:9 5분 롱폼 영상 생성 시작 (스타일={st_mode}, 속도={spd:.2f}x, 주제={q}, 음성=Gemini 3.8 {voice_name})",
             f"[실행 명령] {' '.join(cmd)}",
         ],
     }
