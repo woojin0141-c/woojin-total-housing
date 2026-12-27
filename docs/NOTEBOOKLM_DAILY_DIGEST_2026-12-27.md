@@ -1,7 +1,25 @@
 # 우진토탈하우징 2026-12-27 시스템·콘텐츠·SNS 업데이트 종합 다이제스트 (중복 제외 신규분)
 
-> **기준 일시**: 2026-12-27 KST (`main` 최신 커밋 `ded66aa`)  
-> **포함 범위**: 2026-12-26 다이제스트 이후 새롭게 구현·배포·검증된 항목만 수록 (기존 업로드 자료 중복 제외)
+> **기준 일시**: 2026-12-27 16:30 KST (오후 정기 백업 기준 · `woojin-total-housing` `main` `2dfe517` 기준 당일 8개 커밋 반영 / `woojin-contract-portal` `251d59c` 금일 신규 커밋 없음)  
+> **포함 범위**: 2026-12-26 다이제스트 이후 2026-12-27 당일 새롭게 구현·배포·검증된 항목만 수록 (기존 업로드 자료 중복 제외)
+
+---
+
+## 0. 당일 Git 커밋 목록 & 저장소 현황 (2026-12-27 KST)
+
+### A. 공식 홈페이지 · 스튜디오 · SNS (`d:\woojin home`, `woojin-total-housing`, 금일 8건)
+- `2dfe517` — 구글 1클릭 리뷰 QR 카드(`public/images/woojin-google-review-qr.png`) 생성, `src/data/company.json` `googleReviewUrl` 추가, `docs/WOOJIN_MASTER_BACKUP_SSOT_2026-12-27.md` 발행
+- `ded66aa` — 인스타그램 공식 Graph API `upload_type=resumable` 업로드 내장, 롱폼 v5.6 EBS 표준 · `woojin-blog-studio` 숏츠 브리지 개선
+- `7d78964` — 신축 아파트 입주 가이드 2편에 최근 5년 이내(2024~2026) 검증 실적 및 2026.11 초신축 실사 4컷 추가
+- `c2fd491` — 엄궁동 신축아파트(더샵 리오몬트) 전용 단독 가이드(사진 9컷 · 가격 선제시) 및 블로그/카페 원고 게시
+- `aa24c1e` — 사상구·사하구·엄궁 신축 아파트 입주 가이드 및 배포용 원고 추가
+- `f4b8090` — 고검색량 비용·비교 가이드 3편 추가, `/estimate` 공식 공개, 부산 시공 사례 6건 확장(45건 → 51건), 아침 리포트 채널별 유입 분석 추가
+- `0675d44` — 내부 접속(`?woojin_exclude=1`) 및 자동화 브라우저(`navigator.webdriver`) 분석 집계 자동 제외 스위치 추가
+- `a312df8` — `/daangn` 당근 단골 혜택 랜딩 사례·혜택 갱신(`textContent` XSS 보완), `daangn_upload_ledger.json` 갱신 및 `daily_shorts_autopilot.py` 보이스 폴백 수정
+
+### B. 스태프·전자계약 포털 (`D:\woojin-contract-portal`, `woojin-contract-portal`)
+- 최신 커밋: `251d59c` (2026-12-24, V6.1 제로스크롤 3컬럼 스튜디오 워크스페이스 및 6평형×3등급 프리셋) — 금일 신규 커밋 없음
+- 미추적 폴더 `android-app/`는 업로드 대상에서 영구 제외 유지, `/api/health`·`/staff` HTTP 200 정상 운영 중
 
 ---
 
@@ -63,12 +81,42 @@
    - Bing Webmaster Tools GSC 연동·사이트맵 제출 완료 확인.
    - Global IndexNow (Bing · ChatGPT Search) 및 Naver SearchAdvisor (Yeti) **83개 URL 동시 HTTP 200 제출 완료**.
 
+- **구글 1클릭 리뷰 QR 자산**: `public/images/woojin-google-review-qr.png` 생성 및 `src/data/company.json` 내 `googleReviewUrl`(`https://g.page/r/CfxRvw_3jsYyEBM/review`) 연동 완료.
+- **통합 마스터 백업 SSOT 갱신**: `docs/WOOJIN_MASTER_BACKUP_SSOT_2026-12-27.md` 발행으로 공식 채널·시공 실적·시스템 검증 결과 단일 진실 공급원 최신화.
+- **당근마켓 단골 랜딩(`/daangn`) & 원장 갱신**: 엄궁 롯데캐슬리버 46평·명지 중흥테라스·엄궁 대림 32평·구평 자유 23평 등 추천 사례 교체, `textContent` 기반 에러 메시지 안전 렌더링 적용 및 `docs/ad-ops/daangn_upload_ledger.json` 갱신.
+
 ---
 
-## 5. 전 구간 시스템 로직 점검 결과 (2026-12-27 15:10 KST)
+## 5. 변경된 주요 URL · 시공 사례 수 · 운영 지표 요약
+
+- **주요 신규/갱신 URL**:
+  - `https://woojin-total-housing.pages.dev/estimate/` (1분 비주얼 셀프 견적기 공식 공개)
+  - `https://woojin-total-housing.pages.dev/daangn/` (당근 단골 혜택 랜딩 갱신)
+  - `https://woojin-total-housing.pages.dev/guides/busan-apartment-remodeling-cost-2027/`
+  - `https://woojin-total-housing.pages.dev/guides/busan-bathroom-remodeling-grade-comparison/`
+  - `https://woojin-total-housing.pages.dev/guides/busan-apartment-window-sash-comparison/`
+  - `https://woojin-total-housing.pages.dev/guides/busan-sasang-saha-eomgung-new-apartment-interior/`
+  - `https://woojin-total-housing.pages.dev/guides/eomgung-thesharp-riomont-new-apartment-interior/`
+  - `https://g.page/r/CfxRvw_3jsYyEBM/review` (구글 1클릭 리뷰 공식 링크)
+- **운영 지표 (2026-12-27 기준)**:
+  - 홈페이지 시공 사례 **51건** (+6건, 전일 45건 대비) · 실무 가이드 **14편** (+5편) · 권역 허브 **6개** · 정적 빌드 **80페이지** · IndexNow 제출 **83 URL**
+  - 통합관리센터(`8766`) 보호글(`LOCKED`) **49편** 유지 · 유튜브(`@인실반`) 미답변 댓글 **9/9건** 답글 · 인스타(`@insil_van`) 신규 릴스(`DhcFr82KMTk`) 발행 및 댓글 **18건** 답글
+
+---
+
+## 6. 전 구간 시스템 로직 점검 결과 (2026-12-27 KST)
 
 - **홈페이지 & GEO**: `audit-geo.mjs` **14/14 PASS**, 참조 이미지 **583/583 정상(누락 0건)**, `sync:test` **15/15 PASS**, `daily-traffic-report` **PASS**
 - **통합관리센터 v4.1 (`8766`)**: `pytest` **68/68 PASS**, SQLite WAL 무결성 `ok`, 보호글(`LOCKED`) **49편** 보존, `/health`·`/api/health` **200/200**
 - **SNS 안전 가드 (`shorts-pipeline`)**: `unittest` **13/13 PASS**, 공식 API 정상 (`YouTube valid=True`, `Instagram quota 1/100`), 사무실 PC 중복 스케줄 미등록 유지
 - **전자계약 포털 (`251d59c`)**: `/api/health`·`/staff` **200/200**
-- **보안 · Git**: `.env`·`studio.db`·토큰·백업 Git 추적 **0건**, 비밀정보 스캔 **0건**, `origin/main` (`ded66aa`) 클린 동기화 완료
+- **보안 · Git**: `.env`·`studio.db`·토큰·백업·`android-app/` Git 추적 **0건**, 비밀정보 스캔 **0건**, `origin/main` 클린 동기화 완료
+
+---
+
+## 7. 다음 작업 시 이어갈 핵심 메모 (TODO)
+
+1. **구글 비즈니스 프로필(GBP) 2027 새해 이벤트 최종 게시**: `public/images/events/woojin-2027-newyear-event.png` 포스터 첨부 후 게시 상태 확인.
+2. **네이버 스마트플레이스 홈페이지 주소 확인**: 스마트폰 스마트플레이스 앱 → 업체정보 → 홈페이지에 `https://woojin-total-housing.pages.dev` 연결 상태 점검.
+3. **정식 커스텀 도메인 연결 여부 결정 (선택)**: 도메인 확정 시 `src/data/company.json` · `public/robots.txt` · Cloudflare Pages 301 리다이렉트 일괄 적용.
+4. **내부 접속 제외 스위치 적용**: 대표님 PC·스마트폰 브라우저에서 `https://woojin-total-housing.pages.dev/?woojin_exclude=1` 1회 방문으로 내부 트래픽 제외 등록 유지.
