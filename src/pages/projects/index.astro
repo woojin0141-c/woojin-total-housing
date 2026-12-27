@@ -26,10 +26,10 @@ const allProjects = (await getCollection('projects')).sort((a, b) => {
 
 const FILTER_TIERS = [
   '전체',
-  '하이엔드 · 대형 올수리',
-  '스탠다드 · 신축 · 리바트',
-  '기초 · 거주 중 부분 · 아이방',
-  '관공서 · 공공기관',
+  '대형 · 하이엔드',
+  '전체 리모델링',
+  '부분 · 맞춤가구',
+  '공공 · 관공서',
 ] as const;
 
 type FilterTier = (typeof FILTER_TIERS)[number];
@@ -40,7 +40,7 @@ function classifyProjectTiers(project: (typeof allProjects)[number]): FilterTier
   const tiers = new Set<FilterTier>();
 
   if (category === '관공서·공공기관' || category === '상업 공간') {
-    tiers.add('관공서 · 공공기관');
+    tiers.add('공공 · 관공서');
     return Array.from(tiers);
   }
 
@@ -52,25 +52,25 @@ function classifyProjectTiers(project: (typeof allProjects)[number]): FilterTier
     py >= 40 ||
     /무몰딩|히든도어|조적욕조|라인조명|대면형|74평|53평|48평|47평|46평|45평|44평|하이엔드/.test(blob)
   ) {
-    tiers.add('하이엔드 · 대형 올수리');
+    tiers.add('대형 · 하이엔드');
   }
 
   if (
-    /신축|우미린|리바트|30평|31평|32평|33평|34평|35평|호반|더샵|포세린/.test(blob) &&
+    /신축|우미린|리바트|전체|올수리|올리모델링|30평|31평|32평|33평|34평|35평|호반|더샵|포세린/.test(blob) &&
     !/아이방|학생방|더룸|더 룸|거주 중|리폼/.test(title)
   ) {
-    tiers.add('스탠다드 · 신축 · 리바트');
+    tiers.add('전체 리모델링');
   }
 
   if (
     (py > 0 && py <= 29) ||
     /거주 중|거주중|부분|아이방|학생방|더룸|더 룸|리폼|보닥필름|창호|샤시|욕실 2개|욕실 단독|욕실 리모델링/.test(blob)
   ) {
-    tiers.add('기초 · 거주 중 부분 · 아이방');
+    tiers.add('부분 · 맞춤가구');
   }
 
   if (tiers.size === 0) {
-    tiers.add('스탠다드 · 신축 · 리바트');
+    tiers.add('전체 리모델링');
   }
 
   return Array.from(tiers);
@@ -151,7 +151,7 @@ const collectionSchema = {
 
       <div
         role="tablist"
-        aria-label="시공 사례 올라운더 3단 필터"
+        aria-label="시공 사례 분류 필터"
         class="mt-8 flex flex-wrap gap-2"
         data-filter-tabs="archive-projects"
       >

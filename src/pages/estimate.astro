@@ -199,16 +199,16 @@ const bootstrapPayload = {
               </p>
               <div class="mt-2.5 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3" data-q30-group="type">
                 <button type="button" data-q30-val="full" class="q30-btn cursor-pointer border border-studio-charcoal bg-studio-charcoal p-3.5 text-left text-studio-white transition-colors">
-                  <span class="block text-xs font-semibold">① 전체 올수리</span>
-                  <span class="mt-1 block text-[11px] opacity-80">기초 ~ 하이엔드 전 범위</span>
+                  <span class="block text-xs font-semibold">① 전체 리모델링</span>
+                  <span class="mt-1 block text-[11px] opacity-80">스탠다드 ~ 하이엔드 전 범위</span>
                 </button>
                 <button type="button" data-q30-val="partial" class="q30-btn cursor-pointer border border-studio-line bg-studio-white p-3.5 text-left text-studio-charcoal transition-colors hover:border-studio-charcoal">
                   <span class="block text-xs font-semibold">② 거주 중 부분 시공</span>
-                  <span class="mt-1 block text-[11px] text-studio-muted">욕실·주방·중문 (1월 단기 착공)</span>
+                  <span class="mt-1 block text-[11px] text-studio-muted">욕실·주방·중문 단기 집중 공정</span>
                 </button>
                 <button type="button" data-q30-val="window" class="q30-btn cursor-pointer border border-studio-line bg-studio-white p-3.5 text-left text-studio-charcoal transition-colors hover:border-studio-charcoal">
                   <span class="block text-xs font-semibold">③ 1등급 창호·단열·결로</span>
-                  <span class="mt-1 block text-[11px] text-studio-muted">5대 브랜드 창호 (1월 단기 착공)</span>
+                  <span class="mt-1 block text-[11px] text-studio-muted">5대 브랜드 1등급 로이유리 창호</span>
                 </button>
                 <button type="button" data-q30-val="kids" class="q30-btn cursor-pointer border border-studio-line bg-studio-white p-3.5 text-left text-studio-charcoal transition-colors hover:border-studio-charcoal">
                   <span class="block text-xs font-semibold">④ 신학기 아이방·맞춤가구</span>
@@ -269,8 +269,8 @@ const bootstrapPayload = {
                 STEP 4. 마감 등급 (전체 올수리 기준)
               </p>
               <div class="mt-2.5 grid gap-2.5 sm:grid-cols-3" data-q30-group="grade">
-                <button type="button" data-q30-val="실속·기초형" class="q30-btn cursor-pointer border border-studio-line bg-studio-white px-3 py-2.5 text-left text-xs font-medium text-studio-charcoal transition-colors hover:border-studio-charcoal">
-                  실속·기초형
+                <button type="button" data-q30-val="실속형" class="q30-btn cursor-pointer border border-studio-line bg-studio-white px-3 py-2.5 text-left text-xs font-medium text-studio-charcoal transition-colors hover:border-studio-charcoal">
+                  실속형
                 </button>
                 <button type="button" data-q30-val="스탠다드(리바트 직영)" class="q30-btn cursor-pointer border border-studio-charcoal bg-studio-charcoal px-3 py-2.5 text-left text-xs font-medium text-studio-white transition-colors">
                   스탠다드(리바트 직영)
@@ -347,22 +347,22 @@ const bootstrapPayload = {
           const MATRIX = {
             full: {
               '20평대(59~82㎡)': {
-                '실속·기초형': ['약 2,200만 ~ 3,000만 원', '약 3주 ~ 4주'],
+                '실속형': ['약 2,200만 ~ 3,000만 원', '약 3주 ~ 4주'],
                 '스탠다드(리바트 직영)': ['약 3,100만 ~ 3,800만 원', '약 4주'],
                 '하이엔드(무몰딩·9mm·라인조명)': ['약 4,000만 ~ 5,000만 원', '약 4주 ~ 5주'],
               },
               '30평대(84~115㎡)': {
-                '실속·기초형': ['약 3,200만 ~ 4,200만 원', '약 4주'],
+                '실속형': ['약 3,200만 ~ 4,200만 원', '약 4주'],
                 '스탠다드(리바트 직영)': ['약 4,300만 ~ 5,300만 원', '약 4주 ~ 5주'],
                 '하이엔드(무몰딩·9mm·라인조명)': ['약 5,500만 ~ 6,800만 원', '약 5주 ~ 6주'],
               },
               '40평대 이상(129㎡+)': {
-                '실속·기초형': ['약 4,600만 ~ 5,800만 원', '약 5주'],
+                '실속형': ['약 4,600만 ~ 5,800만 원', '약 5주'],
                 '스탠다드(리바트 직영)': ['약 6,000만 ~ 7,300만 원', '약 5주 ~ 6주'],
                 '하이엔드(무몰딩·9mm·라인조명)': ['약 7,800만 ~ 9,500만 원+', '약 6주 ~ 8주'],
               },
               '단독·상가·관공서': {
-                '실속·기초형': ['현장 실측 후 맞춤 산출 (1,500만~)', '약 2주 ~ 4주'],
+                '실속형': ['현장 실측 후 맞춤 산출 (1,500만~)', '약 2주 ~ 4주'],
                 '스탠다드(리바트 직영)': ['현장 실측 후 맞춤 산출 (3,000만~)', '약 3주 ~ 5주'],
                 '하이엔드(무몰딩·9mm·라인조명)': ['현장 실측 후 3D 설계 제안', '약 4주 ~ 8주'],
               },
