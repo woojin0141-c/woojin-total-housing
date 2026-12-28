@@ -26,6 +26,7 @@ AUTO_ACTIONS = frozenset({
     "sync_channels",
     "run_health_and_bot_check",
     "generate_all_channel_drafts",
+    "auto_generate_and_publish",
     "refresh_master_doc",
 })
 
@@ -117,6 +118,200 @@ def parse_korean_control_intent(command_text: str) -> Dict[str, Any]:
     return {"action": "UNSUPPORTED", "params": {}, "reason": "허용된 화이트리스트 액션에 매칭되지 않는 명령입니다."}
 
 
+def _retry_fix_quality_once(channel: str, title: str, body: str, tags: Optional[List[str]] = None) -> Dict[str, Any]:
+    """Run quality gate; if failed, apply 1 automatic typo/hashtag cleanup retry and re-check."""
+    from core.quality_rules import apply_typo_fixes, load_quality_rules, validate_channel_quality
+
+    rules = load_quality_rules()
+    gate_ch = "blog" if channel in ("naver_blog", "blog") else ("youtube_shorts" if channel == "youtube_shorts" else channel)
+    gate = validate_channel_quality(gate_ch, body, title=title, rules=rules)
+    if gate.get("passed"):
+        return {"passed": True, "retried": False, "title": title, "body": body, "tags": tags or [], "gate": gate}
+
+    # 1 automatic retry: fix known 7 typos + cap Instagram hashtags to <= 5
+    fixed_title = apply_typo_fixes(title or "", rules=rules)[0] if title else ""
+    fixed_body = apply_typo_fixes(body or "", rules=rules)[0] if body else ""
+    fixed_tags = list(tags or [])
+    if channel == "instagram":
+        hash_tokens = re.findall(r"#[^\s#]+", fixed_body)
+        if len(hash_tokens) > 5:
+            for extra in hash_tokens[5:]:
+                fixed_body = fixed_body.replace(extra, "").strip()
+        fixed_tags = fixed_tags[:5]
+
+    gate2 = validate_channel_quality(gate_ch, fixed_body, title=fixed_title, rules=rules)
+    return {
+        "passed": bool(gate2.get("passed")),
+        "retried": True,
+        "title": fixed_title,
+        "body": fixed_body,
+        "tags": fixed_tags,
+        "gate": gate2,
+    }
+
+
+def run_auto_generate_and_publish(
+    *,
+    project_slug_or_memo: str = "",
+    project_title: str = "",
+    channels: Optional[List[str]] = None,
+    engine: str = "auto",
+    auto_publish: bool = True,
+    field_notes: str = "",
+    publish_fn: Optional[Any] = None,
+    cooldown_fn: Optional[Any] = None,
+    drafts_override: Optional[Dict[str, Dict[str, Any]]] = None,
+) -> Dict[str, Any]:
+    """
+    v4.3.3 Full Auto-Pipeline:
+    1) Resolve real site photo via `project_media_resolver`
+    2) Generate drafts for selected channels + 1-retry quality gate + save to SQLite vault (`savedDraftIds` integers)
+    3) If `auto_publish=True`, immediately publish API-supported channels (`facebook`, `instagram`)
+       after quality gate + `recovery_1perday` check (already published today -> `SCHEDULED_NEXT_SLOT`)
+    4) Mark manual channels (`blog`, `gbp`, `geo`) as `READY_FOR_1CLICK` with attached photo paths.
+    """
+    from services.ai_writing_studio import generate_multi_channel_draft, save_ai_draft
+    from services.oneclick_publisher import check_channel_cooldown, execute_channel_publish
+    from services.project_media_resolver import resolve_project_media
+
+    target_channels = list(channels or ["instagram", "facebook", "blog", "gbp"])
+    norm_channels = ["youtube_shorts" if c == "youtube" else c for c in target_channels]
+
+    query = (project_slug_or_memo or project_title or "").strip()
+    media = resolve_project_media(query, max_photos=3, run_preflight=False)
+    matched_slug = media.get("matchedSlug") or project_slug_or_memo
+    topic = (project_title or media.get("matchedTitle") or project_slug_or_memo or "부산 사상구 34평 아파트 리모델링").strip()
+    pub_img_url = media.get("public_image_url") or ""
+    local_img_path = media.get("local_image_path") or ""
+
+    if drafts_override is not None:
+        drafts_map = drafts_override
+        used_engine = "override"
+    else:
+        pack = generate_multi_channel_draft(
+            channels=norm_channels,
+            engine=engine or "auto",
+            project_slug=matched_slug,
+            topic=topic,
+            field_notes=field_notes or "",
+        )
+        drafts_map = pack.get("drafts") or pack.get("results") or pack.get("channels") or {}
+        used_engine = str(pack.get("used_engine") or engine or "auto")
+
+    saved_draft_ids: Dict[str, int] = {}
+    published: Dict[str, Dict[str, Any]] = {}
+    ready_for_1click: Dict[str, Dict[str, Any]] = {}
+    blocked: Dict[str, Dict[str, Any]] = {}
+    scheduled: Dict[str, Dict[str, Any]] = {}
+
+    pub_executor = publish_fn or execute_channel_publish
+    cd_checker = cooldown_fn or check_channel_cooldown
+
+    for ch_name in norm_channels:
+        d_item = drafts_map.get(ch_name) or {}
+        raw_title = str(d_item.get("title") or topic)
+        raw_body = str(d_item.get("body") or "")
+        raw_tags = d_item.get("tags") or []
+
+        q_res = _retry_fix_quality_once(ch_name, raw_title, raw_body, raw_tags)
+
+        # Always save to SQLite vault with attached real photo metadata
+        sv = save_ai_draft(
+            channel=ch_name,
+            project_slug=matched_slug,
+            topic=topic,
+            title=q_res["title"],
+            body=q_res["body"],
+            tags=q_res["tags"],
+            mode=used_engine,
+            quality=q_res["gate"],
+            image_url=pub_img_url,
+            local_image_path=local_img_path,
+        )
+        draft_id = int(sv.get("id") or (sv.get("item") or {}).get("id") or 0)
+        if draft_id > 0:
+            saved_draft_ids[ch_name] = draft_id
+
+        if not q_res["passed"]:
+            blocked[ch_name] = {
+                "status": "BLOCKED_QUALITY_GATE",
+                "draftId": draft_id,
+                "reason": "품질 게이트(7대 오타·금지어·해시태그 상한) 1회 자동 교정 후에도 미통과하여 발행 차단",
+                "gate": q_res["gate"],
+            }
+            continue
+
+        if ch_name in ("facebook", "instagram") and auto_publish:
+            cd = cd_checker(ch_name)
+            if cd.get("blocked"):
+                scheduled[ch_name] = {
+                    "status": "SCHEDULED_NEXT_SLOT",
+                    "draftId": draft_id,
+                    "nextSlotAt": cd.get("nextSlotAt") or "내일 11:00 KST",
+                    "reason": cd.get("reason") or "recovery_1perday 일일 1편 상한 준수 — 다음 최적 슬롯 자동 예약",
+                }
+                continue
+
+            pub_res = pub_executor(
+                channel=ch_name,
+                title=q_res["title"],
+                body=q_res["body"],
+                image_url=pub_img_url,
+                local_image_path=local_img_path,
+                hashtags=q_res["tags"],
+                project_slug=matched_slug,
+                dry_run=False,
+            )
+            if pub_res.get("ok"):
+                post_id = str(pub_res.get("postId") or pub_res.get("id") or (pub_res.get("result") or {}).get("id") or "")
+                permalink = str(
+                    pub_res.get("permalink")
+                    or (pub_res.get("result") or {}).get("permalink")
+                    or (f"https://www.facebook.com/{post_id}" if (ch_name == "facebook" and post_id) else "")
+                )
+                published[ch_name] = {
+                    "status": "PUBLISHED",
+                    "draftId": draft_id,
+                    "postId": post_id,
+                    "permalink": permalink,
+                    "imageUrl": pub_img_url,
+                }
+            else:
+                blocked[ch_name] = {
+                    "status": "PUBLISH_BLOCKED",
+                    "draftId": draft_id,
+                    "reason": pub_res.get("message") or pub_res.get("reason") or pub_res.get("error") or "API 발행 차단",
+                    "detail": pub_res,
+                }
+        else:
+            ready_for_1click[ch_name] = {
+                "status": "READY_FOR_1CLICK",
+                "draftId": draft_id,
+                "imageUrl": pub_img_url,
+                "localImagePath": local_img_path,
+            }
+
+    return {
+        "ok": True,
+        "action": "auto_generate_and_publish",
+        "projectSlug": matched_slug,
+        "topic": topic,
+        "usedEngine": used_engine,
+        "media": {
+            "ok": media.get("ok"),
+            "public_image_url": pub_img_url,
+            "local_image_path": local_img_path,
+            "photoCount": len(media.get("photos") or []),
+            "aspect_ok_jpeg_url": media.get("aspect_ok_jpeg_url"),
+        },
+        "savedDraftIds": saved_draft_ids,
+        "published": published,
+        "scheduled": scheduled,
+        "readyFor1Click": ready_for_1click,
+        "blocked": blocked,
+    }
+
+
 def dispatch_control_action(
     *,
     action: Optional[str] = None,
@@ -173,11 +368,15 @@ def dispatch_control_action(
             result = {"ok": True, "action": resolved_action, "message": "전 채널 상태 동기화 요청이 안전하게 접수되었습니다."}
         elif resolved_action == "generate_all_channel_drafts":
             from services.ai_writing_studio import generate_multi_channel_draft, save_ai_draft
+            from services.project_media_resolver import resolve_project_media
 
             slug = str(resolved_params.get("project_slug") or resolved_params.get("project_slug_or_memo") or "")
             topic = str(resolved_params.get("topic") or resolved_params.get("project_title") or "부산 사상구 34평 아파트 리모델링")
             raw_channels = resolved_params.get("channels") or ["blog", "instagram", "facebook", "youtube_shorts", "gbp", "geo"]
             norm_channels = ["youtube_shorts" if c == "youtube" else c for c in raw_channels]
+            media = resolve_project_media(slug or topic, max_photos=3, run_preflight=False)
+            pub_img = media.get("public_image_url") or ""
+            loc_img = media.get("local_image_path") or ""
             pack = generate_multi_channel_draft(
                 channels=norm_channels,
                 engine=str(resolved_params.get("engine") or "auto"),
@@ -199,8 +398,10 @@ def dispatch_control_action(
                             tags=d_item.get("tags") or [],
                             mode=str(pack.get("used_engine") or "auto"),
                             quality=d_item.get("quality") or {},
+                            image_url=pub_img,
+                            local_image_path=loc_img,
                         )
-                        saved_ids[ch_name] = sv.get("id")
+                        saved_ids[ch_name] = int(sv.get("id") or (sv.get("item") or {}).get("id") or 0)
                     except Exception:
                         pass
             result = {
@@ -211,7 +412,17 @@ def dispatch_control_action(
                 "usedEngine": pack.get("used_engine") or "auto",
                 "channels": list(drafts_map.keys()),
                 "savedDraftIds": saved_ids,
+                "media": {"public_image_url": pub_img, "local_image_path": loc_img},
             }
+        elif resolved_action == "auto_generate_and_publish":
+            result = run_auto_generate_and_publish(
+                project_slug_or_memo=str(resolved_params.get("project_slug_or_memo") or resolved_params.get("project_slug") or ""),
+                project_title=str(resolved_params.get("project_title") or resolved_params.get("topic") or ""),
+                channels=resolved_params.get("channels") if isinstance(resolved_params.get("channels"), list) else None,
+                engine=str(resolved_params.get("engine") or "auto"),
+                auto_publish=bool(resolved_params.get("auto_publish", True)),
+                field_notes=str(resolved_params.get("field_notes") or ""),
+            )
         elif resolved_action == "refresh_master_doc":
             result = {"ok": True, "action": resolved_action, "message": "실시간 통합 마스터 갱신 대기열에 등록되었습니다."}
 

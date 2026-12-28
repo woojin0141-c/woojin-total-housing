@@ -11,12 +11,20 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 
 from collectors.youtube_collector import get_youtube_quota_status
-from services.ai_writing_studio import generate_multi_channel_draft
+from services.ai_writing_studio import (
+    generate_multi_channel_draft,
+    get_ai_draft,
+    list_ai_drafts,
+    save_ai_draft,
+    update_ai_draft_media,
+)
 from services.control_dispatcher import (
     approve_staged_action,
     dispatch_control_action,
     list_recent_control_logs,
+    run_auto_generate_and_publish,
 )
+from services.project_media_resolver import resolve_project_media
 from services.drive_command_bridge import (
     DEFAULT_QUEUE_DOC_ID,
     QUEUE_DOC_NAME,
@@ -58,6 +66,21 @@ class BatchDraftsRequest(BaseModel):
     pyeong: str = ""
     field_notes: str = ""
     local_folder: str = ""
+    auto_publish: bool = False
+
+
+class AutoGeneratePublishRequest(BaseModel):
+    project_slug_or_memo: str = ""
+    project_title: str = ""
+    channels: Optional[List[str]] = None
+    engine: str = "auto"
+    auto_publish: bool = True
+    field_notes: str = ""
+
+
+class DraftMediaUpdateRequest(BaseModel):
+    image_url: str = ""
+    local_image_path: str = ""
 
 
 class ControlChatRequest(BaseModel):
@@ -106,16 +129,93 @@ def api_publish_batch_drafts(req: BatchDraftsRequest):
         g["body"] = sanitized["cleanedText"]
         g["gbpSanitization"] = sanitized
 
+    # Pre-resolve project real photos
+    media = resolve_project_media(req.project_slug or req.topic or "", max_photos=3, run_preflight=False)
+    pub_img = media.get("public_image_url") or ""
+    loc_img = media.get("local_image_path") or ""
+
+    saved_ids: Dict[str, int] = {}
+    for ch_name, d_item in items.items():
+        if isinstance(d_item, dict) and d_item.get("body"):
+            d_item["imageUrl"] = pub_img
+            d_item["localImagePath"] = loc_img
+            try:
+                sv = save_ai_draft(
+                    channel=ch_name,
+                    project_slug=req.project_slug or media.get("matchedSlug") or "",
+                    topic=req.topic or media.get("matchedTitle") or "",
+                    title=str(d_item.get("title") or req.topic or ""),
+                    body=str(d_item.get("body") or ""),
+                    tags=d_item.get("tags") or [],
+                    mode=str(res.get("used_engine") or req.engine or "auto"),
+                    quality=d_item.get("quality") or {},
+                    image_url=pub_img,
+                    local_image_path=loc_img,
+                )
+                saved_ids[ch_name] = int(sv.get("id") or (sv.get("item") or {}).get("id") or 0)
+            except Exception:
+                pass
+
     cooldowns = {ch: check_channel_cooldown(ch) for ch in channels}
     return {
         "ok": True,
         "engine": req.engine or "auto",
-        "projectSlug": req.project_slug,
+        "projectSlug": req.project_slug or media.get("matchedSlug") or "",
         "localFolder": req.local_folder,
+        "media": media,
+        "savedDraftIds": saved_ids,
         "channels": items,
         "cooldowns": cooldowns,
         "youtubeQuota": check_youtube_upload_quota_guard(),
     }
+
+
+@router.get("/api/publish/resolve-media")
+def api_publish_resolve_media(query: str = "", max_photos: int = 3, preflight: bool = False):
+    return resolve_project_media(query, max_photos=max_photos, run_preflight=preflight)
+
+
+@router.post("/api/publish/auto-generate-and-publish")
+def api_publish_auto_generate_and_publish(req: AutoGeneratePublishRequest):
+    return run_auto_generate_and_publish(
+        project_slug_or_memo=req.project_slug_or_memo,
+        project_title=req.project_title,
+        channels=req.channels,
+        engine=req.engine,
+        auto_publish=req.auto_publish,
+        field_notes=req.field_notes,
+    )
+
+
+@router.put("/api/publish/drafts/{draft_id}/media")
+def api_update_draft_media(draft_id: int, req: DraftMediaUpdateRequest):
+    res = update_ai_draft_media(draft_id, image_url=req.image_url, local_image_path=req.local_image_path)
+    if not res.get("ok"):
+        raise HTTPException(status_code=404, detail=res.get("error", "초안을 찾을 수 없습니다."))
+    return res
+
+
+@router.get("/api/publish/drafts")
+def api_publish_list_drafts(channel: str = "", limit: int = 20):
+    return list_ai_drafts(channel=channel, limit=limit)
+
+
+@router.post("/api/publish/drafts/{draft_id}/publish-now")
+def api_publish_draft_now(draft_id: int, dry_run: bool = False):
+    fetched = get_ai_draft(draft_id)
+    if not fetched or not fetched.get("item"):
+        raise HTTPException(status_code=404, detail="초안을 찾을 수 없습니다.")
+    item = fetched["item"]
+    return execute_channel_publish(
+        channel=str(item.get("channel") or ""),
+        title=str(item.get("title") or ""),
+        body=str(item.get("body") or ""),
+        image_url=str(item.get("image_url") or ""),
+        local_image_path=str(item.get("local_image_path") or ""),
+        hashtags=item.get("tags") or [],
+        project_slug=str(item.get("project_slug") or ""),
+        dry_run=dry_run,
+    )
 
 
 @router.post("/api/publish/execute")

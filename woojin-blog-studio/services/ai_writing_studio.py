@@ -905,6 +905,14 @@ def generate_multi_channel_draft(
 # ---------------------------------------------------------------------------
 # 5. SQLite `ai_writing_drafts` CRUD (Local Vault — Never Auto-Publishes)
 # ---------------------------------------------------------------------------
+def _ensure_draft_media_columns(conn: Any) -> None:
+    cols = {r["name"] for r in conn.execute("PRAGMA table_info(ai_writing_drafts)").fetchall()}
+    if "image_url" not in cols:
+        conn.execute("ALTER TABLE ai_writing_drafts ADD COLUMN image_url TEXT DEFAULT ''")
+    if "local_image_path" not in cols:
+        conn.execute("ALTER TABLE ai_writing_drafts ADD COLUMN local_image_path TEXT DEFAULT ''")
+
+
 def save_ai_draft(
     *,
     channel: str,
@@ -918,14 +926,17 @@ def save_ai_draft(
     mode: str = "local_fallback",
     quality: Optional[Dict[str, Any]] = None,
     meta: Optional[Dict[str, Any]] = None,
+    image_url: str = "",
+    local_image_path: str = "",
 ) -> Dict[str, Any]:
     now_iso = datetime.now(KST).isoformat()
     with write_tx() as conn:
+        _ensure_draft_media_columns(conn)
         cur = conn.execute(
             """
             INSERT INTO ai_writing_drafts
-              (channel, project_slug, topic, title, body, tags_json, first_comment, cta_block, mode, quality_json, meta_json, created_at, updated_at)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+              (channel, project_slug, topic, title, body, tags_json, first_comment, cta_block, mode, quality_json, meta_json, image_url, local_image_path, created_at, updated_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 (channel or "blog").strip().lower(),
@@ -939,12 +950,34 @@ def save_ai_draft(
                 mode or "local_fallback",
                 json.dumps(quality or {}, ensure_ascii=False),
                 json.dumps(meta or {}, ensure_ascii=False),
+                (image_url or "").strip(),
+                (local_image_path or "").strip(),
                 now_iso,
                 now_iso,
             ),
         )
         draft_id = int(cur.lastrowid)
-    return get_ai_draft(draft_id) or {"ok": True, "id": draft_id}
+    fetched = get_ai_draft(draft_id)
+    if fetched:
+        fetched["id"] = draft_id
+        return fetched
+    return {"ok": True, "id": draft_id}
+
+
+def update_ai_draft_media(draft_id: int, *, image_url: str = "", local_image_path: str = "") -> Dict[str, Any]:
+    now_iso = datetime.now(KST).isoformat()
+    with write_tx() as conn:
+        _ensure_draft_media_columns(conn)
+        cur = conn.execute(
+            "UPDATE ai_writing_drafts SET image_url = ?, local_image_path = ?, updated_at = ? WHERE id = ?",
+            ((image_url or "").strip(), (local_image_path or "").strip(), now_iso, int(draft_id)),
+        )
+        updated = cur.rowcount > 0
+    if not updated:
+        return {"ok": False, "id": int(draft_id), "error": "초안을 찾을 수 없습니다."}
+    fetched = get_ai_draft(int(draft_id)) or {"ok": True}
+    fetched["id"] = int(draft_id)
+    return fetched
 
 
 def _row_to_draft_dict(row: Any) -> Dict[str, Any]:
@@ -962,6 +995,8 @@ def _row_to_draft_dict(row: Any) -> Dict[str, Any]:
 
 
 def list_ai_drafts(channel: str = "", q: str = "", limit: int = 30) -> Dict[str, Any]:
+    with write_tx() as conn:
+        _ensure_draft_media_columns(conn)
     conn = get_conn()
     try:
         sql = "SELECT * FROM ai_writing_drafts WHERE 1=1"

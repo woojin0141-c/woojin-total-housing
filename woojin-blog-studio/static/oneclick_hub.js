@@ -16,6 +16,9 @@
     controlLogs: [],
     pendingApprovals: [],
     drawerOpen: false,
+    matchedMedia: null,
+    matchedPhotoIdx: 0,
+    vaultItems: [],
   };
 
   function hubEsc(str) {
@@ -168,13 +171,121 @@
     el.textContent = `${badge} YouTube 잔여 쿼터: ${rem} units (안전 하한 2,500) · recovery_1perday 적용 중`;
   }
 
-  function onHubProjectChange() {
+  async function onHubProjectChange() {
     const sel = document.getElementById("hubProjectSelect");
     const topicEl = document.getElementById("hubTopicInput");
     if (!sel || !topicEl) return;
     const found = hubState.projects.find((p) => p.slug === sel.value);
     if (found) {
       topicEl.value = found.siteName || found.title || found.slug || "";
+    }
+    if (sel.value) {
+      const mRes = await hubApi(`/api/publish/resolve-media?query=${encodeURIComponent(sel.value)}&max_photos=5`, "GET");
+      if (mRes.ok && mRes.data && mRes.data.ok) {
+        hubState.matchedMedia = mRes.data;
+        hubState.matchedPhotoIdx = 0;
+        renderHubMatchedMediaPreview();
+      }
+    }
+  }
+
+  function getActiveMatchedPhoto() {
+    const m = hubState.matchedMedia;
+    if (!m || !Array.isArray(m.photos) || !m.photos.length) return null;
+    return m.photos[hubState.matchedPhotoIdx % m.photos.length];
+  }
+
+  function renderHubMatchedMediaPreview() {
+    const box = document.getElementById("hubMatchedMediaPreview");
+    if (!box) return;
+    const p = getActiveMatchedPhoto();
+    if (!p) {
+      box.style.display = "none";
+      return;
+    }
+    const total = (hubState.matchedMedia && hubState.matchedMedia.photos ? hubState.matchedMedia.photos.length : 1);
+    const idx = (hubState.matchedPhotoIdx % total) + 1;
+    box.style.display = "flex";
+    box.innerHTML = `
+      <img src="${safeUrl(p.public_image_url)}" alt="${hubEsc(p.alt || "현장 사진")}" style="width:64px; height:64px; object-fit:cover; border:1px solid #181818;" />
+      <div style="font-size:12px; flex:1;">
+        <div><strong>자동 매칭 실사 사진 (${idx}/${total})</strong> — ${hubEsc(p.alt || "")}</div>
+        <div class="text-muted" style="font-size:11px; word-break:break-all;">${hubEsc(p.public_image_url)}</div>
+      </div>
+      <button class="btn btn-sm" onclick="hubCycleMatchedPhoto()">🖼️ 다음 사진으로 교체</button>
+    `;
+    const igInput = document.getElementById("hubIgImageUrl");
+    if (igInput && p.public_image_url) igInput.value = p.public_image_url;
+  }
+
+  function hubCycleMatchedPhoto() {
+    if (!hubState.matchedMedia || !Array.isArray(hubState.matchedMedia.photos) || !hubState.matchedMedia.photos.length) {
+      showHubNotice("먼저 현장을 선택하면 해당 현장의 실사 사진이 자동 매칭됩니다.");
+      return;
+    }
+    hubState.matchedPhotoIdx = (hubState.matchedPhotoIdx + 1) % hubState.matchedMedia.photos.length;
+    renderHubMatchedMediaPreview();
+  }
+
+  async function loadHubDraftsVault() {
+    const tbody = document.getElementById("hubVaultTableBody");
+    if (!tbody) return;
+    const res = await hubApi("/api/publish/drafts?limit=15", "GET");
+    if (!res.ok || !res.data || !Array.isArray(res.data.items)) {
+      tbody.innerHTML = '<tr><td colspan="5" class="text-muted">보관함을 불러오지 못했습니다.</td></tr>';
+      return;
+    }
+    hubState.vaultItems = res.data.items;
+    if (!hubState.vaultItems.length) {
+      tbody.innerHTML = '<tr><td colspan="5" class="text-muted">저장된 초안이 없습니다.</td></tr>';
+      return;
+    }
+    tbody.innerHTML = hubState.vaultItems
+      .map((d) => {
+        const imgHtml = d.image_url
+          ? `<img src="${safeUrl(d.image_url)}" alt="썸네일" style="width:42px; height:42px; object-fit:cover; border:1px solid #e5e3dd;" />`
+          : '<span class="text-muted">-</span>';
+        const canApiPub = d.channel === "facebook" || d.channel === "instagram";
+        const pubBtn = canApiPub
+          ? `<button class="btn btn-primary btn-sm" onclick="hubPublishDraftNow(${Number(d.id)})">🚀 사진 포함 즉시 발행</button>`
+          : `<span class="text-muted">수동 복사</span>`;
+        return `
+          <tr>
+            <td>#${Number(d.id)}</td>
+            <td>${imgHtml}</td>
+            <td><strong>${hubEsc(d.channel)}</strong></td>
+            <td>${hubEsc(d.title || d.topic || d.project_slug || "")}</td>
+            <td style="display:flex; gap:4px; flex-wrap:wrap;">
+              <button class="btn btn-sm" onclick="hubReplaceDraftPhoto(${Number(d.id)})">🖼️ 사진 교체</button>
+              ${pubBtn}
+            </td>
+          </tr>
+        `;
+      })
+      .join("");
+  }
+
+  async function hubReplaceDraftPhoto(draftId) {
+    const newUrl = prompt("교체할 공개 HTTPS 사진 URL을 입력하세요 (https://woojin-total-housing.pages.dev/images/...):");
+    if (!newUrl || !newUrl.trim()) return;
+    const res = await hubApi(`/api/publish/drafts/${Number(draftId)}/media`, "PUT", { image_url: newUrl.trim() });
+    if (res.ok && res.data.ok) {
+      showHubNotice(`✔ 초안 #${draftId} 첨부 사진이 교체되었습니다.`, "ok");
+      loadHubDraftsVault();
+    } else {
+      showHubNotice(res.data.detail || "사진 교체 실패", "error");
+    }
+  }
+
+  async function hubPublishDraftNow(draftId) {
+    if (!confirm(`초안 #${draftId}을 첨부된 실사 사진과 함께 공식 API로 즉시 발행할까요?`)) return;
+    showHubNotice(`⏳ 초안 #${draftId} 품질 게이트 · 프리플라이트 검증 및 발행 중...`);
+    const res = await hubApi(`/api/publish/drafts/${Number(draftId)}/publish-now`, "POST", {});
+    const d = res.data || {};
+    if (d.ok) {
+      showHubNotice(`✔ 초안 #${draftId} 발행 완료! ${d.permalink || ""}`, "ok");
+    } else {
+      showHubNotice(`🔴 발행 차단/보류: ${d.message || d.reason || d.detail || "확인 필요"}`, "error");
     }
   }
 
@@ -189,13 +300,43 @@
     const folder = (document.getElementById("hubLocalFolderInput") || {}).value || "";
     const engine = (document.getElementById("hubEngineSelect") || {}).value || "auto";
 
+    const autoPub = Boolean((document.getElementById("hubAutoPublishToggle") || {}).checked);
     if (btn) {
       btn.disabled = true;
-      btn.textContent = "⏳ 6채널 원고 일괄 생성 중...";
+      btn.textContent = autoPub ? "⏳ 생성 + 인스타·페북 자동발행 중..." : "⏳ 6채널 원고 일괄 생성 중...";
     }
-    showHubNotice("6개 채널(블로그·인스타·페이스북·유튜브·GBP·홈페이지 GEO) 원고를 생성하고 품질 게이트를 검증하고 있습니다...");
+    showHubNotice(
+      autoPub
+        ? "현장 실사 사진 매칭 → 6채널 원고 생성 → 품질 게이트 검증 → 인스타·페북 자동발행을 실행 중입니다..."
+        : "6개 채널(블로그·인스타·페이스북·유튜브·GBP·홈페이지 GEO) 원고를 생성하고 품질 게이트를 검증하고 있습니다..."
+    );
 
     try {
+      if (autoPub) {
+        const autoRes = await hubApi("/api/publish/auto-generate-and-publish", "POST", {
+          project_slug_or_memo: slug || topic,
+          project_title: topic,
+          channels: ["instagram", "facebook", "blog", "gbp"],
+          engine,
+          auto_publish: true,
+          field_notes: memo,
+        });
+        const ad = autoRes.data || {};
+        if (!autoRes.ok || !ad.ok) {
+          showHubNotice(ad.detail || "자동 생성·발행 실패", "error");
+          return;
+        }
+        const pubKeys = Object.keys(ad.published || {});
+        const schedKeys = Object.keys(ad.scheduled || {});
+        const readyKeys = Object.keys(ad.readyFor1Click || {});
+        showHubNotice(
+          `✔ 자동발행 완료! 발행=${pubKeys.join(",") || "없음"} · 다음슬롯예약=${schedKeys.join(",") || "없음"} · 1클릭대기=${readyKeys.join(",") || "없음"}`,
+          "ok"
+        );
+        loadHubDraftsVault();
+        return;
+      }
+
       const res = await hubApi("/api/publish/batch-drafts", "POST", {
         engine,
         project_slug: slug,
@@ -210,9 +351,15 @@
       hubState.channels = res.data.channels || {};
       hubState.cooldowns = res.data.cooldowns || {};
       hubState.youtubeQuota = res.data.youtubeQuota || null;
+      if (res.data.media && res.data.media.ok) {
+        hubState.matchedMedia = res.data.media;
+        hubState.matchedPhotoIdx = 0;
+        renderHubMatchedMediaPreview();
+      }
       renderHubQuotaBar();
       renderHubChannelCards();
-      showHubNotice("✔ 6개 채널 원고 생성 및 품질 게이트 검사가 완료되었습니다.", "ok");
+      loadHubDraftsVault();
+      showHubNotice("✔ 6개 채널 원고 생성, 실사 사진 자동 첨부 및 보관함 저장이 완료되었습니다.", "ok");
     } finally {
       if (btn) {
         btn.disabled = false;
@@ -494,6 +641,10 @@
   window.hubExecuteChannel = hubExecuteChannel;
   window.hubBulkPublishApiChannels = hubBulkPublishApiChannels;
   window.hubRunHomepageDeploy = hubRunHomepageDeploy;
+  window.hubCycleMatchedPhoto = hubCycleMatchedPhoto;
+  window.loadHubDraftsVault = loadHubDraftsVault;
+  window.hubReplaceDraftPhoto = hubReplaceDraftPhoto;
+  window.hubPublishDraftNow = hubPublishDraftNow;
   window.toggleGeminiControlDrawer = toggleGeminiControlDrawer;
   window.sendGeminiControlCommand = sendGeminiControlCommand;
   window.approveControlAction = approveControlAction;
@@ -507,6 +658,7 @@
   document.addEventListener("DOMContentLoaded", () => {
     renderHubChannelCards();
     loadOneClickHubInit();
+    loadHubDraftsVault();
 
     // Support direct landing via http://localhost:8766/?tab=tab12
     try {

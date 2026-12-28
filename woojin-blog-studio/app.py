@@ -63,7 +63,7 @@ from routers.wizard_router import router as wizard_router
 from routers.publish_control_router import router as publish_control_router
 from services.naver_editor_bridge import init_editor_bridge_schema
 
-APP_VERSION = "4.3.2"
+APP_VERSION = "4.3.3"
 
 load_dotenv(os.path.join(STUDIO_DIR, ".env"), override=False)
 logger = logging.getLogger("woojin-blog-studio")

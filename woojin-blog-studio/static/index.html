@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>우진토탈하우징 통합관리센터</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23181818'/%3E%3Ctext x='16' y='22' text-anchor='middle' font-family='sans-serif' font-size='18' font-weight='800' fill='%23ffffff'%3EW%3C/text%3E%3C/svg%3E" />
-  <link rel="stylesheet" href="/static/style.css?v=4.3.2" />
+  <link rel="stylesheet" href="/static/style.css?v=4.3.3" />
 </head>
 <body>
   <div class="app-shell">
@@ -18,7 +18,7 @@
         </div>
         <div class="sidebar-brand-sub">
           <span>전사 마케팅 · AI 검색 · 포털 관제</span>
-          <span class="version-tag">v4.3.2</span>
+          <span class="version-tag">v4.3.3</span>
         </div>
       </div>
 
@@ -307,11 +307,11 @@
                 <button class="pill-btn" data-tab="tab2" data-blog-sub="tab2" onclick="switchTab('tab2')">🔒 전체 글 관리 · 49편 보호 잠금 · 수정 기록</button>
               </div>
 
-              <!-- ==================== TAB 12: ⚡ ONE-CLICK WRITING & PUBLISH HUB (v4.3.2) ==================== -->
+              <!-- ==================== TAB 12: ⚡ ONE-CLICK WRITING & PUBLISH HUB (v4.3.3) ==================== -->
               <section id="tab12" class="tab-panel">
                 <div class="section-header">
                   <div>
-                    <h1 class="section-title">⚡ 원클릭 작문·발행 허브 (v4.3.2)</h1>
+                    <h1 class="section-title">⚡ 원클릭 작문·발행 허브 (v4.3.3)</h1>
                     <p class="section-desc">현장 1건 선택으로 블로그·인스타·페이스북·유튜브·GBP·홈페이지 GEO 6채널 원고를 일괄 생성하고, 5대 안전 방어막(품질 게이트·JPEG 프리플라이트·쿼터 2,500 하한·동기 서식 복사·비동기 배포)으로 안전하게 발행합니다.</p>
                   </div>
                   <div class="no-print" style="display:flex; gap:6px; flex-wrap:wrap;">
@@ -358,10 +358,41 @@
                       <input id="hubLocalFolderInput" type="text" placeholder="예: public/images/projects" />
                     </div>
                   </div>
-                  <button id="btnHubGenerateAll" class="btn btn-primary" onclick="runHubBatchDrafts()">✨ 6채널 원고 1클릭 일괄 생성</button>
+                  <div style="display:flex; gap:12px; align-items:center; flex-wrap:wrap; margin-bottom:10px;">
+                    <button id="btnHubGenerateAll" class="btn btn-primary" onclick="runHubBatchDrafts()">✨ 6채널 원고 1클릭 일괄 생성</button>
+                    <label style="display:inline-flex; align-items:center; gap:6px; font-size:13px; font-weight:700; cursor:pointer; border:1px solid #181818; padding:6px 10px; background:#f8f7f4;">
+                      <input id="hubAutoPublishToggle" type="checkbox" />
+                      <span>⚡ 생성 후 인스타·페북 자동발행 ON/OFF</span>
+                    </label>
+                    <button class="btn btn-sm" onclick="hubCycleMatchedPhoto()">🖼️ 사진 교체</button>
+                  </div>
+                  <div id="hubMatchedMediaPreview" class="mb-8" style="display:none; align-items:center; gap:10px; border:1px solid #e5e3dd; padding:8px; background:#fafaf8;"></div>
                 </div>
 
                 <div id="hubChannelCardsGrid" class="grid grid-3 mb-12"></div>
+
+                <div class="card mb-12">
+                  <div class="card-title">
+                    <span>💾 초안 보관함 (첨부 실사 사진 · 1클릭 즉시 발행)</span>
+                    <button class="btn btn-sm" onclick="loadHubDraftsVault()">🔄 보관함 새로고침</button>
+                  </div>
+                  <div style="overflow-x:auto;">
+                    <table class="data-table" style="width:100%; font-size:12px;">
+                      <thead>
+                        <tr>
+                          <th>ID</th>
+                          <th>사진</th>
+                          <th>채널</th>
+                          <th>제목 / 현장</th>
+                          <th>작업</th>
+                        </tr>
+                      </thead>
+                      <tbody id="hubVaultTableBody">
+                        <tr><td colspan="5" class="text-muted">보관함을 불러오는 중...</td></tr>
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
               </section>
 
               <!-- ==================== TAB 11: ✨ GEMINI UNIFIED WRITING STUDIO (v4.2) ==================== -->
@@ -1963,10 +1994,10 @@
     </div>
   </div>
 
-  <!-- [🤖 Gemini 직접 제어] Slide-over Drawer (v4.3.2 STEP 3) -->
+  <!-- [🤖 Gemini 직접 제어] Slide-over Drawer (v4.3.3 STEP 3) -->
   <aside id="geminiControlDrawer" class="no-print" style="display:none; position:fixed; top:0; right:0; width:380px; max-width:94vw; height:100vh; background:#ffffff; border-left:1px solid #181818; z-index:9999; flex-direction:column; padding:16px; box-sizing:border-box; overflow-y:auto;">
     <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #e5e3dd; padding-bottom:10px; margin-bottom:12px;">
-      <strong>🤖 Gemini 직접 제어 (v4.3.2)</strong>
+      <strong>🤖 Gemini 직접 제어 (v4.3.3)</strong>
       <button class="btn btn-sm" onclick="toggleGeminiControlDrawer(false)">닫기</button>
     </div>
     <div class="text-muted" style="font-size:12px; margin-bottom:10px;">
@@ -1989,12 +2020,12 @@
     <div id="controlLogsBox"></div>
   </aside>
 
-  <script src="/static/app.js?v=4.3.2"></script>
-  <script src="/static/sns_tabs.js?v=4.3.2"></script>
-  <script src="/static/shorts_tab.js?v=4.3.2"></script>
-  <script src="/static/ai_writing_studio.js?v=4.3.2"></script>
-  <script src="/static/control_center.js?v=4.3.2"></script>
-  <script src="/static/wizard_panel.js?v=4.3.2"></script>
-  <script src="/static/oneclick_hub.js?v=4.3.2"></script>
+  <script src="/static/app.js?v=4.3.3"></script>
+  <script src="/static/sns_tabs.js?v=4.3.3"></script>
+  <script src="/static/shorts_tab.js?v=4.3.3"></script>
+  <script src="/static/ai_writing_studio.js?v=4.3.3"></script>
+  <script src="/static/control_center.js?v=4.3.3"></script>
+  <script src="/static/wizard_panel.js?v=4.3.3"></script>
+  <script src="/static/oneclick_hub.js?v=4.3.3"></script>
 </body>
 </html>
