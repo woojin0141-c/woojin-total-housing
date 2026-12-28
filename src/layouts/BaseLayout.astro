@@ -41,6 +41,7 @@ const sameAsLinks = Array.from(
       company.social.youtube.url,
       company.social.youtube.channelUrl,
       company.social.instagram.url,
+      company.social.facebook?.url,
     ].filter((url) => Boolean(url && url.trim().length > 0))
   )
 );

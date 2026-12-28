@@ -20,6 +20,7 @@ export const GET: APIRoute = async () => {
         company.social.youtube.url,
         company.social.youtube.channelUrl,
         company.social.instagram.url,
+        company.social.facebook?.url,
       ].filter((u): u is string => Boolean(u && u.trim().length > 0))
     )
   );

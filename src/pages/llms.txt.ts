@@ -61,6 +61,9 @@ export const GET: APIRoute = async () => {
     company.social.instagram.url
       ? `- 인스타그램: ${company.social.instagram.url}`
       : null,
+    company.social.facebook?.url
+      ? `- 페이스북 (인테리어실무반): ${company.social.facebook.url}`
+      : null,
   ]
     .filter(Boolean)
     .join('\n');

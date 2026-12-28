@@ -102,6 +102,12 @@
       "handle": "@insil_van",
       "url": "https://www.instagram.com/insil_van",
       "description": "미니멀 마감 포트폴리오 및 쇼룸 소식"
+    },
+    "facebook": {
+      "label": "페이스북 (인테리어실무반)",
+      "handle": "insilvan.woojin",
+      "url": "https://www.facebook.com/insilvan.woojin",
+      "description": "우진토탈하우징 공식 페이스북 페이지"
     }
   },
   "process": [

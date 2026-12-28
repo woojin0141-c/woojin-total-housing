@@ -122,6 +122,7 @@ export const GET: APIRoute = async () => {
       ? `- 유튜브 (인테리어실무반): ${company.social.youtube.url} (고유 ID: ${company.social.youtube.channelUrl || 'https://www.youtube.com/channel/UCf65LLL4mbrToK67peWgi2g'})`
       : null,
     company.social.instagram.url ? `- 인스타그램: ${company.social.instagram.url}` : null,
+    company.social.facebook?.url ? `- 페이스북 (인테리어실무반): ${company.social.facebook.url}` : null,
   ]
     .filter(Boolean)
     .join('\n');
