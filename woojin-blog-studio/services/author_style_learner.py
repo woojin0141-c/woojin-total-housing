@@ -158,20 +158,54 @@ def _excerpt_body(body: str, min_chars: int = 400, max_chars: int = 580) -> str:
     return out[:max_chars].rstrip()
 
 
+def _extract_true_paragraphs(body_text: str, paragraphs_json: str) -> List[str]:
+    """Use `paragraphs_json` when available (preserves real Naver SmartEditor paragraph cadence)."""
+    if paragraphs_json:
+        try:
+            raw_list = json.loads(paragraphs_json)
+            if isinstance(raw_list, list):
+                cleaned = [re.sub(r"[ \t]+", " ", str(p or "")).strip() for p in raw_list]
+                cleaned = [p for p in cleaned if p]
+                if len(cleaned) >= 3:
+                    return cleaned
+        except Exception:
+            pass
+    body = preserve_newlines_clean(body_text)
+    return [p.strip() for p in re.split(r"\n{2,}|\n", body) if p.strip()]
+
+
+def _extract_space_order(paras: List[str]) -> List[str]:
+    spaces = ["현관", "거실", "주방", "욕실", "안방", "작은방", "베란다", "드레스룸"]
+    found: List[str] = []
+    for p in paras:
+        if len(p) > 45:
+            continue
+        for sp in spaces:
+            if sp in p and sp not in found:
+                found.append(sp)
+    return found
+
+
 def learn_author_style_from_db(
     *,
     db_path: Optional[str] = None,
     out_path: Optional[Path] = None,
 ) -> Dict[str, Any]:
     """
-    Analyze Woojin's top-ranking / locked GREEN Naver Blog posts in `studio.db`
-    and write `data/style_dna_v2.json` with quantitative style fingerprint + 5-category Few-Shot pool.
+    Deeply analyze Woojin's Naver Blog posts (`paragraphs_json` + `body_text` + `title` + `hashtags_json`)
+    prioritizing the 49 locked GREEN posts while learning rich vocabulary & space-flow patterns across all posts.
+    Writes `data/style_dna_v2.json` with fine-grained author DNA + 5-category Few-Shot pool.
     """
     conn = get_conn(db_path)
     try:
+        cols = {r[1] for r in conn.execute("PRAGMA table_info(posts)").fetchall()}
+        has_pjson = "paragraphs_json" in cols
+        has_hjson = "hashtags_json" in cols
+        sel_p = "paragraphs_json" if has_pjson else "'' AS paragraphs_json"
+        sel_h = "hashtags_json" if has_hjson else "'' AS hashtags_json"
         rows = conn.execute(
-            """
-            SELECT log_no, title, body_text, is_locked, grade, monthly_views_latest, kw_blog_tab_rank
+            f"""
+            SELECT log_no, title, body_text, {sel_p}, {sel_h}, is_locked, grade, monthly_views_latest, kw_blog_tab_rank
             FROM posts
             WHERE length(COALESCE(body_text, '')) > 200
             ORDER BY is_locked DESC, COALESCE(monthly_views_latest, 0) DESC, log_no DESC
@@ -184,14 +218,23 @@ def learn_author_style_from_db(
     sample_rows = locked_rows if len(locked_rows) >= 10 else rows[:49]
 
     sent_lengths: List[int] = []
+    para_lengths: List[int] = []
+    para_counts_per_post: List[int] = []
     para_sent_counts: List[int] = []
-    blank_ratios: List[float] = []
+    short_punch_cnt = 0
+    total_para_cnt = 0
+    question_hook_cnt = 0
+    exclam_cnt = 0
     colloquial_cnt = 0
     formal_cnt = 0
     openings: List[str] = []
+    greeting_formulas: List[str] = []
     transitions: List[str] = []
     closings: List[str] = []
+    title_patterns: List[str] = []
+    space_sequences: Counter[str] = Counter()
     expr_counter: Counter[str] = Counter()
+    hashtag_counter: Counter[str] = Counter()
 
     few_shot_pool: Dict[str, List[Dict[str, Any]]] = {
         "all_remodeling": [],
@@ -204,40 +247,74 @@ def learn_author_style_from_db(
     for r in sample_rows:
         title = str(r["title"] or "").strip()
         body = preserve_newlines_clean(str(r["body_text"] or ""))
-        if not body:
+        paras = _extract_true_paragraphs(body, str(r["paragraphs_json"] or ""))
+        if not paras:
             continue
 
-        lines = body.split("\n")
-        blank_lines = sum(1 for ln in lines if not ln.strip())
-        if lines:
-            blank_ratios.append(blank_lines / float(len(lines)))
+        # Title structure pattern
+        if title.startswith("["):
+            title_patterns.append("[지역/단지] 핵심공법·자재 요약형")
+        elif "|" in title:
+            title_patterns.append("단지·평형 | 핵심공법 분리형")
+        elif "," in title:
+            title_patterns.append("평형·구조, 고민해결 자재 후기형")
+        else:
+            title_patterns.append("직관적 지역·단지·공종 서술형")
 
-        paras = [p.strip() for p in body.split("\n\n") if len(p.strip()) >= 10]
-        for p in paras:
+        para_counts_per_post.append(len(paras))
+        total_para_cnt += len(paras)
+
+        # Space progression flow
+        seq = _extract_space_order(paras)
+        if len(seq) >= 2:
+            space_sequences[" → ".join(seq[:6])] += 1
+
+        # Hashtags frequency
+        try:
+            htags = json.loads(str(r["hashtags_json"] or "[]"))
+            if isinstance(htags, list):
+                for ht in htags:
+                    hclean = str(ht).strip().lstrip("#")
+                    if hclean:
+                        hashtag_counter[hclean] += 1
+        except Exception:
+            pass
+
+        for idx, p in enumerate(paras):
+            plen = len(p)
+            para_lengths.append(plen)
+            if plen <= 45:
+                short_punch_cnt += 1
+            if idx < 10 and ("?" in p or p.endswith("나요") or p.endswith("까요")):
+                question_hook_cnt += 1
+            if "!" in p:
+                exclam_cnt += 1
+            if idx < 8 and any(g in p for g in ("안녕하세요", "반갑습니다", "소개해 드릴 현장은")):
+                greeting_formulas.append(p[:70])
+
             psents = _split_sentences(p)
             if psents:
                 para_sent_counts.append(len(psents))
+            for s in psents:
+                sent_lengths.append(len(s))
+                if _COLLOQUIAL_END_RE.search(s):
+                    colloquial_cnt += 1
+                elif _FORMAL_END_RE.search(s):
+                    formal_cnt += 1
 
-        sents = _split_sentences(body)
-        for s in sents:
-            sent_lengths.append(len(s))
-            if _COLLOQUIAL_END_RE.search(s):
-                colloquial_cnt += 1
-            elif _FORMAL_END_RE.search(s):
-                formal_cnt += 1
+        # Opening & closing excerpts
+        for p in paras[:6]:
+            if len(p) >= 12 and "Woojin" not in p:
+                openings.append(p[:70])
+                break
+        for p in reversed(paras[-6:]):
+            if len(p) >= 12 and "http" not in p:
+                closings.append(p[:80])
+                break
 
-        if paras:
-            first_line = paras[0].split("\n")[0][:60]
-            if len(first_line) >= 8:
-                openings.append(first_line)
-            last_line = paras[-1].split("\n")[-1][:80]
-            if len(last_line) >= 8:
-                closings.append(last_line)
-
-        for p in paras[1:-1]:
-            first = p.split("\n")[0].strip()
-            if 6 <= len(first) <= 32 and any(k in first for k in ("거실", "주방", "욕실", "현관", "안방", "방", "베란다", "창호", "필름", "가구", "조명")):
-                transitions.append(first)
+        for p in paras[2:-2]:
+            if 5 <= len(p) <= 36 and any(k in p for k in ("거실", "주방", "욕실", "현관", "안방", "작은방", "베란다", "창호", "필름", "가구", "조명")):
+                transitions.append(p)
 
         for expr in _FIELD_EXPR_CANDIDATES:
             c = body.count(expr)
@@ -246,51 +323,66 @@ def learn_author_style_from_db(
 
         cat = _classify_post_category(title, body)
         if len(few_shot_pool[cat]) < 3:
+            # Build clean paragraph-separated excerpt from real paragraphs_json
+            real_joined = "\n\n".join(paras[:18])
             few_shot_pool[cat].append(
                 {
                     "log_no": str(r["log_no"]),
                     "title": title,
                     "views": int(r["monthly_views_latest"] or 0),
                     "is_locked": bool(r["is_locked"]),
-                    "excerpt": _excerpt_body(body),
+                    "excerpt": _excerpt_body(real_joined, min_chars=420, max_chars=620),
                 }
             )
 
-    # Backfill empty categories from top overall posts if any category has < 2 samples
-    if len(rows) > len(sample_rows):
-        for r in rows[len(sample_rows) :]:
-            title = str(r["title"] or "").strip()
-            body = preserve_newlines_clean(str(r["body_text"] or ""))
-            cat = _classify_post_category(title, body)
-            if len(few_shot_pool[cat]) < 2 and len(body) > 250:
-                few_shot_pool[cat].append(
-                    {
-                        "log_no": str(r["log_no"]),
-                        "title": title,
-                        "views": int(r["monthly_views_latest"] or 0),
-                        "is_locked": bool(r["is_locked"]),
-                        "excerpt": _excerpt_body(body),
-                    }
-                )
+    # Secondary corpus-wide vocabulary & category backfill across ALL 286 posts
+    corpus_expr_counter: Counter[str] = Counter(expr_counter)
+    for r in rows[len(sample_rows) :]:
+        title = str(r["title"] or "").strip()
+        body = preserve_newlines_clean(str(r["body_text"] or ""))
+        for expr in _FIELD_EXPR_CANDIDATES:
+            c = body.count(expr)
+            if c > 0:
+                corpus_expr_counter[expr] += c
+        cat = _classify_post_category(title, body)
+        if len(few_shot_pool[cat]) < 2 and len(body) > 250:
+            paras = _extract_true_paragraphs(body, str(r["paragraphs_json"] or ""))
+            few_shot_pool[cat].append(
+                {
+                    "log_no": str(r["log_no"]),
+                    "title": title,
+                    "views": int(r["monthly_views_latest"] or 0),
+                    "is_locked": bool(r["is_locked"]),
+                    "excerpt": _excerpt_body("\n\n".join(paras[:18]), min_chars=400, max_chars=600),
+                }
+            )
 
     total_endings = max(1, colloquial_cnt + formal_cnt)
     dna: Dict[str, Any] = {
-        "version": "v2",
+        "version": "v3-deep",
         "generatedAt": datetime.now(KST).isoformat(),
         "analyzedPostsCount": len(sample_rows),
+        "totalCorpusPostsCount": len(rows),
         "lockedGreenPostsCount": len(locked_rows),
         "metrics": {
             "avgSentenceLength": round(sum(sent_lengths) / max(1, len(sent_lengths)), 1),
+            "avgCharsPerParagraph": round(sum(para_lengths) / max(1, len(para_lengths)), 1),
+            "avgParagraphsPerPost": round(sum(para_counts_per_post) / max(1, len(para_counts_per_post)), 1),
             "avgSentencesPerParagraph": round(sum(para_sent_counts) / max(1, len(para_sent_counts)), 2),
-            "blankLineRatio": round(sum(blank_ratios) / max(1, len(blank_ratios)), 3),
+            "shortPunchLinePct": round(100.0 * short_punch_cnt / max(1, total_para_cnt), 1),
+            "questionHookPct": round(100.0 * question_hook_cnt / max(1, len(sample_rows)), 1),
             "colloquialEndingPct": round(100.0 * colloquial_cnt / total_endings, 1),
             "formalEndingPct": round(100.0 * formal_cnt / total_endings, 1),
-            "dominantTone": "구어체(~해요/~어요)" if colloquial_cnt >= formal_cnt else "격식체(~합니다/~습니다)",
+            "dominantTone": "구어체(~해요/~어요)" if colloquial_cnt >= formal_cnt else "정중·친근 실무체(~합니다/~습니다 + ~죠/~거든요 혼합)",
         },
+        "titlePatterns": [k for k, _ in Counter(title_patterns).most_common(4)],
+        "greetingFormulas": [k for k, _ in Counter(greeting_formulas).most_common(6)],
+        "spaceProgressionFlows": [k for k, _ in space_sequences.most_common(5)],
         "topOpeningPatterns": [k for k, _ in Counter(openings).most_common(6)],
-        "topTransitionPhrases": [k for k, _ in Counter(transitions).most_common(10)],
-        "topFieldExpressions": [k for k, _ in expr_counter.most_common(20)],
-        "closingPatterns": [k for k, _ in Counter(closings).most_common(5)],
+        "topTransitionPhrases": [k for k, _ in Counter(transitions).most_common(12)],
+        "topFieldExpressions": [k for k, _ in corpus_expr_counter.most_common(20)],
+        "topHashtags": [k for k, _ in hashtag_counter.most_common(15)],
+        "closingPatterns": [k for k, _ in Counter(closings).most_common(6)],
         "fewShotPool": few_shot_pool,
     }
 
@@ -584,10 +676,12 @@ def build_dynamic_style_prompt_block(
     samples = pool[:2]
 
     lines: List[str] = [
-        "[우진 글쓴이 1위 블로그 실측 문체 DNA (필수 모방 규칙)]",
-        f"- 평균 문장 길이: {m.get('avgSentenceLength', 42)}자 내외 (75자 초과 금지), 문단당 1~2문장 후 빈 줄(\\n\\n) 필수.",
-        f"- 종결어미 실제 비율: 구어체(~해요/~어요/~거든요/~죠) {m.get('colloquialEndingPct', 72)}% / 격식체 {m.get('formalEndingPct', 28)}%.",
-        f"- 자주 쓰는 현장 표현: {', '.join((dna.get('topFieldExpressions') or [])[:10]) or '현장 실측, 1등급 창호, 600각 포세린, 현대L&C 보닥필름'}.",
+        "[우진 글쓴이 1위 블로그 49편 + 전체 286편 심층 실측 문체 DNA (필수 모방 규칙)]",
+        f"- 평균 문장 길이: {m.get('avgSentenceLength', 28)}자 / 평균 문단 길이: {m.get('avgCharsPerParagraph', 45)}자 / 짧은 펀치라인 비율: {m.get('shortPunchLinePct', 65)}%.",
+        f"- 종결어미 실제 비율: 정중 실무체(~합니다/~습니다) {m.get('formalEndingPct', 88)}% + 친근 구어체(~죠/~거든요/~해요) {m.get('colloquialEndingPct', 12)}%.",
+        f"- 실제 도입 인사말: {', '.join((dna.get('greetingFormulas') or ['안녕하세요! 우진디자인입니다.'])[:3])}",
+        f"- 실제 공간 전개 동선: {', '.join((dna.get('spaceProgressionFlows') or ['현관 → 거실 → 주방 → 욕실 → 방'])[:2])}",
+        f"- 자주 쓰는 현장 자재·공법 표현: {', '.join((dna.get('topFieldExpressions') or [])[:12]) or '현대리바트, 붙박이장, 디아망, 무몰딩, 600각 포세린'}.",
         f"- [절대 금지 AI 교과서체 30종]: {', '.join(AI_SMELL_CLICHES[:15])} 등 번역투·AI 상투어 사용 금지.",
         "- [줄바꿈 강제]: 문단 사이 반드시 빈 줄(\\n\\n)을 최소 2회 이상 넣고, 한 문단은 140자 이내로 끊으며, 하단 상호/위치/전화/영업시간은 `—` 구분선 아래 1줄씩 분리.",
     ]
