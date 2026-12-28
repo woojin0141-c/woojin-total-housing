@@ -169,6 +169,11 @@ class CitationCreateRequest(BaseModel):
     gemini_status: Optional[str] = "미확인"
     claude_status: Optional[str] = "미확인"
     naver_ai_status: Optional[str] = "미확인"
+    meta_muse_status: Optional[str] = "미확인"
+    pickle_status: Optional[str] = "미확인"
+    homonym_risk: Optional[int] = 0
+    trial_hits: Optional[int] = 0
+    trial_total: Optional[int] = 0
     memo: Optional[str] = ""
 
 
@@ -178,8 +183,17 @@ class CitationUpdateRequest(BaseModel):
     gemini_status: Optional[str] = None
     claude_status: Optional[str] = None
     naver_ai_status: Optional[str] = None
+    meta_muse_status: Optional[str] = None
+    pickle_status: Optional[str] = None
+    homonym_risk: Optional[int] = None
+    trial_hits: Optional[int] = None
+    trial_total: Optional[int] = None
     memo: Optional[str] = None
     category: Optional[str] = None
+
+
+class BingAiCsvRequest(BaseModel):
+    csv_text: str
 
 
 def _validate_citation_status(val: Optional[str]) -> Optional[str]:
@@ -568,7 +582,33 @@ def list_geo_citations():
         rows = [dict(r) for r in conn.execute("SELECT * FROM geo_ai_citations ORDER BY id ASC").fetchall()]
     finally:
         conn.close()
-    return {"ok": True, "total": len(rows), "items": rows}
+    platforms = (
+        "perplexity_status",
+        "chatgpt_status",
+        "gemini_status",
+        "claude_status",
+        "naver_ai_status",
+        "meta_muse_status",
+        "pickle_status",
+    )
+    platform_cited = {p: sum(1 for r in rows if r.get(p) == "노출") for p in platforms}
+    any_cited = sum(1 for r in rows if any(r.get(p) == "노출" for p in platforms))
+    homonym_flagged = sum(1 for r in rows if int(r.get("homonym_risk") or 0) > 0)
+    total_hits = sum(int(r.get("trial_hits") or 0) for r in rows)
+    total_trials = sum(int(r.get("trial_total") or 0) for r in rows)
+    return {
+        "ok": True,
+        "total": len(rows),
+        "summary": {
+            "anyCitedCount": any_cited,
+            "homonymRiskCount": homonym_flagged,
+            "shareOfModelPct": round((total_hits / total_trials) * 100.0, 1) if total_trials > 0 else 0.0,
+            "totalTrialHits": total_hits,
+            "totalTrials": total_trials,
+            "platformCited": platform_cited,
+        },
+        "items": rows,
+    }
 
 
 @router.post("/geo/citations")
@@ -581,6 +621,11 @@ def create_geo_citation(req: CitationCreateRequest):
     g_st = _validate_citation_status(req.gemini_status) or "미확인"
     cl_st = _validate_citation_status(req.claude_status) or "미확인"
     n_st = _validate_citation_status(req.naver_ai_status) or "미확인"
+    mm_st = _validate_citation_status(req.meta_muse_status) or "미확인"
+    pk_st = _validate_citation_status(req.pickle_status) or "미확인"
+    homonym_risk = 1 if int(req.homonym_risk or 0) else 0
+    trial_hits = max(0, int(req.trial_hits or 0))
+    trial_total = max(trial_hits, int(req.trial_total or 0))
     now_iso = datetime.now(KST).isoformat()
     today_str = datetime.now(KST).strftime("%Y-%m-%d")
 
@@ -591,10 +636,10 @@ def create_geo_citation(req: CitationCreateRequest):
         cur = conn.execute(
             """
             INSERT INTO geo_ai_citations
-            (query_text, category, perplexity_status, chatgpt_status, gemini_status, claude_status, naver_ai_status, last_checked_at, memo, updated_at)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            (query_text, category, perplexity_status, chatgpt_status, gemini_status, claude_status, naver_ai_status, meta_muse_status, pickle_status, homonym_risk, trial_hits, trial_total, last_checked_at, memo, updated_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
-            (q, (req.category or "핵심 검색어").strip(), p_st, c_st, g_st, cl_st, n_st, today_str, (req.memo or "").strip(), now_iso),
+            (q, (req.category or "핵심 검색어").strip(), p_st, c_st, g_st, cl_st, n_st, mm_st, pk_st, homonym_risk, trial_hits, trial_total, today_str, (req.memo or "").strip(), now_iso),
         )
         row = dict(conn.execute("SELECT * FROM geo_ai_citations WHERE id = ?", (cur.lastrowid,)).fetchone())
     return {"ok": True, "item": row}
@@ -603,10 +648,24 @@ def create_geo_citation(req: CitationCreateRequest):
 @router.patch("/geo/citations/{citation_id}")
 def update_geo_citation(citation_id: int, req: CitationUpdateRequest):
     updates: Dict[str, Any] = {}
-    for field in ("perplexity_status", "chatgpt_status", "gemini_status", "claude_status", "naver_ai_status"):
+    for field in (
+        "perplexity_status",
+        "chatgpt_status",
+        "gemini_status",
+        "claude_status",
+        "naver_ai_status",
+        "meta_muse_status",
+        "pickle_status",
+    ):
         val = getattr(req, field)
         if val is not None:
             updates[field] = _validate_citation_status(val)
+    if req.homonym_risk is not None:
+        updates["homonym_risk"] = 1 if int(req.homonym_risk) else 0
+    if req.trial_hits is not None:
+        updates["trial_hits"] = max(0, int(req.trial_hits))
+    if req.trial_total is not None:
+        updates["trial_total"] = max(0, int(req.trial_total))
     if req.memo is not None:
         updates["memo"] = req.memo.strip()
     if req.category is not None:
@@ -631,6 +690,42 @@ def delete_geo_citation(citation_id: int):
     with write_tx() as conn:
         conn.execute("DELETE FROM geo_ai_citations WHERE id = ?", (citation_id,))
     return {"ok": True, "deletedId": citation_id}
+
+
+@router.post("/geo/bing-ai-csv")
+def parse_bing_ai_performance_csv(req: BingAiCsvRequest):
+    """Parse Bing Webmaster Tools AI Performance CSV and extract top Grounding & Opportunity queries."""
+    import csv
+    import io
+
+    raw = (req.csv_text or "").strip()
+    if not raw:
+        raise HTTPException(status_code=400, detail="Bing AI Performance CSV 내용을 입력하세요.")
+    reader = csv.DictReader(io.StringIO(raw))
+    rows = []
+    for r in reader:
+        norm = {str(k or "").strip().lower(): str(v or "").strip() for k, v in r.items()}
+        query = norm.get("grounding query") or norm.get("query") or norm.get("topic") or ""
+        if not query:
+            continue
+        def _num(val: str) -> float:
+            try:
+                return float(val.replace(",", "").replace("%", "").strip() or 0)
+            except ValueError:
+                return 0.0
+        citations = int(_num(norm.get("citations") or norm.get("total citations") or "0"))
+        share = _num(norm.get("citation share") or norm.get("share") or "0")
+        rows.append({"query": query, "citations": citations, "citationSharePct": share})
+
+    opportunities = sorted([x for x in rows if x["citations"] == 0 or x["citationSharePct"] < 10.0], key=lambda x: (x["citations"], x["citationSharePct"]))[:10]
+    top_cited = sorted(rows, key=lambda x: (-x["citations"], -x["citationSharePct"]))[:10]
+    return {
+        "ok": True,
+        "totalParsed": len(rows),
+        "topCited": top_cited,
+        "opportunityQueries": opportunities,
+        "recommendation": "기회 질의 상위 항목을 다음 달 홈페이지 가이드·유튜브 롱폼 주제로 우선 편성하세요.",
+    }
 
 
 # ============================================================

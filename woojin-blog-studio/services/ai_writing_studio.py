@@ -299,10 +299,10 @@ def generate_blog_draft(
 
     system_instruction = (
         f"{WOOJIN_BRAND_SYSTEM_CONTEXT}\n\n"
-        "[네이버 블로그 풀 초안 작성 규칙]\n"
-        "1) title_candidates: 네이버 검색 최적화 제목 3안 (상업어 0건, 핵심 키워드 앞배치, 45자 이내).\n"
-        f"2) body: 공백 제외 2,400~3,400자 분량. 도입부(고객 고민/현장 조건) -> 공정·공간별 소제목 4~6개 -> "
-        f"[사진 삽입 가이드: ...] 마커 {target_markers}곳 균등 배치 -> 현장 실무 팁 순서로 작성.\n"
+        "[네이버 블로그 풀 초안 작성 규칙 — 2027 GEO·AI 브리핑 최적화]\n"
+        "1) title_candidates: 네이버 검색 최적화 제목 3안 (질문형/비용·기준형 우선, 상업어 0건, 핵심 키워드 앞배치, 45자 이내).\n"
+        f"2) body: 공백 제외 2,400~3,400자 분량. 첫 문단 즉답(중립 팩트-퍼스트 어조, '최다 실적/전문 업체는 우진' 같은 홍보성 단정 표현 금지) -> 공정·공간별 소제목 4~6개(핵심 공법 영문 1~2회 자연 병기: Molding-free, 600각 Porcelain 등) -> "
+        f"[사진 삽입 가이드: ...] 마커 {target_markers}곳 균등 배치 -> [유튜브 롱폼 수동 임베드 권장 위치(autoplay=0)] -> 현장 실무 팁 순서로 작성.\n"
         "3) 본문에는 외부 URL을 임의로 넣지 마세요(시스템이 하단 서명과 공식 홈페이지 딥링크 1개를 정확히 붙입니다).\n"
         "4) tags: 가변 해시태그 7~8개 (# 제외, 7대 오타 0건).\n"
         "5) 기존 우진 블로그·홈페이지 문장을 그대로 복붙하지 말고 새로운 현장 관찰 어휘로 독창적으로 작성하세요."
@@ -597,10 +597,21 @@ def generate_channel_draft(
     ctx = _resolve_project_context(project_slug, topic, "", "", field_notes)
 
     channel_rules_prompt = {
-        "instagram": "인스타그램 릴스/피드 캡션 작성. 해시태그 반드시 3~5개(#shorts 절대 금지). 본문 하단에 utm_source=instagram&utm_medium=reels 안내 포함.",
-        "youtube_shorts": "유튜브 쇼츠 제목 3안, 설명란, 고정댓글 작성. 대표전화 051-311-0141 및 https://woojin-total-housing.pages.dev/?utm_source=youtube&utm_medium=shorts#reservation 포함. 해시태그 5개 이하.",
-        "youtube_longform": "유튜브 롱폼 검색형 제목 3안, 타임라인 챕터 5개, 설명란, 고정댓글 작성. 설명란에 https://woojin-total-housing.pages.dev/estimate?utm_source=youtube&utm_medium=longform 필수 포함.",
-        "gbp": "구글 비즈니스 프로필(GBP) 소식 글 작성. Answer-First 구조. 절대 규칙: 본문에 전화번호(051-311-0141 등)와 URL(http/https)을 단 1자도 직접 기재하지 마세요(CTA 버튼으로 대체).",
+        "instagram": (
+            "인스타그램 릴스/피드 캡션 작성(메타 뮤즈 + 구글/빙 외부 색인 동시 공략). "
+            "첫 2줄 안에 반드시 '지역·단지명·평형·핵심 공법·자재명·우진토탈하우징·부산 사상구 강변대로 570'을 자연 문장으로 배치하세요. "
+            "해시태그는 반드시 3~5개(#shorts 절대 금지). 본문 하단에 utm_source=instagram&utm_medium=reels 안내 포함."
+        ),
+        "youtube_shorts": (
+            "유튜브 1인칭 실촬영 쇼츠 제목 3안(50자 이내), 설명란, 고정댓글 작성. "
+            "유튜브 정책상 쇼츠 설명란 외부 URL은 클릭 불가하므로, 본문과 고정댓글에 '아래 ▶ 관련 동영상(롱폼 풀버전)에서 전체 견적표와 상세 링크를 확인하세요' 안내를 반드시 포함하고 "
+            "대표전화 051-311-0141과 공식 NAP(부산 사상구 강변대로 570 D동 7호)를 깔끔히 기재하세요. 총 해시태그(제목+본문 합산) 5개 이하."
+        ),
+        "youtube_longform": (
+            "유튜브 검색형 롱폼(10~20분 AEO 기준) 제목 3안(50자 내외, 지역+평형+핵심고민 맨 앞 20자), 질문형 타임라인 챕터 5개(00:00 시작), 설명란, 고정댓글 작성. "
+            "설명란 최상단 2줄에 클릭 가능한 https://woojin-total-housing.pages.dev/estimate?utm_source=youtube&utm_medium=longform 링크와 대표전화 051-311-0141을 고정 배치하세요."
+        ),
+        "gbp": "구글 비즈니스 프로필(GBP) 소식 글 작성. Answer-First 중립 팩트 구조. 절대 규칙: 본문에 전화번호(051-311-0141 등)와 URL(http/https)을 단 1자도 직접 기재하지 마세요(CTA 버튼으로 대체).",
     }[ch]
 
     parsed, routing = call_multi_ai_structured(
@@ -635,10 +646,10 @@ def generate_channel_draft(
             pinned, _ = _enforce_woojin_post_clean(parsed.pinned_comment, rules)
         else:
             body = (
-                f"[{ctx['region']} {ctx['pyeong']}] {ctx['topic']}\n\n"
-                f"{ctx['summary']}\n"
+                f"{ctx['region']} {ctx['pyeong']} {ctx['topic']} — 우진토탈하우징(부산 사상구 강변대로 570, D동 7호) 실준공 마감 기록.\n"
+                f"핵심 공법·자재: {ctx['summary']}\n\n"
                 + (f"• 현장 포인트: {ctx['fieldNotes']}\n" if ctx["fieldNotes"] else "")
-                + "• 1층 건자재 도소매 · 2층 예약제 쇼룸 (부산 사상구 강변대로 570, D동 7호)\n"
+                + "• 1층 건자재 도소매(보닥필름 m단위 컷팅 시공자가 직공급) · 2층 예약제 쇼룸\n"
                 "• 상담 문의: 051-311-0141 (평일 08:30~18:00 / 토 08:30~16:00)"
             )
             tags = _clean_tags(["부산인테리어", "우진토탈하우징", "사상구인테리어", "부산리모델링", "현대리바트"], max_count=5, forbid_shorts=True, rules=rules)
@@ -677,8 +688,15 @@ def generate_channel_draft(
                 f"{ctx['topic']}, 자재와 시공 라인만 바꿔도 달라지는 공간 #shorts",
                 f"부산 {ctx['pyeong']} 인테리어 전 꼭 볼 마감 디테일 #shorts",
             ]
-            body = f"{ctx['region']} {ctx['pyeong']} '{ctx['topic']}' 실준공 마감 디테일입니다.\n{ctx['summary']}"
-            pinned = f"▶ 무료 실측·2층 쇼룸 상담: {yt_shorts_url} | 대표전화 051-311-0141"
+            body = (
+                f"{ctx['region']} {ctx['pyeong']} '{ctx['topic']}' 실준공 마감 디테일입니다.\n"
+                f"{ctx['summary']}\n"
+                "※ 세부 공정별 견적표와 1분 셀프 견적 링크는 아래 ▶ [관련 동영상] 롱폼 풀버전 설명란에서 바로 클릭하실 수 있습니다."
+            )
+            pinned = (
+                "▶ 전체 견적표 & 1분 셀프 견적 클릭 링크는 아래 [관련 동영상(풀버전)] 설명란 또는 채널 프로필 상단 링크를 확인해 주세요! "
+                "| 무료 실측·2층 쇼룸 상담 051-311-0141"
+            )
             tags = ["shorts", "부산인테리어", "우진토탈하우징", "부산리모델링", "현대리바트"]
         if yt_shorts_url not in body:
             body = (

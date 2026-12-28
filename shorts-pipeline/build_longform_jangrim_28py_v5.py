@@ -857,7 +857,30 @@ def _render_full_master(scenes: list[dict[str, Any]], out_dir: Path) -> Path:
         str(final_mp4),
     ], desc="encode_final_master")
 
-    print("[5/5] upload_info.txt 생성 · 품질 게이트 검증 · Google Drive 동기화...")
+    print("[5/5] 교정 한국어 SRT 자막 · upload_info.txt 생성 · 품질 게이트 검증 · Google Drive 동기화...")
+    def _fmt_srt_ts(sec: float) -> str:
+        ms_total = max(0, int(round(sec * 1000)))
+        hh, rem = divmod(ms_total, 3_600_000)
+        mm, rem = divmod(rem, 60_000)
+        ss, ms = divmod(rem, 1_000)
+        return f"{hh:02d}:{mm:02d}:{ss:02d},{ms:03d}"
+
+    srt_entries: list[str] = []
+    srt_cur = 0.0
+    srt_idx = 1
+    for sc in scenes:
+        sdur = float(sc.get("durationSec") or 0.0)
+        narr = str(sc.get("narration") or "").strip()
+        if narr:
+            t_start = srt_cur + (1.85 if sc.get("ebsPartTitle") else 0.08)
+            t_end = max(t_start + 0.8, srt_cur + sdur - 0.15)
+            srt_entries.append(f"{srt_idx}\n{_fmt_srt_ts(t_start)} --> {_fmt_srt_ts(t_end)}\n{narr}\n")
+            srt_idx += 1
+        srt_cur += sdur
+    srt_file = out_dir / "jangrim-wilderheim-28py-v5-quote_16x9.ko.srt"
+    srt_file.write_text("\n".join(srt_entries), encoding="utf-8")
+    print(f"  -> YouTube AEO 교정 한국어 자막 생성 완료: {srt_file.name} ({srt_idx - 1}개 구간)")
+
     chapters_txt = "\n".join(f"{_fmt_ts(ts)} {title}" for _, ts, title in chapter_starts)
     raw_title = "부산 사하구 28평 구축 아파트, 1등급 창호 포함 올리모델링 실제 견적 공개 (장림윌더하임)"
     raw_desc = (
@@ -903,6 +926,7 @@ def _render_full_master(scenes: list[dict[str, Any]], out_dir: Path) -> Path:
             dst.mkdir(parents=True, exist_ok=True)
             for fname in (
                 final_mp4.name,
+                srt_file.name,
                 "thumbnail_v5_16x9.png",
                 "thumbnail_v5_B_16x9.png",
                 "thumbnail_v5_C_16x9.png",

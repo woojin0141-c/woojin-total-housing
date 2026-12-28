@@ -1,0 +1,472 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import company from '../data/company.json';
+
+const baseUrl = company.siteUrl.replace(/\/+$/, '');
+const pageUrl = `${baseUrl}/materials`;
+const updatedDate = '2026-12-28';
+
+interface FilmRow {
+  codes: string;
+  supplyPrice: string;
+  retailRef: string;
+  note: string;
+}
+
+const hyundaiFlameRows: FilmRow[] = [
+  { codes: 'W, S, LS, LM', supplyPrice: '12,200원', retailRef: '14,600원', note: '솔리드·기본 우드 방염' },
+  { codes: 'ZSW, PTW', supplyPrice: '12,200원', retailRef: '14,600원', note: '화이트·솔리드 방염' },
+  { codes: 'M, DM', supplyPrice: '14,400원', retailRef: '17,100원', note: '메탈·디자인 방염' },
+  { codes: 'PNT(40M), ZX', supplyPrice: '14,400원', retailRef: '17,100원', note: '페인트·특수 질감 방염' },
+  { codes: 'NS, PNC', supplyPrice: '15,500원', retailRef: '19,300원', note: '내추럴 스톤·콘크리트 방염' },
+  { codes: 'SMT', supplyPrice: '15,500원', retailRef: '17,600원', note: '슈퍼매트 방염' },
+  { codes: 'RM, CP, HD, HS', supplyPrice: '16,000원', retailRef: '19,300원', note: '리얼메탈·패브릭·하이그로시 방염' },
+  { codes: 'VM', supplyPrice: '17,600원', retailRef: '19,800원', note: '프리미엄 메탈 방염' },
+  { codes: 'PM, SPW', supplyPrice: '17,600원', retailRef: '22,000원', note: '프리미엄 우드·스페셜 방염' },
+  { codes: 'LW, APZ', supplyPrice: '20,900원', retailRef: '24,300원', note: '럭셔리 우드·아피즈 방염' },
+  { codes: 'NF', supplyPrice: '36,300원', retailRef: '41,300원', note: '특수 기능성 방염' },
+];
+
+const hyundaiNonFlameRows: FilmRow[] = [
+  { codes: 'W, S, LS, LM, ZSW, PTW', supplyPrice: '7,300원', retailRef: '9,700원', note: '주거 창호·문틀·가구 최다 사용' },
+  { codes: 'M, DM, ZX', supplyPrice: '9,900원', retailRef: '12,200원', note: '메탈·무광 포인트' },
+  { codes: 'PNT(40M), SMT, HD, HS', supplyPrice: '9,900원', retailRef: '12,700원', note: '무광 페인트·슈퍼매트' },
+  { codes: 'CP', supplyPrice: '10,500원', retailRef: '12,700원', note: '패브릭 질감' },
+  { codes: 'RM, NS, TNS(40M), PNC', supplyPrice: '11,600원', retailRef: '14,400원', note: '스톤·콘크리트 질감' },
+  { codes: 'VM', supplyPrice: '12,700원', retailRef: '15,500원', note: '프리미엄 메탈' },
+  { codes: 'SPW', supplyPrice: '13,300원', retailRef: '15,500원', note: '스페셜 우드' },
+  { codes: 'PM', supplyPrice: '13,800원', retailRef: '16,000원', note: '프리미엄 패턴' },
+  { codes: 'LW, APZ', supplyPrice: '16,000원', retailRef: '18,200원', note: '럭셔리 우드·스톤' },
+  { codes: 'UMI / RF(30M)', supplyPrice: '22,000원 / 27,600원', retailRef: '28,100원 / 32,500원', note: '특수 프리미엄 라인' },
+];
+
+const younglimRows: FilmRow[] = [
+  { codes: '[비방염] PW, PS, PX, IS, 영림12', supplyPrice: '7,300원', retailRef: '9,700원', note: '영림 기본 솔리드·우드' },
+  { codes: '[비방염] PHC, 영림102', supplyPrice: '8,800원', retailRef: '10,500원', note: '영림 컬러·포인트' },
+  { codes: '[비방염] PWR, PSM, 영림05, 영림49', supplyPrice: '9,400원', retailRef: '11,000원', note: '매트·우드 인기 라인' },
+  { codes: '[비방염] PMS, PME / PWS / PHA', supplyPrice: '10,900원 ~ 11,600원', retailRef: '12,200원 ~ 13,300원', note: '스톤·패브릭·우드' },
+  { codes: '[비방염] PWT, PMT / PG / PWE / PT / PUL', supplyPrice: '12,700원 ~ 24,300원', retailRef: '14,900원 ~ 27,000원', note: '프리미엄 패턴 라인' },
+  { codes: '[방염] PS, PW, PX', supplyPrice: '12,200원', retailRef: '15,800원', note: '상업·다중이용업소 방염' },
+  { codes: '[방염] PMS, PME / PWR, PSM / PHA / PWS', supplyPrice: '16,000원 ~ 18,700원', retailRef: '17,600원 ~ 20,900원', note: '방염 디자인·매트' },
+  { codes: '[방염] PWT, PMT / PWE / PT', supplyPrice: '21,500원 ~ 25,900원', retailRef: '24,300원 ~ 29,800원', note: '방염 프리미엄 라인' },
+];
+
+const cointecRows: FilmRow[] = [
+  { codes: '[비방염] ITA, SD, IT, IH, EB, CB', supplyPrice: '6,700원', retailRef: '7,000원', note: '실속형 솔리드·우드' },
+  { codes: '[비방염] IM, CR, IP, IPW, CNW / PCR, SIP', supplyPrice: '7,200원 ~ 7,600원', retailRef: '8,300원 ~ 8,800원', note: '실속형 디자인 패턴' },
+  { codes: '[비방염] SP / IPH, TSM, SM, IE / FDS / IPT5000 / P', supplyPrice: '8,800원 ~ 24,300원', retailRef: '10,200원 ~ 28,700원', note: '고급·특수 질감' },
+  { codes: '[방염] SD, IT, EB', supplyPrice: '9,500원', retailRef: '12,200원', note: '방염 기본 솔리드·우드' },
+  { codes: '[방염] IP, IPW, CNW / IM, SIP, PCR / SP / IPH, TSM, SM', supplyPrice: '12,200원 ~ 15,500원', retailRef: '15,500원 ~ 20,900원', note: '방염 패턴·매트' },
+];
+
+const materialFaqs = [
+  {
+    question: '일반 소비자나 반셀프 인테리어 고객도 1m 단위 컷팅을 시공자 도매가로 구매할 수 있나요?',
+    answer:
+      '네, 가능합니다. 부산 사상구 강변대로 570 부산건축자재판매단지 D동 7호 1층 우진토탈하우징 건자재 매장에서는 일반 고객과 반셀프 고객에게도 시공자 도매 기준가 그대로 m단위 컷팅 직공급합니다. (폭 122cm 표준, VAT 별도, 시공비 미포함 순수 자재 기준)',
+  },
+  {
+    question: '보닥필름 컷팅 주문 시 당일 현장 픽업이나 부산·경남 배송 마감 시간은 어떻게 되나요?',
+    answer:
+      '상시 재고 품번은 평일 08:30~18:00, 토요일 08:30~16:00 방문 즉시 컷팅·당일 픽업이 가능합니다. 부산·창원·김해·양산·진주·거제·통영·밀양 등 경남 전역 화물·택배 출고는 평일 오후 3시 이전 발주 건 기준으로 당일 출고를 지원하며, 방문 전 대표전화(051-311-0141)로 품번 재고를 확인하시면 대기 없이 수령하실 수 있습니다.',
+  },
+  {
+    question: '관공서·상가·학원 소방 검수용 방염필증과 준불연 시험성적서 발급도 지원하나요?',
+    answer:
+      '네, 현대L&C 보닥필름 방염 제품군과 준불연 현대보닥월, 방염 타일카펫 구매 및 납품 시 소방법·다중이용업소법 기준에 맞춘 정품 시험성적서와 방염필증 서류 발급을 지원합니다.',
+  },
+  {
+    question: '같은 부산건축자재판매단지 내 다른 자재 매장과 우진토탈하우징 D동 7호의 차이점은 무엇인가요?',
+    answer:
+      '우진토탈하우징(D동 7호)은 1층 현대L&C 보닥필름 경남 총판/대리점 도소매 매장과 2층 예약제 인테리어 상담 쇼룸을 함께 직영합니다. 자재 단독 m단위 컷팅 구매뿐 아니라 현대리바트 주방·바스·LX 디아망 실물 비교 및 51건 이상 검증된 직영 책임 시공까지 원스톱으로 연계할 수 있습니다.',
+  },
+];
+
+const productOffersSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'ItemList',
+  name: '우진토탈하우징 1층 건자재 도소매 인테리어 필름 m단위 컷팅 직공급 단가표',
+  url: pageUrl,
+  itemListElement: [
+    {
+      '@type': 'ListItem',
+      position: 1,
+      item: {
+        '@type': 'Product',
+        name: '현대L&C 보닥필름 (비방염 · m단위 컷팅)',
+        brand: { '@type': 'Brand', name: '현대L&C (Hyundai L&C Bodaq)' },
+        description: '폭 122cm 표준, 주거 창호·문틀·가구 리폼용 정품 보닥필름 m단위 컷팅 시공자 도매가 직공급 (VAT 별도, 순수 자재 기준)',
+        offers: {
+          '@type': 'AggregateOffer',
+          priceCurrency: 'KRW',
+          lowPrice: '7300',
+          highPrice: '27600',
+          offerCount: 10,
+          availability: 'https://schema.org/InStock',
+          seller: { '@id': `${baseUrl}/#organization` },
+        },
+      },
+    },
+    {
+      '@type': 'ListItem',
+      position: 2,
+      item: {
+        '@type': 'Product',
+        name: '현대L&C 보닥필름 (방염 · m단위 컷팅 · 시험성적서 지원)',
+        brand: { '@type': 'Brand', name: '현대L&C (Hyundai L&C Bodaq)' },
+        description: '상가·오피스·학원·관공서 소방법 대응 방염 인테리어 필름 m단위 컷팅 시공자 도매가 직공급 (VAT 별도)',
+        offers: {
+          '@type': 'AggregateOffer',
+          priceCurrency: 'KRW',
+          lowPrice: '12200',
+          highPrice: '36300',
+          offerCount: 11,
+          availability: 'https://schema.org/InStock',
+          seller: { '@id': `${baseUrl}/#organization` },
+        },
+      },
+    },
+    {
+      '@type': 'ListItem',
+      position: 3,
+      item: {
+        '@type': 'Product',
+        name: '영림 인테리어 필름 (비방염/방염 · m단위 컷팅)',
+        brand: { '@type': 'Brand', name: '영림 (YOUNGLIM)' },
+        description: '영림 정품 인테리어 필름 비방염·방염 전 라인업 m단위 컷팅 시공자 도매가 직공급 (VAT 별도)',
+        offers: {
+          '@type': 'AggregateOffer',
+          priceCurrency: 'KRW',
+          lowPrice: '7300',
+          highPrice: '25900',
+          offerCount: 8,
+          availability: 'https://schema.org/InStock',
+          seller: { '@id': `${baseUrl}/#organization` },
+        },
+      },
+    },
+    {
+      '@type': 'ListItem',
+      position: 4,
+      item: {
+        '@type': 'Product',
+        name: '코인텍 인테리어 필름 (비방염/방염 · m단위 컷팅)',
+        brand: { '@type': 'Brand', name: '코인텍 (Cointec)' },
+        description: '코인텍 인테리어 필름 비방염·방염 m단위 컷팅 시공자 도매가 직공급 (VAT 별도)',
+        offers: {
+          '@type': 'AggregateOffer',
+          priceCurrency: 'KRW',
+          lowPrice: '6700',
+          highPrice: '24300',
+          offerCount: 5,
+          availability: 'https://schema.org/InStock',
+          seller: { '@id': `${baseUrl}/#organization` },
+        },
+      },
+    },
+  ],
+};
+
+const faqSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: materialFaqs.map((faq) => ({
+    '@type': 'Question',
+    name: faq.question,
+    acceptedAnswer: { '@type': 'Answer', text: faq.answer },
+  })),
+};
+
+const breadcrumbSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: [
+    { '@type': 'ListItem', position: 1, name: '홈', item: `${baseUrl}/` },
+    { '@type': 'ListItem', position: 2, name: '1층 건자재 도소매 · 필름 컷팅', item: pageUrl },
+  ],
+};
+---
+
+<BaseLayout
+  title={`1층 건자재 도소매 · 현대L&C 보닥필름 m단위 컷팅 직공급 단가표 | ${company.fullName}`}
+  description="부산 사상구 강변대로 570 부산건축자재판매단지 D동 7호 1층 직영. 현대L&C 보닥필름(경남 총판)·영림·코인텍 방염/비방염 m단위 컷팅을 시공자 도매가 그대로 고객 직공급합니다. 준불연 현대보닥월·LX 디아망·아덱스·밀워키/디월트 당일 픽업 및 경남 출고."
+  canonicalPath="/materials"
+  ogImage="/images/showroom-materials.webp"
+  includeFaqSchema={false}
+  extraJsonLd={[productOffersSchema, faqSchema, breadcrumbSchema]}
+>
+  <section class="border-b border-studio-line bg-studio-white py-12 sm:py-16">
+    <div class="mx-auto max-w-[1320px] px-4 sm:px-10">
+      <nav aria-label="Breadcrumb" class="mb-6 flex items-center gap-2 text-xs text-studio-muted">
+        <a href="/" class="hover:text-studio-charcoal">Home</a>
+        <span>/</span>
+        <span class="text-studio-charcoal">1F Materials &amp; Bodaq Film Wholesale</span>
+      </nav>
+
+      <p class="text-[11px] font-medium tracking-[0.18em] text-studio-muted uppercase">
+        1F Wholesale &amp; Retail · Hyundai L&amp;C Bodaq Film Authorized Distributor · Updated {updatedDate}
+      </p>
+      <h1 class="mt-3 text-2xl font-semibold leading-[1.3] tracking-[-0.03em] text-studio-charcoal sm:text-4xl">
+        부산·경남 현대L&amp;C 보닥필름 m단위 컷팅 · 1층 건자재 직공급 단가표
+      </h1>
+
+      <!-- Answer-First 핵심 팩트 요약 (중립 팩트-퍼스트 · 상단 200자 응축) -->
+      <div class="mt-8 border border-studio-charcoal bg-studio-ivory p-6 sm:p-8">
+        <p class="text-[11px] font-semibold tracking-[0.16em] text-studio-muted uppercase">
+          Quick Answer · 2027 1F Direct Supply Policy
+        </p>
+        <p class="mt-3 text-sm leading-[1.85] text-studio-charcoal sm:text-[15px]">
+          부산 사상구 강변대로 570(엄궁동, 부산건축자재판매단지 <strong>D동 7호</strong>) 1층 우진토탈하우징 건자재 매장은
+          <strong>현대L&amp;C 보닥필름(Hyundai L&amp;C Bodaq Film) 경남 총판/대리점</strong>으로서,
+          일반·반셀프 고객과 시공 사업자 모두에게 <strong>m단위 소매 컷팅(1m부터 · 폭 122cm 표준)</strong>을
+          <strong>시공자 도매 기준가(비방염 6,700~7,300원/m~, 방염 9,500~12,200원/m~, VAT 별도) 그대로 직공급</strong>합니다.
+          상시 재고 품번은 당일 현장 픽업이 가능하며, 관공서·상가용 <strong>준불연 현대보닥월·방염필름 시험성적서 및 방염필증</strong> 발급과
+          2층 쇼룸 실물 샘플 비교·직영 책임 시공 연계까지 원스톱으로 지원합니다.
+        </p>
+
+        <dl class="mt-6 grid gap-4 border-t border-studio-line pt-5 sm:grid-cols-2 lg:grid-cols-4">
+          <div>
+            <dt class="text-[11px] font-medium text-studio-muted">컷팅 · 공급 정책</dt>
+            <dd class="mt-1 text-xs font-semibold text-studio-charcoal sm:text-sm">1m 단위 컷팅 · 시공자 도매가 동일 직공급 (롤 단위 별도 협의)</dd>
+          </div>
+          <div>
+            <dt class="text-[11px] font-medium text-studio-muted">매장 위치 (D동 7호)</dt>
+            <dd class="mt-1 text-xs font-semibold text-studio-charcoal sm:text-sm">부산 사상구 강변대로 570, D동 7호 (1F 도소매 · 2F 쇼룸)</dd>
+          </div>
+          <div>
+            <dt class="text-[11px] font-medium text-studio-muted">당일 픽업 · 경남 출고</dt>
+            <dd class="mt-1 text-xs font-semibold text-studio-charcoal sm:text-sm">평일 08:30~18:00 · 토 08:30~16:00 (화물·택배 평일 15시 마감)</dd>
+          </div>
+          <div>
+            <dt class="text-[11px] font-medium text-studio-muted">재고 확인 · 발주 문의</dt>
+            <dd class="mt-1 text-xs font-semibold text-studio-charcoal sm:text-sm">
+              <a href={`tel:${company.phone}`} class="underline underline-offset-4">{company.phone}</a> · 시험성적서/방염필증 지원
+            </dd>
+          </div>
+        </dl>
+      </div>
+    </div>
+  </section>
+
+  <!-- 1. 현대L&C 보닥필름 단가표 -->
+  <section class="border-b border-studio-line bg-studio-white py-12 sm:py-16">
+    <div class="mx-auto max-w-[1320px] px-4 sm:px-10">
+      <div class="flex flex-wrap items-baseline justify-between gap-2">
+        <div>
+          <p class="text-[11px] font-medium tracking-[0.16em] text-studio-muted uppercase">01 · Hyundai L&amp;C Bodaq Film</p>
+          <h2 class="mt-1.5 text-xl font-semibold tracking-[-0.02em] text-studio-charcoal sm:text-2xl">
+            현대L&amp;C 보닥필름 m당 직공급 단가표 (시공자 도매가 동일 적용)
+          </h2>
+        </div>
+        <p class="text-xs text-studio-muted">※ 순수 자재 m당 기준 (폭 122cm · 시공비 미포함 · VAT 별도)</p>
+      </div>
+
+      <div class="mt-8 grid gap-8 lg:grid-cols-2">
+        <!-- 비방염 -->
+        <div class="overflow-x-auto border border-studio-line">
+          <table class="w-full border-collapse text-left text-xs sm:text-sm">
+            <caption class="border-b border-studio-line bg-studio-ivory px-4 py-3 text-left text-xs font-semibold text-studio-charcoal">
+              현대L&amp;C 보닥필름 — 비방염 (주거 리폼 · 창호 · 도어 · 가구용)
+            </caption>
+            <thead>
+              <tr class="border-b border-studio-charcoal bg-studio-white text-[11px] font-semibold text-studio-charcoal">
+                <th scope="col" class="px-3.5 py-3">제품분류 (코드)</th>
+                <th scope="col" class="px-3.5 py-3">우진 직공급가 (시공자가)</th>
+                <th scope="col" class="px-3.5 py-3">시중 일반 참고가</th>
+                <th scope="col" class="px-3.5 py-3">주 용도</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-studio-line">
+              {hyundaiNonFlameRows.map((row) => (
+                <tr>
+                  <th scope="row" class="px-3.5 py-2.5 font-medium text-studio-charcoal">{row.codes}</th>
+                  <td class="px-3.5 py-2.5 font-semibold text-studio-charcoal">{row.supplyPrice}</td>
+                  <td class="px-3.5 py-2.5 text-studio-muted line-through">{row.retailRef}</td>
+                  <td class="px-3.5 py-2.5 text-studio-muted">{row.note}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+
+        <!-- 방염 -->
+        <div class="overflow-x-auto border border-studio-line">
+          <table class="w-full border-collapse text-left text-xs sm:text-sm">
+            <caption class="border-b border-studio-line bg-studio-ivory px-4 py-3 text-left text-xs font-semibold text-studio-charcoal">
+              현대L&amp;C 보닥필름 — 방염 (상가 · 오피스 · 학원 · 관공서 소방법 대응)
+            </caption>
+            <thead>
+              <tr class="border-b border-studio-charcoal bg-studio-white text-[11px] font-semibold text-studio-charcoal">
+                <th scope="col" class="px-3.5 py-3">제품분류 (코드)</th>
+                <th scope="col" class="px-3.5 py-3">우진 직공급가 (시공자가)</th>
+                <th scope="col" class="px-3.5 py-3">시중 일반 참고가</th>
+                <th scope="col" class="px-3.5 py-3">주 용도</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-studio-line">
+              {hyundaiFlameRows.map((row) => (
+                <tr>
+                  <th scope="row" class="px-3.5 py-2.5 font-medium text-studio-charcoal">{row.codes}</th>
+                  <td class="px-3.5 py-2.5 font-semibold text-studio-charcoal">{row.supplyPrice}</td>
+                  <td class="px-3.5 py-2.5 text-studio-muted line-through">{row.retailRef}</td>
+                  <td class="px-3.5 py-2.5 text-studio-muted">{row.note}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. 영림 & 코인텍 단가표 -->
+  <section class="border-b border-studio-line bg-studio-ivory py-12 sm:py-16">
+    <div class="mx-auto max-w-[1320px] px-4 sm:px-10">
+      <p class="text-[11px] font-medium tracking-[0.16em] text-studio-muted uppercase">02 · Younglim &amp; Cointec Interior Film</p>
+      <h2 class="mt-1.5 text-xl font-semibold tracking-[-0.02em] text-studio-charcoal sm:text-2xl">
+        영림 · 코인텍 인테리어 필름 m당 직공급 단가표 (방염 · 비방염)
+      </h2>
+
+      <div class="mt-8 grid gap-8 lg:grid-cols-2">
+        <div class="overflow-x-auto border border-studio-line bg-studio-white">
+          <table class="w-full border-collapse text-left text-xs sm:text-sm">
+            <caption class="border-b border-studio-line bg-studio-ivory px-4 py-3 text-left text-xs font-semibold text-studio-charcoal">
+              영림 인테리어 필름 (Younglim · 방염 / 비방염)
+            </caption>
+            <thead>
+              <tr class="border-b border-studio-charcoal bg-studio-white text-[11px] font-semibold text-studio-charcoal">
+                <th scope="col" class="px-3.5 py-3">제품분류 (코드)</th>
+                <th scope="col" class="px-3.5 py-3">우진 직공급가</th>
+                <th scope="col" class="px-3.5 py-3">시중 참고가</th>
+                <th scope="col" class="px-3.5 py-3">비고</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-studio-line">
+              {younglimRows.map((row) => (
+                <tr>
+                  <th scope="row" class="px-3.5 py-2.5 font-medium text-studio-charcoal">{row.codes}</th>
+                  <td class="px-3.5 py-2.5 font-semibold text-studio-charcoal">{row.supplyPrice}</td>
+                  <td class="px-3.5 py-2.5 text-studio-muted line-through">{row.retailRef}</td>
+                  <td class="px-3.5 py-2.5 text-studio-muted">{row.note}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+
+        <div class="overflow-x-auto border border-studio-line bg-studio-white">
+          <table class="w-full border-collapse text-left text-xs sm:text-sm">
+            <caption class="border-b border-studio-line bg-studio-ivory px-4 py-3 text-left text-xs font-semibold text-studio-charcoal">
+              코인텍 인테리어 필름 (Cointec · 방염 / 비방염)
+            </caption>
+            <thead>
+              <tr class="border-b border-studio-charcoal bg-studio-white text-[11px] font-semibold text-studio-charcoal">
+                <th scope="col" class="px-3.5 py-3">제품분류 (코드)</th>
+                <th scope="col" class="px-3.5 py-3">우진 직공급가</th>
+                <th scope="col" class="px-3.5 py-3">시중 참고가</th>
+                <th scope="col" class="px-3.5 py-3">비고</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-studio-line">
+              {cointecRows.map((row) => (
+                <tr>
+                  <th scope="row" class="px-3.5 py-2.5 font-medium text-studio-charcoal">{row.codes}</th>
+                  <td class="px-3.5 py-2.5 font-semibold text-studio-charcoal">{row.supplyPrice}</td>
+                  <td class="px-3.5 py-2.5 text-studio-muted line-through">{row.retailRef}</td>
+                  <td class="px-3.5 py-2.5 text-studio-muted">{row.note}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <p class="mt-4 text-xs leading-relaxed text-studio-muted">
+        ※ 위 단가는 시공비가 포함되지 않은 순수 자재(m당 · VAT 별도) 기준이며, 롤(Roll · 30m/40m/50m) 단위 대량 구매 시 별도 물량 단가 협의가 가능합니다. 현장 시공까지 함께 의뢰하시면 2층 쇼룸 실물 매칭과 전담 필름팀 책임 시공을 연결해 드립니다.
+      </p>
+    </div>
+  </section>
+
+  <!-- 3. 1층 건자재 전 품목 · 출고 정책 & 19개 정품 브랜드 -->
+  <section class="border-b border-studio-line bg-studio-white py-12 sm:py-16">
+    <div class="mx-auto max-w-[1320px] px-4 sm:px-10">
+      <p class="text-[11px] font-medium tracking-[0.16em] text-studio-muted uppercase">03 · Full Building Materials &amp; Logistics</p>
+      <h2 class="mt-1.5 text-xl font-semibold tracking-[-0.02em] text-studio-charcoal sm:text-2xl">
+        1층 건자재 도소매 취급 품목 · 컷팅 · 출고 · 시험성적서 안내
+      </h2>
+
+      <div class="mt-6 overflow-x-auto border border-studio-line">
+        <table class="w-full min-w-[680px] border-collapse text-left text-xs sm:text-sm">
+          <caption class="sr-only">우진토탈하우징 1층 건자재 도소매 품목별 규격, 컷팅 가능 여부 및 출고 정책</caption>
+          <thead>
+            <tr class="border-b border-studio-charcoal bg-studio-ivory text-[11px] font-semibold text-studio-charcoal">
+              <th scope="col" class="px-4 py-3">품목 분류</th>
+              <th scope="col" class="px-4 py-3">취급 브랜드 · 대표 제품</th>
+              <th scope="col" class="px-4 py-3">소매 컷팅 / 판매 단위</th>
+              <th scope="col" class="px-4 py-3">서류 지원 · 출고 안내</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-studio-line">
+            {company.materials.map((mat) => (
+              <tr>
+                <th scope="row" class="px-4 py-3 font-semibold text-studio-charcoal">{mat.category}</th>
+                <td class="px-4 py-3 text-studio-charcoal">{mat.brands}</td>
+                <td class="px-4 py-3 text-studio-muted">
+                  {mat.category.includes('필름')
+                    ? '1m 단위 소매 컷팅 · 롤(Roll) 도매 · 원장 출고'
+                    : '롤/박스/세트 단위 도소매 직공급'}
+                </td>
+                <td class="px-4 py-3 text-studio-muted">{mat.highlights}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. FAQ & 하단 CTA -->
+  <section class="bg-studio-ivory py-14 sm:py-20">
+    <div class="mx-auto max-w-[1320px] px-4 sm:px-10">
+      <div class="grid gap-10 lg:grid-cols-12">
+        <div class="lg:col-span-4">
+          <p class="text-[11px] font-medium tracking-[0.18em] text-studio-muted uppercase">Materials FAQ</p>
+          <h2 class="mt-2 text-2xl font-semibold tracking-[-0.025em] text-studio-charcoal">
+            1층 자재 구매 · 컷팅<br />자주 묻는 질문
+          </h2>
+          <p class="mt-4 text-xs leading-[1.85] text-studio-muted sm:text-sm">
+            품번별 재고 확인, 롤 대량 발주, 관공서 준불연 자재 납품, 또는 자재 구매와 시공을 함께 맡기고 싶으시다면 바로 문의해 주세요.
+          </p>
+          <div class="mt-6 flex flex-wrap gap-2.5">
+            <a
+              href={`/?scope=${encodeURIComponent('건자재 · 쇼룸')}&ref=${encodeURIComponent('가이드_1층건자재보닥필름컷팅')}#reservation`}
+              class="border border-studio-charcoal bg-studio-charcoal px-5 py-3 text-xs font-semibold text-studio-white transition-colors hover:bg-studio-white hover:text-studio-charcoal"
+            >
+              자재 발주 · 2층 쇼룸 상담 예약 &rarr;
+            </a>
+            <a
+              href={`tel:${company.phone}`}
+              class="border border-studio-charcoal bg-studio-white px-5 py-3 text-xs font-semibold text-studio-charcoal transition-colors hover:bg-studio-charcoal hover:text-studio-white"
+            >
+              전화 재고 확인 ({company.phone})
+            </a>
+          </div>
+        </div>
+
+        <div class="lg:col-span-8">
+          <div class="divide-y divide-studio-line border-y border-studio-line bg-studio-white px-5">
+            {materialFaqs.map((faq) => (
+              <details class="studio-faq py-5">
+                <summary class="flex cursor-pointer list-none items-center justify-between gap-4 text-sm font-semibold text-studio-charcoal">
+                  <span>Q. {faq.question}</span>
+                  <span class="faq-plus shrink-0 text-lg font-normal text-studio-muted" aria-hidden="true">+</span>
+                </summary>
+                <p class="mt-3 pr-6 text-sm leading-[1.85] text-studio-muted">{faq.answer}</p>
+              </details>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</BaseLayout>

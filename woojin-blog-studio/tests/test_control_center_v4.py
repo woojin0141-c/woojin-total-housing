@@ -74,25 +74,40 @@ def test_control_center_home_geo_citations_portal_and_system_apis():
         assert len(gd["endpoints"]) >= 6
         assert isinstance(gd["qualityGateLogs"], list)
 
-        # 3. AI Citations CRUD (10 seeded core queries + create/update/delete)
+        # 3. AI Citations CRUD (30 seeded Share of Model queries + Meta Muse / Pickle / homonym_risk)
         r_cit = client.get("/api/center/geo/citations")
         assert r_cit.status_code == 200
-        assert r_cit.json()["total"] >= 10
+        cit_data = r_cit.json()
+        assert cit_data["total"] >= 30
+        assert "summary" in cit_data and "shareOfModelPct" in cit_data["summary"]
 
         tmp_q = "__pytest_ai_citation_probe__"
         r_new = client.post(
             "/api/center/geo/citations",
-            json={"query_text": tmp_q, "category": "테스트", "perplexity_status": "노출"},
+            json={
+                "query_text": tmp_q,
+                "category": "테스트",
+                "perplexity_status": "노출",
+                "meta_muse_status": "노출",
+                "pickle_status": "미확인",
+                "homonym_risk": 1,
+                "trial_hits": 3,
+                "trial_total": 5,
+            },
         )
         assert r_new.status_code == 200
         cid = r_new.json()["item"]["id"]
+        assert r_new.json()["item"]["meta_muse_status"] == "노출"
+        assert r_new.json()["item"]["homonym_risk"] == 1
 
         r_upd = client.patch(
             f"/api/center/geo/citations/{cid}",
-            json={"chatgpt_status": "개선필요", "memo": "점검 완료"},
+            json={"chatgpt_status": "개선필요", "pickle_status": "노출", "homonym_risk": 0, "memo": "점검 완료"},
         )
         assert r_upd.status_code == 200
         assert r_upd.json()["item"]["chatgpt_status"] == "개선필요"
+        assert r_upd.json()["item"]["pickle_status"] == "노출"
+        assert r_upd.json()["item"]["homonym_risk"] == 0
         assert r_upd.json()["item"]["memo"] == "점검 완료"
 
         # Invalid status rejected
@@ -101,6 +116,18 @@ def test_control_center_home_geo_citations_portal_and_system_apis():
 
         r_del = client.delete(f"/api/center/geo/citations/{cid}")
         assert r_del.status_code == 200
+
+        # 3-2. Bing Webmaster Tools AI Performance CSV parser
+        r_bing = client.post(
+            "/api/center/geo/bing-ai-csv",
+            json={
+                "csv_text": "Grounding Query,Citations,Citation Share\n부산 보닥필름 컷팅,12,45.0%\n부산 에코델타시티 입주 인테리어,0,0%\n"
+            },
+        )
+        assert r_bing.status_code == 200
+        bd = r_bing.json()
+        assert bd["totalParsed"] == 2
+        assert bd["opportunityQueries"][0]["query"] == "부산 에코델타시티 입주 인테리어"
 
         # 4. Portal hub health & shortcuts
         r_portal = client.get("/api/center/portal-health?force=false")

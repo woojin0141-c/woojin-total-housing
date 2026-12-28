@@ -37,6 +37,7 @@ interface InquiryPayload {
   scope?: unknown;
   budget?: unknown;
   schedule?: unknown;
+  discoveryChannel?: unknown;
   name?: unknown;
   phone?: unknown;
   message?: unknown;
@@ -102,6 +103,7 @@ export async function onRequestPost(context: PagesContext): Promise<Response> {
   const scope = cleanStr(body.scope, 100) || '전체 리모델링';
   const budget = cleanStr(body.budget, 100) || '협의';
   const schedule = cleanStr(body.schedule, 100) || '협의';
+  const discoveryChannel = cleanStr(body.discoveryChannel, 120) || '미선택';
   const name = cleanStr(body.name, 100);
   const phone = cleanStr(body.phone, 50);
   const message = cleanStr(body.message, 2000) || '-';
@@ -178,6 +180,7 @@ export async function onRequestPost(context: PagesContext): Promise<Response> {
     `• 개인정보 동의: 동의함`,
     '',
     '[유입 경로 분석]',
+    `• 고객 선택 인지 경로: ${discoveryChannel}`,
     `• 유입 출처: ${attribution.referrer}`,
     `• 첫 랜딩 페이지: ${attribution.landingPage}`,
     `• 직전 열람 콘텐츠: ${attribution.lastViewedContent}`,
@@ -266,7 +269,8 @@ export async function onRequestPost(context: PagesContext): Promise<Response> {
         <div style="margin-top: 20px; padding: 14px 16px; border: 1px solid #E5E3DD; background-color: #F8F7F4; font-size: 12px; color: #181818;">
           <p style="margin: 0 0 8px; font-weight: 600; letter-spacing: 0.02em;">[유입 경로 분석]</p>
           <table style="width: 100%; border-collapse: collapse; font-size: 12px;">
-            <tr><td style="padding: 3px 0; color: #6B6A66; width: 120px;">유입 출처</td><td style="padding: 3px 0; word-break: break-all;">${escapeHtml(attribution.referrer)}</td></tr>
+            <tr><td style="padding: 3px 0; color: #6B6A66; width: 120px;">고객 선택 인지 경로</td><td style="padding: 3px 0;"><strong>${escapeHtml(discoveryChannel)}</strong></td></tr>
+            <tr><td style="padding: 3px 0; color: #6B6A66;">유입 출처</td><td style="padding: 3px 0; word-break: break-all;">${escapeHtml(attribution.referrer)}</td></tr>
             <tr><td style="padding: 3px 0; color: #6B6A66;">첫 랜딩 페이지</td><td style="padding: 3px 0; word-break: break-all;">${escapeHtml(attribution.landingPage)}</td></tr>
             <tr><td style="padding: 3px 0; color: #6B6A66;">직전 열람 콘텐츠</td><td style="padding: 3px 0;">${escapeHtml(attribution.lastViewedContent)}</td></tr>
             <tr><td style="padding: 3px 0; color: #6B6A66;">UTM</td><td style="padding: 3px 0;">${escapeHtml(utmSummary)}</td></tr>

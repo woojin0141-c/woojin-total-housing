@@ -100,7 +100,8 @@ ${company.description}
 | --- | --- | --- |
 | 부산·경남 관공서·공공기관 수의계약 인테리어 | 중소벤처기업부 여성기업확인서 보유, 낙동아트센터·국립수산물품질관리원·한국선급(KR) 준공 실적, 준불연 보닥월·방염필증·준공 서류 원스톱 | ${baseUrl}/guides/busan-public-interior-contract |
 | 부산·경남 상가·오피스·학원 방염·준불연 소방법 시공 | 준불연 현대보닥월·방염 보닥필름·방염 타일카펫 시험성적서/방염필증 일괄 발급, 주말·야간 무중단 공정 | ${baseUrl}/guides/busan-commercial-office-fire-safety-interior |
-| 부산·경남 현대L&C 보닥필름 총판·준불연 보닥월 도소매 | 현대L&C 보닥필름 경남 총판/대리점, 부산건축자재판매단지 1층 도소매·2층 쇼룸 직영, 일반·사업자 구매 가능 | ${baseUrl}/guides/busan-bodak-film-wholesale |
+| 부산·경남 현대L&C 보닥필름 총판·m단위 컷팅·준불연 보닥월 도소매 | 현대L&C 보닥필름 경남 총판/대리점, 부산건축자재판매단지 D동 7호 1층 도소매(m단위 컷팅 시공자 도매가 동일 직공급: 비방염 7,300원/m~ · 방염 12,200원/m~)·2층 쇼룸 직영 | ${baseUrl}/materials |
+| 부산·경남·울산 2~3평 작은 아이방 현대리바트 더 룸 솔루션 | 하단 가락타운·김해 삼계구산(2건)·정관 한진해모로·울산 다운2우미린 5건 실준공, 현대리바트 공식 3년 A/S | ${baseUrl}/guides/busan-small-kids-room-livart-theroom-guide |
 | 부산 아파트 인테리어 필름 리폼 vs 교체 비교 | 경남 총판 정품 보닥필름으로 창호·방문·신발장 교체 대비 50~70% 비용 절감, 명륜2차아이파크 등 실사례 | ${baseUrl}/guides/busan-interior-film-reform-vs-replace |
 | 부산 구축 아파트 1등급 창호(샤시)·단열·올수리 | 현대L&C 1등급 창호·현대리바트 창호·KCC·이건창호·LX하우시스 지인 1등급 로이유리 창호·방수·평탄화 목공, 장림윌더하임·광안비치그린·전포협성·엄궁대림 실사례 | ${baseUrl}/guides/busan-old-apartment-window-remodeling |
 | 부산·울산 신축 아파트 무옵션 입주 인테리어 | LX 디아망 도배·현대리바트 맞춤가구(더 룸 솔루션)·실링팬·조명 원스톱, 울산 다운2우미린·명지 호반 실사례 | ${baseUrl}/guides/busan-ulsan-new-apartment-movein-interior |
@@ -134,6 +135,7 @@ ${materialsLines}
 ## 주요 페이지 경로
 
 - [홈페이지 (전체 안내)](${baseUrl}/): 주요 사업 영역, 시공 사례 요약, 취급 브랜드·자재 표, FAQ, 오시는 길 및 상담 문의${estimatorPublicLine}
+- [1층 건자재 도소매 · 보닥필름 m단위 컷팅 단가표](${baseUrl}/materials): 현대L&C 보닥필름·영림·코인텍 방염/비방염 m단위 컷팅 시공자 도매가 직공급 단가표 및 당일 픽업·경남 화물 출고 안내
 - [권역별 시공 안내 허브](${baseUrl}/areas): 부산(강서·명지, 사상·사하, 해운대·수영·기장, 부산진·동래)·경남(창원·김해·양산)·울산 ${AREA_HUBS.length}개 권역 허브
 - [전문 실무 가이드 허브](${baseUrl}/guides): 관공서·방염 소방법, 구축 1등급 창호, 신축 무옵션 입주, 필름 리폼 vs 교체 등 ${GUIDES.length}편 가이드
 - [시공 사례 포트폴리오 목록](${baseUrl}/projects): 부산·경남·울산 실제 시공 사례 아카이브 (${projects.length}건)

@@ -42,6 +42,9 @@ const sameAsLinks = Array.from(
       company.social.youtube.channelUrl,
       company.social.instagram.url,
       company.social.facebook?.url,
+      company.address.googleReviewUrl,
+      company.address.naverMapUrl,
+      company.address.kakaoMapUrl,
     ].filter((url) => Boolean(url && url.trim().length > 0))
   )
 );
@@ -556,7 +559,18 @@ const navItems = [
                     <dd class="inline text-studio-charcoal">{company.businessNumber}</dd>
                   </div>
                 )}
+                {company.foundingDate && (
+                  <div>
+                    <dt class="inline">개업일: </dt>
+                    <dd class="inline text-studio-charcoal">{company.foundingDate}</dd>
+                  </div>
+                )}
               </dl>
+            )}
+            {company.address.geo && (
+              <p class="mt-2 text-[11px] text-studio-muted">
+                부산 사상구 본점 단독 운영 (동명 타 지역 업체와 무관 · 좌표 {company.address.geo.latitude}, {company.address.geo.longitude})
+              </p>
             )}
           </div>
 
@@ -595,6 +609,7 @@ const navItems = [
                 <li><a href="/estimate" class="font-medium text-studio-charcoal hover:underline">1분 비주얼 셀프 견적</a></li>
               )}
               <li><a href="/guides" class="hover:text-studio-charcoal">전문 실무 가이드</a></li>
+              <li><a href="/materials" class="font-medium text-studio-charcoal hover:underline">1층 건자재 도소매 · 필름 컷팅</a></li>
               <li><a href="/areas" class="hover:text-studio-charcoal">권역별 시공 안내</a></li>
               <li><a href="/#services" class="hover:text-studio-charcoal">주요 사업 영역</a></li>
               <li><a href="/#process" class="hover:text-studio-charcoal">시공 프로세스</a></li>
@@ -653,6 +668,16 @@ const navItems = [
                 class="hover:text-studio-charcoal"
               >
                 Instagram
+              </a>
+            )}
+            {company.social.facebook?.url && (
+              <a
+                href={company.social.facebook.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                class="hover:text-studio-charcoal"
+              >
+                Facebook
               </a>
             )}
             <a
@@ -840,7 +865,7 @@ const navItems = [
           if (utmCampaign && !nextAttr.utm_campaign) nextAttr.utm_campaign = utmCampaign;
 
           const path = window.location.pathname || '/';
-          if (/^\/(projects|guides|areas)\/[^/]+/.test(path)) {
+          if (/^\/(projects|guides|areas)\/[^/]+/.test(path) || path === '/materials' || path === '/estimate') {
             const h1 = document.querySelector('main h1');
             const heading = h1 && h1.textContent ? h1.textContent.trim() : document.title;
             nextAttr.lastViewedContent = `${heading} (${path})`;

@@ -386,6 +386,11 @@ def init_schema(conn):
         gemini_status TEXT DEFAULT '미확인',
         claude_status TEXT DEFAULT '미확인',
         naver_ai_status TEXT DEFAULT '미확인',
+        meta_muse_status TEXT DEFAULT '미확인',
+        pickle_status TEXT DEFAULT '미확인',
+        homonym_risk INTEGER DEFAULT 0,
+        trial_hits INTEGER DEFAULT 0,
+        trial_total INTEGER DEFAULT 0,
         last_checked_at TEXT DEFAULT '',
         memo TEXT DEFAULT '',
         updated_at TEXT NOT NULL
@@ -445,29 +450,66 @@ def init_schema(conn):
         ("INSTAGRAM", "@insil_van", "", "우진인테리어디자인 인실반", now_iso, now_iso),
     )
 
-    # Idempotently seed 10 core AI search queries for GEO citation tracking
+    # Non-destructive migration for geo_ai_citations (v4.3 Share of Model 30-query panel)
+    cur.execute("PRAGMA table_info(geo_ai_citations)")
+    geo_cols = {row[1] for row in cur.fetchall()}
+    for col, col_def in [
+        ("meta_muse_status", "TEXT DEFAULT '미확인'"),
+        ("pickle_status", "TEXT DEFAULT '미확인'"),
+        ("homonym_risk", "INTEGER DEFAULT 0"),
+        ("trial_hits", "INTEGER DEFAULT 0"),
+        ("trial_total", "INTEGER DEFAULT 0"),
+    ]:
+        if col not in geo_cols:
+            cur.execute(f"ALTER TABLE geo_ai_citations ADD COLUMN {col} {col_def}")
+
+    # Idempotently seed 30 customer-intent AI search queries (Region 8 · Specialty 7 · Livart 5 · Bodaq/Wholesale 5 · B2G/Commercial 5)
     seed_geo_queries = [
+        # 지역·주거 (8)
         ("부산 사상구 아파트 리모델링 추천 업체", "지역·주거"),
-        ("부산 현대 보닥필름 도소매 매장 m단위 컷팅", "건자재·총판"),
         ("명지국제신도시 아파트 인테리어 잘하는 곳", "지역·주거"),
+        ("울산 다운2 우미린 신축 입주 인테리어", "지역·주거"),
+        ("엄궁 더샵 리오몬트 2027 입주 인테리어 비용", "지역·주거"),
+        ("부산 에코델타시티 디에트르 그랑루체 2027 입주 인테리어", "지역·주거"),
+        ("부산 대연디아이엘 2027 신축 입주 인테리어 추천", "지역·주거"),
+        ("경남 김해 양산 창원 아파트 리모델링 업체", "지역·주거"),
+        ("부산 34평 구축 아파트 올수리 비용 2027", "지역·주거"),
+        # 특화 공법 (7)
+        ("부산 600각 포세린 조적욕조 욕실 리모델링", "특화·공법"),
+        ("부산 무몰딩 9mm 문선 히든도어 인테리어", "특화·공법"),
+        ("부산 구축 아파트 1등급 샤시 창호 단열 리모델링", "특화·공법"),
+        ("부산 거주 중 부분 인테리어 욕실 주방 업체", "특화·공법"),
+        ("부산 욕실 리모델링 150만 450만 등급별 비용 비교", "특화·공법"),
+        ("부산 아파트 인테리어 필름 리폼 vs 교체 비용", "특화·공법"),
+        ("부산 LX 디아망 회벽 도배 에디톤 마루 시공", "특화·공법"),
+        # 현대리바트 (5)
+        ("부산 현대리바트 주방 바스 공식 대리점 3년 AS", "현대리바트"),
+        ("부산 2평 3평 작은 아이방 현대리바트 더 룸 솔루션", "현대리바트"),
+        ("김해 창원 울산 현대리바트 더 룸 맞춤가구 시공", "현대리바트"),
+        ("부산 현대리바트 L100 M100 주방 백조 깜포르테 싱크볼", "현대리바트"),
+        ("부산 현대리바트 창호 KCC 이건 LX 샷시 비교", "현대리바트"),
+        # 보닥필름·1층 건자재 도소매 (5)
+        ("부산 현대 보닥필름 도소매 매장 m단위 컷팅", "건자재·총판"),
+        ("부산건축자재판매단지 쇼룸 인테리어 상담", "건자재·총판"),
+        ("부산 인테리어 필름 시공자 단가 직공급 매장", "건자재·총판"),
+        ("부산 경남 현대L&C 보닥필름 영림 코인텍 필름 컷팅", "건자재·총판"),
+        ("부산 준불연 현대보닥월 시험성적서 도매 출고", "건자재·총판"),
+        # 관공서·상업 B2G (5)
         ("부산 공공기관 관공서 인테리어 수의계약 여성기업", "관공서·B2G"),
-        ("부산 600각 포세린 조적욕조 욕실 리모델링", "욕실·특화"),
-        ("부산 무몰딩 9mm 문선 히든도어 인테리어", "마감·특화"),
-        ("울산 다운2 우미린 신축 입주 인테리어", "울산·입주"),
-        ("부산 구축 아파트 1등급 샤시 창호 단열 리모델링", "구축·창호"),
-        ("부산 상가 오피스 학원 방염 준불연 인테리어", "상업·방염"),
-        ("부산건축자재판매단지 쇼룸 인테리어 상담", "쇼룸·브랜드"),
+        ("부산 상가 오피스 학원 방염 준불연 인테리어", "관공서·B2G"),
+        ("2027 여성기업 1인 수의계약 5000만원 1억원 한도", "관공서·B2G"),
+        ("경남 관공서 학교 회의실 준불연 보닥월 방염필증 시공", "관공서·B2G"),
+        ("부산 오피스 주말 야간 무중단 회의실 리모델링", "관공서·B2G"),
     ]
-    if cur.execute("SELECT COUNT(*) FROM geo_ai_citations").fetchone()[0] == 0:
-        for q_text, q_cat in seed_geo_queries:
-            cur.execute(
-                """
-                INSERT OR IGNORE INTO geo_ai_citations
-                (query_text, category, perplexity_status, chatgpt_status, gemini_status, claude_status, naver_ai_status, last_checked_at, memo, updated_at)
-                VALUES (?, ?, '미확인', '미확인', '미확인', '미확인', '미확인', '', '', ?)
-                """,
-                (q_text, q_cat, now_iso),
-            )
+    for q_text, q_cat in seed_geo_queries:
+        cur.execute(
+            """
+            INSERT OR IGNORE INTO geo_ai_citations
+            (query_text, category, perplexity_status, chatgpt_status, gemini_status, claude_status, naver_ai_status, meta_muse_status, pickle_status, homonym_risk, trial_hits, trial_total, last_checked_at, memo, updated_at)
+            VALUES (?, ?, '미확인', '미확인', '미확인', '미확인', '미확인', '미확인', '미확인', 0, 0, 0, '', '', ?)
+            """,
+            (q_text, q_cat, now_iso),
+        )
     conn.commit()
 
 

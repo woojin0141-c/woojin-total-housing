@@ -1036,6 +1036,30 @@ const services = [
             </div>
 
             <div>
+              <label for="inquiry-discovery" class="block text-[11px] font-medium tracking-[0.08em] text-studio-muted uppercase">
+                우진토탈하우징을 알게 된 경로 (선택)
+              </label>
+              <select
+                id="inquiry-discovery"
+                name="discoveryChannel"
+                class="mt-2 w-full border-0 border-b border-studio-line bg-transparent px-0 py-2.5 text-sm text-studio-charcoal focus:border-studio-charcoal focus:outline-none"
+              >
+                <option value="">선택 안 함</option>
+                <option value="AI 추천 (ChatGPT)">AI 추천 — ChatGPT</option>
+                <option value="AI 추천 (Google Gemini / AI 개요)">AI 추천 — Google Gemini / AI 개요</option>
+                <option value="AI 추천 (Perplexity / 에이닷)">AI 추천 — Perplexity / 에이닷</option>
+                <option value="AI 추천 (네이버 AI 브리핑 / 버드)">AI 추천 — 네이버 AI 브리핑 / 버드</option>
+                <option value="AI 추천 (피클 AI / 메타 뮤즈 / Claude)">AI 추천 — 피클 AI / 메타 뮤즈 / Claude</option>
+                <option value="유튜브 (@인실반)">유튜브 (인테리어실무반 @인실반)</option>
+                <option value="네이버 블로그 / 검색">네이버 블로그 · 검색</option>
+                <option value="네이버 지도 / 구글 지도 / 카카오맵">네이버 지도 · 구글 지도 · 카카오맵</option>
+                <option value="인스타그램 / 페이스북">인스타그램 · 페이스북</option>
+                <option value="당근 비즈프로필">당근 비즈프로필</option>
+                <option value="부산건축자재판매단지 매장 / 지인 소개">사상구 매장 방문 · 지인 소개 · 관공서</option>
+              </select>
+            </div>
+
+            <div>
               <label for="inquiry-message" class="block text-[11px] font-medium tracking-[0.08em] text-studio-muted uppercase">
                 문의 내용
               </label>
@@ -1354,6 +1378,7 @@ const services = [
         const scope = scopeEl && 'value' in scopeEl ? String(scopeEl.value) : '전체 리모델링';
         const budget = getVal('inquiry-budget') || '협의';
         const schedule = getVal('inquiry-schedule') || '협의';
+        const discoveryChannel = getVal('inquiry-discovery') || '';
         const name = getVal('inquiry-name');
         const phone = getVal('inquiry-phone');
         const message = getVal('inquiry-message') || '-';
@@ -1407,6 +1432,7 @@ const services = [
                 scope,
                 budget,
                 schedule,
+                ...(discoveryChannel ? { discoveryChannel } : {}),
                 name,
                 phone,
                 message,

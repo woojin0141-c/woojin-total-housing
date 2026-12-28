@@ -2,7 +2,7 @@
 # 국내·글로벌 검색 엔진 및 최신 AI 검색·실시간 답변·비서 크롤러(GEO/AIO) 전체 허용 (/upload 관리자 경로 제외)
 # AI 요약 문서: https://woojin-total-housing.pages.dev/llms.txt
 # AI 전체 문서: https://woojin-total-housing.pages.dev/llms-full.txt
-# 최종 정책 갱신: 2026-12-24
+# 최종 정책 갱신: 2026-12-28
 
 # ── 전통 검색 엔진 (국내 · 글로벌) ──
 User-agent: Googlebot
@@ -103,6 +103,18 @@ Allow: /
 Disallow: /upload
 
 User-agent: Meta-ExternalFetcher
+Allow: /
+Disallow: /upload
+
+User-agent: meta-webindexer
+Allow: /
+Disallow: /upload
+
+User-agent: GrokBot
+Allow: /
+Disallow: /upload
+
+User-agent: xAI-Bot
 Allow: /
 Disallow: /upload
 

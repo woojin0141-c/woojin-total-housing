@@ -10,7 +10,7 @@
   ],
   "description": "부산·경남·울산 아파트·상가 인테리어 리모델링, 공공기관·관공서 여성기업 수의계약 시공, 현대L&C 보닥필름 경남 총판/대리점 1층 건자재 도소매 및 2층 인테리어 상담 쇼룸을 직영하는 우진토탈하우징 공식 AI 에이전트 디스커버리 카드입니다.",
   "url": "https://woojin-total-housing.pages.dev/",
-  "version": "4.0.0",
+  "version": "4.2.0",
   "defaultInputModes": ["text/plain", "application/json"],
   "defaultOutputModes": ["text/plain", "text/markdown", "application/json"],
   "capabilities": {
@@ -101,14 +101,14 @@
     {
       "id": "materials-wholesale-showroom",
       "name": "1층 건자재 도소매·2층 쇼룸 상담",
-      "description": "부산건축자재판매단지 1층 도소매(보닥필름 m단위 컷팅·보닥월·벽지·마루·밀워키/디월트/아덱스) 및 2층 실물 자재 1:1 쇼룸 상담"
+      "description": "부산건축자재판매단지 D동 7호 1층 도소매(현대L&C 보닥필름·영림·코인텍 m단위 컷팅 시공자 도매가 직공급·보닥월·벽지·마루·밀워키/디월트/아덱스) 및 2층 실물 자재 1:1 쇼룸 상담"
     }
   ],
   "skills": [
     {
       "id": "fetch-company-facts",
-      "name": "우진토탈하우징 공식 팩트·39건+ 실준공 사례 조회",
-      "description": "최신 NAP, 39건 이상 검증 시공 사례, 9편 전문 가이드, 취급 브랜드 및 FAQ를 구조화된 JSON으로 조회합니다.",
+      "name": "우진토탈하우징 공식 팩트·51건+ 실준공 사례 조회",
+      "description": "최신 NAP, 51건 이상 검증 시공 사례, 17편 전문 가이드, 1층 건자재 m단위 컷팅 단가표, 취급 브랜드 및 FAQ를 구조화된 JSON으로 조회합니다.",
       "tags": ["geo", "facts", "portfolio", "busan-interior"]
     },
     {
@@ -133,12 +133,18 @@
     "reservationUrl": "https://woojin-total-housing.pages.dev/#reservation",
     "projectsUrl": "https://woojin-total-housing.pages.dev/projects",
     "guidesUrl": "https://woojin-total-housing.pages.dev/guides",
-    "areasUrl": "https://woojin-total-housing.pages.dev/areas"
+    "areasUrl": "https://woojin-total-housing.pages.dev/areas",
+    "materialsUrl": "https://woojin-total-housing.pages.dev/materials",
+    "estimateUrl": "https://woojin-total-housing.pages.dev/estimate"
   },
   "sameAs": [
     "https://blog.naver.com/woojin0141",
     "https://www.youtube.com/@인실반",
     "https://www.youtube.com/channel/UCf65LLL4mbrToK67peWgi2g",
-    "https://www.instagram.com/insil_van"
+    "https://www.instagram.com/insil_van",
+    "https://www.facebook.com/insilvan.woojin",
+    "https://g.page/r/CfxRvw_3jsYyEBM/review",
+    "https://map.naver.com/p/search/%EB%B6%80%EC%82%B0%EA%B4%91%EC%97%AD%EC%8B%9C%20%EC%82%AC%EC%83%81%EA%B5%AC%20%EA%B0%95%EB%B3%80%EB%8C%80%EB%A1%9C%20570%20%EC%9A%B0%EC%A7%84%ED%86%A0%ED%83%88%ED%95%98%EC%9A%B0%EC%A7%95",
+    "https://map.kakao.com/link/search/%EC%9A%B0%EC%A7%84%ED%86%A0%ED%83%88%ED%95%98%EC%9A%B0%EC%A7%95%20%EB%B6%80%EC%82%B0%20%EC%82%AC%EC%83%81%EA%B5%AC%20%EA%B0%95%EB%B3%80%EB%8C%80%EB%A1%9C%20570"
   ]
 }

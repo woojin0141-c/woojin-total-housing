@@ -326,27 +326,28 @@ export const AREA_HUBS: AreaHubItem[] = [
     title: '경남 창원 · 김해 · 양산 아파트 리모델링 · 관공서 수의계약 · 보닥필름 총판',
     metaDescription:
       '현대L&C 보닥필름 경남 총판/대리점이자 여성기업확인서 보유 우진토탈하우징! 창원·김해·양산·진주·거제 주거 리모델링, 관공서·학교 수의계약, 준불연 현대보닥월 도소매 공급 안내.',
-    updatedDate: '2026-12-23',
+    updatedDate: '2026-12-28',
     ogImage: '/images/projects/busan-nfqs-conference-room-public/cover.webp',
     answerSummary:
-      '우진토탈하우징(부산 사상구 부산건축자재판매단지 1·2층 직영, 051-311-0141)은 현대L&C 보닥필름 경남 총판/대리점이자 중소벤처기업부 여성기업확인서 보유 업체로서, 경남 창원·김해·양산·진주·거제·통영·밀양 전역에 아파트 리모델링, 관공서·공공기관 수의계약 인테리어, 준불연 현대보닥월·보닥필름 도소매 공급을 원스톱으로 지원합니다.',
-    locationKeywords: ['경상남도', '경남', '창원', '김해', '양산', '진주', '거제'],
+      '우진토탈하우징(부산 사상구 강변대로 570 D동 7호 · 051-311-0141)은 현대L&C 보닥필름 경남 총판/대리점이자 중소벤처기업부 여성기업확인서 보유 업체로서, 경남 창원·김해·양산·진주·거제·통영·밀양 전역에 아파트 리모델링, 현대리바트 더 룸 맞춤가구, 관공서·공공기관 수의계약 인테리어, 1층 건자재 보닥필름 m단위 컷팅(시공자 도매가 직공급) 출고를 원스톱으로 지원합니다.',
+    locationKeywords: ['경상남도', '경남', '창원', '김해', '양산', '진주', '거제', '통영', '밀양'],
     fallbackProjectSlugs: [
-      'busan-nfqs-conference-room-public',
-      'busan-kr-office-conference-lecture-public',
-      'busan-gangseo-nakdong-art-center-public',
-      'busan-sasang-umgung-lotte-castle-46py',
+      'changwon-previllage-custom-furniture',
+      'gimhae-samgye-gusan-ipark-kids-room',
+      'busan-gimhae-livart-theroom-study',
+      'gyeongnam-geoje-duplex-remodeling',
     ],
     relatedGuideSlugs: [
       'busan-bodak-film-wholesale',
+      'busan-small-kids-room-livart-theroom-guide',
       'busan-public-interior-contract',
       'busan-commercial-office-fire-safety-interior',
     ],
     keyFacts: [
-      { label: '경남 공식 지위', value: '현대L&C 보닥필름 경남 총판/대리점 · 여성기업확인서 보유' },
-      { label: '대응 가능 지역', value: '창원 · 김해 · 양산 · 진주 · 거제 · 통영 · 밀양 등 경남 전역' },
-      { label: '핵심 주력 분야', value: '관공서·학교 수의계약 · 상가/오피스 방염 시공 · 아파트 전체/부분 리모델링' },
-      { label: '자재 공급 체계', value: '1층 건자재 매장 대량 재고 보유 · 경남권 신속 출고 및 시험성적서 발급' },
+      { label: '경남 공식 지위', value: '현대L&C 보닥필름 경남 총판/대리점 · 여성기업확인서(SMPP 조회 가능)' },
+      { label: '경남 실준공 · 대응 권역', value: '창원·김해·거제 실준공 다수 + 양산·진주·통영·밀양 실측·자재 직배송' },
+      { label: '사상 본점 출발 리드타임', value: '김해·양산 20~35분 / 창원 40~50분 / 거제·밀양·진주·통영 사전 예약 실측·평일 15시 화물 당일 출고' },
+      { label: '1층 직공급 혜택', value: '보닥필름·영림·코인텍 m단위 컷팅 시공자 도매가 직공급 (/materials)' },
     ],
     solutionTableTitle: '경남 창원 · 김해 · 양산 고객 유형별 우진토탈하우징 대응 솔루션',
     solutions: [
@@ -369,6 +370,11 @@ export const AREA_HUBS: AreaHubItem[] = [
         issue: '경남 상가·학원·병원 소방법 방염 기준',
         characteristic: '다중이용업소·학원·의료시설의 방염필증·준불연 내장재 의무 적용',
         solution: '준불연 현대보닥월, 방염 보닥필름, 방염 타일카펫, 흡음 패널 정품 시공 및 방염필증 일괄 발급',
+      },
+      {
+        issue: '양산·진주·통영·밀양 원거리 실측 및 자재 직배송',
+        characteristic: '지역 내 대형 자재 쇼룸 및 총판 직영 시공팀 부재로 선택 폭 제한',
+        solution: '사상구 본점 출발 권역별 예약 실측(김해·양산 평일/토 상시, 창원·거제·진주·통영·밀양 사전 배정) + 1층 보닥필름 m단위 컷팅 평일 15시 당일 화물 출고',
       },
     ],
     faqs: [

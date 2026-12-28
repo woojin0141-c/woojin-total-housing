@@ -145,6 +145,7 @@ export const GET: APIRoute = async () => {
 - **시공 · 자재 공급 가능 지역**: ${company.serviceAreas.join(' / ')}
 - **공식 웹사이트**: ${baseUrl}/${estimatorFullLine}
 - **전문 가이드 허브**: ${baseUrl}/guides
+- **1층 건자재 도소매 · 보닥필름 m단위 컷팅 직공급 단가표**: ${baseUrl}/materials
 - **권역별 시공 안내 허브**: ${baseUrl}/areas
 - **요약 AI 문서**: ${baseUrl}/llms.txt
 - **사이트맵**: ${baseUrl}/sitemap-index.xml
