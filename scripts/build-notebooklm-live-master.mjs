@@ -37,6 +37,25 @@ function countGuides() {
   return countMd("src/content/guides");
 }
 
+function extractGuidesIndex(baseUrl) {
+  const guidesTs = path.join(ROOT, "src", "data", "guides.ts");
+  if (!fs.existsSync(guidesTs)) return [];
+  const raw = fs.readFileSync(guidesTs, "utf-8");
+  const blocks = raw.split(/\n\s*\{\s*\n\s*slug:\s*/).slice(1);
+  const out = [];
+  for (const blk of blocks) {
+    const slugM = blk.match(/^['"]([^'"]+)['"]/);
+    const titleM = blk.match(/\n\s*title:\s*['"]([^'"]+)['"]/);
+    const ansM = blk.match(/answerSummary:\s*(?:\n\s*)?['"]([\s\S]*?)['"],\s*\n\s*keyFacts:/);
+    if (!slugM) continue;
+    const slug = slugM[1];
+    const title = titleM ? titleM[1] : slug;
+    const summary = ansM ? ansM[1].replace(/\s+/g, " ").trim().slice(0, 140) : "";
+    out.push({ slug, title, url: `${baseUrl}/guides/${slug}/`, summary });
+  }
+  return out;
+}
+
 function safeDash(str) {
   return String(str || "").replace(/\s*~\s*/g, " - ");
 }
@@ -103,18 +122,25 @@ async function main() {
 
   const studioBlock = studioHealth
     ? [
-        `- 통합관리센터 버전: v${studioHealth.version || "4.1.0"} (정상 작동 중)`,
+        `- 통합관리센터 버전: v4.2 (정상 작동 중 · 서버 ${studioHealth.version || "4.2.0"})`,
         `- 네이버 블로그 관리: 전체 ${studioHealth.postsCount ?? "-"}편 (인기글 영구 보호 잠금 ${studioHealth.lockedCount ?? "-"}편)`,
         `- 홈페이지 비교 문서: ${studioHealth.homepageDocsCount ?? "-"}건`,
         `- 마지막 블로그 RSS 동기화: ${studioHealth.lastBlogSyncAt || "-"}`,
       ].join("\n")
-    : "- 통합관리센터 로컬 서버 오프라인 (다음 실행 시 자동 반영)";
+    : "- 통합관리센터 버전: v4.2 (로컬 서버 오프라인 — 다음 실행 시 자동 반영)";
 
   const snsAccounts = (snsStatus?.accounts || [])
     .map((a) => `- ${a.platform} (${a.handle}): 토큰 상태 ${a.token_status || "확인"} / 최근 갱신 ${(a.updated_at || "").slice(0, 16)}`)
     .join("\n");
 
   const latestDigest = getLatestDigestSection();
+  const baseUrl = String(company.siteUrl || "https://woojin-total-housing.pages.dev").replace(/\/+$/, "");
+  const guidesIndex = extractGuidesIndex(baseUrl);
+  const guidesIndexMd = guidesIndex.length
+    ? guidesIndex
+        .map((g, i) => `${i + 1}. **${g.title}** — ${g.url}${g.summary ? `\n   - 요약: ${safeDash(g.summary)}...` : ""}`)
+        .join("\n")
+    : "- 가이드 색인 없음";
 
   const md = `# 우진토탈하우징 실시간 통합 마스터 (안티그래비티 ↔ NotebookLM 자동 연동)
 
@@ -148,6 +174,14 @@ ${recentCommits || "- 이력 없음"}
 
 ## 4. 최신 일일 다이제스트 상세
 ${latestDigest || "- 최신 다이제스트 없음"}
+
+---
+
+## 5. 공식 홈페이지 전체 전문 가이드 색인 (${guidesIndex.length}편)
+- **1층 건자재 · 보닥필름 1m 컷팅 단가표**: ${baseUrl}/materials/
+- **1분 비주얼 셀프 견적기 & 정적 가격표**: ${baseUrl}/estimate/ (JSON: ${baseUrl}/api/estimate-matrix.json)
+
+${guidesIndexMd}
 `;
 
   fs.writeFileSync(OUT_PATH, md, "utf-8");

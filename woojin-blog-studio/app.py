@@ -59,6 +59,7 @@ from routers.control_center_router import router as control_center_router
 from routers.editor_bridge_router import router as editor_bridge_router
 from routers.shorts_router import router as shorts_router
 from routers.sns_router import router as sns_router
+from routers.wizard_router import router as wizard_router
 from services.naver_editor_bridge import init_editor_bridge_schema
 
 load_dotenv(os.path.join(STUDIO_DIR, ".env"), override=False)
@@ -298,6 +299,7 @@ def create_app() -> FastAPI:
     application.include_router(ai_hybrid_router)
     application.include_router(shorts_router)
     application.include_router(editor_bridge_router)
+    application.include_router(wizard_router)
 
     # --- Routes ---
     @application.get("/")

@@ -58,3 +58,9 @@
 3. **검증 현황**:
    - 네이버 블로그 288편(보호 잠금 49편) RSS 동기화 완료, 홈페이지 비교 문서 52건, 유튜브(`@인실반`)·인스타(`@insil_van`) 토큰 정상.
    - `woojin-blog-studio` `pytest` **69/69 통과**, `/health` & `/api/health` HTTP 200 정상.
+
+
+## 2026-12-28 20:30 야간 최종 마감 (2027 GEO·AX + 유튜브 API 36편 정화 + 원클릭 개통 마법사)
+- **홈페이지 GEO·AX 최종 패치 (`ae773bb`):** `/estimate` 욕실 5등급·2027 신축 패키지 정적 SSR 표, `/api/estimate-matrix.json` 에이전트 결정론적 단가 JSON, `/materials` 1층 건자재 보닥필름 1m 컷팅 시공자 도매가 직공급 단가표, 신규 가이드 3편(총 17편), 8종 AI 크롤러 실측 프로브(`GET /api/geo/bot-probe`) 구축 및 IndexNow 88개 URL 즉시 색인.
+- **유튜브 `@인실반` 전 영상 공식 API 정화:** 전체 102편 원본 백업(`backups/youtube_metadata_backup_20261228.json`) 후 오타·옛 인스타(`hyundai_livart_woojin`)·쇼츠 클릭 불가 구형 링크 결함 **36편을 공식 Data API v3 `videos.update`로 100% 자동 정화** (오류 0건, 영상·댓글 삭제 0건).
+- **SNS 발행 큐 · 스마트스토어 엑셀 · 원클릭 개통 마법사:** ROI TOP 4 현장 인스타·페북 주간 발행 큐(`sns_publish_queue`), 네이버 스마트스토어 1층 자재 3종 순수 텍스트 엑셀(`exports/naver_smartstore_materials_20261228.xlsx`, 수식 인젝션 방어), GSC API 모듈(`services/gsc_service.py`), 30대 AI 질의 보드, 통합관리센터 7대 카드 원클릭 개통 마법사 UI 탑재.

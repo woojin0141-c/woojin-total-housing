@@ -152,6 +152,9 @@
                 <span>🎯 오늘의 추천 작업 TOP 3 (클릭하면 바로 이동합니다)</span>
                 <span class="text-muted">실시간 데이터 기반 우선순위</span>
               </div>
+              <!-- 🚀 외부 AI 개통 원클릭 마법사 (대표님 클릭 전용) -->
+              <div id="externalLaunchWizardMount"></div>
+
               <div id="homeRecommendationsGrid" class="grid grid-3 mb-12">
                 <div class="card"><div class="text-muted">추천 작업을 분석 중입니다...</div></div>
               </div>
@@ -226,8 +229,8 @@
               <!-- AI Citation Tracking Board (10 Core Queries) -->
               <div class="card mb-12">
                 <div class="card-title">
-                  <span>④ AI 검색 5종(퍼플렉시티·ChatGPT·제미나이·클로드·네이버 AI) 노출 추적 보드</span>
-                  <span id="geoCitationsCount" class="badge">10개 핵심 질문</span>
+                  <span>④ AI 검색 7종(퍼플렉시티·ChatGPT·제미나이·클로드·네이버 AI·메타 뮤즈·피클) 노출 추적 보드</span>
+                  <span id="geoCitationsCount" class="badge">30개 핵심 질문</span>
                 </div>
                 <div class="grid mb-12 no-print" style="grid-template-columns: 1.5fr 0.7fr auto; gap:8px;">
                   <input id="newCitationQuery" type="text" placeholder="새로 추적할 AI 질문 입력 (예: 부산 사상구 욕실 리모델링 업체)" />
@@ -1905,5 +1908,6 @@
   <script src="/static/shorts_tab.js?v=4.6.0"></script>
   <script src="/static/ai_writing_studio.js?v=4.7.0"></script>
   <script src="/static/control_center.js?v=4.6.0"></script>
+  <script src="/static/wizard_panel.js?v=4.8.0"></script>
 </body>
 </html>
