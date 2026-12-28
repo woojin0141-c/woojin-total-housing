@@ -15,7 +15,7 @@ const centerState = {
 const MENU_TITLES = {
   "menu-home": "🏠 오늘의 관제실",
   "menu-geo": "🌐 홈페이지 · AI 검색 센터",
-  "menu-marketing": "📣 마케팅 · 3채널 스튜디오",
+  "menu-marketing": "📣 마케팅 · 4채널 스튜디오",
   "menu-portal": "📋 견적 · 계약 · 현장 포털",
   "menu-system": "⚙️ 자동화 · 시스템 · 가이드",
 };
@@ -139,7 +139,7 @@ function switchMenu(menuId, optionalTabId = "") {
 }
 
 function activateMarketingSubTab(tabId) {
-  const validTabs = ["tab1", "tab2", "tab3", "tab4", "tab6", "tab7", "tab8", "tab9", "tab10"];
+  const validTabs = ["tab1", "tab2", "tab3", "tab4", "tab6", "tab7", "tab8", "tab9", "tab10", "tab11"];
   const resolved = validTabs.includes(tabId) ? tabId : "tab1";
   state.activeTab = resolved;
 
@@ -180,6 +180,9 @@ function activateMarketingSubTab(tabId) {
   if (resolved === "tab10" && typeof loadFacebookTab === "function") {
     loadFacebookTab();
   }
+  if (resolved === "tab11" && typeof initAiWritingStudio === "function") {
+    initAiWritingStudio();
+  }
 }
 
 // Override global switchTab so all existing buttons in app.js & sns_tabs.js route cleanly
@@ -216,6 +219,14 @@ function quickGoInstaCheck() {
   }, 80);
 }
 
+function quickGoAiWritingStudio() {
+  switchMenu("menu-marketing", "tab11");
+}
+
+function quickGoFacebook() {
+  switchMenu("menu-marketing", "tab10");
+}
+
 function quickGoShortsStudio() {
   switchMenu("menu-marketing", "tab9");
 }
@@ -225,27 +236,35 @@ async function quickSyncAll() {
   if (btn) btn.disabled = true;
   showGlobalBanner("블로그 최신 글 · 홈페이지 시공 사례 · 채널 지표를 한 번에 동기화하고 있습니다...", "yellow");
   try {
-    const [bRes, hRes] = await Promise.all([
+    const [bRes, hRes, fbRes] = await Promise.all([
       fetch("/api/sync/naver-blog", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ max_new: 10 }),
       }),
       fetch("/api/sync/homepage", { method: "POST" }),
+      fetch("/api/sns/fb/sync", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ limit: 20 }),
+      }).catch(() => null),
     ]);
     const bData = bRes.ok ? await bRes.json() : {};
     const hData = hRes.ok ? await hRes.json() : {};
+    const fbData = fbRes && fbRes.ok ? await fbRes.json() : {};
     await Promise.all([
       loadHealth(),
       loadDashboard(),
       loadPosts(),
       loadHomeSummary(false),
+      typeof loadUploadLimits === "function" ? loadUploadLimits() : Promise.resolve(),
       typeof refreshAllSnsTabs === "function" ? refreshAllSnsTabs() : Promise.resolve(),
     ]);
     const added = Number(bData.addedCount || 0);
     const hpDocs = Number(hData.homepageDocsCount || 0);
+    const fbSynced = Number(fbData.syncedCount || 0);
     showGlobalBanner(
-      `✔ 전체 동기화 완료 — 블로그 새 글 ${added}건 반영 · 공식 홈페이지 비교 문서 ${hpDocs}건 최신화`,
+      `✔ 전체 동기화 완료 — 블로그 새 글 ${added}건 · 홈페이지 ${hpDocs}건 · 페이스북 ${fbSynced}건 최신화`,
       "green"
     );
   } catch (e) {
@@ -276,7 +295,7 @@ async function loadHomeSummary(probeLive = false) {
       desc.textContent = `기준 시각 ${d.updatedAt} · 각 신호등 카드를 클릭하면 바로 관리 화면으로 이동합니다.`;
     }
 
-    const order = ["geo", "blog", "youtube", "instagram", "portal"];
+    const order = ["geo", "blog", "youtube", "instagram", "facebook", "portal"];
     const lightText = { GREEN: "정상", YELLOW: "확인", RED: "점검" };
     grid.innerHTML = order
       .map((key) => {
@@ -1268,3 +1287,39 @@ document.addEventListener("DOMContentLoaded", () => {
   loadUploadLimits();
   setInterval(loadUploadLimits, 60000);
 });
+
+
+async function runSystemSelfCheck() {
+  switchMenu("menu-home");
+  const panel = document.getElementById("selfCheckPanel");
+  if (panel) {
+    panel.style.display = "block";
+    panel.innerHTML = '<div class="text-muted">🩺 전체 시스템 자가진단 실행 중 (DB · 백업 · 홈페이지 · 포털 · 4채널 API)...</div>';
+  }
+  showGlobalBanner("전체 시스템 자가진단을 실행하고 있습니다...", "yellow");
+  try {
+    const res = await fetch("/api/center/self-check");
+    const data = await res.json();
+    const rows = (data.checks || [])
+      .map((c) => {
+        const icon = c.level === "GREEN" ? "🟢" : c.level === "YELLOW" ? "🟡" : "🔴";
+        return `<div style="display:flex; justify-content:space-between; gap:10px; padding:6px 0; border-bottom:1px solid #f4f4f5; font-size:13px;">
+          <strong>${icon} ${escapeHtml(c.name || "")}</strong>
+          <span class="text-muted">${escapeHtml(c.detail || "")}</span>
+        </div>`;
+      })
+      .join("");
+    if (panel) {
+      panel.innerHTML = `<div class="card-title">
+        <span>🩺 시스템 자가진단 결과 (${Number(data.passed || 0)}/${Number(data.total || 0)} 정상 · v${escapeHtml(data.version || "4.5.0")})</span>
+        <span class="text-muted">${escapeHtml(data.checkedAt || "")}</span>
+      </div>${rows}`;
+    }
+    showGlobalBanner(
+      `✔ 자가진단 완료 — ${Number(data.passed || 0)}/${Number(data.total || 0)} 항목 정상 (${data.checkedAt || ""})`,
+      data.allGreen ? "green" : "yellow"
+    );
+  } catch (err) {
+    showGlobalBanner(`✖ 자가진단 오류: ${err.message || err}`, "red");
+  }
+}

@@ -1,0 +1,929 @@
+"""
+우진토탈하우징 통합관리센터 v4.2 — 전 채널 Gemini 통합 글쓰기 스튜디오 엔진.
+- 네이버 블로그 풀 초안 (2,400~3,400자, 20~30개 사진 마커, 서명 A/B/C 자동 로테이션, 1단 로컬 유사도·품질 자동 검증 + 최대 1회 자동 리라이팅)
+- 페이스북 공식 페이지 글작성 (시공 스토리 / 건자재·쇼룸 / 관공서·팁 + utm_source=facebook + 첫 댓글 + #shorts 차단)
+- 인스타 / 유튜브 쇼츠 / 유튜브 롱폼 / 구글 비즈니스 프로필(GBP) / AI 검색(GEO) 통합 글작성 & OSMU 동시 생성
+- SQLite `ai_writing_drafts` 초안 보관함 CRUD (외부 플랫폼 무단 자동 발행 금지 원칙 100% 준수)
+"""
+from __future__ import annotations
+
+import json
+import re
+from datetime import datetime, timedelta, timezone
+from typing import Any, Callable, Dict, List, Optional
+
+from pydantic import BaseModel, Field
+
+from core.db import get_conn, write_tx
+from core.quality_rules import detect_typos, load_quality_rules, validate_channel_quality
+from services.gemini_hybrid import (
+    _call_gemini_structured,
+    _enforce_woojin_post_clean,
+    _find_project_by_slug,
+    _get_shared_analyzer,
+    _load_style_dna_summary,
+    generate_geo_brief,
+    resolve_gemini_model,
+)
+
+KST = timezone(timedelta(hours=9))
+
+WOOJIN_BRAND_SYSTEM_CONTEXT = """당신은 부산·경남·울산 주거·상업·공공 공간 인테리어 전문 기업 '우진토탈하우징 (우진인테리어디자인)'의 수석 건축·자재 콘텐츠 에디터입니다.
+[공식 팩트 — 절대 변조 금지]
+- 공식 상호: 우진토탈하우징 (우진인테리어디자인)
+- 공식 주소: 부산광역시 사상구 강변대로 570, D동 7호 (엄궁동, 부산건축자재판매단지) / 1층 건자재 도소매 매장 · 2층 예약제 인테리어 상담 쇼룸
+- 공식 전화·영업시간: 051-311-0141 / 평일 08:30 ~ 18:00, 토요일 08:30 ~ 16:00, 일요일 휴무
+- 공식 홈페이지: https://woojin-total-housing.pages.dev/ (셀프 견적기 /estimate, 포트폴리오 /projects, 가이드 /guides)
+- 브랜드 톤: 과장·저가 홍보를 배제한 차분하고 신뢰감 있는 건축·설계·자재 전문가 어조
+
+[절대 금지어 — 1회라도 사용 금지]
+- 구/반려 표현: 동래점 쇼룸, 해운대 로드숍, 임대료 거품, 아버지, 2세 경영인, 올라운더, 합법, 추진 중, LIVE SLOT
+- 상업 금지어: 최저가, 특가, 급매, 파격할인, 이벤트(공식 행사명 제외)
+- AI 상투어: 전문가의 손길, 만족도가 높습니다, 결론적으로, 완벽하게 탈바꿈, 인생 인테리어
+
+[7대 브랜드·맞춤법 표준]
+팬트리, 힘펠 휴젠뜨, 깜포르테, 실링팬, 아메리칸스탠다드, LX하우시스, 현대L&C"""
+
+BLOG_SIGNATURES = {
+    "A": (
+        "부산광역시 사상구 강변대로 570, D동 7호(부산건축자재판매단지)에서는 1층 건자재 도소매 매장과 2층 예약제 상담 쇼룸을 함께 운영하고 있습니다.\n"
+        "실물 마감재를 직접 비교해 보시고 우리 집 조건에 맞는 공정별 기준을 확인해 보시기 바랍니다.\n"
+        "상담 및 방문 실측 예약: 051-311-0141 (평일 08:30 ~ 18:00 / 토요일 08:30 ~ 16:00 / 일요일 휴무)"
+    ),
+    "B": (
+        "현장마다 구조와 배관, 채광 조건이 다르기 때문에 도면과 실물 자재를 함께 보며 우선순위를 정하는 과정이 중요합니다.\n"
+        "우진토탈하우징(우진인테리어디자인) 2층 예약제 쇼룸에서 현대리바트·LX하우시스·현대L&C 정품 샘플을 확인하실 수 있습니다.\n"
+        "대표전화 051-311-0141 · 부산 사상구 강변대로 570, D동 7호 (평일 08:30~18:00 / 토 08:30~16:00)"
+    ),
+    "C": (
+        "불필요한 공정은 덜어내고 보이지 않는 기초와 마감 디테일에 집중하는 기준으로 시공합니다.\n"
+        "부산·경남·울산 주거·상업·공공 공간 상담은 사상구 엄궁동 1층 자재 매장·2층 상담 쇼룸 또는 대표전화(051-311-0141)로 편하게 문의해 주세요.\n"
+        "운영시간: 평일 08:30 ~ 18:00 / 토요일 08:30 ~ 16:00 / 일요일 휴무"
+    ),
+}
+
+
+# ---------------------------------------------------------------------------
+# Structured Pydantic Schemas for Gemini Responses
+# ---------------------------------------------------------------------------
+class BlogDraftAIResponse(BaseModel):
+    title_candidates: List[str] = Field(description="네이버 검색 최적화 제목 3안 (상업어 0건, 핵심 키워드 앞배치, 45자 이내)")
+    body: str = Field(description="공백 제외 2,400~3,400자 분량의 블로그 본문 ([사진 삽입 가이드: ...] 마커 20~30곳 포함)")
+    tags: List[str] = Field(description="가변 해시태그 7~8개 (# 제외)")
+
+
+class FacebookDraftAIResponse(BaseModel):
+    hook_line: str = Field(description="피드 더 보기 전 첫 2줄 결론 우선 핵심 요약")
+    body: str = Field(description="페이스북 가독성에 맞춘 전문가 톤 단락 본문")
+    hashtags: List[str] = Field(description="추천 해시태그 3~5개 (# 제외, shorts 금지)")
+    first_comment: str = Field(description="링크 도달률 저하 방지용 첫 댓글 안내 문구")
+
+
+class ChannelDraftAIResponse(BaseModel):
+    title_candidates: List[str] = Field(default_factory=list, description="제목 후보 (유튜브 롱폼은 3안, 쇼츠는 1~3안)")
+    body: str = Field(description="채널 최적화 본문/설명란/캡션")
+    chapters: List[str] = Field(default_factory=list, description="유튜브 롱폼 타임라인 챕터 목록")
+    pinned_comment: str = Field(default="", description="고정 댓글 / 첫 댓글 문구")
+    hashtags: List[str] = Field(default_factory=list, description="채널 규칙 준수 해시태그 (# 제외)")
+
+
+# ---------------------------------------------------------------------------
+# Helpers: Signature Rotation & Clean Normalization
+# ---------------------------------------------------------------------------
+def _pick_next_signature(requested: str = "auto") -> str:
+    req = (requested or "auto").strip().upper()
+    if req in ("A", "B", "C"):
+        chosen = req
+    else:
+        last = ""
+        try:
+            conn = get_conn()
+            try:
+                row = conn.execute("SELECT value FROM settings WHERE key = 'last_blog_signature_variant'").fetchone()
+                last = str(row["value"]).strip().upper() if row and row["value"] else ""
+            finally:
+                conn.close()
+        except Exception:
+            last = ""
+        order = ["A", "B", "C"]
+        chosen = order[(order.index(last) + 1) % 3] if last in order else "A"
+
+    try:
+        with write_tx() as conn:
+            conn.execute(
+                "INSERT INTO settings(key, value) VALUES('last_blog_signature_variant', ?) "
+                "ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+                (chosen,),
+            )
+    except Exception:
+        pass
+    return chosen
+
+
+def _strip_single_deep_link(body: str, deep_link: str) -> str:
+    """Guarantee exactly 1 official homepage deep link in blog body."""
+    cleaned = re.sub(r"https?://\S+", "", body).strip()
+    cleaned = re.sub(r"\n{3,}", "\n\n", cleaned)
+    return f"{cleaned}\n\n▶ 관련 상세 안내 바로가기: {deep_link}"
+
+
+def _clean_tags(tags: List[str], *, max_count: int, forbid_shorts: bool = True, rules: Dict[str, Any]) -> List[str]:
+    out: List[str] = []
+    for t in tags or []:
+        s = re.sub(r"\s+", "", str(t or "").strip().lstrip("#"))
+        if not s:
+            continue
+        s, _ = _enforce_woojin_post_clean(s, rules)
+        s = re.sub(r"\s+", "", s.lstrip("#"))
+        if forbid_shorts and s.lower() == "shorts":
+            continue
+        if s and s not in out:
+            out.append(s)
+    return out[:max_count]
+
+
+def _resolve_project_context(
+    project_slug: str = "",
+    topic: str = "",
+    region: str = "",
+    pyeong: str = "",
+    field_notes: str = "",
+) -> Dict[str, Any]:
+    proj = _find_project_by_slug(project_slug) if (project_slug or "").strip() else None
+    site_name = (proj.get("siteName") or proj.get("title")) if proj else ""
+    resolved_region = (region or "").strip() or (proj.get("location") if proj else "") or "부산 사상구"
+    resolved_pyeong = (pyeong or "").strip() or (proj.get("area") if proj else "") or "34평형"
+    resolved_topic = (topic or "").strip() or site_name or f"{resolved_region} {resolved_pyeong} 리모델링"
+    summary = (proj.get("summary") if proj else "") or (field_notes or "").strip() or f"{resolved_region} {resolved_pyeong} 공간 맞춤 설계 및 정밀 시공 사례"
+    deep_link = (
+        f"https://woojin-total-housing.pages.dev/projects/{proj['slug']}"
+        if proj and proj.get("slug")
+        else "https://woojin-total-housing.pages.dev/estimate"
+    )
+    cover = str((proj or {}).get("coverImage") or "").strip()
+    photo_url = (
+        f"https://woojin-total-housing.pages.dev{cover}"
+        if cover.startswith("/")
+        else (cover or "https://woojin-total-housing.pages.dev/images/projects/ulsan-daun2-umirin-34py-interior/cover.webp")
+    )
+    return {
+        "project": proj,
+        "slug": (proj.get("slug") if proj else "") or "",
+        "siteName": site_name or resolved_topic,
+        "region": resolved_region,
+        "pyeong": resolved_pyeong,
+        "topic": resolved_topic,
+        "summary": summary,
+        "fieldNotes": (field_notes or "").strip(),
+        "deepLink": deep_link,
+        "photoUrl": photo_url,
+    }
+
+
+def _build_local_blog_body(ctx: Dict[str, Any], keywords: List[str], photo_count: int, sig_variant: str) -> str:
+    """Build a natural, 2,500~2,950-char (no-space) architectural report with 20~30 evenly distributed photo markers."""
+    target_markers = max(20, min(30, int(photo_count or 25)))
+    region = ctx["region"]
+    pyeong = ctx["pyeong"]
+    topic = ctx["topic"]
+    summary = ctx["summary"]
+    notes = ctx["fieldNotes"]
+    kw_line = ", ".join(keywords[:5]) if keywords else f"{region} 인테리어, {pyeong} 리모델링, 현대L&C 보닥필름, 현대리바트"
+
+    sections = [
+        (
+            "1. 현장 조건과 사전 실측 포인트",
+            [
+                f"안녕하세요. 부산광역시 사상구 강변대로 570, D동 7호에서 1층 건자재 도소매 매장과 2층 예약제 인테리어 상담 쇼룸을 운영하는 우진토탈하우징(우진인테리어디자인)입니다.",
+                f"이번에 정리해 드릴 현장은 {region} {pyeong} 규모의 '{topic}' 프로젝트입니다. {summary}",
+                f"본격적인 철거와 설계에 앞서 현장 실측을 진행하며 기존 벽체 수직·수평 편차, 단열 상태, 급배수 배관 노후도, 가족 구성원의 일상 동선을 항목별로 점검했습니다.",
+                f"주요 검토 키워드는 {kw_line}였으며, 보여주기식 장식을 줄이고 실제 거주 시 유지관리가 편한 마감 구조를 잡는 데 집중했습니다." + (f" 현장 메모로 반영한 핵심 사항은 '{notes}'입니다." if notes else ""),
+                "사전 상담 단계에서는 2층 쇼룸에서 LX하우시스 벽지, 현대L&C 보닥필름, 현대리바트 도어·가구, 600각 포세린 타일 실물 샘플을 조명 아래에서 함께 비교해 톤 편차를 줄였습니다.",
+            ],
+            ["시공 전 현관 및 거실 전체 구조 실측 컷", "기존 창호·벽체 수평 레벨 점검 사진", "2층 쇼룸 실물 자재 샘플 조합 미팅 컷", "3D 평면 동선 및 수납 배치 시안 이미지", "착공 전 양중·이중 보양 완료 현장 사진"],
+        ),
+        (
+            "2. 현관·복도 동선 정리와 목공 라인 마감",
+            [
+                "현관은 집에 들어서자마자 첫인상을 결정하는 동시에 외부 찬 공기와 소음을 막아주는 전실 역할을 합니다. 기존 신발장의 답답한 상부 구성을 정리하고 하부 띄움 간접조명과 맞춤 수납으로 동선을 넓혔습니다.",
+                "거실과 복도로 이어지는 벽체와 천장은 목공 평탄화 작업을 먼저 정밀하게 잡았습니다. 바탕면이 고르지 않으면 도배나 필름 시공 후 조명 아래에서 미세한 굴곡이 드러나기 때문입니다.",
+                "방문틀과 몰딩 라인은 군더더기 없는 9mm 슬림 문선과 마이너스 몰딩 기준으로 정돈해 천장이 더 높아 보이도록 비례를 맞췄습니다.",
+                "천장 우물라인과 커튼박스 내부에는 T5 간접조명과 2인치 COB 매립등을 배치해 눈부심을 줄이고 저녁 시간대에도 차분한 조도가 유지되도록 설계했습니다.",
+                "목공 마감 이후에는 현대L&C 보닥필름 정품으로 현관문 내측, 문틀, 가구 프레임을 동일한 톤으로 래핑해 이질감 없는 미니멀 톤을 완성했습니다.",
+            ],
+            ["현관 하부 띄움 신발장 및 센서 간접조명 컷", "초슬림 중문 프레임 및 유리 투과 디테일", "복도 벽체 목공 평탄화 작업 진행 사진", "9mm 슬림 문선 코너 밀착 마감 클로즈업", "현대L&C 보닥필름 정밀 래핑 마감 컷"],
+        ),
+        (
+            "3. 거실·주방 공간 구성과 브랜드 자재 적용",
+            [
+                "거실은 가족이 가장 오래 머무는 중심 공간인 만큼 바닥재와 벽지의 질감 궁합이 중요합니다. LX하우시스 디아망 회벽 질감 벽지와 마루 톤을 매칭해 채광이 변해도 안정적인 색감을 유지했습니다.",
+                "거실 천장 중앙에는 실링팬 보강 목공과 단독 배선을 사전에 반영해 사계절 공기 순환 효율을 높였고, 전선 노출 없이 깔끔하게 마감했습니다.",
+                "주방은 조리·세척·수납 동선이 겹치지 않도록 현대리바트 정품 모듈을 기준으로 상하부장 깊이와 키큰장·팬트리 수납을 실측에 맞춰 설계했습니다.",
+                "싱크볼 구간에는 엠보 처리로 스크래치와 물때 관리가 수월한 백조씽크 깜포르테 사각 싱크볼과 무광 수전을 조합해 실용성을 높였습니다.",
+                "주방 미드웨이 타일과 상판 접합부는 오염이 끼지 않도록 바이오 항균 실리콘으로 일정한 폭을 유지해 코킹 마감했습니다.",
+            ],
+            ["거실 전체 완공 뷰 및 채광 밸런스 컷", "천장 실링팬 보강 및 COB 매립등 조도 사진", "LX하우시스 벽지·바닥재 질감 클로즈업", "현대리바트 주방 싱크대 및 팬트리 수납 전경", "백조씽크 깜포르테 사각 싱크볼·수전 디테일"],
+        ),
+        (
+            "4. 욕실 방수·타일 디테일과 환기·단열 공정",
+            [
+                "욕실은 눈에 보이지 않는 기초 방수와 배관 구배가 장기 내구성을 좌우합니다. 철거 후 1·2차 도막방수를 충분히 양생하고 담수 테스트로 누수 가능성을 사전에 차단했습니다.",
+                "벽과 바닥에는 600각 포세린 타일을 적용해 줄눈 면적을 줄이고 호텔식 공간감을 살렸으며, 코너 구간은 정밀한 마감으로 이음새를 최소화했습니다.",
+                "위생도기는 관리가 편한 아메리칸스탠다드 치마형 양변기와 반다리 세면대를 배치하고, 천장에는 힘펠 휴젠뜨 복합환풍기를 연동해 제습·온풍·환기 성능을 강화했습니다.",
+                "발코니와 외벽 접합부는 결로와 곰팡이 발생을 줄이기 위해 단열 보강 및 세라믹 탄성코트로 마무리하고, 창호 틈새 기밀 테이프와 외부 코킹을 꼼꼼히 점검했습니다.",
+                "거주 중이거나 구축 환경에서 자주 놓치는 분전반 회로 점검과 인덕션 단독 배선까지 전기 공정 단계에서 함께 정리해 안전성을 확보했습니다.",
+            ],
+            ["욕실 1·2차 방수 도포 및 양생 점검 사진", "600각 포세린 타일 코너 정밀 마감 컷", "아메리칸스탠다드 도기 및 무광 수전 디테일", "천장 힘펠 휴젠뜨 복합환풍기 및 간접등 컷", "발코니 결로 방지 탄성코트·창호 기밀 마감 사진"],
+        ),
+        (
+            "5. 준공 전 합동 검수 체크리스트와 실무 팁",
+            [
+                "모든 마감 공정이 끝난 뒤에는 입주 청소 전후로 두 차례에 걸쳐 도어 개폐 간섭, 실리콘 마감선, 조명 점등 회로, 수전 수압 및 배수 속도를 체크리스트로 확인합니다.",
+                "인테리어 공사를 준비하실 때는 단순히 평당 단가만 비교하기보다 1층 건자재 직영 공급 여부, 정품 자재 스펙 명시 여부, 공사 중 일일 사진 공유 체계를 함께 확인하시는 것이 안전합니다.",
+                "특히 도배·필름·마루·창호처럼 서로 맞물리는 공정은 공정 순서와 현장 실측 오차 관리가 완성도를 결정하므로, 착공 전 2층 쇼룸에서 실물 샘플과 도면을 동시에 확정하는 방식을 권장합니다.",
+                "이번 현장 역시 사전 실측 기준과 3D 시안을 그대로 구현해 입주 후 별도 보수 없이 바로 쾌적하게 생활하실 수 있도록 인도해 드렸습니다.",
+                "시공 과정에서 궁금하신 자재 스펙이나 공정별 참고 예산은 홈페이지 1분 셀프 견적기 또는 사상구 2층 쇼룸 상담을 통해 투명하게 안내받으실 수 있습니다.",
+            ],
+            ["안방 붙박이장·화장대 맞춤 수납 완공 컷", "아이방·서재 조명 및 벽지 톤 마감 사진", "문선·걸레받이·실리콘 최종 검수 클로즈업", "거실·주방 전체 완공 와이드 앵글 컷", "입주 전 최종 점검 완료 후 현장 마무리 컷"],
+        ),
+    ]
+
+    marker_idx = 0
+    blocks: List[str] = []
+    for sec_title, paras, marker_hints in sections:
+        blocks.append(f"## {sec_title}")
+        for i, p in enumerate(paras):
+            blocks.append(p)
+            if marker_idx < target_markers:
+                hint = marker_hints[i % len(marker_hints)]
+                marker_idx += 1
+                blocks.append(f"[사진 삽입 가이드 {marker_idx:02d}: {hint}]")
+
+    while marker_idx < target_markers:
+        marker_idx += 1
+        blocks.append(f"[사진 삽입 가이드 {marker_idx:02d}: {topic} 마감 디테일 클로즈업 컷]")
+
+    blocks.append("---")
+    blocks.append(BLOG_SIGNATURES[sig_variant])
+    raw_body = "\n\n".join(blocks)
+    return _strip_single_deep_link(raw_body, ctx["deepLink"])
+
+
+# ---------------------------------------------------------------------------
+# 1. Naver Blog Full Draft (`POST /api/ai/blog-draft`)
+# ---------------------------------------------------------------------------
+def generate_blog_draft(
+    *,
+    project_slug: str = "",
+    topic: str = "",
+    region: str = "",
+    pyeong: str = "",
+    main_keywords: Optional[List[str]] = None,
+    field_notes: str = "",
+    photo_count: int = 25,
+    signature_variant: str = "auto",
+    analyzer: Any = None,
+    client_factory: Optional[Callable[[str], Any]] = None,
+) -> Dict[str, Any]:
+    rules = load_quality_rules()
+    ctx = _resolve_project_context(project_slug, topic, region, pyeong, field_notes)
+    sig_variant = _pick_next_signature(signature_variant)
+    kw_list = [str(k).strip() for k in (main_keywords or []) if str(k).strip()]
+    if not kw_list:
+        kw_list = [f"{ctx['region']} 인테리어", f"{ctx['pyeong']} 리모델링", "우진토탈하우징"]
+
+    style_dna = _load_style_dna_summary()
+    target_markers = max(20, min(30, int(photo_count or 25)))
+
+    system_instruction = (
+        f"{WOOJIN_BRAND_SYSTEM_CONTEXT}\n\n"
+        "[네이버 블로그 풀 초안 작성 규칙]\n"
+        "1) title_candidates: 네이버 검색 최적화 제목 3안 (상업어 0건, 핵심 키워드 앞배치, 45자 이내).\n"
+        f"2) body: 공백 제외 2,400~3,400자 분량. 도입부(고객 고민/현장 조건) -> 공정·공간별 소제목 4~6개 -> "
+        f"[사진 삽입 가이드: ...] 마커 {target_markers}곳 균등 배치 -> 현장 실무 팁 순서로 작성.\n"
+        "3) 본문에는 외부 URL을 임의로 넣지 마세요(시스템이 하단 서명과 공식 홈페이지 딥링크 1개를 정확히 붙입니다).\n"
+        "4) tags: 가변 해시태그 7~8개 (# 제외, 7대 오타 0건).\n"
+        "5) 기존 우진 블로그·홈페이지 문장을 그대로 복붙하지 말고 새로운 현장 관찰 어휘로 독창적으로 작성하세요."
+    )
+
+    def _run_gemini_once(extra_feedback: str = ""):
+        prompt_payload = {
+            "task": "네이버 블로그 풀 초안 생성",
+            "context": {
+                "siteName": ctx["siteName"],
+                "region": ctx["region"],
+                "pyeong": ctx["pyeong"],
+                "topic": ctx["topic"],
+                "summary": ctx["summary"],
+                "fieldNotes": ctx["fieldNotes"],
+                "mainKeywords": kw_list,
+                "photoCount": target_markers,
+            },
+            "styleDna": style_dna,
+            "rewriteFeedback": extra_feedback,
+        }
+        return _call_gemini_structured(
+            system_instruction=system_instruction,
+            prompt_text=json.dumps(prompt_payload, ensure_ascii=False, indent=2),
+            schema_cls=BlogDraftAIResponse,
+            client_factory=client_factory,
+        )
+
+    az = analyzer or _get_shared_analyzer()
+    parsed, model_name, err = _run_gemini_once()
+    mode = "gemini_live" if parsed is not None else "local_fallback"
+    rewrite_attempted = False
+
+    def _finalize_blog(p_obj: Optional[BlogDraftAIResponse]):
+        if p_obj is not None:
+            titles = [_enforce_woojin_post_clean(t, rules)[0][:45] for t in (p_obj.title_candidates or []) if t.strip()][:3]
+            if len(titles) < 3:
+                titles += [
+                    f"{ctx['region']} {ctx['pyeong']} {ctx['topic']} 시공 후기"[:45],
+                    f"{ctx['topic']} 자재 스펙과 마감 포인트 정리"[:45],
+                    f"[{ctx['region']}] {ctx['pyeong']} 실측 설계 리모델링 사례"[:45],
+                ]
+                titles = titles[:3]
+            raw_body, _ = _enforce_woojin_post_clean(p_obj.body, rules)
+            # Ensure signature + exact 1 deep link
+            body_clean = _strip_single_deep_link(f"{raw_body}\n\n---\n{BLOG_SIGNATURES[sig_variant]}", ctx["deepLink"])
+            tags = _clean_tags(p_obj.tags, max_count=8, forbid_shorts=True, rules=rules)
+            if len(tags) < 7:
+                defaults = ["부산인테리어", "우진토탈하우징", "사상구인테리어", "부산리모델링", "현대리바트", "보닥필름", "LX하우시스", "아파트인테리어"]
+                tags = _clean_tags(tags + defaults, max_count=8, forbid_shorts=True, rules=rules)
+        else:
+            titles = [
+                f"{ctx['region']} {ctx['pyeong']} {ctx['topic']} 실준공 정리"[:45],
+                f"[{ctx['region']}] {ctx['topic']} 자재 스펙과 마감 기준"[:45],
+                f"{ctx['pyeong']} {ctx['topic']} 실측·3D 설계 시공 후기"[:45],
+            ]
+            body_clean, _ = _enforce_woojin_post_clean(
+                _build_local_blog_body(ctx, kw_list, target_markers, sig_variant),
+                rules,
+            )
+            tags = _clean_tags(
+                [ctx["region"].replace(" ", ""), "부산인테리어", "우진토탈하우징", "사상구인테리어", "부산리모델링", "현대리바트", "보닥필름", "LX하우시스"],
+                max_count=8,
+                forbid_shorts=True,
+                rules=rules,
+            )
+
+        stage1 = az.analyze_draft(
+            title=titles[0],
+            body=body_clean,
+            image_count=target_markers,
+            target_keyword=kw_list[0] if kw_list else "",
+        )
+        gate = validate_channel_quality("blog", body_clean, title=titles[0], rules=rules)
+        chars_no_space = len(re.sub(r"\s+", "", body_clean))
+        sim = stage1.get("similarity") or {}
+        quality_report = {
+            "overallScore": stage1.get("overallScore", 0),
+            "verdictCode": stage1.get("verdictCode", "WARN"),
+            "signal": "GREEN" if (gate["passed"] and float(sim.get("maxInternalPct", 0)) < 35 and float(sim.get("maxHomepagePct", 0)) < 20) else "YELLOW",
+            "charCountNoSpace": chars_no_space,
+            "photoMarkersCount": len(re.findall(r"\[사진 삽입 가이드", body_clean)),
+            "maxInternalSimPct": float(sim.get("maxInternalPct", 0)),
+            "maxHomepageSimPct": float(sim.get("maxHomepagePct", 0)),
+            "typos": gate["typos"],
+            "bannedDefensive": gate["bannedDefensive"],
+            "bannedCommercial": gate["bannedCommercial"],
+            "aiSlop": gate["aiSlop"],
+            "penalties": stage1.get("penalties", []),
+            "passed": gate["passed"],
+        }
+        return titles, body_clean, tags, quality_report
+
+    titles, body_clean, tags, quality_report = _finalize_blog(parsed)
+
+    # Max 1 automatic rewrite in Gemini live mode when similarity or banned terms fail
+    if mode == "gemini_live" and (
+        quality_report["maxInternalSimPct"] >= 35.0
+        or quality_report["maxHomepageSimPct"] >= 20.0
+        or not quality_report["passed"]
+    ):
+        rewrite_attempted = True
+        feedback = (
+            f"1차 생성 원고 검증 결과 재작성 필요: 내부 유사도 {quality_report['maxInternalSimPct']}%(기준 <35%), "
+            f"홈페이지 유사도 {quality_report['maxHomepageSimPct']}%(기준 <20%), 금지어/오타={quality_report['bannedDefensive'] + quality_report['bannedCommercial']}. "
+            "기존 문구 표현을 완전히 새로운 실무 관찰 문장으로 고쳐 다시 작성하세요."
+        )
+        parsed2, _, _ = _run_gemini_once(extra_feedback=feedback)
+        if parsed2 is not None:
+            titles, body_clean, tags, quality_report = _finalize_blog(parsed2)
+
+    return {
+        "ok": True,
+        "mode": mode,
+        "model": model_name,
+        "channel": "blog",
+        "project_slug": ctx["slug"],
+        "signature_variant": sig_variant,
+        "rewrite_attempted": rewrite_attempted,
+        "title_candidates": titles,
+        "body": body_clean,
+        "tags": tags,
+        "photo_url": ctx["photoUrl"],
+        "deep_link": ctx["deepLink"],
+        "quality_report": quality_report,
+        "error": "" if mode == "gemini_live" else err,
+    }
+
+
+# ---------------------------------------------------------------------------
+# 2. Facebook Official Page Draft (`POST /api/ai/facebook-draft`)
+# ---------------------------------------------------------------------------
+def generate_facebook_draft(
+    *,
+    project_slug: str = "",
+    post_type: str = "case_story",
+    topic: str = "",
+    field_notes: str = "",
+    cta_target: str = "estimate",
+    client_factory: Optional[Callable[[str], Any]] = None,
+) -> Dict[str, Any]:
+    rules = load_quality_rules()
+    ctx = _resolve_project_context(project_slug, topic, "", "", field_notes)
+    ptype = (post_type or "case_story").strip().lower()
+    if ptype not in ("case_story", "material_showroom", "public_tip"):
+        ptype = "case_story"
+    ctarg = (cta_target or "estimate").strip().lower()
+    if ctarg == "project" and ctx["slug"]:
+        target_url = f"https://woojin-total-housing.pages.dev/projects/{ctx['slug']}?utm_source=facebook&utm_medium=post"
+    elif ctarg == "reservation":
+        target_url = "https://woojin-total-housing.pages.dev/?utm_source=facebook&utm_medium=post#reservation"
+    else:
+        target_url = "https://woojin-total-housing.pages.dev/estimate?utm_source=facebook&utm_medium=post"
+
+    cta_block = (
+        f"▶ 상세 확인 · 1분 셀프 견적: {target_url}\n"
+        "▶ 대표전화: 051-311-0141 (평일 08:30 ~ 18:00 / 토요일 08:30 ~ 16:00 / 일요일 휴무)\n"
+        "▶ 1층 건자재 도소매 · 2층 예약제 쇼룸: 부산광역시 사상구 강변대로 570, D동 7호"
+    )
+
+    system_instruction = (
+        f"{WOOJIN_BRAND_SYSTEM_CONTEXT}\n\n"
+        "[페이스북 공식 페이지 글작성 규칙]\n"
+        "1) hook_line: 피드 '더 보기' 전 첫 2줄 결론 우선 핵심 요약.\n"
+        "2) body: 페이스북 가독성에 맞춘 3~4단락 전문가 톤(지역·평형·핵심 자재·A/S·1층/2층 안내 반영). URL은 cta_block에 별도 붙으므로 본문에 타 채널 UTM을 넣지 마세요.\n"
+        "3) hashtags: 3~5개 (# 제외, #shorts 절대 금지).\n"
+        "4) first_comment: 링크 도달률 저하 방지용 첫 댓글 안내 문구."
+    )
+    prompt_text = json.dumps(
+        {
+            "task": "페이스북 공식 페이지 게시물 생성",
+            "postType": ptype,
+            "context": {
+                "siteName": ctx["siteName"],
+                "region": ctx["region"],
+                "pyeong": ctx["pyeong"],
+                "topic": ctx["topic"],
+                "summary": ctx["summary"],
+                "fieldNotes": ctx["fieldNotes"],
+            },
+            "ctaTargetUrl": target_url,
+        },
+        ensure_ascii=False,
+        indent=2,
+    )
+    parsed, model_name, err = _call_gemini_structured(
+        system_instruction=system_instruction,
+        prompt_text=prompt_text,
+        schema_cls=FacebookDraftAIResponse,
+        client_factory=client_factory,
+    )
+    mode = "gemini_live" if parsed is not None else "local_fallback"
+
+    if parsed is not None:
+        hook_line, _ = _enforce_woojin_post_clean(parsed.hook_line, rules)
+        body_core, _ = _enforce_woojin_post_clean(parsed.body, rules)
+        first_comment, _ = _enforce_woojin_post_clean(parsed.first_comment, rules)
+        tags = _clean_tags(parsed.hashtags, max_count=5, forbid_shorts=True, rules=rules)
+        if len(tags) < 3:
+            tags = _clean_tags(tags + ["부산인테리어", "우진토탈하우징", "사상구인테리어", "부산리모델링"], max_count=5, forbid_shorts=True, rules=rules)
+    else:
+        if ptype == "material_showroom":
+            hook_line = f"{ctx['topic']} — 사진만 보고 자재를 고르기 전에, 사상구 2층 쇼룸에서 실물부터 확인하세요.\n1층 건자재 도소매 매장 직영 공급과 2층 1:1 설계 미팅으로 마감 기준을 맞춥니다."
+            body_core = (
+                f"{hook_line}\n\n"
+                "현대L&C 보닥필름 경남 총판 재고부터 현대리바트 주방·바스(본사 직영 최대 3년 A/S), LX하우시스 디아망·에디톤까지 한 공간에서 직접 비교할 수 있습니다.\n\n"
+                f"현장 조건({ctx['region']} · {ctx['pyeong']})에 맞춰 불필요한 교체는 줄이고 단열·방수·라인 마감에 집중합니다."
+                + (f"\n\n[현장 포인트] {ctx['fieldNotes']}" if ctx["fieldNotes"] else "")
+            )
+        elif ptype == "public_tip":
+            hook_line = f"{ctx['topic']} — 관공서·공공기관·상업 공간 마감 시 반드시 확인해야 할 핵심 기준.\n준불연 현대보닥월과 방염 보닥필름, 여성기업확인서 기반 수의계약 절차를 깔끔하게 정리했습니다."
+            body_core = (
+                f"{hook_line}\n\n"
+                "낙동아트센터·한국선급·국립수산물품질관리원 준공 실적을 바탕으로 방염·준불연 성적서 구비부터 공정 일정 준수까지 체계적으로 대응합니다.\n\n"
+                "부산 사상구 강변대로 570, D동 7호 1층 자재 직영 인프라와 2층 예약제 상담 쇼룸에서 도면 검토 및 견적 협의를 지원합니다."
+                + (f"\n\n[참고 메모] {ctx['fieldNotes']}" if ctx["fieldNotes"] else "")
+            )
+        else:
+            hook_line = f"[{ctx['region']} {ctx['pyeong']}] {ctx['topic']} 실준공 핵심 마감 정리.\n보이지 않는 기초 방수·단열부터 9mm 문선·현대L&C 보닥필름·현대리바트 가구까지 일관된 기준으로 완성했습니다."
+            body_core = (
+                f"{hook_line}\n\n"
+                f"{ctx['summary']}\n\n"
+                "부산 사상구 엄궁동 1층 건자재 도소매 · 2층 예약제 상담 쇼룸에서 실물 샘플을 비교하며 공정별 투명한 견적으로 진행합니다. 현대리바트 주요 품목은 본사 직영 시공(최대 3년 A/S)으로 안심하고 사용하실 수 있습니다."
+                + (f"\n\n[현장 메모] {ctx['fieldNotes']}" if ctx["fieldNotes"] else "")
+            )
+        body_core, _ = _enforce_woojin_post_clean(body_core, rules)
+        hook_line, _ = _enforce_woojin_post_clean(hook_line, rules)
+        tags = _clean_tags(["부산인테리어", "우진토탈하우징", "사상구인테리어", "부산리모델링", "현대리바트"], max_count=5, forbid_shorts=True, rules=rules)
+        first_comment = f"시공 사례 상세 사진과 1분 셀프 견적은 여기에서 바로 확인하실 수 있습니다 👉 {target_url} (문의: 051-311-0141)"
+
+    # Strip any accidental youtube/instagram UTM or #shorts
+    body_core = body_core.replace("utm_source=youtube", "utm_source=facebook").replace("utm_source=instagram", "utm_source=facebook")
+    body_core = re.sub(r"#shorts\b", "", body_core, flags=re.IGNORECASE).strip()
+    tag_line = " ".join(f"#{t}" for t in tags)
+    full_copy = f"{body_core}\n\n{cta_block}\n\n{tag_line}"
+    quality_report = validate_channel_quality("facebook", full_copy, title=hook_line, rules=rules)
+
+    return {
+        "ok": True,
+        "mode": mode,
+        "model": model_name,
+        "channel": "facebook",
+        "post_type": ptype,
+        "project_slug": ctx["slug"],
+        "hook_line": hook_line,
+        "body": body_core,
+        "cta_block": cta_block,
+        "hashtags": tags,
+        "first_comment": first_comment,
+        "full_copy": full_copy,
+        "photo_url": ctx["photoUrl"],
+        "quality_report": quality_report,
+        "error": "" if mode == "gemini_live" else err,
+    }
+
+
+# ---------------------------------------------------------------------------
+# 3. Unified Channel Draft (`POST /api/ai/channel-draft`)
+#    instagram | youtube_shorts | youtube_longform | gbp
+# ---------------------------------------------------------------------------
+def generate_channel_draft(
+    *,
+    channel: str,
+    project_slug: str = "",
+    topic: str = "",
+    field_notes: str = "",
+    client_factory: Optional[Callable[[str], Any]] = None,
+) -> Dict[str, Any]:
+    ch = (channel or "instagram").strip().lower()
+    if ch not in ("instagram", "youtube_shorts", "youtube_longform", "gbp"):
+        raise ValueError(f"지원하지 않는 채널입니다: {ch} (instagram | youtube_shorts | youtube_longform | gbp)")
+
+    rules = load_quality_rules()
+    ctx = _resolve_project_context(project_slug, topic, "", "", field_notes)
+
+    channel_rules_prompt = {
+        "instagram": "인스타그램 릴스/피드 캡션 작성. 해시태그 반드시 3~5개(#shorts 절대 금지). 본문 하단에 utm_source=instagram&utm_medium=reels 안내 포함.",
+        "youtube_shorts": "유튜브 쇼츠 제목 3안, 설명란, 고정댓글 작성. 대표전화 051-311-0141 및 https://woojin-total-housing.pages.dev/?utm_source=youtube&utm_medium=shorts#reservation 포함. 해시태그 5개 이하.",
+        "youtube_longform": "유튜브 롱폼 검색형 제목 3안, 타임라인 챕터 5개, 설명란, 고정댓글 작성. 설명란에 https://woojin-total-housing.pages.dev/estimate?utm_source=youtube&utm_medium=longform 필수 포함.",
+        "gbp": "구글 비즈니스 프로필(GBP) 소식 글 작성. Answer-First 구조. 절대 규칙: 본문에 전화번호(051-311-0141 등)와 URL(http/https)을 단 1자도 직접 기재하지 마세요(CTA 버튼으로 대체).",
+    }[ch]
+
+    parsed, model_name, err = _call_gemini_structured(
+        system_instruction=f"{WOOJIN_BRAND_SYSTEM_CONTEXT}\n\n[채널 규칙: {ch}]\n{channel_rules_prompt}",
+        prompt_text=json.dumps(
+            {
+                "channel": ch,
+                "siteName": ctx["siteName"],
+                "region": ctx["region"],
+                "pyeong": ctx["pyeong"],
+                "topic": ctx["topic"],
+                "summary": ctx["summary"],
+                "fieldNotes": ctx["fieldNotes"],
+            },
+            ensure_ascii=False,
+            indent=2,
+        ),
+        schema_cls=ChannelDraftAIResponse,
+        client_factory=client_factory,
+    )
+    mode = "gemini_live" if parsed is not None else "local_fallback"
+
+    if ch == "instagram":
+        ig_url = "https://woojin-total-housing.pages.dev/estimate?utm_source=instagram&utm_medium=reels"
+        if parsed is not None:
+            body, _ = _enforce_woojin_post_clean(parsed.body, rules)
+            tags = _clean_tags(parsed.hashtags, max_count=5, forbid_shorts=True, rules=rules)
+            pinned, _ = _enforce_woojin_post_clean(parsed.pinned_comment, rules)
+        else:
+            body = (
+                f"[{ctx['region']} {ctx['pyeong']}] {ctx['topic']}\n\n"
+                f"{ctx['summary']}\n"
+                + (f"• 현장 포인트: {ctx['fieldNotes']}\n" if ctx["fieldNotes"] else "")
+                + "• 1층 건자재 도소매 · 2층 예약제 쇼룸 (부산 사상구 강변대로 570, D동 7호)\n"
+                "• 상담 문의: 051-311-0141 (평일 08:30~18:00 / 토 08:30~16:00)"
+            )
+            tags = _clean_tags(["부산인테리어", "우진토탈하우징", "사상구인테리어", "부산리모델링", "현대리바트"], max_count=5, forbid_shorts=True, rules=rules)
+            pinned = "프로필 상단 링크에서 1분 셀프 견적과 51건+ 실준공 사례를 확인해 보세요."
+        body = re.sub(r"#shorts\b", "", body, flags=re.IGNORECASE).strip()
+        if "utm_source=instagram" not in body:
+            body = f"{body}\n\n▶ 1분 셀프 견적: {ig_url}"
+        tags = tags[:5]
+        full_copy = f"{body}\n\n" + " ".join(f"#{t}" for t in tags)
+        quality = validate_channel_quality("instagram", full_copy, rules=rules)
+        return {
+            "ok": True,
+            "mode": mode,
+            "model": model_name,
+            "channel": "instagram",
+            "title_candidates": [],
+            "body": body,
+            "hashtags": tags,
+            "pinned_comment": pinned,
+            "full_copy": full_copy,
+            "quality_report": quality,
+        }
+
+    if ch == "youtube_shorts":
+        yt_shorts_url = "https://woojin-total-housing.pages.dev/?utm_source=youtube&utm_medium=shorts#reservation"
+        if parsed is not None:
+            titles = [_enforce_woojin_post_clean(t, rules)[0] for t in (parsed.title_candidates or []) if t.strip()][:3]
+            body, _ = _enforce_woojin_post_clean(parsed.body, rules)
+            pinned, _ = _enforce_woojin_post_clean(parsed.pinned_comment, rules)
+            tags = _clean_tags(parsed.hashtags, max_count=5, forbid_shorts=False, rules=rules)
+        else:
+            titles = [
+                f"{ctx['region']} {ctx['pyeong']} {ctx['topic']} 실물 마감 포인트 #shorts",
+                f"{ctx['topic']}, 자재와 시공 라인만 바꿔도 달라지는 공간 #shorts",
+                f"부산 {ctx['pyeong']} 인테리어 전 꼭 볼 마감 디테일 #shorts",
+            ]
+            body = f"{ctx['region']} {ctx['pyeong']} '{ctx['topic']}' 실준공 마감 디테일입니다.\n{ctx['summary']}"
+            pinned = f"▶ 무료 실측·2층 쇼룸 상담: {yt_shorts_url} | 대표전화 051-311-0141"
+            tags = ["shorts", "부산인테리어", "우진토탈하우징", "부산리모델링", "현대리바트"]
+        if yt_shorts_url not in body:
+            body = (
+                f"{body}\n\n---\n"
+                f"▶ 1분 셀프 견적·쇼룸 상담 예약: {yt_shorts_url}\n"
+                "▶ 대표전화: 051-311-0141 | 부산 사상구 강변대로 570, D동 7호 (평일 08:30~18:00 / 토 08:30~16:00)\n---"
+            )
+        tags = tags[:5]
+        full_copy = f"{body}\n\n" + " ".join(f"#{t}" for t in tags)
+        quality = validate_channel_quality("youtube_shorts", full_copy, title=titles[0] if titles else "", rules=rules)
+        return {
+            "ok": True,
+            "mode": mode,
+            "model": model_name,
+            "channel": "youtube_shorts",
+            "title_candidates": titles,
+            "body": body,
+            "hashtags": tags,
+            "pinned_comment": pinned,
+            "full_copy": full_copy,
+            "quality_report": quality,
+        }
+
+    if ch == "youtube_longform":
+        yt_lf_url = "https://woojin-total-housing.pages.dev/estimate?utm_source=youtube&utm_medium=longform"
+        if parsed is not None:
+            titles = [_enforce_woojin_post_clean(t, rules)[0] for t in (parsed.title_candidates or []) if t.strip()][:3]
+            body, _ = _enforce_woojin_post_clean(parsed.body, rules)
+            chapters = [_enforce_woojin_post_clean(c, rules)[0] for c in (parsed.chapters or []) if c.strip()]
+            pinned, _ = _enforce_woojin_post_clean(parsed.pinned_comment, rules)
+            tags = _clean_tags(parsed.hashtags, max_count=5, forbid_shorts=True, rules=rules)
+        else:
+            titles = [
+                f"{ctx['region']} {ctx['pyeong']} {ctx['topic']} 자재·공정 전체 공개",
+                f"{ctx['topic']} 실측부터 마감까지, 실패 없는 시공 기준 5가지",
+                f"[{ctx['region']} 실준공] {ctx['pyeong']} 리모델링 공정별 핵심 정리",
+            ]
+            chapters = [
+                "00:00 오프닝 및 현장 조건 요약",
+                "00:35 현관·복도 목공 평탄화 & 보닥필름",
+                "01:45 거실·주방 리바트·깜포르테 디테일",
+                "03:00 욕실 방수·600각 포세린·휴젠뜨",
+                "04:10 최종 공정 정리 및 2층 쇼룸 안내",
+            ]
+            body = f"{ctx['region']} {ctx['pyeong']} '{ctx['topic']}' 풀버전 시공 리뷰입니다.\n{ctx['summary']}"
+            pinned = f"▶ 1분 셀프 견적 확인: {yt_lf_url} | 대표전화 051-311-0141"
+            tags = ["부산인테리어", "우진토탈하우징", "부산리모델링", "사상구인테리어", "현대리바트"]
+        if yt_lf_url not in body:
+            ch_txt = "\n".join(chapters)
+            body = (
+                f"▶ 1분 셀프 견적 · 2층 쇼룸 무료 상담 예약: {yt_lf_url}\n"
+                f"▶ 대표전화: 051-311-0141 | 부산 사상구 강변대로 570, D동 7호 (평일 08:30~18:00 / 토 08:30~16:00)\n\n"
+                f"{body}\n\n[타임라인]\n{ch_txt}"
+            )
+        full_copy = f"{body}\n\n" + " ".join(f"#{t}" for t in tags[:5])
+        quality = validate_channel_quality("youtube_longform", full_copy, title=titles[0] if titles else "", rules=rules)
+        return {
+            "ok": True,
+            "mode": mode,
+            "model": model_name,
+            "channel": "youtube_longform",
+            "title_candidates": titles,
+            "chapters": chapters,
+            "body": body,
+            "hashtags": tags[:5],
+            "pinned_comment": pinned,
+            "full_copy": full_copy,
+            "quality_report": quality,
+        }
+
+    # GBP (Google Business Profile) — strictly zero phone numbers & zero URLs in body
+    if parsed is not None:
+        body, _ = _enforce_woojin_post_clean(parsed.body, rules)
+    else:
+        body = (
+            f"우진토탈하우징(우진인테리어디자인)은 {ctx['region']} {ctx['pyeong']} '{ctx['topic']}' 현장을 정품 자재와 전담 시공 기준으로 완성했습니다.\n\n"
+            f"{ctx['summary']}\n\n"
+            "부산 사상구 엄궁동 1층 건자재 도소매 매장과 2층 예약제 인테리어 상담 쇼룸에서 현대리바트·LX하우시스·현대L&C 실물 자재를 직접 비교하며 1:1 도면 상담을 받아보실 수 있습니다.\n"
+            "하단 버튼을 통해 1분 셀프 견적 또는 상담 예약을 이용해 주세요."
+        )
+    # Hard-strip any accidental phone number or URL from GBP body
+    body = re.sub(r"https?://\S+", "", body)
+    body = re.sub(r"0\d{1,2}-\d{3,4}-\d{4}", "", body)
+    body = re.sub(r"\n{3,}", "\n\n", body).strip()
+    quality = validate_channel_quality("gbp", body, rules=rules)
+    return {
+        "ok": True,
+        "mode": mode,
+        "model": model_name,
+        "channel": "gbp",
+        "title_candidates": [],
+        "body": body,
+        "cta_button_label": "자세히 알아보기 (홈페이지 셀프 견적 연결)",
+        "hashtags": [],
+        "pinned_comment": "",
+        "full_copy": body,
+        "quality_report": quality,
+    }
+
+
+# ---------------------------------------------------------------------------
+# 4. Multi-Channel OSMU Draft (`POST /api/ai/multi-channel-draft`)
+# ---------------------------------------------------------------------------
+def generate_multi_channel_draft(
+    *,
+    channels: List[str],
+    project_slug: str = "",
+    topic: str = "",
+    region: str = "",
+    pyeong: str = "",
+    main_keywords: Optional[List[str]] = None,
+    field_notes: str = "",
+    photo_count: int = 25,
+    signature_variant: str = "auto",
+    facebook_post_type: str = "case_story",
+    client_factory: Optional[Callable[[str], Any]] = None,
+) -> Dict[str, Any]:
+    req_channels = [str(c).strip().lower() for c in (channels or []) if str(c).strip()]
+    if not req_channels:
+        req_channels = ["blog", "facebook", "instagram", "youtube_shorts"]
+
+    results: Dict[str, Any] = {}
+    signals: Dict[str, str] = {}
+
+    for ch in req_channels:
+        if ch == "blog":
+            r = generate_blog_draft(
+                project_slug=project_slug,
+                topic=topic,
+                region=region,
+                pyeong=pyeong,
+                main_keywords=main_keywords,
+                field_notes=field_notes,
+                photo_count=photo_count,
+                signature_variant=signature_variant,
+                client_factory=client_factory,
+            )
+            results["blog"] = r
+            signals["blog"] = (r.get("quality_report") or {}).get("signal", "GREEN")
+        elif ch == "facebook":
+            r = generate_facebook_draft(
+                project_slug=project_slug,
+                post_type=facebook_post_type,
+                topic=topic,
+                field_notes=field_notes,
+                client_factory=client_factory,
+            )
+            results["facebook"] = r
+            signals["facebook"] = (r.get("quality_report") or {}).get("signal", "GREEN")
+        elif ch in ("instagram", "youtube_shorts", "youtube_longform", "gbp"):
+            r = generate_channel_draft(
+                channel=ch,
+                project_slug=project_slug,
+                topic=topic,
+                field_notes=field_notes,
+                client_factory=client_factory,
+            )
+            results[ch] = r
+            signals[ch] = (r.get("quality_report") or {}).get("signal", "GREEN")
+        elif ch == "geo":
+            r = generate_geo_brief(
+                project_slug=project_slug,
+                topic=topic or f"{region} {pyeong} 리모델링",
+                raw_facts=field_notes,
+                client_factory=client_factory,
+            )
+            results["geo"] = r
+            signals["geo"] = "GREEN" if r.get("ok") else "YELLOW"
+
+    return {
+        "ok": True,
+        "model": resolve_gemini_model(),
+        "channelsGenerated": list(results.keys()),
+        "signals": signals,
+        "drafts": results,
+    }
+
+
+# ---------------------------------------------------------------------------
+# 5. SQLite `ai_writing_drafts` CRUD (Local Vault — Never Auto-Publishes)
+# ---------------------------------------------------------------------------
+def save_ai_draft(
+    *,
+    channel: str,
+    title: str,
+    body: str,
+    project_slug: str = "",
+    topic: str = "",
+    tags: Optional[List[str]] = None,
+    first_comment: str = "",
+    cta_block: str = "",
+    mode: str = "local_fallback",
+    quality: Optional[Dict[str, Any]] = None,
+    meta: Optional[Dict[str, Any]] = None,
+) -> Dict[str, Any]:
+    now_iso = datetime.now(KST).isoformat()
+    with write_tx() as conn:
+        cur = conn.execute(
+            """
+            INSERT INTO ai_writing_drafts
+              (channel, project_slug, topic, title, body, tags_json, first_comment, cta_block, mode, quality_json, meta_json, created_at, updated_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                (channel or "blog").strip().lower(),
+                (project_slug or "").strip(),
+                (topic or "").strip(),
+                (title or "").strip(),
+                body or "",
+                json.dumps(tags or [], ensure_ascii=False),
+                first_comment or "",
+                cta_block or "",
+                mode or "local_fallback",
+                json.dumps(quality or {}, ensure_ascii=False),
+                json.dumps(meta or {}, ensure_ascii=False),
+                now_iso,
+                now_iso,
+            ),
+        )
+        draft_id = int(cur.lastrowid)
+    return get_ai_draft(draft_id) or {"ok": True, "id": draft_id}
+
+
+def _row_to_draft_dict(row: Any) -> Dict[str, Any]:
+    d = dict(row)
+    for jcol, out_key, default in (
+        ("tags_json", "tags", []),
+        ("quality_json", "quality", {}),
+        ("meta_json", "meta", {}),
+    ):
+        try:
+            d[out_key] = json.loads(d.pop(jcol) or "null") or default
+        except Exception:
+            d[out_key] = default
+    return d
+
+
+def list_ai_drafts(channel: str = "", q: str = "", limit: int = 30) -> Dict[str, Any]:
+    conn = get_conn()
+    try:
+        sql = "SELECT * FROM ai_writing_drafts WHERE 1=1"
+        params: List[Any] = []
+        if (channel or "").strip():
+            sql += " AND channel = ?"
+            params.append(channel.strip().lower())
+        if (q or "").strip():
+            like = f"%{q.strip()}%"
+            sql += " AND (title LIKE ? OR body LIKE ? OR topic LIKE ? OR project_slug LIKE ?)"
+            params.extend([like, like, like, like])
+        sql += " ORDER BY updated_at DESC, id DESC LIMIT ?"
+        params.append(max(1, min(int(limit or 30), 100)))
+        rows = conn.execute(sql, params).fetchall()
+    finally:
+        conn.close()
+    items = [_row_to_draft_dict(r) for r in rows]
+    return {"ok": True, "count": len(items), "items": items}
+
+
+def get_ai_draft(draft_id: int) -> Optional[Dict[str, Any]]:
+    conn = get_conn()
+    try:
+        row = conn.execute("SELECT * FROM ai_writing_drafts WHERE id = ?", (int(draft_id),)).fetchone()
+    finally:
+        conn.close()
+    if not row:
+        return None
+    return {"ok": True, "item": _row_to_draft_dict(row)}
+
+
+def delete_ai_draft(draft_id: int) -> Dict[str, Any]:
+    with write_tx() as conn:
+        cur = conn.execute("DELETE FROM ai_writing_drafts WHERE id = ?", (int(draft_id),))
+        deleted = cur.rowcount > 0
+    return {"ok": deleted, "id": int(draft_id), "deleted": deleted}

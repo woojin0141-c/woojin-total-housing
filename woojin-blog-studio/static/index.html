@@ -18,7 +18,7 @@
         </div>
         <div class="sidebar-brand-sub">
           <span>전사 마케팅 · AI 검색 · 포털 관제</span>
-          <span class="version-tag">v4.1</span>
+          <span class="version-tag">v4.5</span>
         </div>
       </div>
 
@@ -27,7 +27,7 @@
           <span class="side-menu-icon">🏠</span>
           <span class="side-menu-text">
             <span>오늘의 관제실</span>
-            <span class="side-menu-hint">5대 신호등 · 추천 작업 TOP 3</span>
+            <span class="side-menu-hint">6대 신호등 · 제한시간 · TOP 3</span>
           </span>
         </button>
 
@@ -42,8 +42,8 @@
         <button class="side-menu-btn" data-menu="menu-marketing" onclick="switchMenu('menu-marketing')">
           <span class="side-menu-icon">📣</span>
           <span class="side-menu-text">
-            <span>마케팅 · 3채널 스튜디오</span>
-            <span class="side-menu-hint">블로그 · 유튜브 · 인스타 · 현장표</span>
+            <span>마케팅 · 4채널 스튜디오</span>
+            <span class="side-menu-hint">블로그 · 유튜브 · 인스타 · 페북</span>
           </span>
         </button>
 
@@ -83,14 +83,18 @@
         </div>
 
         <div class="quick-bar" aria-label="원클릭 빠른 실행">
+          <button class="quick-btn" onclick="quickGoAiWritingStudio()">✨ 통합 글쓰기</button>
           <button class="quick-btn" onclick="quickGoBlogCheck()">📝 블로그 검사</button>
           <button class="quick-btn" onclick="quickGoInstaCheck()">📸 인스타 검사</button>
+          <button class="quick-btn" onclick="quickGoFacebook()">📘 페북 발행</button>
           <button class="quick-btn" onclick="quickGoShortsStudio()">🎬 숏츠 제작</button>
           <button id="btnQuickSyncAll" class="quick-btn" onclick="quickSyncAll()">🔄 전체 동기화</button>
           <button class="quick-btn" onclick="quickWeeklyReport()">📊 주간 리포트</button>
         </div>
 
         <div class="topbar-right">
+          <div id="geminiLiveBadge" class="status-pill" title="실시간 Gemini API 상태">Gemini 확인 중...</div>
+          <button id="btnTestGeminiConn" class="btn btn-sm" onclick="testGeminiApiConnection()">🔌 API 연결 테스트</button>
           <div id="healthPill" class="status-pill">연결 확인 중...</div>
           <button id="btnToggleHelpTop" class="btn btn-sm" onclick="toggleHelpSidebar()" title="우측 쉬운 설명서 열기/닫기">설명서 접기</button>
         </div>
@@ -114,16 +118,19 @@
               <div class="section-header">
                 <div>
                   <h1 class="section-title">🏠 오늘의 관제실</h1>
-                  <p id="homeUpdatedDesc" class="section-desc">우진토탈하우징 홈페이지 · 네이버 블로그 · 유튜브 · 인스타그램 · 견적 포털 상태를 10초 만에 확인합니다.</p>
+                  <p id="homeUpdatedDesc" class="section-desc">우진토탈하우징 홈페이지 · 네이버 블로그 · 유튜브 · 인스타그램 · 페이스북 · 견적 포털 상태를 10초 만에 확인합니다.</p>
                 </div>
                 <div class="no-print" style="display:flex; gap:8px; flex-wrap:wrap;">
+                  <button class="btn btn-sm" onclick="runSystemSelfCheck()">🩺 시스템 자가진단</button>
                   <button class="btn btn-sm" onclick="loadHomeSummary(true)">실시간 상태 점검</button>
                   <button class="btn btn-primary btn-sm" onclick="quickSyncAll()">전체 새로고침</button>
                 </div>
               </div>
 
-              <!-- Top 5 Traffic-Light Cards -->
-              <div id="homeLightsGrid" class="grid grid-5 mb-12">
+              <div id="selfCheckPanel" class="card mb-12 no-print" style="display:none;"></div>
+
+              <!-- Top 6 Traffic-Light Cards -->
+              <div id="homeLightsGrid" class="grid grid-3 mb-12">
                 <div class="card card-surface"><div class="text-muted">신호등 불러오는 중...</div></div>
               </div>
 
@@ -273,6 +280,7 @@
             <!-- ================================================================ -->
             <section id="menu-marketing" class="menu-section">
               <div class="segment-bar no-print" role="tablist" aria-label="마케팅 3채널 세부 메뉴">
+                <button class="nav-tab" data-tab="tab11" onclick="switchTab('tab11')">✨ Gemini 통합 글쓰기</button>
                 <button class="nav-tab active" data-tab="tab1" onclick="switchTab('tab1')">네이버 블로그</button>
                 <button class="nav-tab" data-tab="tab3" onclick="switchTab('tab3')">발행 전 1분 검사</button>
                 <button class="nav-tab" data-tab="tab4" onclick="switchTab('tab4')">키워드 발굴</button>
@@ -288,6 +296,130 @@
                 <button class="pill-btn active" data-blog-sub="tab1" onclick="switchTab('tab1')">📊 블로그 종합 점수 · 통계 엑셀</button>
                 <button class="pill-btn" data-tab="tab2" data-blog-sub="tab2" onclick="switchTab('tab2')">🔒 전체 글 관리 · 49편 보호 잠금 · 수정 기록</button>
               </div>
+
+              <!-- ==================== TAB 11: ✨ GEMINI UNIFIED WRITING STUDIO (v4.2) ==================== -->
+              <section id="tab11" class="tab-panel">
+                <div class="section-header">
+                  <div>
+                    <h1 class="section-title">✨ Gemini 통합 글쓰기 스튜디오 (전 채널 OSMU)</h1>
+                    <p class="section-desc">현장 1건 또는 자유 주제 입력만으로 네이버 블로그 풀 초안 · 페이스북 · 인스타 · 유튜브 · 구글 비즈니스 · AI 검색(GEO) 원고를 한 번에 생성하고 품질 게이트로 자동 검증합니다.</p>
+                  </div>
+                  <div class="no-print" style="display:flex; gap:6px; flex-wrap:wrap;">
+                    <button class="btn btn-sm" onclick="testGeminiApiConnection()">🔌 Gemini 연결 확인</button>
+                    <button class="btn btn-sm" onclick="loadAiDraftsVault()">📂 보관함 새로고침</button>
+                  </div>
+                </div>
+
+                <div class="grid grid-editor mb-12">
+                  <!-- Left Input Panel -->
+                  <div class="card">
+                    <div class="card-title"><span>① 현장 선택 · 입력 조건</span><span class="text-muted">51건+ 실준공 사례 연동</span></div>
+                    <div class="mb-12">
+                      <label class="field-label">홈페이지 시공 현장 선택 (미작성 현장 우선 표시)</label>
+                      <select id="aiStudioProjectSelect" class="status-select" style="width:100%;" onchange="onAiStudioProjectChanged()">
+                        <option value="">-- 자유 주제 직접 입력 모드 --</option>
+                      </select>
+                    </div>
+                    <div class="mb-12">
+                      <label class="field-label">주제 / 현장명</label>
+                      <input id="aiStudioTopic" type="text" placeholder="예: 엄궁 더샵 리오몬트 34평 신축 입주 맞춤 시공" />
+                    </div>
+                    <div style="display:grid; grid-template-columns:1fr 1fr 90px; gap:8px;" class="mb-12">
+                      <div>
+                        <label class="field-label">지역</label>
+                        <input id="aiStudioRegion" type="text" placeholder="부산 사상구" />
+                      </div>
+                      <div>
+                        <label class="field-label">평형</label>
+                        <input id="aiStudioPyeong" type="text" placeholder="34평형" />
+                      </div>
+                      <div>
+                        <label class="field-label">사진 수</label>
+                        <input id="aiStudioPhotoCount" type="number" min="20" max="30" value="25" />
+                      </div>
+                    </div>
+                    <div class="mb-12">
+                      <label class="field-label">핵심 키워드 (쉼표 구분)</label>
+                      <input id="aiStudioKeywords" type="text" placeholder="예: 부산 사상구 인테리어, 34평 리모델링, 보닥필름" />
+                    </div>
+                    <div class="mb-12">
+                      <label class="field-label">현장 메모 (특이사항 · 자재 · 예산 포인트)</label>
+                      <textarea id="aiStudioFieldNotes" rows="3" placeholder="예: 현대리바트 M100 주방, 백조씽크 깜포르테, 9mm 문선, 600각 포세린 욕실 2개소"></textarea>
+                    </div>
+                    <div class="mb-12">
+                      <label class="field-label">생성 대상 채널 선택</label>
+                      <div style="display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:6px; font-size:13px;">
+                        <label><input type="checkbox" name="aiStudioChannel" value="blog" checked /> 네이버 블로그 풀 초안</label>
+                        <label><input type="checkbox" name="aiStudioChannel" value="facebook" checked /> 페이스북 게시물</label>
+                        <label><input type="checkbox" name="aiStudioChannel" value="instagram" checked /> 인스타그램 캡션</label>
+                        <label><input type="checkbox" name="aiStudioChannel" value="youtube_shorts" checked /> 유튜브 제목·설명란</label>
+                        <label><input type="checkbox" name="aiStudioChannel" value="gbp" /> 구글 비즈니스 소식</label>
+                        <label><input type="checkbox" name="aiStudioChannel" value="geo" /> AI 검색(GEO) 요약·FAQ</label>
+                      </div>
+                    </div>
+                    <button id="btnAiRunMulti" class="btn btn-primary" style="width:100%; margin-bottom:8px;" onclick="runAiMultiChannelDraft()">✨ 선택 채널 한 번에 Gemini 글작성</button>
+                    <div style="display:flex; gap:4px; flex-wrap:wrap;">
+                      <button class="btn btn-sm" onclick="runAiSingleChannelDraft('blog')">블로그만</button>
+                      <button class="btn btn-sm" onclick="runAiSingleChannelDraft('facebook')">페이스북만</button>
+                      <button class="btn btn-sm" onclick="runAiSingleChannelDraft('instagram')">인스타만</button>
+                      <button class="btn btn-sm" onclick="runAiSingleChannelDraft('youtube_shorts')">유튜브만</button>
+                      <button class="btn btn-sm" onclick="runAiSingleChannelDraft('gbp')">GBP만</button>
+                      <button class="btn btn-sm" onclick="runAiSingleChannelDraft('geo')">GEO만</button>
+                    </div>
+                  </div>
+
+                  <!-- Right Result & Quality Panel -->
+                  <div class="card">
+                    <div class="card-title"><span>② 채널별 생성 결과 · 품질 검수</span><span class="text-muted">외부 무단 자동발행 없음</span></div>
+                    <div class="segment-bar mb-12" style="margin-bottom:10px; overflow-x:auto;">
+                      <button class="nav-tab active" data-ai-res-tab="blog" onclick="switchAiResultTab('blog')"><span class="ai-sig-dot"></span> 블로그</button>
+                      <button class="nav-tab" data-ai-res-tab="facebook" onclick="switchAiResultTab('facebook')"><span class="ai-sig-dot"></span> 페이스북</button>
+                      <button class="nav-tab" data-ai-res-tab="instagram" onclick="switchAiResultTab('instagram')"><span class="ai-sig-dot"></span> 인스타</button>
+                      <button class="nav-tab" data-ai-res-tab="youtube_shorts" onclick="switchAiResultTab('youtube_shorts')"><span class="ai-sig-dot"></span> 유튜브</button>
+                      <button class="nav-tab" data-ai-res-tab="gbp" onclick="switchAiResultTab('gbp')"><span class="ai-sig-dot"></span> GBP</button>
+                      <button class="nav-tab" data-ai-res-tab="geo" onclick="switchAiResultTab('geo')"><span class="ai-sig-dot"></span> GEO</button>
+                    </div>
+                    <div id="aiStudioResultBody">
+                      <div class="alert">좌측에서 현장 또는 주제를 입력하고 <strong>[✨ 선택 채널 한 번에 Gemini 글작성]</strong>을 클릭하면 각 채널별 맞춤 원고와 품질 게이트 신호등이 표시됩니다.</div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Bottom Drafts Vault -->
+                <div class="card">
+                  <div class="card-title">
+                    <span>💾 통합 글쓰기 초안 보관함 (SQLite 로컬 저장)</span>
+                    <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                      <select id="aiVaultChannelFilter" class="status-select" onchange="loadAiDraftsVault()">
+                        <option value="">전체 채널</option>
+                        <option value="blog">블로그</option>
+                        <option value="facebook">페이스북</option>
+                        <option value="instagram">인스타</option>
+                        <option value="youtube_shorts">유튜브</option>
+                        <option value="gbp">GBP</option>
+                        <option value="geo">GEO</option>
+                      </select>
+                      <input id="aiVaultSearchInput" type="text" placeholder="초안 검색..." style="width:160px; padding:4px 8px;" oninput="loadAiDraftsVault()" />
+                    </div>
+                  </div>
+                  <div class="table-wrap">
+                    <table>
+                      <thead>
+                        <tr>
+                          <th>채널</th>
+                          <th>제목 / 훅</th>
+                          <th>모드</th>
+                          <th>저장 시각</th>
+                          <th>작업</th>
+                        </tr>
+                      </thead>
+                      <tbody id="aiDraftsVaultTbody">
+                        <tr><td colspan="5" class="text-muted">초안 보관함을 불러오는 중입니다...</td></tr>
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </section>
 
               <!-- ==================== TAB 1: BLOG HEALTH ==================== -->
               <section id="tab1" class="tab-panel active">
@@ -527,6 +659,7 @@
                     <p class="section-desc">네이버에 올리기 전에 글만 붙여넣고 <strong>[검사하기]</strong>를 누르면 오타·겹침·말투·연락처·해시태그를 1초 만에 신호등으로 알려줍니다.</p>
                   </div>
                   <div class="no-print" style="display:flex; gap:6px; flex-wrap:wrap;">
+                    <button class="btn btn-ai btn-sm" onclick="quickGoAiWritingStudio()">✨ Gemini로 새 블로그 초안 작성</button>
                     <button class="btn btn-sm" onclick="clearDraftEditor()">새 글 쓰기</button>
                     <button class="btn btn-sm" onclick="loadSampleDraft()">예시 글 넣어보기</button>
                     <button class="btn btn-sm" onclick="saveServerDraft(true)">임시저장(직원공유)</button>
@@ -936,6 +1069,8 @@
                   <div class="card-title">
                     <span>✨ 발행 전 인스타 글(캡션) · 5태그 상한 · 우진 7대 오타 1분 검사기</span>
                     <div class="no-print" style="display:flex; gap:6px; flex-wrap:wrap;">
+                      <button class="btn btn-sm" onclick="quickGenerateIgCaptionFromStudio()">✨ Gemini로 인스타 캡션 새로 쓰기</button>
+                      <button class="btn btn-sm" onclick="quickConvertIgToFacebook()">✨ 페이스북 버전으로 변환</button>
                       <button class="btn btn-sm" onclick="loadSampleIgCaption()">오타·6태그 예시 넣기</button>
                       <button id="btnIgAiHybrid" class="btn btn-ai btn-sm" onclick="runIgAiHybridPolish()">✨ Gemini 하이브리드 제안</button>
                       <button class="btn btn-primary btn-sm" onclick="runIgCaptionCheck()">캡션 즉시 검사</button>
@@ -1109,6 +1244,7 @@
                     <input id="fbDraftLink" type="url" style="flex:1; min-width:220px; padding:8px 10px; border:1px solid #d4d4d8;" placeholder="첨부 링크 (선택, 예: https://woojin-total-housing.pages.dev/estimate)" value="https://woojin-total-housing.pages.dev/estimate" />
                     <input id="fbDraftPhotoUrl" type="url" style="flex:1; min-width:220px; padding:8px 10px; border:1px solid #d4d4d8;" placeholder="자동 첨부 사진 URL (https://...)" oninput="updateFbPhotoPreview()" />
                     <button class="btn btn-sm" onclick="checkFacebookDraft()">1분 품질 검사</button>
+                    <button class="btn btn-ai btn-sm" onclick="runFbTabGeminiPolish()">✨ Gemini 다듬기</button>
                     <button class="btn btn-sm" onclick="copyFacebookDraft()">검사본 복사</button>
                     <button class="btn btn-primary btn-sm" onclick="publishFacebookDraft()">공식 API로 사진+글 발행</button>
                   </div>
@@ -1149,7 +1285,7 @@
                 <div class="section-header">
                   <div>
                     <h1 class="section-title">📊 3채널 통합 &amp; 현장별 성과표 (ROI)</h1>
-                    <p id="roiSubtitle" class="section-desc">공식 홈페이지의 전체 시공 사례(39건+)를 자동 불러와 네이버 블로그 · 유튜브 · 인스타그램 성과를 현장별로 연결합니다.</p>
+                    <p id="roiSubtitle" class="section-desc">공식 홈페이지의 전체 시공 사례(51건+)를 자동 불러와 네이버 블로그 · 유튜브 · 인스타그램 성과를 현장별로 연결합니다.</p>
                   </div>
                   <div class="no-print" style="display:flex; gap:6px; flex-wrap:wrap;">
                     <button id="btnRoiDemoToggle" class="btn btn-sm" onclick="toggleSnsDemoMode()">샘플 미리보기: OFF</button>
@@ -1190,7 +1326,7 @@
                   </div>
                   <div class="grid ai-roi-controls">
                     <select id="aiRoiProjectSelect">
-                      <option value="">공식 홈페이지 시공 사례 선택 (39건+)...</option>
+                      <option value="">공식 홈페이지 시공 사례 선택 (51건+)...</option>
                     </select>
                     <button id="btnRoiAiHooks" class="btn btn-ai btn-sm" onclick="runRoiAiHooks()">✨ Gemini 하이브리드 제안 (쇼츠·릴스 3안)</button>
                     <button id="btnRoiAiGeo" class="btn btn-sm" onclick="runRoiAiGeoBrief()">🤖 AI 검색(GEO) 3줄 요약 &amp; FAQ</button>
@@ -1312,7 +1448,7 @@
                   </div>
 
                   <div class="toolbar no-print" style="margin-bottom:10px;">
-                    <button type="button" class="pill-btn active" data-shorts-src="site" onclick="setShortsSourceTab('site', this)">🏠 우리 시공 현장 (39건+)</button>
+                    <button type="button" class="pill-btn active" data-shorts-src="site" onclick="setShortsSourceTab('site', this)">🏠 우리 시공 현장 (51건+)</button>
                     <button type="button" class="pill-btn" data-shorts-src="hiroom" onclick="setShortsSourceTab('hiroom', this)">📝 공감·하자경고·썰 주제</button>
                     <button type="button" class="pill-btn" data-shorts-src="detail3d" onclick="setShortsSourceTab('detail3d', this)">📐 3D 시공 단면 주제</button>
                   </div>
@@ -1320,7 +1456,7 @@
                   <div class="grid grid-2 mb-12">
                     <div>
                       <div id="shortsSrcSiteBox">
-                        <label class="field-label">시공 현장 선택 (홈페이지 39건+ 자동 연동)</label>
+                        <label class="field-label">시공 현장 선택 (홈페이지 51건+ 자동 연동)</label>
                         <select id="shortsProjectSelect" onchange="onShortsProjectSelected()"></select>
                         <div id="shortsSelectedProjectInfo" class="text-muted" style="margin-top:6px;">현장을 선택하면 상세 정보가 표시됩니다.</div>
                       </div>
@@ -1751,8 +1887,9 @@
   </div>
 
   <script src="/static/app.js?v=4.2.1"></script>
-  <script src="/static/sns_tabs.js?v=4.4.0"></script>
-  <script src="/static/shorts_tab.js?v=4.3.0"></script>
-  <script src="/static/control_center.js?v=4.4.0"></script>
+  <script src="/static/sns_tabs.js?v=4.6.0"></script>
+  <script src="/static/shorts_tab.js?v=4.6.0"></script>
+  <script src="/static/ai_writing_studio.js?v=4.6.0"></script>
+  <script src="/static/control_center.js?v=4.6.0"></script>
 </body>
 </html>

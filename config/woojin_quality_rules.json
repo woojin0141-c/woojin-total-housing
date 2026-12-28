@@ -46,6 +46,8 @@
     "최저가",
     "할인",
     "특가",
+    "급매",
+    "파격할인",
     "이벤트",
     "초특가",
     "파격",
@@ -57,6 +59,31 @@
     "100% 보장",
     "가성비 최고"
   ],
+  "bannedDefensivePhrases": [
+    "동래점 쇼룸",
+    "해운대 로드숍",
+    "임대료 거품",
+    "아버지",
+    "2세 경영인",
+    "올라운더",
+    "합법",
+    "추진 중",
+    "LIVE SLOT"
+  ],
+  "aiSlopPhrases": [
+    "전문가의 손길",
+    "만족도가 높습니다",
+    "결론적으로",
+    "완벽하게 탈바꿈",
+    "인생 인테리어"
+  ],
+  "facebook": {
+    "maxHashtags": 5,
+    "recommendedMinHashtags": 3,
+    "requiredUtm": "utm_source=facebook",
+    "forbiddenUtms": ["utm_source=youtube", "utm_source=instagram"],
+    "forbiddenTags": ["#shorts"]
+  },
   "instagram": {
     "maxHashtags": 5,
     "recommendedMinHashtags": 3

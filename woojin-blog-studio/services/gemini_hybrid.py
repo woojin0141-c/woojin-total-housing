@@ -15,18 +15,21 @@ from __future__ import annotations
 import json
 import os
 import re
+import time
 from typing import Any, Callable, Dict, List, Optional
 
 from pydantic import BaseModel, Field
 
 from core.analyzer import BlogStudioAnalyzer, init_kiwi_singleton
 from core.db import STYLE_DNA_PATH
-from core.quality_rules import apply_typo_fixes, detect_typos, load_quality_rules
+from core.quality_rules import apply_typo_fixes, detect_typos, load_quality_rules, validate_channel_quality
 from engines.instagram_w_index import check_instagram_caption
 from services.project_sync import load_homepage_projects
 
 DEFAULT_GEMINI_MODEL = "gemini-helium"
 DEPRECATED_MODEL_PREFIXES = ("gemini-1.5", "gemini-2.0", "gemini-2.5", "gemini-4-argon")
+SUPPORTED_AI_CHANNELS = ["blog", "facebook", "instagram", "youtube", "gbp", "geo"]
+_LAST_GEMINI_ERROR: str = ""
 
 try:
     from google import genai as _google_genai  # type: ignore
@@ -91,21 +94,80 @@ def get_ai_hybrid_status() -> Dict[str, Any]:
     api_key = get_gemini_api_key()
     kiwi_inst, morph_engine = init_kiwi_singleton()
     rules = load_quality_rules()
+    configured = bool(api_key and _google_genai is not None)
     return {
         "ok": True,
+        "configured": configured,
+        "mode": "gemini_live" if configured else "local_fallback",
+        "last_error": _LAST_GEMINI_ERROR,
+        "supported_channels": list(SUPPORTED_AI_CHANNELS),
         "geminiConfigured": bool(api_key),
         "sdkAvailable": _google_genai is not None,
         "model": resolve_gemini_model(),
         "localEngineReady": True,
         "morphEngine": morph_engine if kiwi_inst is not None else "regex-fallback",
-        "qualityRulesVersion": rules.get("version", "4.0.0"),
-        "hybridReady": bool(api_key and _google_genai is not None),
+        "qualityRulesVersion": rules.get("version", "4.1.0"),
+        "hybridReady": configured,
         "setupHint": (
             "Gemini 하이브리드 AI가 연결되어 있습니다. 버튼 클릭 시에만 API를 호출합니다."
-            if (api_key and _google_genai is not None)
+            if configured
             else "GEMINI_API_KEY가 미설정 상태입니다. 기본 로컬 검사(100% 무료)와 로컬 자동 보정은 정상 작동하며, .env에 GEMINI_API_KEY를 추가하면 Gemini 고지능 제안을 바로 사용할 수 있습니다."
         ),
     }
+
+
+def test_gemini_connection(
+    client_factory: Optional[Callable[[str], Any]] = None,
+) -> Dict[str, Any]:
+    """Minimal-token live ping to verify Gemini API connectivity and latency."""
+    global _LAST_GEMINI_ERROR
+    api_key = get_gemini_api_key()
+    model_name = resolve_gemini_model()
+    if not api_key:
+        _LAST_GEMINI_ERROR = "GEMINI_API_KEY_NOT_CONFIGURED"
+        return {
+            "ok": False,
+            "configured": False,
+            "mode": "local_fallback",
+            "model": model_name,
+            "latency_ms": 0,
+            "reply": "",
+            "error": "GEMINI_API_KEY가 .env에 설정되지 않았습니다.",
+        }
+    t0 = time.perf_counter()
+    factory = client_factory or _default_client_factory
+    try:
+        client = factory(api_key)
+        interaction = client.interactions.create(
+            model=model_name,
+            input="Reply with OK only.",
+            store=False,
+        )
+        latency_ms = int(round((time.perf_counter() - t0) * 1000))
+        reply = (getattr(interaction, "output_text", None) or "").strip()[:60]
+        _LAST_GEMINI_ERROR = ""
+        return {
+            "ok": True,
+            "configured": True,
+            "mode": "gemini_live",
+            "model": model_name,
+            "latency_ms": latency_ms,
+            "reply": reply or "OK",
+            "error": "",
+        }
+    except Exception as exc:
+        latency_ms = int(round((time.perf_counter() - t0) * 1000))
+        err = str(exc)[:260]
+        _LAST_GEMINI_ERROR = err
+        return {
+            "ok": False,
+            "configured": True,
+            "mode": "local_fallback",
+            "model": model_name,
+            "latency_ms": latency_ms,
+            "reply": "",
+            "error": err,
+        }
 
 
 def _load_style_dna_summary() -> Dict[str, Any]:
@@ -169,19 +231,48 @@ def _call_gemini_structured(
         if raw_text.startswith("```"):
             raw_text = re.sub(r"^```(?:json)?\s*|\s*```$", "", raw_text, flags=re.DOTALL).strip()
         parsed = schema_cls.model_validate_json(raw_text)
+        global _LAST_GEMINI_ERROR
+        _LAST_GEMINI_ERROR = ""
         return parsed, model_name, ""
     except Exception as exc:
-        return None, model_name, str(exc)[:300]
+        err_msg = str(exc)[:300]
+        _LAST_GEMINI_ERROR = err_msg
+        return None, model_name, err_msg
 
 
 def _enforce_woojin_post_clean(text: str, rules: Dict[str, Any]) -> tuple[str, List[str]]:
-    """Guarantee Gemini output never re-introduces 7대 typos or legacy 동래점 showroom mentions."""
+    """Guarantee Gemini output never re-introduces 7대 typos, banned defensive/commercial phrases, or AI slop."""
     cleaned, notes = apply_typo_fixes(text or "", rules)
     for phrase in rules.get("legacyShowroomPhrases", ["동래점 쇼룸", "동래점"]):
         if phrase in cleaned:
             cleaned = cleaned.replace(phrase, "사상구 강변대로 570 쇼룸")
             notes.append(f"구 표현 교정: {phrase} → 사상구 강변대로 570 쇼룸")
-    return cleaned, notes
+
+    banned_replacements = {
+        "해운대 로드숍": "부산 사상구 2층 예약제 쇼룸",
+        "임대료 거품": "투명한 공정 기준",
+        "2세 경영인": "두 세대를 이어온 실무진",
+        "아버지": "오랜 현장 기반",
+        "올라운더": "전 공정 책임 시공",
+        "합법 계약": "표준 계약",
+        "합법": "표준",
+        "추진 중": "대응",
+        "LIVE SLOT": "상담 일정",
+        "최저가": "투명한 기준가",
+        "파격할인": "공정 최적화",
+        "특가": "표준 스펙",
+        "급매": "빠른 일정",
+        "전문가의 손길": "전담 시공팀의 정밀 마감",
+        "만족도가 높습니다": "실사용 편의성이 높습니다",
+        "결론적으로": "정리하면",
+        "완벽하게 탈바꿈": "깔끔하게 재구성",
+        "인생 인테리어": "오래 머물고 싶은 공간",
+    }
+    for bad, repl in banned_replacements.items():
+        if bad in cleaned:
+            cleaned = cleaned.replace(bad, repl)
+            notes.append(f"금지어/상투어 자동 치환: {bad} → {repl}")
+    return cleaned, list(dict.fromkeys(notes))
 
 
 # ---------------------------------------------------------------------------
@@ -252,7 +343,7 @@ def polish_content(
     client_factory: Optional[Callable[[str], Any]] = None,
 ) -> Dict[str, Any]:
     ch = (channel or "blog").strip().lower()
-    if ch not in ("blog", "instagram"):
+    if ch not in ("blog", "instagram", "facebook", "youtube", "gbp"):
         ch = "blog"
 
     rules = load_quality_rules()
@@ -270,6 +361,18 @@ def polish_content(
             "maxHashtags": local_stage1.get("maxHashtags", 5),
             "warnings": local_stage1.get("warnings", []),
             "typosDetected": detect_typos(f"{title}\n{body}", rules),
+        }
+    elif ch in ("facebook", "youtube", "gbp"):
+        gate_ch = "youtube_shorts" if ch == "youtube" else ch
+        gate = validate_channel_quality(gate_ch, body, title=title, rules=rules)
+        local_stage1 = gate
+        local_summary = {
+            "channel": ch,
+            "score": 95 if gate["signal"] == "GREEN" else (78 if gate["passed"] else 50),
+            "verdictCode": "PASS" if gate["passed"] else "WARN",
+            "hashtagCount": gate.get("hashtagCount", 0),
+            "warnings": gate.get("blockers", []) + gate.get("warnings", []),
+            "typosDetected": gate.get("typos", []),
         }
     else:
         az = analyzer or _get_shared_analyzer()

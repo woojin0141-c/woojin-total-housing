@@ -85,7 +85,7 @@ if (typeof HELP_GUIDES !== "undefined") {
         id: "h8-auto",
         title: "홈페이지 시공 사례 자동 연동",
         html: `
-          <p>공식 홈페이지(<code>woojin-total-housing</code>)의 전체 시공 사례(현재 39건+, 신규 추가 시 자동 반영)를 실시간으로 읽어 블로그·유튜브·인스타 성과를 현장 단위로 묶어 보여줍니다.</p>
+          <p>공식 홈페이지(<code>woojin-total-housing</code>)의 전체 시공 사례(현재 51건+, 신규 추가 시 자동 반영)를 실시간으로 읽어 블로그·유튜브·인스타·페이스북 성과를 현장 단위로 묶어 보여줍니다.</p>
         `,
       },
       {
@@ -1012,9 +1012,10 @@ function renderRoiTable() {
         : `<span class="text-muted">미제작</span>`;
       const covCls = r.channelsCovered >= 3 ? "badge-GREEN" : r.channelsCovered === 2 ? "badge-WARN" : "badge-WHITE";
       const shortsBtnCls = b.gradeCode === "GREEN" && !y.videoCount ? "btn-primary" : "";
-      const shortsBtnHtml = !y.videoCount
+      const multiWriteBtnHtml = `<button type="button" class="btn btn-sm no-print" style="min-height:30px;padding:3px 8px;font-size:12px;margin-right:4px;" onclick="openAiWritingForSlug('${escapeHtml(r.slug)}')">✨ 멀티채널 글쓰기</button>`;
+      const shortsBtnHtml = multiWriteBtnHtml + (!y.videoCount
         ? `<button type="button" class="btn btn-sm ${shortsBtnCls} no-print" style="min-height:30px;padding:3px 8px;font-size:12px;" onclick="openShortsStudioForSlug('${escapeHtml(r.slug)}')">🎬 숏츠 제작</button>`
-        : "";
+        : "");
 
       return `
         <tr>

@@ -391,10 +391,28 @@ def init_schema(conn):
         updated_at TEXT NOT NULL
     );
 
+    CREATE TABLE IF NOT EXISTS ai_writing_drafts (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        channel TEXT NOT NULL,
+        project_slug TEXT DEFAULT '',
+        topic TEXT DEFAULT '',
+        title TEXT DEFAULT '',
+        body TEXT NOT NULL,
+        tags_json TEXT DEFAULT '[]',
+        first_comment TEXT DEFAULT '',
+        cta_block TEXT DEFAULT '',
+        mode TEXT DEFAULT 'local_fallback',
+        quality_json TEXT DEFAULT '{}',
+        meta_json TEXT DEFAULT '{}',
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+    );
+
     CREATE INDEX IF NOT EXISTS idx_sns_contents_account ON sns_contents(account_id, published_at);
     CREATE INDEX IF NOT EXISTS idx_sns_metrics_content ON sns_content_metrics(content_pk, captured_at);
     CREATE INDEX IF NOT EXISTS idx_sns_audit_platform ON sns_api_audit_logs(platform, created_at);
     CREATE INDEX IF NOT EXISTS idx_sns_proj_map_slug ON sns_content_project_map(project_slug);
+    CREATE INDEX IF NOT EXISTS idx_ai_drafts_channel_updated ON ai_writing_drafts(channel, updated_at DESC);
     """)
     # Safe column migration for existing v1 studio.db edit_logs
     existing_cols = {r[1] for r in cur.execute("PRAGMA table_info(edit_logs)").fetchall()}

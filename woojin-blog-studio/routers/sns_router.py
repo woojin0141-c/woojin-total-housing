@@ -136,6 +136,7 @@ def sns_status():
             "skipRateThresholds": cfg["instagram"]["skip_rate_thresholds"],
             "forbiddenMetricsCount": len(cfg["instagram"]["forbidden_metrics"]),
         },
+        "facebook": FacebookCollector().is_configured(),
         "accounts": accounts,
         "scheduler": get_scheduler_status(),
         "recentAuditLogs": recent_audits,

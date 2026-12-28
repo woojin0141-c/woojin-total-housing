@@ -19,6 +19,7 @@ import httpx
 from fastapi import APIRouter, HTTPException, Query
 from pydantic import BaseModel
 
+from collectors.facebook_collector import FacebookCollector
 from collectors.instagram_collector import InstagramCollector
 from collectors.youtube_collector import YouTubeCollector, get_youtube_quota_status
 from core.db import (
@@ -235,6 +236,12 @@ def get_home_summary(probe_live: bool = Query(False)):
     ig_media = int((ig_ov.get("metrics") or {}).get("totalMedia", 0)) if ig_ov.get("ok") else 0
     ig_cfg = InstagramCollector().is_configured()
 
+    fb_col = FacebookCollector()
+    fb_ov = fb_col.get_overview_from_db()
+    fb_cfg = fb_ov.get("configured") or {}
+    fb_posts = int((fb_ov.get("page") or {}).get("postCount", 0))
+    fb_light = "GREEN" if (fb_cfg.get("hasToken") and fb_posts > 0) else ("YELLOW" if fb_cfg.get("hasToken") else "YELLOW")
+
     # GEO last audit summary
     geo_passed = 14
     geo_total = 14
@@ -389,6 +396,14 @@ def get_home_summary(probe_live: bool = Query(False)):
                 "subtext": f"분석 게시물 {ig_media}건" if ig_media > 0 else "토큰 연결 또는 Meta CSV 업로드 지원",
                 "targetMenu": "menu-marketing",
                 "targetTab": "tab7",
+            },
+            "facebook": {
+                "title": "페이스북 (인테리어 실무반)",
+                "light": fb_light,
+                "headline": f"API 연동 · 게시물 {fb_posts}건" if fb_cfg.get("hasToken") else "GEO 연결됨",
+                "subtext": "공식 Graph API 자동 발행 · 사진 첨부 지원",
+                "targetMenu": "menu-marketing",
+                "targetTab": "tab10",
             },
             "portal": {
                 "title": "계약 · 견적 포털 (V6.1)",
@@ -623,8 +638,20 @@ def delete_geo_citation(citation_id: int):
 # ============================================================
 @router.get("/portal-health")
 def get_portal_health(force: bool = Query(False)):
-    portal_res = _http_probe(CONTRACT_PORTAL_URL, force=force)
-    homepage_res = _http_probe(f"{HOMEPAGE_BASE_URL}/", force=force)
+    estimate_staff_url = f"{HOMEPAGE_BASE_URL}/estimate/?staff=1"
+    upload_url = f"{HOMEPAGE_BASE_URL}/upload/"
+    probe_urls = [
+        CONTRACT_PORTAL_URL,
+        f"{HOMEPAGE_BASE_URL}/",
+        estimate_staff_url,
+        upload_url,
+    ]
+    with ThreadPoolExecutor(max_workers=len(probe_urls)) as pool:
+        portal_res, homepage_res, estimate_res, upload_res = list(
+            pool.map(lambda u: _http_probe(u, force=force), probe_urls)
+        )
+
+    projects_count = int(load_homepage_projects().get("count", 51) or 51)
 
     shortcuts = [
         {
@@ -639,17 +666,25 @@ def get_portal_health(force: bool = Query(False)):
             "id": "official-homepage",
             "title": "우진토탈하우징 공식 홈페이지",
             "badge": "대표 채널",
-            "description": "39건+ 실준공 시공 사례, 전문 가이드 9편, 지역 허브 6곳, 무료 상담 예약",
+            "description": f"{projects_count}건+ 실준공 시공 사례, 전문 가이드 14편, 지역 허브 6곳, 무료 상담 예약",
             "url": f"{HOMEPAGE_BASE_URL}/",
             "health": homepage_res,
+        },
+        {
+            "id": "staff-estimate",
+            "title": "직원용 셀프견적 · 내부 견적함 (/estimate?staff=1)",
+            "badge": "내부 전용",
+            "description": "평형·공정별 자동 견적 산출, 내부 견적 보관함 및 계약서 생성 모드",
+            "url": estimate_staff_url,
+            "health": estimate_res,
         },
         {
             "id": "mobile-upload",
             "title": "모바일 현장 사진 업로드 (/upload)",
             "badge": "비공개 전용",
             "description": "현장에서 찍은 사진을 바로 업로드하는 사내 전용 페이지 (검색엔진 4중 비노출)",
-            "url": f"{HOMEPAGE_BASE_URL}/upload/",
-            "health": None,
+            "url": upload_url,
+            "health": upload_res,
         },
         {
             "id": "google-drive",
@@ -682,6 +717,8 @@ def get_portal_health(force: bool = Query(False)):
         "checkedAt": datetime.now(KST).strftime("%Y-%m-%d %H:%M:%S"),
         "portal": portal_res,
         "homepage": homepage_res,
+        "estimate": estimate_res,
+        "upload": upload_res,
         "shortcuts": shortcuts,
     }
 
@@ -751,4 +788,85 @@ def get_system_overview():
             },
         },
         "staffGuideMarkdown": guide_md,
+    }
+
+
+@router.get("/self-check")
+def run_system_self_check():
+    """Real-time full-system diagnostic check for Control Center v4.5."""
+    checks: List[Dict[str, Any]] = []
+
+    # 1) SQLite integrity & WAL & locked posts
+    conn = get_conn()
+    try:
+        integrity = str(conn.execute("PRAGMA integrity_check").fetchone()[0])
+        jmode = str(conn.execute("PRAGMA journal_mode").fetchone()[0]).lower()
+        locked_cnt = int(conn.execute("SELECT COUNT(*) FROM posts WHERE is_locked = 1").fetchone()[0])
+        total_cnt = int(conn.execute("SELECT COUNT(*) FROM posts").fetchone()[0])
+    finally:
+        conn.close()
+
+    checks.append({
+        "name": "SQLite DB 무결성 · WAL",
+        "ok": integrity == "ok" and jmode == "wal",
+        "level": "GREEN" if (integrity == "ok" and jmode == "wal") else "RED",
+        "detail": f"integrity={integrity}, mode={jmode}, 전체 {total_cnt}편 / 보호잠금 {locked_cnt}편",
+    })
+
+    # 2) Rolling backups
+    backup_dir = DB_BACKUP_DIR
+    backup_files = [f for f in os.listdir(backup_dir) if f.endswith(".db")] if os.path.isdir(backup_dir) else []
+    checks.append({
+        "name": "무중단 DB 자동 백업",
+        "ok": len(backup_files) > 0,
+        "level": "GREEN" if len(backup_files) >= 1 else "YELLOW",
+        "detail": f"보관 백업 {len(backup_files)}개 (최대 14일 롤링)",
+    })
+
+    # 3) Live homepage + estimate + contract portal probes (parallel)
+    hp_url = f"{HOMEPAGE_BASE_URL}/"
+    est_url = f"{HOMEPAGE_BASE_URL}/estimate/"
+    with ThreadPoolExecutor(max_workers=3) as pool:
+        hp_res, est_res, pt_res = list(pool.map(lambda u: _http_probe(u, force=True), [hp_url, est_url, CONTRACT_PORTAL_URL]))
+
+    checks.append({
+        "name": "공식 홈페이지 · 셀프견적기",
+        "ok": bool(hp_res.get("ok") and est_res.get("ok")),
+        "level": "GREEN" if (hp_res.get("ok") and est_res.get("ok")) else "RED",
+        "detail": f"메인 HTTP {hp_res.get('statusCode')} · /estimate HTTP {est_res.get('statusCode')}",
+    })
+    checks.append({
+        "name": "직원 견적 · 계약 포털",
+        "ok": bool(pt_res.get("ok")),
+        "level": "GREEN" if pt_res.get("ok") else "RED",
+        "detail": f"HTTP {pt_res.get('statusCode')} ({pt_res.get('latencyMs', '-')}ms)",
+    })
+
+    # 4) 4-channel API token readiness
+    yt_cfg = YouTubeCollector().is_configured()
+    ig_cfg = InstagramCollector().is_configured()
+    fb_cfg = FacebookCollector().is_configured()
+    has_naver_ad = bool(os.getenv("NAVER_SEARCHAD_ACCESS_LICENSE", "").strip())
+
+    checks.append({
+        "name": "4채널 공식 API 연동 상태",
+        "ok": bool(yt_cfg.get("apiKeyConfigured") or fb_cfg.get("hasToken")),
+        "level": "GREEN" if (fb_cfg.get("hasToken") and has_naver_ad) else "YELLOW",
+        "detail": (
+            f"네이버광고 {'ON' if has_naver_ad else 'OFF'} · "
+            f"유튜브 {'ON' if yt_cfg.get('apiKeyConfigured') else 'OFF'} · "
+            f"인스타 {'ON' if ig_cfg.get('graphApiConfigured') else 'OFF'} · "
+            f"페이스북 {'ON' if fb_cfg.get('hasToken') else 'OFF'}"
+        ),
+    })
+
+    passed = sum(1 for c in checks if c["ok"])
+    return {
+        "ok": True,
+        "version": "4.5.0",
+        "checkedAt": datetime.now(KST).strftime("%Y-%m-%d %H:%M:%S KST"),
+        "passed": passed,
+        "total": len(checks),
+        "allGreen": passed == len(checks),
+        "checks": checks,
     }

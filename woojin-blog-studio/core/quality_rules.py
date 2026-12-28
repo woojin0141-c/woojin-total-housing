@@ -112,3 +112,100 @@ def apply_typo_fixes(text: str, rules: Dict[str, Any] | None = None) -> Tuple[st
             fixed = new_fixed
             notes.append(f"오타 자동교정: {wrong} → {right}")
     return fixed, list(dict.fromkeys(notes))
+
+
+
+def validate_channel_quality(
+    channel: str,
+    text: str,
+    title: str = "",
+    rules: Dict[str, Any] | None = None,
+) -> Dict[str, Any]:
+    """
+    Unified channel quality gate for facebook, instagram, youtube_shorts, youtube_longform, gbp, blog, geo.
+    Enforces Woojin 7-typo standard, banned defensive/commercial/AI-slop phrases, channel UTMs, and NAP consistency.
+    """
+    cfg = rules or load_quality_rules()
+    ch = (channel or "facebook").strip().lower()
+    combined = f"{title}\n{text}".strip()
+    typos = detect_typos(combined, cfg)
+
+    banned_defensive = [
+        p for p in (cfg.get("bannedDefensivePhrases") or [
+            "동래점 쇼룸", "해운대 로드숍", "임대료 거품", "아버지", "2세 경영인",
+            "올라운더", "합법", "추진 중", "LIVE SLOT",
+        ])
+        if p and p in combined
+    ]
+    banned_commercial = [
+        p for p in ("최저가", "특가", "급매", "파격할인")
+        if p in combined
+    ]
+    ai_slop = [
+        p for p in (cfg.get("aiSlopPhrases") or [
+            "전문가의 손길", "만족도가 높습니다", "결론적으로", "완벽하게 탈바꿈", "인생 인테리어",
+        ])
+        if p and p in combined
+    ]
+    hashtags = re.findall(r"#[^\s#]+", combined)
+    warnings: List[str] = []
+    blockers: List[str] = []
+
+    if typos:
+        blockers.append(f"7대 표준 표기 오타 감지: {', '.join(t['wrong'] + '→' + t['right'] for t in typos)}")
+    if banned_defensive:
+        blockers.append(f"금지/반려 표현 감지: {', '.join(banned_defensive)}")
+    if banned_commercial:
+        blockers.append(f"금지 상업어 감지: {', '.join(banned_commercial)}")
+    if ai_slop:
+        warnings.append(f"AI 상투어 감지: {', '.join(ai_slop)}")
+
+    if ch == "facebook":
+        fb_cfg = cfg.get("facebook") or {}
+        if "utm_source=youtube" in combined or "utm_source=instagram" in combined:
+            blockers.append("타 채널 UTM(youtube/instagram) 혼입 차단 — utm_source=facebook을 사용하세요.")
+        if any(t.lower() == "#shorts" for t in hashtags):
+            blockers.append("페이스북 게시물에 #shorts 태그는 사용할 수 없습니다.")
+        if "utm_source=facebook" not in combined:
+            warnings.append("페이스북 전용 UTM(utm_source=facebook) 링크 포함을 권장합니다.")
+        if len(hashtags) > int(fb_cfg.get("maxHashtags", 5)):
+            warnings.append(f"해시태그 {len(hashtags)}개 (권장 3~5개)")
+        if "051-311-0141" not in combined:
+            warnings.append("공식 대표전화(051-311-0141) 누락")
+    elif ch == "instagram":
+        if any(t.lower() == "#shorts" for t in hashtags):
+            blockers.append("인스타그램 캡션에 #shorts 태그는 사용할 수 없습니다.")
+        if len(hashtags) > 5:
+            blockers.append(f"인스타그램 해시태그 5개 상한 초과 ({len(hashtags)}개)")
+        if "utm_source=youtube" in combined:
+            blockers.append("인스타그램에 youtube UTM 혼입 차단")
+        if "utm_source=instagram" not in combined:
+            warnings.append("인스타그램 전용 UTM(utm_source=instagram&utm_medium=reels) 권장")
+    elif ch == "youtube_shorts":
+        if "utm_source=youtube&utm_medium=shorts#reservation" not in combined and "woojin-total-housing.pages.dev" not in combined:
+            warnings.append("유튜브 쇼츠 전환 링크/안내 누락")
+        if len(hashtags) > 5:
+            warnings.append(f"유튜브 해시태그 5개 이하 권장 (현재 {len(hashtags)}개)")
+    elif ch == "youtube_longform":
+        if "utm_source=youtube&utm_medium=longform" not in combined:
+            warnings.append("유튜브 롱폼 전용 UTM(utm_source=youtube&utm_medium=longform) 권장")
+    elif ch == "gbp":
+        if re.search(r"0\d{1,2}-\d{3,4}-\d{4}", combined):
+            blockers.append("구글 비즈니스 프로필 본문에는 전화번호를 직접 기재할 수 없습니다 (버튼 사용).")
+        if re.search(r"https?://", combined):
+            blockers.append("구글 비즈니스 프로필 본문에는 URL을 직접 기재할 수 없습니다 (CTA 버튼 사용).")
+
+    passed = len(blockers) == 0
+    signal = "GREEN" if (passed and len(warnings) == 0) else ("YELLOW" if passed else "RED")
+    return {
+        "channel": ch,
+        "passed": passed,
+        "signal": signal,
+        "typos": typos,
+        "bannedDefensive": banned_defensive,
+        "bannedCommercial": banned_commercial,
+        "aiSlop": ai_slop,
+        "hashtagCount": len(hashtags),
+        "blockers": blockers,
+        "warnings": warnings,
+    }

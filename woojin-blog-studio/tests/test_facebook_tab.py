@@ -87,3 +87,23 @@ def test_blog_recommendations_and_auto_photos():
         assert d2["ok"] is True
         assert len(d2["photos"]) >= 1
         assert "051-311-0141" in d2["body"]
+
+
+def test_control_center_v45_self_check_and_facebook_light():
+    with TestClient(app) as client:
+        r_home = client.get("/api/center/home-summary")
+        assert r_home.status_code == 200
+        lights = r_home.json().get("lights") or {}
+        assert "facebook" in lights
+        assert lights["facebook"]["targetTab"] == "tab10"
+
+        r_sns = client.get("/api/sns/status")
+        assert r_sns.status_code == 200
+        assert "facebook" in r_sns.json()
+
+        r_sc = client.get("/api/center/self-check")
+        assert r_sc.status_code == 200
+        sc = r_sc.json()
+        assert sc["ok"] is True
+        assert sc["version"] == "4.5.0"
+        assert len(sc["checks"]) == 5
