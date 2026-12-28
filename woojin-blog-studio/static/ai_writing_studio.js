@@ -50,54 +50,62 @@ if (typeof HELP_GUIDES !== "undefined") {
   };
 }
 
-// ---------- TOP BAR GEMINI LIVE STATUS & CONNECTION PING ----------
+// ---------- TOP BAR MULTI-AI ENGINE STATUS CHIPS & CONNECTION PING ----------
+function _paintEngineChip(el, label, info) {
+  if (!el || !info) return;
+  if (info.enabled) {
+    el.textContent = `🟢 ${label} 활성`;
+    el.style.background = "#dcfce7";
+    el.style.color = "#166534";
+    el.title = `${label} 활성 (${info.model || ""}) · .env: ${info.envVar || ""}`;
+  } else {
+    el.textContent = `⚪ ${label} 미설정`;
+    el.style.background = "#f4f4f5";
+    el.style.color = "#71717a";
+    el.title = `미설정 — .env에 ${info.envVar || ""} 추가 시 자동 활성화`;
+  }
+}
+
 async function refreshGeminiStatusBadge() {
-  const badge = document.getElementById("geminiLiveBadge");
-  if (!badge) return;
   try {
     const res = await fetch("/api/ai/status");
     const data = await res.json();
     aiStudioState.lastStatus = data;
-    if (data && data.mode === "gemini_live") {
-      badge.textContent = `🟢 Gemini 실연동 (${data.model || "gemini-helium"})`;
-      badge.style.background = "#dcfce7";
-      badge.style.color = "#166534";
-    } else {
-      badge.textContent = "🟡 로컬 폴백 · API 키 확인";
-      badge.style.background = "#fef3c7";
-      badge.style.color = "#92400e";
-    }
-  } catch (_) {
-    badge.textContent = "🟡 Gemini 상태 미확인";
-  }
+    const engines = data.engines || {};
+    _paintEngineChip(document.getElementById("geminiLiveBadge"), "Gemini", engines.gemini);
+    _paintEngineChip(document.getElementById("claudeLiveBadge"), "Claude", engines.claude);
+    _paintEngineChip(document.getElementById("openaiLiveBadge"), "GPT", engines.openai);
+  } catch (_) {}
 }
 
 async function testGeminiApiConnection() {
   const btn = document.getElementById("btnTestGeminiConn");
   if (btn) btn.disabled = true;
   if (typeof showGlobalBanner === "function") {
-    showGlobalBanner("🔌 Gemini API 실시간 연결을 테스트하고 있습니다...", "yellow");
+    showGlobalBanner("🔌 활성화된 AI 엔진(Gemini · Claude · GPT) 연결을 테스트하고 있습니다...", "yellow");
   }
   try {
-    const res = await fetch("/api/ai/test-connection", { method: "POST" });
+    const res = await fetch("/api/ai/test-connection", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ engine: "all" }),
+    });
     const data = await res.json();
     await refreshGeminiStatusBadge();
-    if (data && data.ok) {
-      if (typeof showGlobalBanner === "function") {
-        showGlobalBanner(
-          `🟢 Gemini 실연동 정상 (${data.model}, ${data.latency_ms}ms, 응답: ${data.reply || "OK"})`,
-          "green"
-        );
-      }
-    } else if (typeof showGlobalBanner === "function") {
+    const results = data.results || {};
+    const summaryParts = Object.entries(results).map(([k, v]) => {
+      if (!v.enabled) return `${k.toUpperCase()}: 미설정`;
+      return v.ok ? `${k.toUpperCase()}: 🟢 정상(${v.latency_ms}ms)` : `${k.toUpperCase()}: 🔴 실패`;
+    });
+    if (typeof showGlobalBanner === "function") {
       showGlobalBanner(
-        `🟡 Gemini 연결 확인 필요 (${data.error || "API 키 미설정 — 로컬 폴백 모드로 정상 작동 중"})`,
-        "yellow"
+        `${data.ok ? "✔" : "🟡"} 엔진 연결 테스트 — ${summaryParts.join(" · ")}`,
+        data.ok ? "green" : "yellow"
       );
     }
   } catch (err) {
     if (typeof showGlobalBanner === "function") {
-      showGlobalBanner(`✖ Gemini 연결 테스트 오류: ${err.message || err}`, "red");
+      showGlobalBanner(`✖ 연결 테스트 오류: ${err.message || err}`, "red");
     }
   } finally {
     if (btn) btn.disabled = false;
@@ -172,6 +180,7 @@ function openAiWritingForSlug(slug) {
 
 // ---------- COLLECT FORM INPUTS ----------
 function _getAiStudioInputs() {
+  const engine = (document.getElementById("aiStudioEngineSelect")?.value || "auto").trim();
   const slug = (document.getElementById("aiStudioProjectSelect")?.value || "").trim();
   const topic = (document.getElementById("aiStudioTopic")?.value || "").trim();
   const region = (document.getElementById("aiStudioRegion")?.value || "").trim();
@@ -182,6 +191,7 @@ function _getAiStudioInputs() {
   const photo_count = Number(document.getElementById("aiStudioPhotoCount")?.value || 25);
   const channels = Array.from(document.querySelectorAll('input[name="aiStudioChannel"]:checked')).map((el) => el.value);
   return {
+    engine,
     project_slug: slug,
     topic,
     region,
@@ -248,10 +258,11 @@ async function runAiSingleChannelDraft(ch) {
   }
   try {
     let url = "/api/ai/channel-draft";
-    let body = { channel: ch, project_slug: inp.project_slug, topic: inp.topic, field_notes: inp.field_notes };
+    let body = { engine: inp.engine, channel: ch, project_slug: inp.project_slug, topic: inp.topic, field_notes: inp.field_notes };
     if (ch === "blog") {
       url = "/api/ai/blog-draft";
       body = {
+        engine: inp.engine,
         project_slug: inp.project_slug,
         topic: inp.topic,
         region: inp.region,
@@ -264,6 +275,7 @@ async function runAiSingleChannelDraft(ch) {
     } else if (ch === "facebook") {
       url = "/api/ai/facebook-draft";
       body = {
+        engine: inp.engine,
         project_slug: inp.project_slug,
         post_type: aiStudioState.fbPostType || "case_story",
         topic: inp.topic,
@@ -273,6 +285,7 @@ async function runAiSingleChannelDraft(ch) {
     } else if (ch === "geo") {
       url = "/api/ai/geo-brief";
       body = {
+        engine: inp.engine,
         project_slug: inp.project_slug,
         topic: inp.topic || `${inp.region} ${inp.pyeong} 리모델링`,
         raw_facts: inp.field_notes,
@@ -568,8 +581,13 @@ async function saveAiStudioCurrent(ch) {
       tags,
       first_comment,
       cta_block,
-      mode: d.mode || "local_fallback",
+      mode: d.used_engine || d.mode || "local_fallback",
       quality: d.quality_report || {},
+      meta: {
+        requested_engine: d.requested_engine || inp.engine || "auto",
+        used_engine: d.used_engine || "local_fallback",
+        used_model: d.used_model || "",
+      },
     }),
   });
   const saved = await res.json();

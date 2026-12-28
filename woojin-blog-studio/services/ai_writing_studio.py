@@ -16,8 +16,8 @@ from pydantic import BaseModel, Field
 
 from core.db import get_conn, write_tx
 from core.quality_rules import detect_typos, load_quality_rules, validate_channel_quality
+from services.ai_engine_manager import call_multi_ai_structured
 from services.gemini_hybrid import (
-    _call_gemini_structured,
     _enforce_woojin_post_clean,
     _find_project_by_slug,
     _get_shared_analyzer,
@@ -274,6 +274,7 @@ def _build_local_blog_body(ctx: Dict[str, Any], keywords: List[str], photo_count
 # ---------------------------------------------------------------------------
 def generate_blog_draft(
     *,
+    engine: str = "auto",
     project_slug: str = "",
     topic: str = "",
     region: str = "",
@@ -284,6 +285,7 @@ def generate_blog_draft(
     signature_variant: str = "auto",
     analyzer: Any = None,
     client_factory: Optional[Callable[[str], Any]] = None,
+    http_post: Optional[Callable[..., Any]] = None,
 ) -> Dict[str, Any]:
     rules = load_quality_rules()
     ctx = _resolve_project_context(project_slug, topic, region, pyeong, field_notes)
@@ -322,15 +324,20 @@ def generate_blog_draft(
             "styleDna": style_dna,
             "rewriteFeedback": extra_feedback,
         }
-        return _call_gemini_structured(
+        return call_multi_ai_structured(
+            task="blog_draft",
             system_instruction=system_instruction,
             prompt_text=json.dumps(prompt_payload, ensure_ascii=False, indent=2),
             schema_cls=BlogDraftAIResponse,
-            client_factory=client_factory,
+            requested_engine=engine,
+            gemini_client_factory=client_factory,
+            http_post=http_post,
         )
 
     az = analyzer or _get_shared_analyzer()
-    parsed, model_name, err = _run_gemini_once()
+    parsed, routing = _run_gemini_once()
+    model_name = routing["used_model"] if parsed is not None else resolve_gemini_model()
+    err = routing["fallback_reason"]
     mode = "gemini_live" if parsed is not None else "local_fallback"
     rewrite_attempted = False
 
@@ -408,14 +415,17 @@ def generate_blog_draft(
             f"홈페이지 유사도 {quality_report['maxHomepageSimPct']}%(기준 <20%), 금지어/오타={quality_report['bannedDefensive'] + quality_report['bannedCommercial']}. "
             "기존 문구 표현을 완전히 새로운 실무 관찰 문장으로 고쳐 다시 작성하세요."
         )
-        parsed2, _, _ = _run_gemini_once(extra_feedback=feedback)
+        parsed2, routing2 = _run_gemini_once(extra_feedback=feedback)
         if parsed2 is not None:
+            routing = routing2
+            model_name = routing2["used_model"]
             titles, body_clean, tags, quality_report = _finalize_blog(parsed2)
 
     return {
         "ok": True,
         "mode": mode,
         "model": model_name,
+        **routing,
         "channel": "blog",
         "project_slug": ctx["slug"],
         "signature_variant": sig_variant,
@@ -435,12 +445,14 @@ def generate_blog_draft(
 # ---------------------------------------------------------------------------
 def generate_facebook_draft(
     *,
+    engine: str = "auto",
     project_slug: str = "",
     post_type: str = "case_story",
     topic: str = "",
     field_notes: str = "",
     cta_target: str = "estimate",
     client_factory: Optional[Callable[[str], Any]] = None,
+    http_post: Optional[Callable[..., Any]] = None,
 ) -> Dict[str, Any]:
     rules = load_quality_rules()
     ctx = _resolve_project_context(project_slug, topic, "", "", field_notes)
@@ -486,12 +498,17 @@ def generate_facebook_draft(
         ensure_ascii=False,
         indent=2,
     )
-    parsed, model_name, err = _call_gemini_structured(
+    parsed, routing = call_multi_ai_structured(
+        task="facebook_draft",
         system_instruction=system_instruction,
         prompt_text=prompt_text,
         schema_cls=FacebookDraftAIResponse,
-        client_factory=client_factory,
+        requested_engine=engine,
+        gemini_client_factory=client_factory,
+        http_post=http_post,
     )
+    model_name = routing["used_model"] if parsed is not None else resolve_gemini_model()
+    err = routing["fallback_reason"]
     mode = "gemini_live" if parsed is not None else "local_fallback"
 
     if parsed is not None:
@@ -542,6 +559,7 @@ def generate_facebook_draft(
         "ok": True,
         "mode": mode,
         "model": model_name,
+        **routing,
         "channel": "facebook",
         "post_type": ptype,
         "project_slug": ctx["slug"],
@@ -564,10 +582,12 @@ def generate_facebook_draft(
 def generate_channel_draft(
     *,
     channel: str,
+    engine: str = "auto",
     project_slug: str = "",
     topic: str = "",
     field_notes: str = "",
     client_factory: Optional[Callable[[str], Any]] = None,
+    http_post: Optional[Callable[..., Any]] = None,
 ) -> Dict[str, Any]:
     ch = (channel or "instagram").strip().lower()
     if ch not in ("instagram", "youtube_shorts", "youtube_longform", "gbp"):
@@ -583,7 +603,8 @@ def generate_channel_draft(
         "gbp": "구글 비즈니스 프로필(GBP) 소식 글 작성. Answer-First 구조. 절대 규칙: 본문에 전화번호(051-311-0141 등)와 URL(http/https)을 단 1자도 직접 기재하지 마세요(CTA 버튼으로 대체).",
     }[ch]
 
-    parsed, model_name, err = _call_gemini_structured(
+    parsed, routing = call_multi_ai_structured(
+        task=ch,
         system_instruction=f"{WOOJIN_BRAND_SYSTEM_CONTEXT}\n\n[채널 규칙: {ch}]\n{channel_rules_prompt}",
         prompt_text=json.dumps(
             {
@@ -599,8 +620,11 @@ def generate_channel_draft(
             indent=2,
         ),
         schema_cls=ChannelDraftAIResponse,
-        client_factory=client_factory,
+        requested_engine=engine,
+        gemini_client_factory=client_factory,
+        http_post=http_post,
     )
+    model_name = routing["used_model"] if parsed is not None else resolve_gemini_model()
     mode = "gemini_live" if parsed is not None else "local_fallback"
 
     if ch == "instagram":
@@ -620,6 +644,7 @@ def generate_channel_draft(
             tags = _clean_tags(["부산인테리어", "우진토탈하우징", "사상구인테리어", "부산리모델링", "현대리바트"], max_count=5, forbid_shorts=True, rules=rules)
             pinned = "프로필 상단 링크에서 1분 셀프 견적과 51건+ 실준공 사례를 확인해 보세요."
         body = re.sub(r"#shorts\b", "", body, flags=re.IGNORECASE).strip()
+        body = re.sub(r"(?:\s+#[^\s#]+)+$", "", body).strip()
         if "utm_source=instagram" not in body:
             body = f"{body}\n\n▶ 1분 셀프 견적: {ig_url}"
         tags = tags[:5]
@@ -629,6 +654,7 @@ def generate_channel_draft(
             "ok": True,
             "mode": mode,
             "model": model_name,
+            **routing,
             "channel": "instagram",
             "title_candidates": [],
             "body": body,
@@ -677,6 +703,7 @@ def generate_channel_draft(
             "ok": True,
             "mode": mode,
             "model": model_name,
+            **routing,
             "channel": "youtube_shorts",
             "title_candidates": titles,
             "body": body,
@@ -723,6 +750,7 @@ def generate_channel_draft(
             "ok": True,
             "mode": mode,
             "model": model_name,
+            **routing,
             "channel": "youtube_longform",
             "title_candidates": titles,
             "chapters": chapters,
@@ -752,6 +780,7 @@ def generate_channel_draft(
         "ok": True,
         "mode": mode,
         "model": model_name,
+        **routing,
         "channel": "gbp",
         "title_candidates": [],
         "body": body,
@@ -769,6 +798,7 @@ def generate_channel_draft(
 def generate_multi_channel_draft(
     *,
     channels: List[str],
+    engine: str = "auto",
     project_slug: str = "",
     topic: str = "",
     region: str = "",
@@ -779,6 +809,7 @@ def generate_multi_channel_draft(
     signature_variant: str = "auto",
     facebook_post_type: str = "case_story",
     client_factory: Optional[Callable[[str], Any]] = None,
+    http_post: Optional[Callable[..., Any]] = None,
 ) -> Dict[str, Any]:
     req_channels = [str(c).strip().lower() for c in (channels or []) if str(c).strip()]
     if not req_channels:
@@ -790,6 +821,7 @@ def generate_multi_channel_draft(
     for ch in req_channels:
         if ch == "blog":
             r = generate_blog_draft(
+                engine=engine,
                 project_slug=project_slug,
                 topic=topic,
                 region=region,
@@ -799,26 +831,31 @@ def generate_multi_channel_draft(
                 photo_count=photo_count,
                 signature_variant=signature_variant,
                 client_factory=client_factory,
+                http_post=http_post,
             )
             results["blog"] = r
             signals["blog"] = (r.get("quality_report") or {}).get("signal", "GREEN")
         elif ch == "facebook":
             r = generate_facebook_draft(
+                engine=engine,
                 project_slug=project_slug,
                 post_type=facebook_post_type,
                 topic=topic,
                 field_notes=field_notes,
                 client_factory=client_factory,
+                http_post=http_post,
             )
             results["facebook"] = r
             signals["facebook"] = (r.get("quality_report") or {}).get("signal", "GREEN")
         elif ch in ("instagram", "youtube_shorts", "youtube_longform", "gbp"):
             r = generate_channel_draft(
                 channel=ch,
+                engine=engine,
                 project_slug=project_slug,
                 topic=topic,
                 field_notes=field_notes,
                 client_factory=client_factory,
+                http_post=http_post,
             )
             results[ch] = r
             signals[ch] = (r.get("quality_report") or {}).get("signal", "GREEN")
@@ -827,14 +864,20 @@ def generate_multi_channel_draft(
                 project_slug=project_slug,
                 topic=topic or f"{region} {pyeong} 리모델링",
                 raw_facts=field_notes,
+                engine=engine,
                 client_factory=client_factory,
             )
             results["geo"] = r
             signals["geo"] = "GREEN" if r.get("ok") else "YELLOW"
 
+    first_res = next(iter(results.values()), {})
     return {
         "ok": True,
-        "model": resolve_gemini_model(),
+        "requested_engine": engine,
+        "used_engine": first_res.get("used_engine", "local_fallback"),
+        "used_model": first_res.get("used_model", resolve_gemini_model()),
+        "fallback_reason": first_res.get("fallback_reason", ""),
+        "model": first_res.get("used_model", resolve_gemini_model()),
         "channelsGenerated": list(results.keys()),
         "signals": signals,
         "drafts": results,

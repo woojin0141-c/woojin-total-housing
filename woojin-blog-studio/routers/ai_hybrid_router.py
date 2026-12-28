@@ -1,5 +1,5 @@
 """
-FastAPI Router for Gemini Hybrid AI Assistant & Unified Multi-Channel Writing Studio (`/api/ai/*`).
+FastAPI Router for Multi-AI Engine Manager (Gemini · Claude · GPT) & Unified Writing Studio (`/api/ai/*`).
 All routes are synchronous `def` routes so FastAPI executes them safely in threadpool
 without blocking the asyncio event loop (AGENTS.md Section 6.C).
 """
@@ -7,9 +7,10 @@ from __future__ import annotations
 
 from typing import Any, Dict, List, Optional
 
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, Body, HTTPException, Query
 from pydantic import BaseModel
 
+from services.ai_engine_manager import ping_ai_engines
 from services.ai_writing_studio import (
     delete_ai_draft,
     generate_blog_draft,
@@ -25,14 +26,18 @@ from services.gemini_hybrid import (
     generate_hooks_for_project,
     get_ai_hybrid_status,
     polish_content,
-    test_gemini_connection,
 )
 
 router = APIRouter(prefix="/api/ai", tags=["ai-hybrid"])
 
 
+class AiTestConnectionRequest(BaseModel):
+    engine: Optional[str] = "all"  # all | gemini | claude | openai
+
+
 class AiPolishRequest(BaseModel):
     channel: str = "blog"  # "blog" | "instagram" | "facebook" | "youtube" | "gbp"
+    engine: Optional[str] = "auto"
     title: Optional[str] = ""
     body: str
     target_keyword: Optional[str] = ""
@@ -42,16 +47,19 @@ class AiPolishRequest(BaseModel):
 
 class AiHooksRequest(BaseModel):
     project_slug: str
-    platform: Optional[str] = "both"  # "both" | "youtube" | "instagram"
+    platform: Optional[str] = "both"
+    engine: Optional[str] = "auto"
 
 
 class AiGeoBriefRequest(BaseModel):
     project_slug: Optional[str] = ""
     topic: Optional[str] = ""
     raw_facts: Optional[str] = ""
+    engine: Optional[str] = "auto"
 
 
 class AiBlogDraftRequest(BaseModel):
+    engine: Optional[str] = "auto"
     project_slug: Optional[str] = ""
     topic: Optional[str] = ""
     region: Optional[str] = ""
@@ -63,15 +71,17 @@ class AiBlogDraftRequest(BaseModel):
 
 
 class AiFacebookDraftRequest(BaseModel):
+    engine: Optional[str] = "auto"
     project_slug: Optional[str] = ""
-    post_type: Optional[str] = "case_story"  # case_story | material_showroom | public_tip
+    post_type: Optional[str] = "case_story"
     topic: Optional[str] = ""
     field_notes: Optional[str] = ""
-    cta_target: Optional[str] = "estimate"  # estimate | project | reservation
+    cta_target: Optional[str] = "estimate"
 
 
 class AiChannelDraftRequest(BaseModel):
-    channel: str = "instagram"  # instagram | youtube_shorts | youtube_longform | gbp
+    channel: str = "instagram"
+    engine: Optional[str] = "auto"
     project_slug: Optional[str] = ""
     topic: Optional[str] = ""
     field_notes: Optional[str] = ""
@@ -79,6 +89,7 @@ class AiChannelDraftRequest(BaseModel):
 
 class AiMultiChannelDraftRequest(BaseModel):
     channels: List[str] = ["blog", "facebook", "instagram", "youtube_shorts"]
+    engine: Optional[str] = "auto"
     project_slug: Optional[str] = ""
     topic: Optional[str] = ""
     region: Optional[str] = ""
@@ -109,14 +120,27 @@ def ai_status_endpoint():
     return get_ai_hybrid_status()
 
 
+@router.get("/engines")
+def ai_engines_endpoint():
+    st = get_ai_hybrid_status()
+    return {
+        "ok": True,
+        "default_engine": st["default_engine"],
+        "enabled_engines": st["enabled_engines"],
+        "engines": st["engines"],
+    }
+
+
 @router.post("/test-connection")
-def ai_test_connection_endpoint():
-    return test_gemini_connection()
+def ai_test_connection_endpoint(req: Optional[AiTestConnectionRequest] = Body(default=None)):
+    eng = (req.engine if req else "all") or "all"
+    return ping_ai_engines(engine=eng)
 
 
 @router.post("/blog-draft")
 def ai_blog_draft_endpoint(req: AiBlogDraftRequest):
     return generate_blog_draft(
+        engine=req.engine or "auto",
         project_slug=req.project_slug or "",
         topic=req.topic or "",
         region=req.region or "",
@@ -131,6 +155,7 @@ def ai_blog_draft_endpoint(req: AiBlogDraftRequest):
 @router.post("/facebook-draft")
 def ai_facebook_draft_endpoint(req: AiFacebookDraftRequest):
     return generate_facebook_draft(
+        engine=req.engine or "auto",
         project_slug=req.project_slug or "",
         post_type=req.post_type or "case_story",
         topic=req.topic or "",
@@ -144,6 +169,7 @@ def ai_channel_draft_endpoint(req: AiChannelDraftRequest):
     try:
         return generate_channel_draft(
             channel=req.channel,
+            engine=req.engine or "auto",
             project_slug=req.project_slug or "",
             topic=req.topic or "",
             field_notes=req.field_notes or "",
@@ -156,6 +182,7 @@ def ai_channel_draft_endpoint(req: AiChannelDraftRequest):
 def ai_multi_channel_draft_endpoint(req: AiMultiChannelDraftRequest):
     return generate_multi_channel_draft(
         channels=req.channels,
+        engine=req.engine or "auto",
         project_slug=req.project_slug or "",
         topic=req.topic or "",
         region=req.region or "",
@@ -174,6 +201,7 @@ def ai_polish_endpoint(req: AiPolishRequest):
         raise HTTPException(status_code=400, detail="다듬을 본문 또는 캡션을 입력해 주세요.")
     return polish_content(
         channel=req.channel or "blog",
+        engine=req.engine or "auto",
         title=req.title or "",
         body=req.body,
         target_keyword=req.target_keyword or "",
@@ -190,6 +218,7 @@ def ai_hooks_endpoint(req: AiHooksRequest):
         return generate_hooks_for_project(
             project_slug=req.project_slug,
             platform=req.platform or "both",
+            engine=req.engine or "auto",
         )
     except ValueError as exc:
         raise HTTPException(status_code=404, detail=str(exc))
@@ -202,6 +231,7 @@ def ai_geo_brief_endpoint(req: AiGeoBriefRequest):
             project_slug=req.project_slug or "",
             topic=req.topic or "",
             raw_facts=req.raw_facts or "",
+            engine=req.engine or "auto",
         )
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))

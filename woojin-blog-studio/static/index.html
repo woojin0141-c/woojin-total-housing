@@ -93,8 +93,12 @@
         </div>
 
         <div class="topbar-right">
-          <div id="geminiLiveBadge" class="status-pill" title="실시간 Gemini API 상태">Gemini 확인 중...</div>
-          <button id="btnTestGeminiConn" class="btn btn-sm" onclick="testGeminiApiConnection()">🔌 API 연결 테스트</button>
+          <div id="aiEngineChips" style="display:flex; gap:4px; align-items:center; flex-wrap:wrap;">
+            <span id="geminiLiveBadge" class="status-pill" title=".env: GEMINI_API_KEY">Gemini 확인 중</span>
+            <span id="claudeLiveBadge" class="status-pill" title=".env: ANTHROPIC_API_KEY">Claude 확인 중</span>
+            <span id="openaiLiveBadge" class="status-pill" title=".env: OPENAI_API_KEY">GPT 확인 중</span>
+          </div>
+          <button id="btnTestGeminiConn" class="btn btn-sm" onclick="testGeminiApiConnection()">🔌 활성 엔진 연결 테스트</button>
           <div id="healthPill" class="status-pill">연결 확인 중...</div>
           <button id="btnToggleHelpTop" class="btn btn-sm" onclick="toggleHelpSidebar()" title="우측 쉬운 설명서 열기/닫기">설명서 접기</button>
         </div>
@@ -314,6 +318,16 @@
                   <!-- Left Input Panel -->
                   <div class="card">
                     <div class="card-title"><span>① 현장 선택 · 입력 조건</span><span class="text-muted">51건+ 실준공 사례 연동</span></div>
+                    <div class="mb-12">
+                      <label class="field-label">AI 엔진 선택 (.env 활성 엔진 자동 라우팅)</label>
+                      <select id="aiStudioEngineSelect" class="status-select" style="width:100%;">
+                        <option value="auto">✨ 자동 추천 (블로그: Claude→Gemini→GPT / SNS: Gemini→GPT→Claude)</option>
+                        <option value="gemini">Gemini (gemini-helium)</option>
+                        <option value="claude">Claude (Sonnet)</option>
+                        <option value="openai">GPT (gpt-4o)</option>
+                        <option value="local_fallback">로컬 폴백 (무료 · 오프라인)</option>
+                      </select>
+                    </div>
                     <div class="mb-12">
                       <label class="field-label">홈페이지 시공 현장 선택 (미작성 현장 우선 표시)</label>
                       <select id="aiStudioProjectSelect" class="status-select" style="width:100%;" onchange="onAiStudioProjectChanged()">
@@ -1889,7 +1903,7 @@
   <script src="/static/app.js?v=4.2.1"></script>
   <script src="/static/sns_tabs.js?v=4.6.0"></script>
   <script src="/static/shorts_tab.js?v=4.6.0"></script>
-  <script src="/static/ai_writing_studio.js?v=4.6.1"></script>
+  <script src="/static/ai_writing_studio.js?v=4.7.0"></script>
   <script src="/static/control_center.js?v=4.6.0"></script>
 </body>
 </html>

@@ -24,6 +24,12 @@ from core.analyzer import BlogStudioAnalyzer, init_kiwi_singleton
 from core.db import STYLE_DNA_PATH
 from core.quality_rules import apply_typo_fixes, detect_typos, load_quality_rules, validate_channel_quality
 from engines.instagram_w_index import check_instagram_caption
+from services.ai_engine_manager import (
+    call_multi_ai_structured,
+    get_default_active_engine,
+    get_engines_snapshot,
+    ping_ai_engines,
+)
 from services.project_sync import load_homepage_projects
 
 DEFAULT_GEMINI_MODEL = "gemini-helium"
@@ -94,11 +100,17 @@ def get_ai_hybrid_status() -> Dict[str, Any]:
     api_key = get_gemini_api_key()
     kiwi_inst, morph_engine = init_kiwi_singleton()
     rules = load_quality_rules()
-    configured = bool(api_key and _google_genai is not None)
+    engines = get_engines_snapshot()
+    enabled_engines = [k for k, v in engines.items() if v.get("enabled")]
+    default_engine = get_default_active_engine("multi_channel")
+    configured = bool(enabled_engines)
     return {
         "ok": True,
         "configured": configured,
         "mode": "gemini_live" if configured else "local_fallback",
+        "default_engine": default_engine,
+        "enabled_engines": enabled_engines,
+        "engines": engines,
         "last_error": _LAST_GEMINI_ERROR,
         "supported_channels": list(SUPPORTED_AI_CHANNELS),
         "geminiConfigured": bool(api_key),
@@ -109,9 +121,9 @@ def get_ai_hybrid_status() -> Dict[str, Any]:
         "qualityRulesVersion": rules.get("version", "4.1.0"),
         "hybridReady": configured,
         "setupHint": (
-            "Gemini 하이브리드 AI가 연결되어 있습니다. 버튼 클릭 시에만 API를 호출합니다."
+            f"활성 AI 엔진({', '.join(enabled_engines)})이 연결되어 있습니다. 버튼 클릭 시에만 API를 호출합니다."
             if configured
-            else "GEMINI_API_KEY가 미설정 상태입니다. 기본 로컬 검사(100% 무료)와 로컬 자동 보정은 정상 작동하며, .env에 GEMINI_API_KEY를 추가하면 Gemini 고지능 제안을 바로 사용할 수 있습니다."
+            else "외부 AI API 키가 미설정 상태입니다. 기본 로컬 검사(100% 무료)와 로컬 자동 보정은 정상 작동하며, .env에 GEMINI_API_KEY / ANTHROPIC_API_KEY / OPENAI_API_KEY를 추가하면 멀티 AI 엔진이 자동 활성화됩니다."
         ),
     }
 
@@ -339,6 +351,7 @@ def polish_content(
     target_keyword: str = "",
     image_count: int = 25,
     editing_log_no: str = "",
+    engine: str = "auto",
     analyzer: Optional[BlogStudioAnalyzer] = None,
     client_factory: Optional[Callable[[str], Any]] = None,
 ) -> Dict[str, Any]:
@@ -420,12 +433,16 @@ def polish_content(
         indent=2,
     )
 
-    parsed, model_name, err = _call_gemini_structured(
+    parsed, routing = call_multi_ai_structured(
+        task="polish_long" if ch == "blog" else ch,
         system_instruction=system_instruction,
         prompt_text=prompt_text,
         schema_cls=PolishAIResponse,
-        client_factory=client_factory,
+        requested_engine=engine,
+        gemini_client_factory=client_factory,
     )
+    model_name = routing["used_model"] if parsed is not None else resolve_gemini_model()
+    err = routing["fallback_reason"]
 
     if parsed is not None:
         clean_title, post_notes_t = _enforce_woojin_post_clean(parsed.polished_title, rules)
@@ -438,6 +455,7 @@ def polish_content(
             "mode": "gemini_hybrid",
             "aiUsed": True,
             "model": model_name,
+            **routing,
             "channel": ch,
             "stage1Local": local_summary,
             "result": {
@@ -448,10 +466,10 @@ def polish_content(
                 "recommendedHashtags": tags,
             },
             "remainingTypos": detect_typos(f"{clean_title}\n{clean_body}", rules),
-            "notice": f"Gemini 하이브리드({model_name}) 교정 제안 완료 — 원문 확인 후 직접 적용하세요.",
+            "notice": f"{routing['used_engine'].upper()} 하이브리드({model_name}) 교정 제안 완료 — 원문 확인 후 직접 적용하세요.",
         }
 
-    # Graceful local fallback when GEMINI_API_KEY is unset or call fails
+    # Graceful local fallback when no AI key is set or call fails
     fallback = _local_polish_fallback(
         channel=ch,
         title=title,
@@ -459,20 +477,21 @@ def polish_content(
         local_stage1=local_stage1,
         rules=rules,
     )
-    is_missing_key = err == "GEMINI_API_KEY_NOT_CONFIGURED"
+    is_missing_key = "활성화된 외부 AI API 키 없음" in err or err == "GEMINI_API_KEY_NOT_CONFIGURED"
     return {
         "ok": True,
         "mode": "local_fallback",
         "aiUsed": False,
         "model": model_name,
+        **routing,
         "channel": ch,
         "stage1Local": local_summary,
         "result": fallback,
         "remainingTypos": detect_typos(f"{fallback['polishedTitle']}\n{fallback['polishedBody']}", rules),
         "notice": (
-            "GEMINI_API_KEY가 아직 설정되지 않아 로컬 1차 자동 교정본을 표시했습니다. (.env에 GEMINI_API_KEY 추가 시 Gemini 문체 교정이 활성화됩니다.)"
+            "외부 AI API 키가 설정되지 않아 로컬 1차 자동 교정본을 표시했습니다. (.env에 API 키 추가 시 멀티 AI 교정이 자동 활성화됩니다.)"
             if is_missing_key
-            else f"Gemini API 일시 호출 실패({err})로 로컬 1차 자동 교정본을 안전하게 반환했습니다."
+            else f"외부 AI 일시 호출 실패({err})로 로컬 1차 자동 교정본을 안전하게 반환했습니다."
         ),
     }
 
@@ -552,6 +571,7 @@ def generate_hooks_for_project(
     *,
     project_slug: str,
     platform: str = "both",
+    engine: str = "auto",
     client_factory: Optional[Callable[[str], Any]] = None,
 ) -> Dict[str, Any]:
     rules = load_quality_rules()
@@ -594,12 +614,16 @@ def generate_hooks_for_project(
         indent=2,
     )
 
-    parsed, model_name, err = _call_gemini_structured(
+    parsed, routing = call_multi_ai_structured(
+        task="hooks",
         system_instruction=system_instruction,
         prompt_text=prompt_text,
         schema_cls=HooksAIResponse,
-        client_factory=client_factory,
+        requested_engine=engine,
+        gemini_client_factory=client_factory,
     )
+    model_name = routing["used_model"] if parsed is not None else resolve_gemini_model()
+    err = routing["fallback_reason"]
 
     if parsed is not None:
         cleaned_opts = []
@@ -622,6 +646,7 @@ def generate_hooks_for_project(
             "mode": "gemini_hybrid",
             "aiUsed": True,
             "model": model_name,
+            **routing,
             "project": stage1_context,
             "result": {
                 "siteSummary": _enforce_woojin_post_clean(parsed.site_summary, rules)[0],
@@ -629,22 +654,23 @@ def generate_hooks_for_project(
                 "conversionFooter": c_footer,
                 "hashtags": tags,
             },
-            "notice": f"Gemini 하이브리드({model_name}) 쇼츠·릴스 3안 생성 완료.",
+            "notice": f"{routing['used_engine'].upper()} 하이브리드({model_name}) 쇼츠·릴스 3안 생성 완료.",
         }
 
     fallback = _local_hooks_fallback(project, rules)
-    is_missing_key = err == "GEMINI_API_KEY_NOT_CONFIGURED"
+    is_missing_key = "활성화된 외부 AI API 키 없음" in err or err == "GEMINI_API_KEY_NOT_CONFIGURED"
     return {
         "ok": True,
         "mode": "local_fallback",
         "aiUsed": False,
         "model": model_name,
+        **routing,
         "project": stage1_context,
         "result": fallback,
         "notice": (
-            "GEMINI_API_KEY 미설정 상태여서 현장 데이터 기반 로컬 3안 템플릿을 생성했습니다. (.env에 GEMINI_API_KEY를 설정하면 Gemini 맞춤형 대본이 생성됩니다.)"
+            "외부 AI API 키 미설정 상태여서 현장 데이터 기반 로컬 3안 템플릿을 생성했습니다."
             if is_missing_key
-            else f"Gemini API 일시 호출 실패({err})로 로컬 3안 템플릿을 반환했습니다."
+            else f"외부 AI 일시 호출 실패({err})로 로컬 3안 템플릿을 반환했습니다."
         ),
     }
 
@@ -713,6 +739,7 @@ def generate_geo_brief(
     project_slug: str = "",
     topic: str = "",
     raw_facts: str = "",
+    engine: str = "auto",
     client_factory: Optional[Callable[[str], Any]] = None,
 ) -> Dict[str, Any]:
     rules = load_quality_rules()
@@ -754,12 +781,16 @@ def generate_geo_brief(
         indent=2,
     )
 
-    parsed, model_name, err = _call_gemini_structured(
+    parsed, routing = call_multi_ai_structured(
+        task="geo_brief",
         system_instruction=system_instruction,
         prompt_text=prompt_text,
         schema_cls=GeoBriefAIResponse,
-        client_factory=client_factory,
+        requested_engine=engine,
+        gemini_client_factory=client_factory,
     )
+    model_name = routing["used_model"] if parsed is not None else resolve_gemini_model()
+    err = routing["fallback_reason"]
 
     if parsed is not None:
         c_lines = [_enforce_woojin_post_clean(x, rules)[0] for x in parsed.answer_first_summary[:3]]
@@ -777,6 +808,7 @@ def generate_geo_brief(
             "mode": "gemini_hybrid",
             "aiUsed": True,
             "model": model_name,
+            **routing,
             "stage1Facts": stage1_facts,
             "result": {
                 "answerFirstSummary": c_lines,
@@ -784,7 +816,7 @@ def generate_geo_brief(
                 "faqs": c_faqs,
                 "citationMarkdown": c_md,
             },
-            "notice": f"Gemini 하이브리드({model_name}) AI 검색 인용 팩트 블록 생성 완료.",
+            "notice": f"{routing['used_engine'].upper()} 하이브리드({model_name}) AI 검색 인용 팩트 블록 생성 완료.",
         }
 
     fallback = _local_geo_brief_fallback(
@@ -793,17 +825,18 @@ def generate_geo_brief(
         raw_facts=raw_facts,
         rules=rules,
     )
-    is_missing_key = err == "GEMINI_API_KEY_NOT_CONFIGURED"
+    is_missing_key = "활성화된 외부 AI API 키 없음" in err or err == "GEMINI_API_KEY_NOT_CONFIGURED"
     return {
         "ok": True,
         "mode": "local_fallback",
         "aiUsed": False,
         "model": model_name,
+        **routing,
         "stage1Facts": stage1_facts,
         "result": fallback,
         "notice": (
-            "GEMINI_API_KEY 미설정 상태여서 공식 NAP·현장 스펙 기반 로컬 Answer-First 팩트 블록을 생성했습니다."
+            "외부 AI API 키 미설정 상태여서 공식 NAP·현장 스펙 기반 로컬 Answer-First 팩트 블록을 생성했습니다."
             if is_missing_key
-            else f"Gemini API 일시 호출 실패({err})로 로컬 Answer-First 팩트 블록을 반환했습니다."
+            else f"외부 AI 일시 호출 실패({err})로 로컬 Answer-First 팩트 블록을 반환했습니다."
         ),
     }

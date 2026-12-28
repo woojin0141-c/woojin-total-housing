@@ -256,3 +256,57 @@ def test_multi_channel_batch_and_drafts_vault_crud(monkeypatch):
         assert 'id="geminiLiveBadge"' in r_idx.text
         assert 'id="tab11"' in r_idx.text
         assert "ai_writing_studio.js" in r_idx.text
+
+
+def test_multi_ai_engine_manager_auto_routing_placeholder_and_chained_fallback(monkeypatch):
+    from services.ai_engine_manager import build_engine_chain, get_engines_snapshot
+
+    # 1) Placeholder keys must be auto-disabled and NEVER exposed in /api/ai/engines
+    monkeypatch.setenv("GEMINI_API_KEY", "your_key_here")
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-ant-valid-mock-key-12345")
+    monkeypatch.setenv("OPENAI_API_KEY", "   ")
+    monkeypatch.delenv("GOOGLE_API_KEY", raising=False)
+
+    snap = get_engines_snapshot()
+    assert snap["gemini"]["enabled"] is False
+    assert snap["claude"]["enabled"] is True
+    assert snap["openai"]["enabled"] is False
+
+    # Verify API response never leaks any key value
+    os.environ["STUDIO_DISABLE_SCHEDULER"] = "1"
+    app = create_app()
+    with TestClient(app) as client:
+        r_eng = client.get("/api/ai/engines")
+        assert r_eng.status_code == 200
+        raw_txt = r_eng.text
+        assert "sk-ant-valid-mock-key" not in raw_txt
+        assert "your_key_here" not in raw_txt
+        assert r_eng.json()["default_engine"] == "claude"
+
+    # 2) Auto routing priority when both Gemini & Claude are enabled
+    monkeypatch.setenv("GEMINI_API_KEY", "AIzaMockGeminiValidKey987654321")
+    assert build_engine_chain("auto", "blog_draft")[0] == "claude"
+    assert build_engine_chain("auto", "facebook_draft")[0] == "gemini"
+    assert build_engine_chain("gemini", "blog_draft")[0] == "gemini"
+    assert build_engine_chain("local_fallback", "blog_draft") == []
+
+    # 3) Chained fallback: Claude fails HTTP 500 -> automatically falls back to Gemini
+    def _failing_claude_post(*args, **kwargs):
+        return SimpleNamespace(status_code=500, json=lambda: {"error": "overloaded"})
+
+    mock_fb_payload = {
+        "hook_line": "사상구 34평 실준공 핵심 정리",
+        "body": "현대L&C 보닥필름과 현대리바트 주방으로 정돈한 현장입니다.",
+        "hashtags": ["부산인테리어", "우진토탈하우징", "사상구인테리어"],
+        "first_comment": "1분 셀프 견적은 프로필 링크에서 확인하세요.",
+    }
+    res = generate_facebook_draft(
+        engine="claude",
+        project_slug=_sample_slug(),
+        http_post=_failing_claude_post,
+        client_factory=lambda _k: _FakeClient(mock_fb_payload),
+    )
+    assert res["ok"] is True
+    assert res["requested_engine"] == "claude"
+    assert res["used_engine"] == "gemini"
+    assert "claude" in res["fallback_reason"]
