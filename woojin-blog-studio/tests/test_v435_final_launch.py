@@ -1,10 +1,10 @@
 """
-Final Launch Regression Tests for Control Center v4.3.5:
+Final Launch Regression Tests for Control Center v4.3.6:
 1. 51/51 projects have enhanced public JPEG covers in `public/images/ig-covers/{slug}.jpg`
    and `resolve_project_media(..., channel="instagram")` prioritizes `/images/ig-covers/{slug}.jpg`.
 2. `FacebookCollector()` auto-loads `.env` / SQLite fallback cleanly without requiring `app.py` pre-load.
 3. `drive_command_bridge` exposes `oauthTokenReady`, `authMode`, `lastError` (`None` when healthy),
-   and `/health` returns `version: "v4.3.5"` + `driveBridgeActive: True`.
+   and `/health` returns `version: "v4.3.6"` + `driveBridgeActive: True`.
 """
 from __future__ import annotations
 
@@ -60,12 +60,12 @@ def test_facebook_collector_loads_token_and_exposes_local_photo_upload():
 
 
 def test_v435_health_and_drive_bridge_status():
-    assert APP_VERSION == "v4.3.5"
+    assert APP_VERSION == "v4.3.6"
     with TestClient(app) as client:
         h = client.get("/health")
         assert h.status_code == 200
         hd = h.json()
-        assert hd["version"] == "v4.3.5"
+        assert hd["version"] == "v4.3.6"
         assert hd["driveBridgeActive"] is True
 
         dq = client.get("/api/control/drive-queue/status")

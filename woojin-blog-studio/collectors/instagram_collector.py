@@ -8,9 +8,10 @@ from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, Iterable, List, Optional, Tuple
 
 import httpx
+from dotenv import load_dotenv
 
 from collectors.sns_config import KST, load_sns_config
-from core.db import get_conn, write_tx
+from core.db import STUDIO_DIR, get_conn, write_tx
 
 
 class ForbiddenInstagramMetricError(ValueError):
@@ -269,6 +270,7 @@ class InstagramCollector:
         http_client: Optional[httpx.Client] = None,
         sleep_fn=None,
     ):
+        load_dotenv(os.path.join(STUDIO_DIR, ".env"), override=False)
         self.access_token = (
             access_token
             if access_token is not None
@@ -284,9 +286,203 @@ class InstagramCollector:
         self._http_client = http_client
         self._sleep = sleep_fn or time.sleep
 
+    def publish_image_post(
+        self,
+        image_url: str,
+        caption: str,
+        *,
+        poll_timeout_s: int = 30,
+        poll_interval_s: float = 2.0,
+    ) -> Dict[str, Any]:
+        """
+        Official Instagram Graph API v26.0 single-image publish flow:
+        1) POST /{ig_user_id}/media -> creation_id
+        2) Poll GET /{creation_id}?fields=status_code up to 30s until FINISHED
+        3) POST /{ig_user_id}/media_publish -> post_id (+ optional permalink lookup)
+        """
+        if not self.access_token or not self.ig_user_id:
+            return {
+                "ok": False,
+                "needsToken": True,
+                "error": "META_GRAPH_ACCESS_TOKEN 또는 META_IG_BUSINESS_ID가 설정되지 않았습니다.",
+            }
+
+        base = "https://graph.facebook.com/v26.0"
+        own_client = self._http_client is None
+        client = self._http_client or httpx.Client(http1=True, http2=False, timeout=20.0)
+        try:
+            # 1) Create media container
+            r1 = client.post(
+                f"{base}/{self.ig_user_id}/media",
+                data={
+                    "image_url": image_url,
+                    "caption": caption,
+                    "access_token": self.access_token,
+                },
+            )
+            b1 = r1.json() if r1.content else {}
+            if r1.status_code != 200 or "id" not in b1:
+                _log_ig_audit("media_create", r1.status_code, False, str((b1.get("error") or {}).get("code", "")), str(b1)[:300], db_path=self.db_path)
+                return {"ok": False, "stage": "media_create", "statusCode": r1.status_code, "error": b1.get("error") or b1}
+
+            creation_id = str(b1["id"])
+
+            # 2) Poll container status until FINISHED (max poll_timeout_s)
+            deadline = time.monotonic() + max(1, int(poll_timeout_s))
+            status_code_val = "IN_PROGRESS"
+            while time.monotonic() < deadline:
+                rs = client.get(
+                    f"{base}/{creation_id}",
+                    params={"fields": "status_code", "access_token": self.access_token},
+                )
+                bs = rs.json() if rs.content else {}
+                status_code_val = str(bs.get("status_code") or "").upper()
+                if status_code_val == "FINISHED":
+                    break
+                if status_code_val in ("ERROR", "EXPIRED"):
+                    _log_ig_audit("media_status", rs.status_code, False, status_code_val, str(bs)[:300], db_path=self.db_path)
+                    return {"ok": False, "stage": "media_status", "creationId": creation_id, "statusCodeVal": status_code_val, "error": bs}
+                self._sleep(poll_interval_s)
+
+            if status_code_val != "FINISHED":
+                return {"ok": False, "stage": "media_status_timeout", "creationId": creation_id, "statusCodeVal": status_code_val, "error": "컨테이너 처리 시간(30초) 초과"}
+
+            # 3) Publish container
+            r2 = client.post(
+                f"{base}/{self.ig_user_id}/media_publish",
+                data={"creation_id": creation_id, "access_token": self.access_token},
+            )
+            b2 = r2.json() if r2.content else {}
+            if r2.status_code != 200 or "id" not in b2:
+                _log_ig_audit("media_publish", r2.status_code, False, str((b2.get("error") or {}).get("code", "")), str(b2)[:300], db_path=self.db_path)
+                return {"ok": False, "stage": "media_publish", "creationId": creation_id, "statusCode": r2.status_code, "error": b2.get("error") or b2}
+
+            post_id = str(b2["id"])
+            permalink = ""
+            try:
+                rp = client.get(
+                    f"{base}/{post_id}",
+                    params={"fields": "permalink", "access_token": self.access_token},
+                )
+                if rp.status_code == 200:
+                    permalink = str((rp.json() or {}).get("permalink") or "")
+            except Exception:
+                pass
+
+            _log_ig_audit("media_publish", 200, True, "", f"post_id={post_id}", db_path=self.db_path)
+            return {
+                "ok": True,
+                "id": post_id,
+                "postId": post_id,
+                "creationId": creation_id,
+                "permalink": permalink,
+            }
+        except Exception as exc:
+            return {"ok": False, "error": str(exc)}
+        finally:
+            if own_client:
+                client.close()
+
     @property
     def api_version(self) -> str:
         return self.config.get("instagram", {}).get("graph_api_version", "v26.0")
+
+    def publish_image_post(
+        self,
+        image_url: str,
+        caption: str,
+        *,
+        poll_timeout_s: int = 30,
+        poll_interval_s: float = 2.0,
+    ) -> Dict[str, Any]:
+        """
+        Official Instagram Graph API v26.0 single-image publish flow:
+        1) POST /{ig_user_id}/media -> creation_id
+        2) Poll GET /{creation_id}?fields=status_code up to 30s until FINISHED
+        3) POST /{ig_user_id}/media_publish -> post_id (+ optional permalink lookup)
+        """
+        if not self.access_token or not self.ig_user_id:
+            return {
+                "ok": False,
+                "needsToken": True,
+                "error": "META_GRAPH_ACCESS_TOKEN 또는 META_IG_BUSINESS_ID가 설정되지 않았습니다.",
+            }
+
+        base = "https://graph.facebook.com/v26.0"
+        own_client = self._http_client is None
+        client = self._http_client or httpx.Client(http1=True, http2=False, timeout=20.0)
+        try:
+            # 1) Create media container
+            r1 = client.post(
+                f"{base}/{self.ig_user_id}/media",
+                data={
+                    "image_url": image_url,
+                    "caption": caption,
+                    "access_token": self.access_token,
+                },
+            )
+            b1 = r1.json() if r1.content else {}
+            if r1.status_code != 200 or "id" not in b1:
+                _log_ig_audit("media_create", r1.status_code, False, str((b1.get("error") or {}).get("code", "")), str(b1)[:300], db_path=self.db_path)
+                return {"ok": False, "stage": "media_create", "statusCode": r1.status_code, "error": b1.get("error") or b1}
+
+            creation_id = str(b1["id"])
+
+            # 2) Poll container status until FINISHED (max poll_timeout_s)
+            deadline = time.monotonic() + max(1, int(poll_timeout_s))
+            status_code_val = "IN_PROGRESS"
+            while time.monotonic() < deadline:
+                rs = client.get(
+                    f"{base}/{creation_id}",
+                    params={"fields": "status_code", "access_token": self.access_token},
+                )
+                bs = rs.json() if rs.content else {}
+                status_code_val = str(bs.get("status_code") or "").upper()
+                if status_code_val == "FINISHED":
+                    break
+                if status_code_val in ("ERROR", "EXPIRED"):
+                    _log_ig_audit("media_status", rs.status_code, False, status_code_val, str(bs)[:300], db_path=self.db_path)
+                    return {"ok": False, "stage": "media_status", "creationId": creation_id, "statusCodeVal": status_code_val, "error": bs}
+                self._sleep(poll_interval_s)
+
+            if status_code_val != "FINISHED":
+                return {"ok": False, "stage": "media_status_timeout", "creationId": creation_id, "statusCodeVal": status_code_val, "error": "컨테이너 처리 시간(30초) 초과"}
+
+            # 3) Publish container
+            r2 = client.post(
+                f"{base}/{self.ig_user_id}/media_publish",
+                data={"creation_id": creation_id, "access_token": self.access_token},
+            )
+            b2 = r2.json() if r2.content else {}
+            if r2.status_code != 200 or "id" not in b2:
+                _log_ig_audit("media_publish", r2.status_code, False, str((b2.get("error") or {}).get("code", "")), str(b2)[:300], db_path=self.db_path)
+                return {"ok": False, "stage": "media_publish", "creationId": creation_id, "statusCode": r2.status_code, "error": b2.get("error") or b2}
+
+            post_id = str(b2["id"])
+            permalink = ""
+            try:
+                rp = client.get(
+                    f"{base}/{post_id}",
+                    params={"fields": "permalink", "access_token": self.access_token},
+                )
+                if rp.status_code == 200:
+                    permalink = str((rp.json() or {}).get("permalink") or "")
+            except Exception:
+                pass
+
+            _log_ig_audit("media_publish", 200, True, "", f"post_id={post_id}", db_path=self.db_path)
+            return {
+                "ok": True,
+                "id": post_id,
+                "postId": post_id,
+                "creationId": creation_id,
+                "permalink": permalink,
+            }
+        except Exception as exc:
+            return {"ok": False, "error": str(exc)}
+        finally:
+            if own_client:
+                client.close()
 
     @property
     def base_url(self) -> str:

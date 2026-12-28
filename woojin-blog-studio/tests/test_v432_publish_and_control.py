@@ -59,7 +59,7 @@ def test_live_master_doc_numbering_and_facebook_channel():
     assert proc.returncode == 0, f"build-notebooklm-live-master failed: {proc.stderr}"
 
     master_md = (REPO_ROOT / "docs" / "우진토탈하우징_실시간_마스터.md").read_text(encoding="utf-8")
-    assert "v4.3.5" in master_md
+    assert "v4.3.6" in master_md
     assert "FACEBOOK (insilvan.woojin)" in master_md
 
     # Verify Section 5 guide numbering 1. .. 17. has zero reset back to 1.
@@ -260,12 +260,12 @@ def test_control_dispatcher_safety_and_two_step_approval():
     assert approved["ok"] is True
     assert approved["status"] == "APPROVED"
 
-    # /health must report unified version v4.3.5
+    # /health must report unified version v4.3.6
     client = TestClient(app)
     health = client.get("/health")
     assert health.status_code == 200
-    assert health.json()["version"] == "v4.3.5"
-    assert APP_VERSION == "v4.3.5"
+    assert health.json()["version"] == "v4.3.6"
+    assert APP_VERSION == "v4.3.6"
 
     # /api/publish/batch-drafts must return all 6 channels + pre-built Naver Blog richHtml
     batch = client.post(

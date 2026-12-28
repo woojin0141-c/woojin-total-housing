@@ -60,7 +60,7 @@ function safeDash(str) {
   return String(str || "").replace(/\s*~\s*/g, " - ");
 }
 
-const APP_VERSION = "v4.3.5";
+const APP_VERSION = "v4.3.6";
 
 function getLatestDigestSection(nowKst, headHash) {
   const docsDir = path.join(ROOT, "docs");
@@ -125,9 +125,10 @@ async function main() {
   const studioHealth = await fetchJson("http://127.0.0.1:8766/api/health");
   const snsStatus = await fetchJson("http://127.0.0.1:8766/api/sns/status");
 
+  const srvVer = studioHealth ? String(studioHealth.version || APP_VERSION).replace(/^v+/i, "") : "";
   const studioBlock = studioHealth
     ? [
-        `- 통합관리센터 버전: ${APP_VERSION} (정상 작동 중 · 서버 v${studioHealth.version || "4.3.2"})`,
+        `- 통합관리센터 버전: ${APP_VERSION} (정상 작동 중 · 서버 v${srvVer})`,
         `- 네이버 블로그 관리: 전체 ${studioHealth.postsCount ?? "-"}편 (인기글 영구 보호 잠금 ${studioHealth.lockedCount ?? "-"}편)`,
         `- 홈페이지 비교 문서: ${studioHealth.homepageDocsCount ?? "-"}건`,
         `- 마지막 블로그 RSS 동기화: ${studioHealth.lastBlogSyncAt || "-"}`,

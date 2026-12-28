@@ -255,6 +255,33 @@
     }
   }
 
+  async function hubRefreshMetaToken() {
+    const inp = document.getElementById("hubMetaTokenInput");
+    const badge = document.getElementById("hubMetaTokenBadge");
+    const btn = document.getElementById("btnHubMetaRefresh");
+    const tok = ((inp || {}).value || "").trim();
+    if (!tok) {
+      showHubNotice("Meta Graph API Explorer에서 발급한 새 User Token을 붙여넣어 주세요.", "error");
+      return;
+    }
+    if (btn) btn.disabled = true;
+    if (badge) badge.textContent = "⏳ 영구 페이지 토큰 교환·검증 중...";
+    try {
+      const res = await hubApi("/api/sns/meta/refresh-long-lived-token", "POST", { user_access_token: tok });
+      const d = res.data || {};
+      if (d.ok) {
+        if (inp) inp.value = "";
+        if (badge) badge.textContent = `🟢 정상 (${d.pageName || "인테리어 실무반"})`;
+        showHubNotice(d.message || "🟢 Meta 영구 페이지 토큰 갱신 완료!", "ok");
+      } else {
+        if (badge) badge.textContent = "🔴 갱신 실패";
+        showHubNotice(`🔴 토큰 갱신 실패: ${typeof d.error === "string" ? d.error : JSON.stringify(d.error || d.detail)}`, "error");
+      }
+    } finally {
+      if (btn) btn.disabled = false;
+    }
+  }
+
   function closeHubEnhancePreview() {
     const modal = document.getElementById("hubEnhanceCompareModal");
     if (modal) modal.style.display = "none";
@@ -690,6 +717,7 @@
   window.hubCycleMatchedPhoto = hubCycleMatchedPhoto;
   window.hubOpenEnhancePreview = hubOpenEnhancePreview;
   window.closeHubEnhancePreview = closeHubEnhancePreview;
+  window.hubRefreshMetaToken = hubRefreshMetaToken;
   window.loadHubDraftsVault = loadHubDraftsVault;
   window.hubReplaceDraftPhoto = hubReplaceDraftPhoto;
   window.hubPublishDraftNow = hubPublishDraftNow;

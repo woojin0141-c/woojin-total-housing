@@ -7,14 +7,18 @@ from __future__ import annotations
 import base64
 import io
 import os
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Callable, Dict, List, Optional
 
+import httpx
+from dotenv import load_dotenv
 from fastapi import APIRouter, HTTPException
 from PIL import Image
 from pydantic import BaseModel
 
 from collectors.youtube_collector import get_youtube_quota_status
+from core.db import STUDIO_DIR, write_tx
 from services.ai_writing_studio import (
     generate_multi_channel_draft,
     get_ai_draft,
@@ -91,6 +95,165 @@ class AutoGeneratePublishRequest(BaseModel):
 class DraftMediaUpdateRequest(BaseModel):
     image_url: str = ""
     local_image_path: str = ""
+
+
+class MetaTokenRefreshRequest(BaseModel):
+    user_access_token: str
+    app_id: Optional[str] = None
+    app_secret: Optional[str] = None
+
+
+def _upsert_env_values(env_path: Path, updates: Dict[str, str]) -> None:
+    lines = env_path.read_text(encoding="utf-8").splitlines() if env_path.exists() else []
+    seen = set()
+    out_lines: List[str] = []
+    for ln in lines:
+        if "=" in ln and not ln.lstrip().startswith("#"):
+            k = ln.split("=", 1)[0].strip()
+            if k in updates:
+                out_lines.append(f"{k}={updates[k]}")
+                seen.add(k)
+                continue
+        out_lines.append(ln)
+    for k, v in updates.items():
+        if k not in seen and v:
+            out_lines.append(f"{k}={v}")
+    env_path.write_text("\n".join(out_lines) + "\n", encoding="utf-8")
+
+
+def exchange_and_persist_meta_tokens(
+    user_access_token: str,
+    *,
+    app_id: str = "",
+    app_secret: str = "",
+    http_client: Optional[httpx.Client] = None,
+    env_path: Optional[Path] = None,
+) -> Dict[str, Any]:
+    """
+    1-Click Meta Permanent Page Token Refresher (v4.3.6):
+    1) Exchange short-lived User Token -> 60-day Long-Lived User Token (`fb_exchange_token`)
+    2) Query `/me/accounts` -> extract never-expiring Page Access Token & IG Business Account ID
+    3) Verify `GET /me` with the Page Token
+    4) Persist to `.env`, `os.environ`, and SQLite `sns_accounts`.
+    """
+    target_env = env_path or (Path(STUDIO_DIR) / ".env")
+    load_dotenv(str(target_env), override=False)
+
+    aid = (app_id or os.getenv("META_APP_ID") or "").strip()
+    asec = (app_secret or os.getenv("META_APP_SECRET") or "").strip()
+    tok = (user_access_token or "").strip()
+    if not tok:
+        return {"ok": False, "error": "새 Meta User Access Token을 입력해 주세요."}
+    if not aid or not asec:
+        return {"ok": False, "error": ".env에 META_APP_ID 및 META_APP_SECRET을 먼저 설정해 주세요."}
+
+    base = "https://graph.facebook.com/v26.0"
+    own_client = http_client is None
+    client = http_client or httpx.Client(http1=True, http2=False, timeout=20.0)
+    try:
+        # 1) Long-lived User Token
+        r1 = client.get(
+            f"{base}/oauth/access_token",
+            params={
+                "grant_type": "fb_exchange_token",
+                "client_id": aid,
+                "client_secret": asec,
+                "fb_exchange_token": tok,
+            },
+        )
+        b1 = r1.json() if r1.content else {}
+        if r1.status_code != 200 or "access_token" not in b1:
+            return {"ok": False, "stage": "fb_exchange_token", "error": b1.get("error") or b1}
+        long_user_token = str(b1["access_token"]).strip()
+
+        # 2) Never-expiring Page Access Token via /me/accounts
+        r2 = client.get(
+            f"{base}/me/accounts",
+            params={
+                "fields": "id,name,access_token,instagram_business_account",
+                "access_token": long_user_token,
+            },
+        )
+        b2 = r2.json() if r2.content else {}
+        pages = b2.get("data") if isinstance(b2, dict) else None
+        if r2.status_code != 200 or not pages:
+            return {"ok": False, "stage": "me_accounts", "error": b2.get("error") or "연동된 Facebook 페이지를 찾지 못했습니다."}
+
+        target_page = pages[0]
+        for p in pages:
+            if "인테리어" in str(p.get("name") or "") or "실무반" in str(p.get("name") or ""):
+                target_page = p
+                break
+
+        page_id = str(target_page.get("id") or "").strip()
+        page_name = str(target_page.get("name") or "인테리어 실무반").strip()
+        page_token = str(target_page.get("access_token") or "").strip()
+        ig_biz_id = str(((target_page.get("instagram_business_account") or {}).get("id")) or os.getenv("META_IG_BUSINESS_ID") or "").strip()
+        if not page_token:
+            return {"ok": False, "stage": "page_token", "error": "페이지 액세스 토큰을 추출하지 못했습니다."}
+
+        # 3) Verify token via GET /me
+        r3 = client.get(f"{base}/me", params={"fields": "id,name", "access_token": page_token})
+        b3 = r3.json() if r3.content else {}
+        if r3.status_code != 200 or "id" not in b3:
+            return {"ok": False, "stage": "verify_me", "error": b3.get("error") or b3}
+
+        # 4) Persist to .env, os.environ, and SQLite sns_accounts
+        env_updates = {
+            "META_GRAPH_ACCESS_TOKEN": long_user_token,
+            "META_FB_PAGE_ACCESS_TOKEN": page_token,
+            "META_FB_PAGE_ID": page_id,
+        }
+        if ig_biz_id:
+            env_updates["META_IG_BUSINESS_ID"] = ig_biz_id
+        _upsert_env_values(target_env, env_updates)
+        for k, v in env_updates.items():
+            os.environ[k] = v
+
+        now_iso = datetime.now(timezone(timedelta(hours=9))).isoformat()
+        with write_tx() as conn:
+            conn.execute(
+                "UPDATE sns_accounts SET token_status = 'OK', updated_at = ? WHERE platform IN ('INSTAGRAM', 'FACEBOOK')",
+                (now_iso,),
+            )
+            fb_row = conn.execute("SELECT id FROM sns_accounts WHERE platform = 'FACEBOOK' AND is_own = 1 LIMIT 1").fetchone()
+            if fb_row:
+                conn.execute(
+                    "UPDATE sns_accounts SET external_id = ?, display_name = ?, token_status = 'OK', updated_at = ? WHERE id = ?",
+                    (page_id, page_name, now_iso, fb_row["id"]),
+                )
+            else:
+                conn.execute(
+                    """
+                    INSERT INTO sns_accounts (platform, handle, external_id, display_name, is_own, is_active, token_status, created_at, updated_at)
+                    VALUES ('FACEBOOK', 'insilvan.woojin', ?, ?, 1, 1, 'OK', ?, ?)
+                    """,
+                    (page_id, page_name, now_iso, now_iso),
+                )
+
+        return {
+            "ok": True,
+            "verified": True,
+            "pageId": page_id,
+            "pageName": page_name,
+            "igBusinessId": ig_biz_id,
+            "meVerifiedName": str(b3.get("name") or page_name),
+            "message": f"🟢 영구 페이지 토큰({page_name}) 갱신 및 검증 완료! (.env + DB 반영됨)",
+        }
+    except Exception as exc:
+        return {"ok": False, "error": str(exc)}
+    finally:
+        if own_client:
+            client.close()
+
+
+@router.post("/api/sns/meta/refresh-long-lived-token")
+def api_refresh_meta_long_lived_token(req: MetaTokenRefreshRequest):
+    return exchange_and_persist_meta_tokens(
+        req.user_access_token,
+        app_id=req.app_id or "",
+        app_secret=req.app_secret or "",
+    )
 
 
 class ControlChatRequest(BaseModel):

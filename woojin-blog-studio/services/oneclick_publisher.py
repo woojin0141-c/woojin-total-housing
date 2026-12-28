@@ -408,9 +408,11 @@ def execute_channel_publish(
         from collectors.instagram_collector import InstagramCollector
 
         col = InstagramCollector()
-        res = col.publish_image_post(caption=effective_body, image_url=image_url) if hasattr(col, "publish_image_post") else {"ok": False, "error": "publish_image_post unavailable"}
-        _record_publish_audit(ch, "PUBLISHED" if res.get("ok") else "ERROR", project_slug=project_slug, post_id=str(res.get("id") or ""), detail={"res": res, "enhancedApplied": bool(enhanced_info and enhanced_info.get("ok"))})
-        return {"ok": bool(res.get("ok")), "channel": ch, "enhancedApplied": bool(enhanced_info and enhanced_info.get("ok")), "result": res}
+        res = col.publish_image_post(image_url=image_url, caption=effective_body)
+        post_id = str(res.get("postId") or res.get("id") or "")
+        permalink = str(res.get("permalink") or "")
+        _record_publish_audit(ch, "PUBLISHED" if res.get("ok") else "ERROR", project_slug=project_slug, post_id=post_id, permalink=permalink, detail={"res": res, "enhancedApplied": bool(enhanced_info and enhanced_info.get("ok"))})
+        return {"ok": bool(res.get("ok")), "channel": ch, "postId": post_id, "permalink": permalink, "enhancedApplied": bool(enhanced_info and enhanced_info.get("ok")), "result": res}
 
     if ch == "facebook":
         if dry_run:
