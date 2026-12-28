@@ -125,7 +125,7 @@ class FacebookCollector:
                     pid = str(p.get("id") or "")
                     name = str(p.get("name") or "")
                     link = str(p.get("link") or "")
-                    if (self.page_id and pid == self.page_id) or (self.handle in link) or ("인테리어 실무반" in name):
+                    if (self.page_id and pid == self.page_id) or (self.handle in link) or ("실무반" in name):
                         if p.get("access_token"):
                             return pid, str(p["access_token"])
                 if pages and pages[0].get("access_token"):

@@ -181,7 +181,9 @@ def exchange_and_persist_meta_tokens(
 
         target_page = pages[0]
         for p in pages:
-            if "인테리어" in str(p.get("name") or "") or "실무반" in str(p.get("name") or ""):
+            pname = str(p.get("name") or "")
+            plink = str(p.get("link") or "")
+            if "실무반" in pname or "insilvan" in plink.lower():
                 target_page = p
                 break
 
