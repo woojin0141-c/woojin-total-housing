@@ -1,22 +1,31 @@
 """
 Google Drive Command Queue Bridge (v4.3.2 STEP 3-3C)
-- Polls `우진_제어명령_큐` Google Doc every 20s (when enabled).
-- Smart-quote (`“”‘’`) & invisible whitespace (`\u00a0`, `\u200b`, `\ufeff`) normalization before JSON parsing.
-- Merge-on-Write (Lost Update prevention): always re-reads latest document before writing back so newly appended PENDING commands are never lost.
+- Polls `우진_제어명령_큐` Google Doc (via `gdrive` CLI or injected read/write callbacks).
+- Extracts fenced ```json ... ``` blocks embedded in Google Docs prose, strips smart quotes
+  (`“”‘’`) and invisible/control chars (`\u00a0`, `\u200b`, `\ufeff`, `\uec02`, `\uec03`).
+- Merge-on-Write (Lost Update prevention): always re-reads latest document before writing back
+  so newly appended PENDING commands are never lost, and preserves document header prose.
 - `cmd_id` idempotency guard prevents duplicate execution.
 """
 from __future__ import annotations
 
 import json
+import os
 import re
+import subprocess
+import tempfile
 from datetime import datetime, timedelta, timezone
-from typing import Any, Callable, Dict, List, Optional
+from pathlib import Path
+from typing import Any, Callable, Dict, List, Optional, Tuple
 
 from core.db import get_conn, write_tx
 from services.control_dispatcher import dispatch_control_action
 
 KST = timezone(timedelta(hours=9))
 QUEUE_DOC_NAME = "우진_제어명령_큐"
+DEFAULT_QUEUE_DOC_ID = os.getenv("WOOJIN_DRIVE_QUEUE_DOC_ID", "13m66ME6Ss9TOTSNeKP2dA_QPuds40PnULgC38_AdvCc")
+
+_FENCED_JSON_RE = re.compile(r"```(?:json)?\s*([\s\S]*?)\s*```", re.IGNORECASE)
 
 
 def ensure_drive_cmd_table() -> None:
@@ -34,7 +43,7 @@ def ensure_drive_cmd_table() -> None:
 
 
 def normalize_google_docs_json(raw_text: str) -> str:
-    """Normalize Google Docs smart quotes and special spaces so JSON parses cleanly."""
+    """Normalize Google Docs smart quotes, control chars, and extract fenced JSON block if present."""
     s = str(raw_text or "")
     replacements = {
         "\u201c": '"',  # “
@@ -44,12 +53,27 @@ def normalize_google_docs_json(raw_text: str) -> str:
         "\u00a0": " ",  # NBSP
         "\u200b": "",   # ZWSP
         "\ufeff": "",   # BOM
+        "\uec02": "",   # Google Docs code block end marker
+        "\uec03": "",   # Google Docs code block start marker
     }
     for k, v in replacements.items():
         s = s.replace(k, v)
-    # Strip markdown code fences if present
+
+    m = _FENCED_JSON_RE.search(s)
+    if m:
+        return m.group(1).strip()
+
     s = re.sub(r"^```(?:json)?\s*|\s*```$", "", s.strip(), flags=re.IGNORECASE)
     return s.strip()
+
+
+def _split_prose_and_json_block(raw_text: str) -> Tuple[str, str, bool]:
+    """Return (prefix_prose, suffix_prose, had_fence) so prose outside ```json``` is preserved."""
+    cleaned = str(raw_text or "").replace("\uec02", "").replace("\uec03", "").replace("\ufeff", "")
+    m = _FENCED_JSON_RE.search(cleaned)
+    if not m:
+        return ("", "", False)
+    return (cleaned[: m.start()].rstrip(), cleaned[m.end() :].lstrip(), True)
 
 
 def parse_command_queue_text(raw_text: str) -> List[Dict[str, Any]]:
@@ -73,18 +97,14 @@ def merge_command_queue_state(
     while applying status updates only to commands we just processed.
     """
     merged: List[Dict[str, Any]] = []
-    seen_ids = set()
     for item in latest_doc_items:
         cid = str(item.get("cmd_id") or "").strip()
         if cid and cid in executed_updates:
             updated = dict(item)
             updated.update(executed_updates[cid])
             merged.append(updated)
-            seen_ids.add(cid)
         else:
             merged.append(dict(item))
-            if cid:
-                seen_ids.add(cid)
     return merged
 
 
@@ -96,7 +116,8 @@ def process_command_queue_once(
     Execute pending commands once with `cmd_id` idempotency + Merge-on-Write lost-update guard.
     """
     ensure_drive_cmd_table()
-    initial_items = parse_command_queue_text(read_doc_fn())
+    initial_raw = read_doc_fn()
+    initial_items = parse_command_queue_text(initial_raw)
     conn = get_conn()
     try:
         already_done = {r["cmd_id"] for r in conn.execute("SELECT cmd_id FROM drive_executed_commands").fetchall()}
@@ -106,6 +127,7 @@ def process_command_queue_once(
     updates: Dict[str, Dict[str, Any]] = {}
     executed_ids: List[str] = []
     skipped_ids: List[str] = []
+    execution_details: List[Dict[str, Any]] = []
 
     for item in initial_items:
         cid = str(item.get("cmd_id") or "").strip()
@@ -114,19 +136,19 @@ def process_command_queue_once(
             continue
         if cid in already_done:
             skipped_ids.append(cid)
-            updates[cid] = {"status": "SKIPPED_DUPLICATE", "updated_at": datetime.now(KST).isoformat()}
+            updates[cid] = {"status": "SKIPPED_DUPLICATE", "executed_at": datetime.now(KST).isoformat()}
             continue
 
         res = dispatch_control_action(
             action=item.get("action"),
-            command_text=str(item.get("command") or ""),
+            command_text=str(item.get("command") or item.get("action") or ""),
             params=item.get("params") if isinstance(item.get("params"), dict) else None,
             source="drive_queue",
         )
         new_status = (
-            "AWAITING_APPROVAL"
+            "WAITING_APPROVAL"
             if res.get("requiresApproval")
-            else ("DONE" if res.get("ok") else "BLOCKED")
+            else ("COMPLETED" if res.get("ok") else "BLOCKED")
         )
         now_iso = datetime.now(KST).isoformat()
         with write_tx() as conn:
@@ -135,21 +157,79 @@ def process_command_queue_once(
                 (cid, str(res.get("action") or item.get("action") or ""), new_status, now_iso),
             )
         executed_ids.append(cid)
+        summary = res.get("data") if isinstance(res.get("data"), dict) else {"message": res.get("message", "OK")}
         updates[cid] = {
             "status": new_status,
-            "result_summary": str(res.get("message") or res.get("permissionTier") or "OK")[:200],
-            "updated_at": now_iso,
+            "executed_at": now_iso,
+            "result": summary,
         }
+        execution_details.append({"cmd_id": cid, "action": item.get("action"), "status": new_status, "result": summary})
 
     if updates:
         # Re-read right before writing so any concurrently added PENDING commands are preserved
-        latest_items = parse_command_queue_text(read_doc_fn())
+        latest_raw = read_doc_fn()
+        latest_items = parse_command_queue_text(latest_raw)
         merged = merge_command_queue_state(latest_items, updates)
-        write_doc_fn(json.dumps({"queue": QUEUE_DOC_NAME, "commands": merged}, ensure_ascii=False, indent=2))
+        prefix, suffix, had_fence = _split_prose_and_json_block(latest_raw)
+        if had_fence:
+            json_str = json.dumps(merged, ensure_ascii=False, indent=2)
+            out_doc = f"{prefix}\n\n```json\n{json_str}\n```"
+            if suffix:
+                out_doc += f"\n\n{suffix}"
+        else:
+            out_doc = json.dumps({"queue": QUEUE_DOC_NAME, "commands": merged}, ensure_ascii=False, indent=2)
+        write_doc_fn(out_doc)
 
     return {
         "ok": True,
         "executedIds": executed_ids,
         "skippedDuplicateIds": skipped_ids,
         "updatedCount": len(updates),
+        "details": execution_details,
     }
+
+
+def _gdrive_read_doc_text(doc_id: str) -> str:
+    with tempfile.TemporaryDirectory() as td:
+        out_file = Path(td) / "queue.txt"
+        proc = subprocess.run(
+            ["gdrive", "readonly", "export", doc_id, str(out_file), "--format", "txt"],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            timeout=30,
+        )
+        if proc.returncode != 0:
+            raise RuntimeError(f"gdrive export 실패: {(proc.stderr or proc.stdout).strip()[:300]}")
+        return out_file.read_text(encoding="utf-8")
+
+
+def _gdrive_write_doc_text(doc_id: str, new_text: str) -> None:
+    with tempfile.TemporaryDirectory() as td:
+        in_file = Path(td) / "queue_updated.md"
+        in_file.write_text(new_text, encoding="utf-8")
+        proc = subprocess.run(
+            ["gdrive", "mutate", "update", doc_id, str(in_file)],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            timeout=30,
+        )
+        if proc.returncode != 0:
+            raise RuntimeError(f"gdrive update 실패: {(proc.stderr or proc.stdout).strip()[:300]}")
+
+
+def poll_google_drive_queue_once(doc_id: Optional[str] = None) -> Dict[str, Any]:
+    target_id = (doc_id or DEFAULT_QUEUE_DOC_ID or "").strip()
+    if not target_id:
+        return {"ok": False, "error": "우진_제어명령_큐 문서 ID가 설정되지 않았습니다."}
+    try:
+        res = process_command_queue_once(
+            read_doc_fn=lambda: _gdrive_read_doc_text(target_id),
+            write_doc_fn=lambda txt: _gdrive_write_doc_text(target_id, txt),
+        )
+        res["docId"] = target_id
+        res["docName"] = QUEUE_DOC_NAME
+        return res
+    except Exception as exc:
+        return {"ok": False, "docId": target_id, "error": str(exc)}

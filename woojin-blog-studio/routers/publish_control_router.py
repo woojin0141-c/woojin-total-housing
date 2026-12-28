@@ -18,8 +18,9 @@ from services.control_dispatcher import (
     list_recent_control_logs,
 )
 from services.drive_command_bridge import (
+    DEFAULT_QUEUE_DOC_ID,
     QUEUE_DOC_NAME,
-    process_command_queue_once,
+    poll_google_drive_queue_once,
 )
 from services.oneclick_publisher import (
     build_naver_blog_rich_html,
@@ -181,6 +182,7 @@ def api_drive_queue_status():
     return {
         "ok": True,
         "docTitle": QUEUE_DOC_NAME,
+        "docId": DEFAULT_QUEUE_DOC_ID,
         "pollIntervalSec": 20,
         "mergeOnWrite": True,
         "smartQuoteNormalization": True,
@@ -188,9 +190,5 @@ def api_drive_queue_status():
 
 
 @router.post("/api/control/drive-queue/poll")
-def api_drive_queue_poll():
-    return {
-        "ok": True,
-        "docTitle": QUEUE_DOC_NAME,
-        "message": "Drive 제어명령 큐 폴러가 준비되었습니다(스마트 따옴표 정규화 · Merge-on-Write 활성).",
-    }
+def api_drive_queue_poll(doc_id: Optional[str] = None):
+    return poll_google_drive_queue_once(doc_id=doc_id)

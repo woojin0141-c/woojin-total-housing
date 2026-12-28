@@ -151,7 +151,7 @@ def dispatch_control_action(
     if resolved_action in AUTO_ACTIONS:
         result: Dict[str, Any] = {}
         if resolved_action == "get_full_status":
-            st = get_wizard_state(run_live_bot_probe=False)
+            st = get_wizard_state(run_live_bot_probe=bool(resolved_params.get("include_bot_probe")))
             result = {
                 "ok": True,
                 "action": resolved_action,
@@ -159,22 +159,59 @@ def dispatch_control_action(
                 "snsQueueCount": len(st["snsQueue"]),
                 "wizardProgress": st["progress"],
             }
+            if resolved_params.get("include_bot_probe") and st.get("botProbe"):
+                bp = st["botProbe"]
+                result["botProbeSummary"] = {
+                    "okCount": bp.get("okCount"),
+                    "totalChecks": bp.get("totalChecks"),
+                    "blockedCount": bp.get("blockedCount"),
+                }
         elif resolved_action == "run_health_and_bot_check":
             probe = probe_ai_bots()
             result = {"ok": True, "action": resolved_action, "botProbe": probe}
         elif resolved_action == "sync_channels":
             result = {"ok": True, "action": resolved_action, "message": "전 채널 상태 동기화 요청이 안전하게 접수되었습니다."}
         elif resolved_action == "generate_all_channel_drafts":
-            from services.ai_writing_studio import generate_multi_channel_draft
+            from services.ai_writing_studio import generate_multi_channel_draft, save_ai_draft
 
+            slug = str(resolved_params.get("project_slug") or resolved_params.get("project_slug_or_memo") or "")
+            topic = str(resolved_params.get("topic") or resolved_params.get("project_title") or "부산 사상구 34평 아파트 리모델링")
+            raw_channels = resolved_params.get("channels") or ["blog", "instagram", "facebook", "youtube_shorts", "gbp", "geo"]
+            norm_channels = ["youtube_shorts" if c == "youtube" else c for c in raw_channels]
             pack = generate_multi_channel_draft(
-                channels=["blog", "instagram", "facebook", "youtube_shorts", "gbp", "geo"],
+                channels=norm_channels,
                 engine=str(resolved_params.get("engine") or "auto"),
-                project_slug=str(resolved_params.get("project_slug") or ""),
-                topic=str(resolved_params.get("topic") or "부산 사상구 34평 아파트 리모델링"),
+                project_slug=slug,
+                topic=topic,
                 field_notes=str(resolved_params.get("field_notes") or ""),
             )
-            result = {"ok": True, "action": resolved_action, "channels": list((pack.get("drafts") or pack.get("results") or pack.get("channels") or {}).keys())}
+            drafts_map = pack.get("drafts") or pack.get("results") or pack.get("channels") or {}
+            saved_ids: Dict[str, Any] = {}
+            for ch_name, d_item in drafts_map.items():
+                if isinstance(d_item, dict) and d_item.get("body"):
+                    try:
+                        sv = save_ai_draft(
+                            channel=ch_name,
+                            project_slug=slug,
+                            topic=topic,
+                            title=str(d_item.get("title") or topic),
+                            body=str(d_item.get("body") or ""),
+                            tags=d_item.get("tags") or [],
+                            mode=str(pack.get("used_engine") or "auto"),
+                            quality=d_item.get("quality") or {},
+                        )
+                        saved_ids[ch_name] = sv.get("id")
+                    except Exception:
+                        pass
+            result = {
+                "ok": True,
+                "action": resolved_action,
+                "projectSlug": slug,
+                "topic": topic,
+                "usedEngine": pack.get("used_engine") or "auto",
+                "channels": list(drafts_map.keys()),
+                "savedDraftIds": saved_ids,
+            }
         elif resolved_action == "refresh_master_doc":
             result = {"ok": True, "action": resolved_action, "message": "실시간 통합 마스터 갱신 대기열에 등록되었습니다."}
 
