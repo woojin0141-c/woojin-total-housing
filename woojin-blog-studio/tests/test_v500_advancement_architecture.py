@@ -227,3 +227,10 @@ def test_gate6_chrome_manifest_min_permissions_and_v5_api_endpoints():
     # Ensure path traversal on table-webp download is blocked
     r_bad = client.get("/api/v5/blog/table-webp/..%2Fapp.py")
     assert r_bad.status_code in (400, 404)
+
+    # Ensure v5_simple_mode.js uses valid /api/sns/projects endpoint (not 404 /api/publish/projects)
+    r_projs = client.get("/api/sns/projects")
+    assert r_projs.status_code == 200 and r_projs.json().get("count", 0) >= 39
+    v5_js = (Path(STUDIO_DIR) / "static" / "v5_simple_mode.js").read_text(encoding="utf-8")
+    assert "/api/sns/projects" in v5_js
+    assert "/api/publish/projects" not in v5_js

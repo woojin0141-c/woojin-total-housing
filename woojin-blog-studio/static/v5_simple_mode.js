@@ -308,7 +308,7 @@
   // ---------- TAB 2: ✍️ 2. 3단계 글쓰기·발행 ----------
   async function ensureProjectsLoaded() {
     if (v5State.projects.length) return;
-    const res = await apiJson("/api/publish/projects");
+    const res = await apiJson("/api/sns/projects");
     if (res.ok && res.data && Array.isArray(res.data.projects)) {
       v5State.projects = res.data.projects;
     }
