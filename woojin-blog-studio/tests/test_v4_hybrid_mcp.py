@@ -57,6 +57,8 @@ def _get_first_project_slug() -> str:
 def test_gemini_missing_key_safe_fallback_and_7_typos(monkeypatch):
     monkeypatch.delenv("GEMINI_API_KEY", raising=False)
     monkeypatch.delenv("GOOGLE_API_KEY", raising=False)
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
     monkeypatch.setenv("GEMINI_MODEL", "gemini-2.5-flash")  # deprecated -> auto-normalized
 
     assert resolve_gemini_model() == DEFAULT_GEMINI_MODEL

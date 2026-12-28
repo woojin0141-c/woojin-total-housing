@@ -80,9 +80,11 @@ def test_blog_draft_local_fallback_and_mocked_gemini_and_locked_49_intact(monkey
 
     slug = _sample_slug()
 
-    # 1) Local fallback mode (no key)
+    # 1) Local fallback mode (no keys)
     monkeypatch.delenv("GEMINI_API_KEY", raising=False)
     monkeypatch.delenv("GOOGLE_API_KEY", raising=False)
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
     res_fb = generate_blog_draft(
         project_slug=slug,
         region="부산 사상구",
@@ -106,6 +108,8 @@ def test_blog_draft_local_fallback_and_mocked_gemini_and_locked_49_intact(monkey
 
     # 2) Mocked Gemini response leaking typos & banned phrases -> double-blocked & cleaned
     monkeypatch.setenv("GEMINI_API_KEY", "fake-key-for-unit-test")
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
     mock_blog_payload = {
         "title_candidates": [
             "부산 사상구 34평 실링펜·펜트리 시공 후기",
@@ -144,6 +148,8 @@ def test_blog_draft_local_fallback_and_mocked_gemini_and_locked_49_intact(monkey
 def test_facebook_and_all_channels_quality_gates(monkeypatch):
     monkeypatch.delenv("GEMINI_API_KEY", raising=False)
     monkeypatch.delenv("GOOGLE_API_KEY", raising=False)
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
     slug = _sample_slug()
 
     # Facebook draft
@@ -197,6 +203,8 @@ def test_facebook_and_all_channels_quality_gates(monkeypatch):
 def test_multi_channel_batch_and_drafts_vault_crud(monkeypatch):
     monkeypatch.delenv("GEMINI_API_KEY", raising=False)
     monkeypatch.delenv("GOOGLE_API_KEY", raising=False)
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
     os.environ["STUDIO_DISABLE_SCHEDULER"] = "1"
     slug = _sample_slug()
 
