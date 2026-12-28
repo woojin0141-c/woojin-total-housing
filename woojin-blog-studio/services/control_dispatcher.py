@@ -180,12 +180,14 @@ def run_auto_generate_and_publish(
     norm_channels = ["youtube_shorts" if c == "youtube" else c for c in target_channels]
 
     query = (project_slug_or_memo or project_title or "").strip()
-    media = resolve_project_media(query, max_photos=3, run_preflight=False)
+    media = resolve_project_media(query, max_photos=6, run_preflight=False)
     matched_slug = media.get("matchedSlug") or project_slug_or_memo
     topic = (project_title or media.get("matchedTitle") or project_slug_or_memo or "부산 사상구 34평 아파트 리모델링").strip()
     pub_img_url = media.get("public_image_url") or ""
     ig_pub_img_url = media.get("ig_public_image_url") or pub_img_url
+    ig_pub_img_urls = media.get("ig_public_image_urls") or ([ig_pub_img_url] if ig_pub_img_url else [])
     local_img_path = media.get("local_image_path") or ""
+    local_img_paths = media.get("local_image_paths") or ([local_img_path] if local_img_path else [])
 
     if drafts_override is not None:
         drafts_map = drafts_override
@@ -261,7 +263,9 @@ def run_auto_generate_and_publish(
                 title=q_res["title"],
                 body=q_res["body"],
                 image_url=target_img_url,
+                image_urls=ig_pub_img_urls if ch_name == "instagram" else None,
                 local_image_path=local_img_path,
+                local_image_paths=local_img_paths,
                 hashtags=q_res["tags"],
                 project_slug=matched_slug,
                 dry_run=False,

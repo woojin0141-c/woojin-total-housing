@@ -119,7 +119,7 @@ def resolve_project_media(
     project_slug_or_title: str,
     *,
     channel: str = "facebook",
-    max_photos: int = 3,
+    max_photos: int = 6,
     run_preflight: bool = False,
     http_request: Optional[Callable[..., Any]] = None,
 ) -> Dict[str, Any]:
@@ -213,13 +213,32 @@ def resolve_project_media(
         "preflightDetail": preflight_res,
     }
 
+    # Build 2~6 photo lists for Carousel (IG) and Album (FB)
+    ig_gallery_dir = PUBLIC_DIR / "images" / "ig-gallery" / matched["slug"]
+    ig_public_urls: List[str] = []
+    if ig_cover_file.exists():
+        ig_public_urls.append(ig_public_url)
+    if ig_gallery_dir.exists():
+        for gfp in sorted(ig_gallery_dir.glob("*.jpg")):
+            u = f"{HOMEPAGE_BASE_URL}/images/ig-gallery/{matched['slug']}/{gfp.name}"
+            if u not in ig_public_urls:
+                ig_public_urls.append(u)
+            if len(ig_public_urls) >= max(2, min(int(max_photos), 6)):
+                break
+    if not ig_public_urls:
+        ig_public_urls = [p["public_image_url"] for p in photos[:6]]
+
+    local_paths = [p["local_image_path"] for p in photos[:6]]
+
     return {
         "ok": True,
         "matchedSlug": matched["slug"],
         "matchedTitle": matched["title"],
         "public_image_url": selected_pub_url,
         "ig_public_image_url": ig_public_url,
+        "ig_public_image_urls": ig_public_urls[:6],
         "local_image_path": primary["local_image_path"],
+        "local_image_paths": local_paths,
         "aspect_ok_jpeg_url": aspect_info,
         "photos": photos,
     }

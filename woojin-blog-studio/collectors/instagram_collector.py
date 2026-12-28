@@ -383,6 +383,114 @@ class InstagramCollector:
             if own_client:
                 client.close()
 
+    def publish_carousel_post(
+        self,
+        image_urls: List[str],
+        caption: str,
+        *,
+        poll_timeout_s: int = 45,
+        poll_interval_s: float = 2.0,
+    ) -> Dict[str, Any]:
+        """
+        Official Instagram Graph API v26.0 Multi-Photo Carousel (2~6 photos):
+        1) POST /{ig_user_id}/media (is_carousel_item=true) for each photo
+        2) POST /{ig_user_id}/media (media_type=CAROUSEL, children=id1,id2,...)
+        3) Poll GET /{carousel_id}?fields=status_code until FINISHED
+        4) POST /{ig_user_id}/media_publish -> postId & permalink
+        """
+        clean_urls = [str(u).strip() for u in (image_urls or []) if str(u).strip()][:6]
+        if len(clean_urls) == 1:
+            return self.publish_image_post(clean_urls[0], caption, poll_timeout_s=poll_timeout_s, poll_interval_s=poll_interval_s)
+        if len(clean_urls) < 2:
+            return {"ok": False, "error": "캐러셀 발행을 위해 최소 2장의 공개 HTTPS JPEG URL이 필요합니다."}
+        if not self.access_token or not self.ig_user_id:
+            return {"ok": False, "needsToken": True, "error": "META_GRAPH_ACCESS_TOKEN 또는 META_IG_BUSINESS_ID가 설정되지 않았습니다."}
+
+        base = "https://graph.facebook.com/v26.0"
+        own_client = self._http_client is None
+        client = self._http_client or httpx.Client(http1=True, http2=False, timeout=25.0)
+        try:
+            child_ids: List[str] = []
+            for idx, url in enumerate(clean_urls):
+                rc = client.post(
+                    f"{base}/{self.ig_user_id}/media",
+                    data={
+                        "image_url": url,
+                        "is_carousel_item": "true",
+                        "access_token": self.access_token,
+                    },
+                )
+                bc = rc.json() if rc.content else {}
+                if rc.status_code != 200 or "id" not in bc:
+                    return {"ok": False, "stage": f"carousel_child_{idx}", "statusCode": rc.status_code, "error": bc.get("error") or bc}
+                child_ids.append(str(bc["id"]))
+
+            # Create parent CAROUSEL container
+            rp_parent = client.post(
+                f"{base}/{self.ig_user_id}/media",
+                data={
+                    "media_type": "CAROUSEL",
+                    "children": ",".join(child_ids),
+                    "caption": caption,
+                    "access_token": self.access_token,
+                },
+            )
+            bp = rp_parent.json() if rp_parent.content else {}
+            if rp_parent.status_code != 200 or "id" not in bp:
+                return {"ok": False, "stage": "carousel_parent", "statusCode": rp_parent.status_code, "error": bp.get("error") or bp}
+            carousel_id = str(bp["id"])
+
+            # Poll until FINISHED
+            deadline = time.monotonic() + max(1, int(poll_timeout_s))
+            status_val = "IN_PROGRESS"
+            while time.monotonic() < deadline:
+                rs = client.get(
+                    f"{base}/{carousel_id}",
+                    params={"fields": "status_code", "access_token": self.access_token},
+                )
+                bs = rs.json() if rs.content else {}
+                status_val = str(bs.get("status_code") or "").upper()
+                if status_val == "FINISHED":
+                    break
+                if status_val in ("ERROR", "EXPIRED"):
+                    return {"ok": False, "stage": "carousel_status", "carouselId": carousel_id, "statusCodeVal": status_val, "error": bs}
+                self._sleep(poll_interval_s)
+
+            if status_val != "FINISHED":
+                return {"ok": False, "stage": "carousel_timeout", "carouselId": carousel_id, "error": "캐러셀 컨테이너 처리 시간 초과"}
+
+            rpub = client.post(
+                f"{base}/{self.ig_user_id}/media_publish",
+                data={"creation_id": carousel_id, "access_token": self.access_token},
+            )
+            bpub = rpub.json() if rpub.content else {}
+            if rpub.status_code != 200 or "id" not in bpub:
+                return {"ok": False, "stage": "carousel_publish", "statusCode": rpub.status_code, "error": bpub.get("error") or bpub}
+
+            post_id = str(bpub["id"])
+            permalink = ""
+            try:
+                rl = client.get(f"{base}/{post_id}", params={"fields": "permalink", "access_token": self.access_token})
+                if rl.status_code == 200:
+                    permalink = str((rl.json() or {}).get("permalink") or "")
+            except Exception:
+                pass
+
+            _log_ig_audit("carousel_publish", 200, True, "", f"post_id={post_id} photos={len(child_ids)}", db_path=self.db_path)
+            return {
+                "ok": True,
+                "id": post_id,
+                "postId": post_id,
+                "carouselId": carousel_id,
+                "photoCount": len(child_ids),
+                "permalink": permalink,
+            }
+        except Exception as exc:
+            return {"ok": False, "error": str(exc)}
+        finally:
+            if own_client:
+                client.close()
+
     @property
     def api_version(self) -> str:
         return self.config.get("instagram", {}).get("graph_api_version", "v26.0")
@@ -476,6 +584,114 @@ class InstagramCollector:
                 "id": post_id,
                 "postId": post_id,
                 "creationId": creation_id,
+                "permalink": permalink,
+            }
+        except Exception as exc:
+            return {"ok": False, "error": str(exc)}
+        finally:
+            if own_client:
+                client.close()
+
+    def publish_carousel_post(
+        self,
+        image_urls: List[str],
+        caption: str,
+        *,
+        poll_timeout_s: int = 45,
+        poll_interval_s: float = 2.0,
+    ) -> Dict[str, Any]:
+        """
+        Official Instagram Graph API v26.0 Multi-Photo Carousel (2~6 photos):
+        1) POST /{ig_user_id}/media (is_carousel_item=true) for each photo
+        2) POST /{ig_user_id}/media (media_type=CAROUSEL, children=id1,id2,...)
+        3) Poll GET /{carousel_id}?fields=status_code until FINISHED
+        4) POST /{ig_user_id}/media_publish -> postId & permalink
+        """
+        clean_urls = [str(u).strip() for u in (image_urls or []) if str(u).strip()][:6]
+        if len(clean_urls) == 1:
+            return self.publish_image_post(clean_urls[0], caption, poll_timeout_s=poll_timeout_s, poll_interval_s=poll_interval_s)
+        if len(clean_urls) < 2:
+            return {"ok": False, "error": "캐러셀 발행을 위해 최소 2장의 공개 HTTPS JPEG URL이 필요합니다."}
+        if not self.access_token or not self.ig_user_id:
+            return {"ok": False, "needsToken": True, "error": "META_GRAPH_ACCESS_TOKEN 또는 META_IG_BUSINESS_ID가 설정되지 않았습니다."}
+
+        base = "https://graph.facebook.com/v26.0"
+        own_client = self._http_client is None
+        client = self._http_client or httpx.Client(http1=True, http2=False, timeout=25.0)
+        try:
+            child_ids: List[str] = []
+            for idx, url in enumerate(clean_urls):
+                rc = client.post(
+                    f"{base}/{self.ig_user_id}/media",
+                    data={
+                        "image_url": url,
+                        "is_carousel_item": "true",
+                        "access_token": self.access_token,
+                    },
+                )
+                bc = rc.json() if rc.content else {}
+                if rc.status_code != 200 or "id" not in bc:
+                    return {"ok": False, "stage": f"carousel_child_{idx}", "statusCode": rc.status_code, "error": bc.get("error") or bc}
+                child_ids.append(str(bc["id"]))
+
+            # Create parent CAROUSEL container
+            rp_parent = client.post(
+                f"{base}/{self.ig_user_id}/media",
+                data={
+                    "media_type": "CAROUSEL",
+                    "children": ",".join(child_ids),
+                    "caption": caption,
+                    "access_token": self.access_token,
+                },
+            )
+            bp = rp_parent.json() if rp_parent.content else {}
+            if rp_parent.status_code != 200 or "id" not in bp:
+                return {"ok": False, "stage": "carousel_parent", "statusCode": rp_parent.status_code, "error": bp.get("error") or bp}
+            carousel_id = str(bp["id"])
+
+            # Poll until FINISHED
+            deadline = time.monotonic() + max(1, int(poll_timeout_s))
+            status_val = "IN_PROGRESS"
+            while time.monotonic() < deadline:
+                rs = client.get(
+                    f"{base}/{carousel_id}",
+                    params={"fields": "status_code", "access_token": self.access_token},
+                )
+                bs = rs.json() if rs.content else {}
+                status_val = str(bs.get("status_code") or "").upper()
+                if status_val == "FINISHED":
+                    break
+                if status_val in ("ERROR", "EXPIRED"):
+                    return {"ok": False, "stage": "carousel_status", "carouselId": carousel_id, "statusCodeVal": status_val, "error": bs}
+                self._sleep(poll_interval_s)
+
+            if status_val != "FINISHED":
+                return {"ok": False, "stage": "carousel_timeout", "carouselId": carousel_id, "error": "캐러셀 컨테이너 처리 시간 초과"}
+
+            rpub = client.post(
+                f"{base}/{self.ig_user_id}/media_publish",
+                data={"creation_id": carousel_id, "access_token": self.access_token},
+            )
+            bpub = rpub.json() if rpub.content else {}
+            if rpub.status_code != 200 or "id" not in bpub:
+                return {"ok": False, "stage": "carousel_publish", "statusCode": rpub.status_code, "error": bpub.get("error") or bpub}
+
+            post_id = str(bpub["id"])
+            permalink = ""
+            try:
+                rl = client.get(f"{base}/{post_id}", params={"fields": "permalink", "access_token": self.access_token})
+                if rl.status_code == 200:
+                    permalink = str((rl.json() or {}).get("permalink") or "")
+            except Exception:
+                pass
+
+            _log_ig_audit("carousel_publish", 200, True, "", f"post_id={post_id} photos={len(child_ids)}", db_path=self.db_path)
+            return {
+                "ok": True,
+                "id": post_id,
+                "postId": post_id,
+                "carouselId": carousel_id,
+                "photoCount": len(child_ids),
                 "permalink": permalink,
             }
         except Exception as exc:

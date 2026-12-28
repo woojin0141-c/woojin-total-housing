@@ -342,7 +342,9 @@ def execute_channel_publish(
     title: str = "",
     body: str = "",
     image_url: str = "",
+    image_urls: Optional[List[str]] = None,
     local_image_path: str = "",
+    local_image_paths: Optional[List[str]] = None,
     project_slug: str = "",
     hashtags: Optional[List[str]] = None,
     dry_run: bool = False,
@@ -362,6 +364,9 @@ def execute_channel_publish(
     if ch == "gbp":
         gbp_info = sanitize_gbp_text(effective_body)
         effective_body = gbp_info["cleanedText"]
+    elif ch == "instagram":
+        # Strip unclickable raw URLs from Instagram captions (direct users to profile bio link)
+        effective_body = preserve_newlines_clean(_URL_RE.sub("", effective_body))
 
     # Wall-of-text guard for SNS channels (200+ chars with <2 paragraph breaks)
     if ch in ("instagram", "facebook"):
@@ -393,42 +398,57 @@ def execute_channel_publish(
         _record_publish_audit(ch, "BLOCKED_COOLDOWN", project_slug=project_slug, detail=cd)
         return {"ok": False, "blocked": True, **cd}
 
-    # Optional interior photo enhancement (original preserved in cache/enhanced/)
+    # Optional interior photo enhancement for 1~6 photos (originals preserved in cache/enhanced/)
     enhanced_info: Optional[Dict[str, Any]] = None
-    effective_local_path = local_image_path
-    if enhance_photo and local_image_path and Path(local_image_path).exists():
+    src_local_list = [p for p in (local_image_paths or ([local_image_path] if local_image_path else [])) if p and Path(p).exists()][:6]
+    effective_local_paths: List[str] = list(src_local_list)
+    if enhance_photo and src_local_list:
         from services.photo_enhancer import copy_enhanced_for_manual_upload, enhance_interior_photo
 
-        enhanced_info = enhance_interior_photo(local_image_path, channel=ch, add_watermark=add_watermark)
-        if enhanced_info.get("ok") and enhanced_info.get("enhancedPath"):
-            effective_local_path = enhanced_info["enhancedPath"]
-            if ch in ("blog", "naver_blog", "gbp"):
-                enhanced_info["manualUploadCopy"] = copy_enhanced_for_manual_upload(
-                    effective_local_path, local_image_path
-                )
+        new_paths: List[str] = []
+        for idx, lp in enumerate(src_local_list):
+            ei = enhance_interior_photo(lp, channel=ch, add_watermark=add_watermark)
+            if idx == 0:
+                enhanced_info = ei
+            if ei.get("ok") and ei.get("enhancedPath"):
+                new_paths.append(ei["enhancedPath"])
+                if ch in ("blog", "naver_blog", "gbp"):
+                    copy_enhanced_for_manual_upload(ei["enhancedPath"], lp)
+            else:
+                new_paths.append(lp)
+        effective_local_paths = new_paths
+    effective_local_path = effective_local_paths[0] if effective_local_paths else local_image_path
 
     if ch == "instagram":
-        pf = preflight_instagram_image_url(image_url, http_request=http_request)
-        if not pf["ok"]:
-            _record_publish_audit(ch, "BLOCKED_PREFLIGHT", project_slug=project_slug, detail=pf)
-            return {"ok": False, "blocked": True, **pf}
+        target_urls = [u for u in (image_urls or ([image_url] if image_url else [])) if u][:6]
+        if not target_urls:
+            return {"ok": False, "blocked": True, "reason": "NO_IMAGE_URL", "message": "Instagram 발행할 이미지 URL이 없습니다."}
+        for u in target_urls:
+            pf = preflight_instagram_image_url(u, http_request=http_request)
+            if not pf["ok"]:
+                _record_publish_audit(ch, "BLOCKED_PREFLIGHT", project_slug=project_slug, detail=pf)
+                return {"ok": False, "blocked": True, **pf}
         if dry_run:
             return {
                 "ok": True,
                 "dryRun": True,
                 "channel": ch,
-                "preflight": pf,
+                "photoCount": len(target_urls),
                 "enhancedApplied": bool(enhanced_info and enhanced_info.get("ok")),
-                "message": "Instagram 프리플라이트(HTTP 200 JPEG) 및 품질 게이트 통과",
+                "message": f"Instagram 프리플라이트({len(target_urls)}장 HTTP 200 JPEG) 및 품질 게이트 통과",
             }
         from collectors.instagram_collector import InstagramCollector
 
         col = InstagramCollector()
-        res = col.publish_image_post(image_url=image_url, caption=effective_body)
+        res = (
+            col.publish_carousel_post(image_urls=target_urls, caption=effective_body)
+            if len(target_urls) >= 2
+            else col.publish_image_post(image_url=target_urls[0], caption=effective_body)
+        )
         post_id = str(res.get("postId") or res.get("id") or "")
         permalink = str(res.get("permalink") or "")
-        _record_publish_audit(ch, "PUBLISHED" if res.get("ok") else "ERROR", project_slug=project_slug, post_id=post_id, permalink=permalink, detail={"res": res, "enhancedApplied": bool(enhanced_info and enhanced_info.get("ok"))})
-        return {"ok": bool(res.get("ok")), "channel": ch, "postId": post_id, "permalink": permalink, "enhancedApplied": bool(enhanced_info and enhanced_info.get("ok")), "result": res}
+        _record_publish_audit(ch, "PUBLISHED" if res.get("ok") else "ERROR", project_slug=project_slug, post_id=post_id, permalink=permalink, detail={"res": res, "photoCount": len(target_urls), "enhancedApplied": bool(enhanced_info and enhanced_info.get("ok"))})
+        return {"ok": bool(res.get("ok")), "channel": ch, "postId": post_id, "permalink": permalink, "photoCount": len(target_urls), "enhancedApplied": bool(enhanced_info and enhanced_info.get("ok")), "result": res}
 
     if ch == "facebook":
         if dry_run:
@@ -436,14 +456,17 @@ def execute_channel_publish(
                 "ok": True,
                 "dryRun": True,
                 "channel": ch,
+                "photoCount": len(effective_local_paths) or (1 if image_url else 0),
                 "enhancedApplied": bool(enhanced_info and enhanced_info.get("ok")),
                 "enhancedPath": effective_local_path,
-                "message": "Facebook Page 발행 준비 완료",
+                "message": f"Facebook Page 발행 준비 완료 ({len(effective_local_paths) or 1}장)",
             }
         from collectors.facebook_collector import FacebookCollector
 
         col = FacebookCollector()
-        if effective_local_path and Path(effective_local_path).exists() and hasattr(col, "publish_local_photo"):
+        if len(effective_local_paths) >= 2 and hasattr(col, "publish_multi_local_photos"):
+            res = col.publish_multi_local_photos(message=effective_body, file_paths=effective_local_paths)
+        elif effective_local_path and Path(effective_local_path).exists() and hasattr(col, "publish_local_photo"):
             res = col.publish_local_photo(message=effective_body, file_path=effective_local_path)
         elif image_url and hasattr(col, "publish_photo_post"):
             res = col.publish_photo_post(message=effective_body, image_url=image_url)
@@ -453,8 +476,8 @@ def execute_channel_publish(
             res = {"ok": False, "error": "Facebook publish method unavailable"}
         post_id = str(res.get("id") or res.get("postId") or "")
         permalink = f"https://www.facebook.com/{post_id}" if post_id else ""
-        _record_publish_audit(ch, "PUBLISHED" if res.get("ok") else "ERROR", project_slug=project_slug, post_id=post_id, permalink=permalink, detail={"res": res, "enhancedApplied": bool(enhanced_info and enhanced_info.get("ok"))})
-        return {"ok": bool(res.get("ok")), "channel": ch, "postId": post_id, "permalink": permalink, "enhancedApplied": bool(enhanced_info and enhanced_info.get("ok")), "result": res}
+        _record_publish_audit(ch, "PUBLISHED" if res.get("ok") else "ERROR", project_slug=project_slug, post_id=post_id, permalink=permalink, detail={"res": res, "photoCount": len(effective_local_paths) or 1, "enhancedApplied": bool(enhanced_info and enhanced_info.get("ok"))})
+        return {"ok": bool(res.get("ok")), "channel": ch, "postId": post_id, "permalink": permalink, "photoCount": len(effective_local_paths) or 1, "enhancedApplied": bool(enhanced_info and enhanced_info.get("ok")), "result": res}
 
     if ch in ("youtube", "youtube_longform", "youtube_shorts"):
         qg = check_youtube_upload_quota_guard(quota_status=quota_status)

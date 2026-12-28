@@ -97,6 +97,68 @@ class FacebookCollector:
         except Exception as exc:
             return {"ok": False, "error": str(exc)}
 
+    def publish_multi_local_photos(
+        self,
+        message: str,
+        file_paths: List[str],
+        *,
+        http_client: Optional[httpx.Client] = None,
+    ) -> Dict[str, Any]:
+        """
+        Official Facebook Graph API v26.0 Multi-Photo Post (2~6 photos):
+        1) Upload each photo to /{page_id}/photos with published=false -> media_fbid
+        2) Publish combined post to /{page_id}/feed with attached_media[0..N-1]
+        """
+        valid_paths = [p for p in (file_paths or []) if p and os.path.exists(p)][:6]
+        if len(valid_paths) == 1:
+            return self.publish_local_photo(message, valid_paths[0])
+        if len(valid_paths) < 2:
+            return {"ok": False, "error": "다중 사진 발행을 위해 최소 2장의 로컬 이미지 파일이 필요합니다."}
+        if not self.access_token:
+            return {"ok": False, "needsToken": True, "message": ".env에 META_FB_PAGE_ACCESS_TOKEN을 설정해 주세요."}
+
+        cleaned, _, legacy_found = _normalize_with_ssot(message)
+        if legacy_found:
+            return {"ok": False, "blocked": True, "message": f"구 매장 표기({', '.join(legacy_found)}) 차단"}
+
+        own_client = http_client is None
+        client = http_client or httpx.Client(http1=True, http2=False, timeout=30.0)
+        try:
+            page_id, page_token = self._resolve_page_token_and_id(client)
+            media_ids: List[str] = []
+            for idx, fp in enumerate(valid_paths):
+                with open(fp, "rb") as f:
+                    files = {"source": (os.path.basename(fp), f, "image/jpeg")}
+                    data = {"published": "false", "access_token": page_token}
+                    r = client.post(f"{GRAPH_BASE}/{page_id}/photos", data=data, files=files)
+                body = r.json() if r.content else {}
+                if r.status_code != 200 or "id" not in body:
+                    return {"ok": False, "stage": f"fb_photo_upload_{idx}", "statusCode": r.status_code, "error": body.get("error") or body}
+                media_ids.append(str(body["id"]))
+
+            feed_data: Dict[str, Any] = {"message": cleaned, "access_token": page_token}
+            for idx, mid in enumerate(media_ids):
+                feed_data[f"attached_media[{idx}]"] = json.dumps({"media_fbid": mid})
+
+            r_feed = client.post(f"{GRAPH_BASE}/{page_id}/feed", data=feed_data)
+            bf = r_feed.json() if r_feed.content else {}
+            if r_feed.status_code != 200 or "id" not in bf:
+                return {"ok": False, "stage": "fb_feed_publish", "statusCode": r_feed.status_code, "error": bf.get("error") or bf}
+
+            post_id = str(bf["id"])
+            return {
+                "ok": True,
+                "id": post_id,
+                "postId": post_id,
+                "photoCount": len(media_ids),
+                "permalink": f"https://www.facebook.com/{post_id}",
+            }
+        except Exception as exc:
+            return {"ok": False, "error": str(exc)}
+        finally:
+            if own_client:
+                client.close()
+
     def is_configured(self) -> Dict[str, Any]:
         return {
             "hasToken": bool(self.access_token),

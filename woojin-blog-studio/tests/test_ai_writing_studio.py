@@ -169,11 +169,12 @@ def test_facebook_and_all_channels_quality_gates(monkeypatch):
     assert "실링팬" in fb["full_copy"]
     assert "깜포르테" in fb["full_copy"]
 
-    # Instagram draft
+    # Instagram draft (no unclickable raw URLs; guide to profile bio link)
     ig = generate_channel_draft(channel="instagram", project_slug=slug)
     assert ig["ok"] is True
     assert len(ig["hashtags"]) <= 5
-    assert "utm_source=instagram" in ig["full_copy"]
+    assert "프로필 상단 링크" in ig["full_copy"]
+    assert "https://" not in ig["body"]
     assert "#shorts" not in ig["full_copy"].lower()
     assert ig["quality_report"]["passed"] is True
 

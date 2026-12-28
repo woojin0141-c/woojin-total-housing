@@ -683,6 +683,8 @@ def generate_channel_draft(
             pinned = "프로필 상단 링크에서 1분 셀프 견적과 51건+ 실준공 사례를 확인해 보세요."
         body = re.sub(r"#shorts\b", "", body, flags=re.IGNORECASE)
         body = re.sub(r"(?:\s+#[^\s#]+)+$", "", body)
+        # Instagram captions do NOT support clickable URLs -> strip raw URLs and guide to bio link
+        body = re.sub(r"https?://\S+", "", body)
         body = preserve_newlines_clean(body)
         ig_smell = analyze_ai_smell_and_readability(body, channel="instagram")
         if ig_smell["needsHumanizer"]:
@@ -690,8 +692,8 @@ def generate_channel_draft(
             ig_smell = analyze_ai_smell_and_readability(body, channel="instagram")
         else:
             body = format_sns_paragraphs_and_nap(body, channel="instagram")
-        if "utm_source=instagram" not in body:
-            body = f"{body}\n\n▶ 1분 셀프 견적: {ig_url}"
+        if "프로필" not in body:
+            body = f"{body}\n\n▶ 1분 셀프 견적 · 51건+ 시공 사례: 프로필 상단 링크(@insil_van) 클릭"
         tags = tags[:5]
         full_copy = f"{body}\n\n" + " ".join(f"#{t}" for t in tags)
         quality = validate_channel_quality("instagram", full_copy, rules=rules)
