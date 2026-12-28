@@ -395,6 +395,7 @@ function renderAiResultPanel() {
       <div class="mb-12" style="font-size:12px;" class="text-muted"><strong>해시태그 (${(d.hashtags || []).length}개):</strong> ${escapeHtml(tags)}</div>
       <div style="display:flex; gap:6px; flex-wrap:wrap;">
         <button class="btn btn-sm" onclick="polishActiveAiDraft('facebook')">✨ Gemini 다듬기</button>
+        <button class="btn btn-sm" onclick="sendAiFacebookToPublisher()">📘 페북 발행탭으로 보내기</button>
         <button class="btn btn-sm" onclick="copyAiStudioCurrent('facebook')">📋 본문 복사</button>
         <button class="btn btn-sm" onclick="copyAiFbFirstComment()">📋 첫 댓글 복사</button>
         <button class="btn btn-primary btn-sm" onclick="saveAiStudioCurrent('facebook')">💾 초안 보관함 저장</button>
@@ -482,6 +483,21 @@ function sendAiBlogToChecker() {
     if (tagEl && tags) tagEl.value = tags;
     if (typeof onDraftInputChanged === "function") onDraftInputChanged();
     if (typeof runDraftAnalyze === "function") runDraftAnalyze();
+  }, 80);
+}
+
+function sendAiFacebookToPublisher() {
+  const body = document.getElementById("aiFbBodyEditor")?.value || "";
+  const fbDraft = aiStudioState.drafts.facebook || {};
+  const photoUrl = fbDraft.photo_url || "";
+  if (typeof switchMenu === "function") switchMenu("menu-marketing", "tab10");
+  setTimeout(() => {
+    const ta = document.getElementById("fbDraftInput");
+    const photoEl = document.getElementById("fbDraftPhotoUrl");
+    if (ta) ta.value = body;
+    if (photoEl && photoUrl) photoEl.value = photoUrl;
+    if (typeof updateFbPhotoPreview === "function") updateFbPhotoPreview();
+    if (typeof checkFacebookDraft === "function") checkFacebookDraft();
   }, 80);
 }
 

@@ -660,9 +660,19 @@ def generate_channel_draft(
                 f"▶ 1분 셀프 견적·쇼룸 상담 예약: {yt_shorts_url}\n"
                 "▶ 대표전화: 051-311-0141 | 부산 사상구 강변대로 570, D동 7호 (평일 08:30~18:00 / 토 08:30~16:00)\n---"
             )
-        tags = tags[:5]
-        full_copy = f"{body}\n\n" + " ".join(f"#{t}" for t in tags)
-        quality = validate_channel_quality("youtube_shorts", full_copy, title=titles[0] if titles else "", rules=rules)
+        # Strip inline hashtags from body & count hashtags in title so total (title + body) stays <= 5
+        title0 = titles[0] if titles else ""
+        title_tags = re.findall(r"#[^\s#]+", title0)
+        body_no_tags = re.sub(r"(?:\s+#[^\s#]+)+$", "", body.strip()).strip()
+        seen_lower = {t.lstrip("#").lower() for t in title_tags}
+        body_tags: List[str] = []
+        for t in tags:
+            tl = t.lower()
+            if tl not in seen_lower and (len(title_tags) + len(body_tags)) < 5:
+                seen_lower.add(tl)
+                body_tags.append(t)
+        full_copy = f"{body_no_tags}\n\n" + " ".join(f"#{t}" for t in body_tags) if body_tags else body_no_tags
+        quality = validate_channel_quality("youtube_shorts", full_copy, title=title0, rules=rules)
         return {
             "ok": True,
             "mode": mode,
