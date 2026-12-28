@@ -1,0 +1,20 @@
+# Antigravity / Coding Agent Context Exclusion (.geminiignore)
+# Prevents binary DBs, build outputs, backups, and large generated reports from inflating agent token context.
+woojin-blog-studio/data/studio.db*
+woojin-blog-studio/backups/
+woojin-blog-studio/cache/
+woojin-blog-studio/exports/
+woojin-blog-studio/.venv/
+backups/
+dist/
+node_modules/
+public/llms-full.txt
+reports/*.md
+reports/*.json
+shorts-pipeline/.venv/
+shorts-pipeline/output/
+*.mp4
+*.m4a
+*.wav
+*.xlsx
+*.pdf

@@ -1,0 +1,32 @@
+{
+  "manifest_version": 3,
+  "name": "우진토탈하우징 원클릭 보조 브리지 (v5.0)",
+  "version": "5.0.0",
+  "description": "네이버 블로그·스마트스토어·당근·숨고·오늘의집 5대 국내 플랫폼 전용 안전 원클릭 복사·제12조 검수 사이드 패널 (무단 RPA 없음)",
+  "permissions": [
+    "sidePanel",
+    "activeTab",
+    "clipboardWrite",
+    "storage"
+  ],
+  "host_permissions": [
+    "http://127.0.0.1:8766/*",
+    "http://localhost:8766/*",
+    "https://blog.naver.com/*",
+    "https://sell.smartstore.naver.com/*",
+    "https://business.daangn.com/*",
+    "https://soomgo.com/*",
+    "https://pro.soomgo.com/*",
+    "https://partners.ohou.se/*",
+    "https://ohou.se/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_title": "우진 통합관리센터 사이드 패널 열기"
+  },
+  "side_panel": {
+    "default_path": "sidepanel.html"
+  }
+}

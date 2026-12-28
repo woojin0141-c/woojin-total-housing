@@ -278,6 +278,7 @@ def test_woojin_mcp_server_registry_and_5_tools():
         "export_notebooklm_digest",
         "control_dispatch_safe_action",
         "get_control_audit_logs",
+        "get_token_budget_status",
     }
     assert tool_names == expected_tools
     for t in tools:
@@ -334,7 +335,7 @@ def test_woojin_mcp_server_registry_and_5_tools():
     # Tool 5: export_notebooklm_digest
     digest = woojin_mcp.export_notebooklm_digest()
     assert isinstance(digest, str)
-    assert "우진토탈하우징 통합관리센터 v4.0" in digest
+    assert "우진토탈하우징 통합관리센터 v5.0" in digest
     assert "051-311-0141" in digest
     assert "AI 검색(GEO) 핵심 질의 인용 추적 보드" in digest
 

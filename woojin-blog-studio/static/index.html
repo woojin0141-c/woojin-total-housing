@@ -3,9 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#181818" />
   <title>우진토탈하우징 통합관리센터</title>
+  <link rel="manifest" href="/static/manifest.json" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23181818'/%3E%3Ctext x='16' y='22' text-anchor='middle' font-family='sans-serif' font-size='18' font-weight='800' fill='%23ffffff'%3EW%3C/text%3E%3C/svg%3E" />
-  <link rel="stylesheet" href="/static/style.css?v=4.3.7" />
+  <link rel="stylesheet" href="/static/style.css?v=5.0.0" />
 </head>
 <body>
   <div class="app-shell">
@@ -18,7 +20,7 @@
         </div>
         <div class="sidebar-brand-sub">
           <span>전사 마케팅 · AI 검색 · 포털 관제</span>
-          <span class="version-tag">v4.3.7</span>
+          <span class="version-tag">v5.0.0</span>
         </div>
       </div>
 
@@ -113,6 +115,34 @@
         </div>
 
         <div id="globalActionBanner" class="alert no-print" style="display:none;"></div>
+
+        <!-- ==================== v5.0 2-TIER PROGRESSIVE DISCLOSURE BAR ==================== -->
+        <div id="v5ModeBar" class="no-print" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; padding:10px 14px; margin-bottom:14px; background:#F8F7F4; border:1px solid #E5E3DD;">
+          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+            <strong style="font-size:14px; color:#181818;">화면 모드</strong>
+            <button id="btnV5ModeSimple" class="btn btn-primary btn-sm" onclick="v5SetUiMode('simple')">✨ 초간단 3탭 모드 (기본)</button>
+            <button id="btnV5ModeAdmin" class="btn btn-sm" onclick="v5SetUiMode('admin')">⚙️ 관리자 전체 화면</button>
+          </div>
+          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+            <span class="text-muted" style="font-size:12px;">사용자 권한:</span>
+            <button id="btnV5RoleStaff" class="btn btn-sm" onclick="v5SetRoleMode('staff')">👷 직원 모드</button>
+            <button id="btnV5RoleOwner" class="btn btn-sm" onclick="v5SetRoleMode('owner')">👑 대표 모드</button>
+            <span id="v5BudgetBadge" class="status-pill" title="월간 AI 비용 상한 서킷 브레이커">AI 비용 확인 중</span>
+          </div>
+        </div>
+
+        <!-- ==================== v5.0 SIMPLE 3-TAB SHELL (NON-DEVELOPER DEFAULT) ==================== -->
+        <section id="v5SimpleShell" class="no-print" style="display:none; margin-bottom:18px;">
+          <div style="display:flex; gap:8px; flex-wrap:wrap; border-bottom:2px solid #181818; padding-bottom:10px; margin-bottom:16px;">
+            <button class="btn btn-primary" data-v5-tab="v5-today" onclick="v5SwitchTab('v5-today')">📋 1. 오늘의 할 일</button>
+            <button class="btn" data-v5-tab="v5-write" onclick="v5SwitchTab('v5-write')">✍️ 2. 3단계 글쓰기·발행</button>
+            <button class="btn" data-v5-tab="v5-inbox" onclick="v5SwitchTab('v5-inbox')">💬 3. 통합 고객 문의·견적</button>
+          </div>
+
+          <div id="v5TabToday" class="v5-tab-pane"></div>
+          <div id="v5TabWrite" class="v5-tab-pane" style="display:none;"></div>
+          <div id="v5TabInbox" class="v5-tab-pane" style="display:none;"></div>
+        </section>
 
         <div id="workspaceShell" class="workspace-shell">
           <div class="workspace-main">
@@ -2059,7 +2089,7 @@
 
   <aside id="geminiControlDrawer" class="no-print" style="display:none; position:fixed; top:0; right:0; width:380px; max-width:94vw; height:100vh; background:#ffffff; border-left:1px solid #181818; z-index:9999; flex-direction:column; padding:16px; box-sizing:border-box; overflow-y:auto;">
     <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #e5e3dd; padding-bottom:10px; margin-bottom:12px;">
-      <strong>🤖 Gemini 직접 제어 (v4.3.7)</strong>
+      <strong>🤖 Gemini 직접 제어 (v5.0.0)</strong>
       <button class="btn btn-sm" onclick="toggleGeminiControlDrawer(false)">닫기</button>
     </div>
     <div class="text-muted" style="font-size:12px; margin-bottom:10px;">
@@ -2082,12 +2112,13 @@
     <div id="controlLogsBox"></div>
   </aside>
 
-  <script src="/static/app.js?v=4.3.7"></script>
-  <script src="/static/sns_tabs.js?v=4.3.7"></script>
-  <script src="/static/shorts_tab.js?v=4.3.7"></script>
-  <script src="/static/ai_writing_studio.js?v=4.3.7"></script>
-  <script src="/static/control_center.js?v=4.3.7"></script>
-  <script src="/static/wizard_panel.js?v=4.3.7"></script>
-  <script src="/static/oneclick_hub.js?v=4.3.7"></script>
+  <script src="/static/app.js?v=5.0.0"></script>
+  <script src="/static/sns_tabs.js?v=5.0.0"></script>
+  <script src="/static/shorts_tab.js?v=5.0.0"></script>
+  <script src="/static/ai_writing_studio.js?v=5.0.0"></script>
+  <script src="/static/control_center.js?v=5.0.0"></script>
+  <script src="/static/wizard_panel.js?v=5.0.0"></script>
+  <script src="/static/oneclick_hub.js?v=5.0.0"></script>
+  <script src="/static/v5_simple_mode.js?v=5.0.0"></script>
 </body>
 </html>

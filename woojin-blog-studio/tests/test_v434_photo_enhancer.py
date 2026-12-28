@@ -1,10 +1,10 @@
 """
-Unit & Integration Tests for Interior Photo Auto-Enhancer & Drive Worker (v4.3.7 STEP 4):
+Unit & Integration Tests for Interior Photo Auto-Enhancer & Drive Worker (v5.0.0 STEP 4):
 1. Original file SHA-256 hash immutable (never overwritten)
 2. Non-standard wide/tall image -> Instagram 4:5 ~ 1.91:1 sRGB JPEG <= 1440px conversion
 3. EXIF orientation auto-fix (`ImageOps.exif_transpose`)
 4. Optional watermark ON/OFF behavior (luma-adaptive white/black logo)
-5. `/health` exposes `driveBridgeActive: True`, `lastPollAt`, and `version: "v4.3.7"`
+5. `/health` exposes `driveBridgeActive: True`, `lastPollAt`, and `version: "v5.0.0"`
 """
 from __future__ import annotations
 
@@ -106,14 +106,14 @@ def test_watermark_on_off_and_luma_adaptive(tmp_path: Path):
 
 
 # ---------------------------------------------------------------------------
-# 5. /health exposes driveBridgeActive, lastPollAt, and unified version v4.3.7
+# 5. /health exposes driveBridgeActive, lastPollAt, and unified version v5.0.0
 # ---------------------------------------------------------------------------
 def test_health_exposes_drive_bridge_active_and_v434():
-    assert APP_VERSION == "v4.3.7"
+    assert APP_VERSION == "v5.0.0"
     with TestClient(app) as client:
         r = client.get("/health")
         assert r.status_code == 200
         data = r.json()
-        assert data["version"] == "v4.3.7"
+        assert data["version"] == "v5.0.0"
         assert data["driveBridgeActive"] is True
         assert "lastPollAt" in data

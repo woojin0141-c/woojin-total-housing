@@ -1,5 +1,5 @@
 """
-Unit & Integration Tests for Control Center v4.3.7 (Humanizer, Author Style DNA, Benchmarks & Formatting):
+Unit & Integration Tests for Control Center v5.0.0 (Humanizer, Author Style DNA, Benchmarks & Formatting):
 1. Paragraph line-break (`\n\n`) preservation across cleaners & GBP sanitizer
 2. Author style DNA extraction from locked GREEN posts (`learn_author_style_from_db`)
 3. 30 AI textbook clichés detection + automatic Humanizer 2nd-pass trigger
@@ -128,7 +128,7 @@ def test_style_benchmark_crud_and_structure_dna():
 
 
 # ---------------------------------------------------------------------------
-# 5. Wall-of-text SNS publish block + unified v4.3.7 health
+# 5. Wall-of-text SNS publish block + unified v5.0.0 health
 # ---------------------------------------------------------------------------
 def test_wall_of_text_sns_publish_blocked_and_v437_health():
     wall_text = (
@@ -152,8 +152,8 @@ def test_wall_of_text_sns_publish_blocked_and_v437_health():
     res_ok = execute_channel_publish(channel="facebook", body=formatted, dry_run=True)
     assert res_ok["ok"] is True
 
-    assert APP_VERSION == "v4.3.7"
+    assert APP_VERSION == "v5.0.0"
     with TestClient(app) as client:
         h = client.get("/health")
         assert h.status_code == 200
-        assert h.json()["version"] == "v4.3.7"
+        assert h.json()["version"] == "v5.0.0"

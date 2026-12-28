@@ -132,6 +132,75 @@ def _blog_post_priority_key(post: Dict[str, Any], private_lognos: set) -> tuple:
     return (is_not_private, is_green, is_locked, grade_rank, neg_rank, views)
 
 
+_KOREAN_COMPOUND_SYNONYMS: Dict[str, List[str]] = {
+    "럭키주례": ["주례럭키", "주례 럭키", "럭키 주례"],
+    "주례럭키": ["럭키주례", "주례 럭키", "럭키 주례"],
+    "거제도": ["거제 복층", "거제시", "거제 주택", "거제"],
+    "센텀sk": ["센텀 sk", "센텀sk뷰", "센텀 욕실"],
+    "센텀sk뷰": ["센텀sk", "센텀 sk뷰", "센텀 욕실"],
+}
+
+
+def _expand_word_order_variants(tokens: Any) -> List[str]:
+    """Generate word-order-reversed Korean compound variants (e.g., 럭키주례 <-> 주례럭키, 거제도 <-> 거제)."""
+    if isinstance(tokens, str):
+        tok_list = [t for t in re.split(r"[^0-9A-Za-z가-힣]+", tokens) if len(t) >= 2]
+    else:
+        tok_list = list(tokens or [])
+    expanded: List[str] = list(tok_list)
+    for t in list(tok_list):
+        low = re.sub(r"\s+", "", str(t)).lower()
+        for key, syns in _KOREAN_COMPOUND_SYNONYMS.items():
+            if key == low or key in low:
+                for syn in syns:
+                    if syn not in expanded:
+                        expanded.append(syn)
+        # 4-char pure Hangul compound swap: AABB -> BBAA (e.g., 럭키주례 -> 주례럭키)
+        if re.fullmatch(r"[가-힣]{4}", low):
+            swapped = low[2:] + low[:2]
+            if swapped not in expanded:
+                expanded.append(swapped)
+    return expanded
+
+
+def find_existing_blog_match_for_project(project_slug_or_title: str, *, db_path: Optional[str] = None) -> Dict[str, Any]:
+    """
+    Word-order-agnostic check against all 288 blog posts in `studio.db`.
+    Used by v5.0 3-Step Wizard to auto-uncheck Naver Blog when the site already has a blog post.
+    """
+    q = str(project_slug_or_title or "").strip()
+    if not q:
+        return {"matched": False}
+    raw_toks = [t for t in re.split(r"[^0-9A-Za-z가-힣]+", q) if len(t) >= 2 and t not in GENERIC_PROJECT_TOKENS and t.lower() not in ENGLISH_GENERIC_TOKENS]
+    variants = _expand_word_order_variants(raw_toks)
+    if not variants:
+        return {"matched": False}
+
+    conn = get_conn(db_path)
+    try:
+        rows = conn.execute(
+            "SELECT log_no, title, grade_code, is_locked, monthly_views_latest FROM posts ORDER BY is_locked DESC, COALESCE(monthly_views_latest, 0) DESC"
+        ).fetchall()
+    finally:
+        conn.close()
+
+    for r in rows:
+        b_title = str(r["title"] or "")
+        b_compact = re.sub(r"\s+", "", b_title).lower()
+        hits = [v for v in variants if len(v) >= 2 and (v.lower() in b_title.lower() or re.sub(r"\s+", "", v).lower() in b_compact)]
+        if any(len(h) >= 4 for h in hits) or len(set(hits)) >= 2:
+            return {
+                "matched": True,
+                "logNo": str(r["log_no"]),
+                "title": b_title,
+                "grade": str(r["grade_code"] or ""),
+                "isLocked": bool(r["is_locked"]),
+                "matchedTokens": hits[:5],
+                "message": "이미 블로그에 등록된 현장입니다 — 유사문서 방지를 위해 미발행 SNS 채널만 선택했습니다.",
+            }
+    return {"matched": False}
+
+
 def _extract_site_tokens(project: Dict[str, Any], site_name_only: bool = False) -> List[str]:
     """
     Extract distinctive complex/facility/site tokens.
@@ -301,7 +370,7 @@ def _assign_blog_posts_to_projects(projects: List[Dict[str, Any]], db_path: Opti
     for idx, p in enumerate(projects):
         if p["blogLogNo"]:
             continue
-        toks = _extract_site_tokens(p, site_name_only=True)
+        toks = _expand_word_order_variants(_extract_site_tokens(p, site_name_only=True))
         # Only use distinctive complex/facility tokens (>=3 chars) from the site name itself
         strong_toks = [t for t in toks if len(t) >= 3]
         if not strong_toks:

@@ -61,6 +61,7 @@ from routers.shorts_router import router as shorts_router
 from routers.sns_router import router as sns_router
 from routers.wizard_router import router as wizard_router
 from routers.publish_control_router import router as publish_control_router
+from routers.v5_platform_router import router as v5_platform_router
 from services.drive_command_bridge import (
     get_drive_bridge_status,
     start_drive_bridge_worker,
@@ -68,7 +69,7 @@ from services.drive_command_bridge import (
 )
 from services.naver_editor_bridge import init_editor_bridge_schema
 
-APP_VERSION = "v4.3.7"
+APP_VERSION = "v5.0.0"
 
 load_dotenv(os.path.join(STUDIO_DIR, ".env"), override=False)
 logger = logging.getLogger("woojin-blog-studio")
@@ -311,6 +312,7 @@ def create_app() -> FastAPI:
     application.include_router(editor_bridge_router)
     application.include_router(wizard_router)
     application.include_router(publish_control_router)
+    application.include_router(v5_platform_router)
 
     # --- Routes ---
     @application.get("/")

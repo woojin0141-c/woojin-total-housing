@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>우진 원클릭 보조 패널</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; padding: 14px;
+      font-family: "Malgun Gothic", -apple-system, BlinkMacSystemFont, sans-serif;
+      background: #FFFFFF; color: #181818; font-size: 13px; line-height: 1.5;
+    }
+    .header {
+      border-bottom: 2px solid #181818; padding-bottom: 10px; margin-bottom: 12px;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .title { font-weight: 800; font-size: 15px; }
+    .pill {
+      display: inline-block; padding: 2px 8px; font-size: 11px; font-weight: 700;
+      border: 1px solid #181818; background: #F8F7F4;
+    }
+    .pill-ok { background: #E9F7EF; border-color: #1E7E34; color: #1E7E34; }
+    .pill-err { background: #FDECEA; border-color: #B71C1C; color: #B71C1C; }
+    .card {
+      border: 1px solid #E5E3DD; background: #F8F7F4; padding: 12px; margin-bottom: 12px;
+    }
+    .card-white { background: #FFFFFF; }
+    .card-title { font-weight: 700; font-size: 13px; margin-bottom: 8px; }
+    textarea, input, select {
+      width: 100%; border: 1px solid #181818; padding: 8px; font-family: inherit;
+      font-size: 12px; background: #FFFFFF; color: #181818; border-radius: 0;
+    }
+    button {
+      border: 1px solid #181818; background: #FFFFFF; color: #181818;
+      padding: 7px 10px; font-size: 12px; font-weight: 700; cursor: pointer; border-radius: 0;
+    }
+    button.primary { background: #181818; color: #FFFFFF; }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    .row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+    .muted { color: #666666; font-size: 11px; }
+    .alert-red { border: 1px solid #B71C1C; background: #FDECEA; color: #8B1111; padding: 8px; margin-top: 8px; font-size: 12px; }
+    .alert-green { border: 1px solid #1E7E34; background: #E9F7EF; color: #145A23; padding: 8px; margin-top: 8px; font-size: 12px; }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div class="title">우진 원클릭 보조 v5.0</div>
+    <span id="connPill" class="pill">연결 확인 중</span>
+  </div>
+
+  <div class="card">
+    <div class="card-title">현재 감지된 사이트</div>
+    <div id="activeSiteLabel" class="muted">활성 탭 확인 중...</div>
+    <div class="row">
+      <button id="btnRefreshAll">🔄 최신 데이터 새로고침</button>
+    </div>
+  </div>
+
+  <!-- 1. 숨고 제12조 기계적 차단 검수기 -->
+  <div class="card card-white">
+    <div class="card-title">🛡️ 숨고 제12조 발송 전 검수기 (필수)</div>
+    <div class="muted" style="margin-bottom:6px;">
+      전화번호·URL·강변대로 주소·카톡·인스타·검색유도 포함 시 복사가 자동 차단됩니다.
+    </div>
+    <textarea id="soomgoInput" rows="4" placeholder="숨고 견적서 또는 채팅 답변을 붙여넣으세요..."></textarea>
+    <div class="row">
+      <button id="btnCheckSoomgo" class="primary">✅ 제12조 안전 검사</button>
+      <button id="btnCopySoomgoSafe" disabled>📋 안전본 복사</button>
+    </div>
+    <div id="soomgoResult"></div>
+  </div>
+
+  <!-- 2. 오늘의집 51건 현장 필드 복사기 -->
+  <div class="card card-white">
+    <div class="card-title">🏠 오늘의집 파트너하우스 필드 분할기</div>
+    <input id="ohouseSlugInput" type="text" placeholder="현장 슬러그 (예: daedae-lotte-castle-33py-remodeling)" />
+    <div class="row">
+      <button id="btnLoadOhouse">불러오기</button>
+      <button id="btnCopyOhouseTitle" disabled>제목 복사</button>
+      <button id="btnCopyOhouseIntro" disabled>소개글 복사</button>
+    </div>
+    <div id="ohousePreview" class="muted" style="margin-top:8px;"></div>
+  </div>
+
+  <!-- 3. 최근 저장 초안 1클릭 복사 -->
+  <div class="card card-white">
+    <div class="card-title">📝 통합관리센터 최근 초안 원클릭 복사</div>
+    <div id="draftsList" class="muted">불러오는 중...</div>
+  </div>
+
+  <script src="sidepanel.js"></script>
+</body>
+</html>

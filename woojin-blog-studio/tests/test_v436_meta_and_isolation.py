@@ -1,11 +1,11 @@
 """
-Unit & Isolation Tests for Control Center v4.3.7:
+Unit & Isolation Tests for Control Center v5.0.0:
 1. Global pytest DB isolation: `core.db.DB_PATH` points to temp DB, never production `data/studio.db`.
 2. `InstagramCollector.publish_image_post` official Graph API v26.0 3-step flow
    (/media -> FINISHED poll -> /media_publish -> postId & permalink).
 3. `exchange_and_persist_meta_tokens` 3-step permanent Page Token refresher
    (fb_exchange_token -> /me/accounts -> /me verification + .env & SQLite update).
-4. `/health` returns unified `v4.3.7` (zero `vv` typo).
+4. `/health` returns unified `v5.0.0` (zero `vv` typo).
 """
 from __future__ import annotations
 
@@ -113,10 +113,10 @@ def test_meta_permanent_page_token_refresher(tmp_path: Path):
 
 
 def test_health_version_v436_clean():
-    assert APP_VERSION == "v4.3.7"
+    assert APP_VERSION == "v5.0.0"
     with TestClient(app) as client:
         r = client.get("/health")
         assert r.status_code == 200
         v = r.json()["version"]
-        assert v == "v4.3.7"
+        assert v == "v5.0.0"
         assert not v.startswith("vv")

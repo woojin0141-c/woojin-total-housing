@@ -693,7 +693,7 @@ def generate_channel_draft(
         else:
             body = format_sns_paragraphs_and_nap(body, channel="instagram")
         if "프로필" not in body:
-            body = f"{body}\n\n▶ 1분 셀프 견적 · 51건+ 시공 사례: 프로필 상단 링크(@insil_van) 클릭"
+            body = f"{body}\n\n▶ 51건+ 시공 사례 · 무료 견적 상담: 프로필 상단 링크(공식 홈페이지, @insil_van)"
         tags = tags[:5]
         full_copy = f"{body}\n\n" + " ".join(f"#{t}" for t in tags)
         quality = validate_channel_quality("instagram", full_copy, rules=rules)

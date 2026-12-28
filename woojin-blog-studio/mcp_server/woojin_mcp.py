@@ -56,6 +56,7 @@ from services.project_sync import (
     export_notebooklm_markdown,
     load_homepage_projects,
 )
+from services.token_cost_optimizer import get_monthly_budget_status
 
 # Support official MCP Python SDK v2 (`MCPServer`) and v1 (`FastMCP`) seamlessly
 try:
@@ -275,11 +276,16 @@ def check_content_quality(text: str, channel: str = "blog") -> Dict[str, Any]:
     }
 
 
-def get_project_roi_matrix(only_missing_youtube: bool = False) -> Dict[str, Any]:
+def get_project_roi_matrix(
+    only_missing_youtube: bool = False,
+    limit: int = 0,
+    compact: bool = False,
+) -> Dict[str, Any]:
     """
-    공식 홈페이지 39건+ 시공 사례의 3채널(네이버 블로그 · 유튜브 · 인스타그램) 통합 ROI 매트릭스를 조회합니다.
+    공식 홈페이지 51건+ 시공 사례의 3채널(네이버 블로그 · 유튜브 · 인스타그램) 통합 ROI 매트릭스를 조회합니다.
     only_missing_youtube=True로 지정하면 유튜브 영상이 아직 없는 현장만 필터링하고,
     네이버 블로그 인기글(GREEN) 현장을 최우선으로 정렬해 쇼츠 제작 우선순위를 반환합니다.
+    토큰 절감 모드: limit(예: 5) 또는 compact=True를 전달하면 핵심 요약 필드만 반환합니다.
     """
     _ensure_ready()
     matrix = build_3channel_roi_matrix(demo_mode=False)
@@ -296,29 +302,51 @@ def get_project_roi_matrix(only_missing_youtube: bool = False) -> Dict[str, Any]
             )
         )
 
-    compact_rows = [
-        {
-            "slug": r.get("slug"),
-            "siteName": r.get("siteName"),
-            "location": r.get("location"),
-            "area": r.get("area"),
-            "category": r.get("category"),
-            "completedDate": r.get("completedDate"),
-            "homepageUrl": r.get("homepageUrl"),
-            "channelsCovered": r.get("channelsCovered", 0),
-            "blog": r.get("blog", {}),
-            "youtube": r.get("youtube", {}),
-            "instagram": r.get("instagram", {}),
-            "totalInquiryComments": r.get("totalInquiryComments", 0),
-        }
-        for r in rows
-    ]
+    total_matched = len(rows)
+    if limit and int(limit) > 0:
+        rows = rows[: int(limit)]
+
+    if compact:
+        compact_rows = [
+            {
+                "slug": r.get("slug"),
+                "siteName": r.get("siteName"),
+                "area": r.get("area"),
+                "channelsCovered": r.get("channelsCovered", 0),
+                "blogGrade": (r.get("blog") or {}).get("gradeCode", ""),
+                "ytCount": int((r.get("youtube") or {}).get("videoCount", 0)),
+                "igCount": int((r.get("instagram") or {}).get("mediaCount", 0)),
+                "inquiries": r.get("totalInquiryComments", 0),
+            }
+            for r in rows
+        ]
+    else:
+        compact_rows = [
+            {
+                "slug": r.get("slug"),
+                "siteName": r.get("siteName"),
+                "location": r.get("location"),
+                "area": r.get("area"),
+                "category": r.get("category"),
+                "completedDate": r.get("completedDate"),
+                "homepageUrl": r.get("homepageUrl"),
+                "channelsCovered": r.get("channelsCovered", 0),
+                "blog": r.get("blog", {}),
+                "youtube": r.get("youtube", {}),
+                "instagram": r.get("instagram", {}),
+                "totalInquiryComments": r.get("totalInquiryComments", 0),
+            }
+            for r in rows
+        ]
 
     return {
         "ok": True,
         "readOnly": True,
         "onlyMissingYoutube": bool(only_missing_youtube),
+        "compact": bool(compact),
+        "truncated": total_matched > len(compact_rows),
         "totalProjects": int(matrix.get("projectCount", 0)),
+        "totalMatched": total_matched,
         "returnedCount": len(compact_rows),
         "summary": matrix.get("summary", {}),
         "rows": compact_rows,
@@ -365,10 +393,11 @@ def list_geo_citation_targets() -> Dict[str, Any]:
     }
 
 
-def export_notebooklm_digest() -> str:
+def export_notebooklm_digest(write_to_file: bool = False) -> str:
     """
     💼 우진토탈하우징 Gemini Notebook 최신화용 통합 Markdown 다이제스트를 생성합니다.
-    (전사 채널 요약 + 39건+ 3채널 ROI 매트릭스 + AI 검색 노출 보드 + 공식 NAP)
+    write_to_file=True로 지정하면 대용량 텍스트를 컨텍스트에 직접 반환하지 않고
+    exports/notebooklm_digest_latest.md 파일에 저장한 뒤 파일 포인터 JSON을 반환합니다(토큰 90% 절감).
     """
     _ensure_ready()
     status = get_company_status()
@@ -389,7 +418,7 @@ def export_notebooklm_digest() -> str:
         )
 
     header = (
-        f"# 우진토탈하우징 통합관리센터 v4.0 — NotebookLM 통합 다이제스트\n\n"
+        f"# 우진토탈하우징 통합관리센터 v5.0 — NotebookLM 통합 다이제스트\n\n"
         f"- **생성 시각 (KST):** {status['generatedAt']}\n"
         f"- **공식 상호:** {nap.get('companyName', '우진토탈하우징')} ({nap.get('subName', '우진인테리어디자인')})\n"
         f"- **공식 위치:** {nap.get('addressFull', '')}\n"
@@ -403,7 +432,25 @@ def export_notebooklm_digest() -> str:
         + "\n".join(cit_lines)
         + "\n\n---\n\n"
     )
-    return header + roi_md
+    full_md = header + roi_md
+    if write_to_file:
+        out_dir = os.path.join(_STUDIO_DIR, "exports")
+        os.makedirs(out_dir, exist_ok=True)
+        out_path = os.path.join(out_dir, "notebooklm_digest_latest.md")
+        with open(out_path, "w", encoding="utf-8") as f:
+            f.write(full_md)
+        return json.dumps(
+            {
+                "ok": True,
+                "mode": "file_pointer",
+                "filePath": out_path,
+                "bytes": len(full_md.encode("utf-8")),
+                "lineCount": full_md.count("\n") + 1,
+                "generatedAt": status["generatedAt"],
+            },
+            ensure_ascii=False,
+        )
+    return full_md
 
 
 # ============================================================================
@@ -458,6 +505,12 @@ def get_control_audit_logs(limit: int = 20) -> Dict[str, Any]:
     return list_recent_control_logs(limit=max(1, min(int(limit), 50)))
 
 
+def get_token_budget_status() -> Dict[str, Any]:
+    """이번 달 LLM API 토큰 사용량 및 원화(KRW) 예산 서킷 브레이커(15,000원 경고 / 20,000원 차단) 현황을 조회합니다."""
+    _ensure_ready()
+    return get_monthly_budget_status()
+
+
 _register_read_only_tool(get_company_status)
 _register_read_only_tool(check_content_quality)
 _register_read_only_tool(get_project_roi_matrix)
@@ -465,6 +518,7 @@ _register_read_only_tool(list_geo_citation_targets)
 _register_read_only_tool(export_notebooklm_digest)
 _register_read_only_tool(control_dispatch_safe_action)
 _register_read_only_tool(get_control_audit_logs)
+_register_read_only_tool(get_token_budget_status)
 
 
 def main() -> None:

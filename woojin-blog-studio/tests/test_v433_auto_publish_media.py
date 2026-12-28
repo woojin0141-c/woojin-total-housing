@@ -157,8 +157,8 @@ def test_quality_gate_failure_blocks_auto_publish():
     assert len(res["published"]) == 0
 
     # Unified version check
-    assert APP_VERSION == "v4.3.7"
+    assert APP_VERSION == "v5.0.0"
     client = TestClient(app)
     r = client.get("/health")
     assert r.status_code == 200
-    assert r.json()["version"] == "v4.3.7"
+    assert r.json()["version"] == "v5.0.0"
