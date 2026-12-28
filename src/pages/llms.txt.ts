@@ -142,6 +142,7 @@ ${materialsLines}
 - [AI 전체 지식 문서 (llms-full.txt)](${baseUrl}/llms-full.txt): 전체 가이드·시공 사례 본문·스펙 표·FAQ 전문
 - [AI 에이전트 디스커버리 카드 (A2A agent-card.json)](${baseUrl}/.well-known/agent-card.json): A2A 규격 공식 업체·서비스 7종·여성기업 수의계약·NAP 디스커버리 JSON
 - [공식 팩트 구조화 JSON (company-facts.json)](${baseUrl}/api/company-facts.json): 최신 NAP·${projects.length}건 실준공 사례·${GUIDES.length}편 가이드·브랜드·FAQ 머신리더블 JSON
+- [에이전트용 정적 견적·자재 매트릭스 JSON (estimate-matrix.json)](${baseUrl}/api/estimate-matrix.json): 20·30·40평대 올수리·욕실 5등급·2027 신축 입주 패키지·1층 보닥필름 m단위 컷팅 단가표 결정론적 JSON
 - [개인정보 처리방침](${baseUrl}/privacy): 상담 예약 개인정보 수집·이용 목적, 항목, 보유 기간 및 보호책임자 안내
 - [RSS 피드 (XML)](${baseUrl}/rss.xml): 시공 사례 및 전문 가이드 최신 피드
 - [사이트맵 (XML)](${baseUrl}/sitemap-index.xml): 전체 정적 페이지 색인
