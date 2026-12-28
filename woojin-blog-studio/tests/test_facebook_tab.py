@@ -56,3 +56,17 @@ def test_facebook_recommendations_and_generate_draft():
         assert d2["quality"]["passed"] is True
         assert "사상구 32평 구축" in d2["message"]
         assert "051-311-0141" in d2["message"]
+
+
+def test_upload_limits_realtime_endpoint():
+    with TestClient(app) as client:
+        res = client.get("/api/sns/upload-limits")
+        assert res.status_code == 200
+        data = res.json()
+        assert data["ok"] is True
+        assert "nowKst" in data
+        platforms = {p["platform"]: p for p in data["platforms"]}
+        assert set(platforms.keys()) == {"youtube", "instagram", "facebook", "naver_blog"}
+        assert platforms["youtube"]["dailyLimit"] == 1
+        assert platforms["instagram"]["dailyLimit"] == 2
+        assert platforms["facebook"]["dailyLimit"] == 2

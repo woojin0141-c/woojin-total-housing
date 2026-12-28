@@ -499,6 +499,140 @@ def facebook_recommendations(limit: int = Query(5, ge=1, le=10)):
     return FacebookCollector().suggest_posts(limit=limit)
 
 
+@router.get("/upload-limits")
+def sns_upload_limits():
+    """Real-time per-platform daily upload remaining count & cooldown/quiet-hours status (KST)."""
+    import json
+    from datetime import timedelta
+    from pathlib import Path
+
+    now = datetime.now(KST)
+    today_str = now.strftime("%Y-%m-%d")
+    is_quiet = 1 <= now.hour < 5
+    quiet_until = now.replace(hour=5, minute=10, second=0, microsecond=0).strftime("%H:%M KST")
+
+    # Load shorts-pipeline/sns_safety_state.json if available
+    state_path = Path(__file__).resolve().parent.parent.parent / "shorts-pipeline" / "sns_safety_state.json"
+    safety_state: Dict[str, Any] = {}
+    if state_path.exists():
+        try:
+            safety_state = json.loads(state_path.read_text(encoding="utf-8"))
+        except Exception:
+            safety_state = {}
+
+    def _parse_iso(ts: Optional[str]) -> Optional[datetime]:
+        if not ts:
+            return None
+        try:
+            d = datetime.fromisoformat(str(ts).replace("Z", "+00:00"))
+            return d.astimezone(KST) if d.tzinfo else d.replace(tzinfo=KST)
+        except Exception:
+            return None
+
+    def _calc_platform(
+        key: str,
+        label: str,
+        daily_limit: int,
+        min_hours: float,
+        timestamps: List[str],
+        extra_note: str,
+        paused_until: Optional[str] = None,
+    ) -> Dict[str, Any]:
+        parsed = [d for d in (_parse_iso(t) for t in timestamps) if d is not None]
+        today_used = sum(1 for d in parsed if d.strftime("%Y-%m-%d") == today_str)
+        remaining = max(0, daily_limit - today_used)
+        last_dt = max(parsed) if parsed else None
+
+        next_dt = now
+        reason = "지금 바로 업로드 가능"
+        if paused_until:
+            p_dt = _parse_iso(paused_until)
+            if p_dt and p_dt > next_dt:
+                next_dt = p_dt
+                reason = f"안전 일시정지 해제 후 ({p_dt.strftime('%m-%d %H:%M KST')})"
+        if last_dt is not None:
+            cd_dt = last_dt + timedelta(hours=min_hours)
+            if cd_dt > next_dt:
+                next_dt = cd_dt
+                reason = f"최소 간격 {min_hours:g}시간 대기 ({cd_dt.strftime('%H:%M KST')} 이후)"
+        if remaining <= 0:
+            tmr = (now + timedelta(days=1)).replace(hour=9, minute=0, second=0, microsecond=0)
+            next_dt = max(next_dt, tmr)
+            reason = "오늘 일일 상한 도달 (내일 09:00 KST 초기화)"
+        elif is_quiet:
+            q_dt = now.replace(hour=5, minute=10, second=0, microsecond=0)
+            next_dt = max(next_dt, q_dt)
+            reason = f"새벽 차단(01:00~05:00 KST) — {quiet_until} 이후 가능"
+
+        can_now = (remaining > 0) and (not is_quiet) and (next_dt <= now)
+        return {
+            "platform": key,
+            "label": label,
+            "todayUsed": today_used,
+            "dailyLimit": daily_limit,
+            "remaining": remaining,
+            "minIntervalHours": min_hours,
+            "canUploadNow": can_now,
+            "nextAllowedAt": "지금 가능" if can_now else next_dt.strftime("%Y-%m-%d %H:%M KST"),
+            "statusText": reason,
+            "note": extra_note,
+        }
+
+    yt_st = safety_state.get("youtube") or {}
+    ig_st = safety_state.get("instagram") or {}
+    yt_ts = [str(x) for x in (yt_st.get("upload_timestamps") or [])]
+    ig_ts = [str(x) for x in (ig_st.get("publish_timestamps") or [])]
+
+    # Facebook today count from DB cache
+    fb_overview = FacebookCollector().get_overview_from_db()
+    fb_ts = [str(p.get("published_at") or "") for p in (fb_overview.get("posts") or []) if p.get("published_at")]
+
+    platforms = [
+        _calc_platform(
+            key="youtube",
+            label="유튜브 (@인실반)",
+            daily_limit=1,
+            min_hours=4.0,
+            timestamps=yt_ts,
+            extra_note="회생 편성 1일 최대 1편 · 롱폼 발행일 쇼츠 자동 차단",
+            paused_until=yt_st.get("paused_until"),
+        ),
+        _calc_platform(
+            key="instagram",
+            label="인스타그램 (@insil_van)",
+            daily_limit=2,
+            min_hours=4.5,
+            timestamps=ig_ts,
+            extra_note="피드+릴스 합산 1일 최대 2편 · 연속 간격 4.5시간+",
+            paused_until=ig_st.get("paused_until"),
+        ),
+        _calc_platform(
+            key="facebook",
+            label="페이스북 (인테리어 실무반)",
+            daily_limit=2,
+            min_hours=4.0,
+            timestamps=fb_ts,
+            extra_note="공식 Meta Graph API · 연속 간격 4시간+",
+        ),
+        _calc_platform(
+            key="naver_blog",
+            label="네이버 블로그 (woojin0141)",
+            daily_limit=2,
+            min_hours=3.0,
+            timestamps=[],
+            extra_note="신규 발행 일 1~2편 권장 · 기존 글 수정 주 3편/14일 쿨다운",
+        ),
+    ]
+
+    return {
+        "ok": True,
+        "nowKst": now.strftime("%Y-%m-%d %H:%M:%S KST"),
+        "isQuietHours": is_quiet,
+        "quietHoursWindow": "01:00 ~ 05:00 KST",
+        "platforms": platforms,
+    }
+
+
 @router.post("/fb/generate-draft")
 def facebook_generate_draft(req: FacebookGenerateDraftRequest):
     return FacebookCollector().generate_draft(

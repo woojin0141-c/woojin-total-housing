@@ -1215,3 +1215,53 @@ async function runRoiAiGeoBrief() {
 switchMenu("menu-home");
 loadPortalHub(false);
 loadAiHybridStatusBadge();
+
+
+// ============================================================================
+// REAL-TIME PLATFORM UPLOAD LIMITS & COOLDOWN STRIP (60s auto-refresh)
+// ============================================================================
+async function loadUploadLimits() {
+  const grid = document.getElementById("homeUploadLimitsGrid");
+  const tsEl = document.getElementById("uploadLimitsUpdatedAt");
+  if (!grid) return;
+  try {
+    const res = await fetch("/api/sns/upload-limits");
+    const data = await res.json();
+    if (!data || !data.ok) return;
+    if (tsEl) {
+      tsEl.textContent = `${data.nowKst || ""} · 야간차단 ${data.quietHoursWindow || "01:00~05:00 KST"}`;
+    }
+    const list = data.platforms || [];
+    grid.innerHTML = list
+      .map((p) => {
+        const badge = p.canUploadNow
+          ? '<span class="badge" style="background:#dcfce7;color:#166534;">지금 가능</span>'
+          : '<span class="badge" style="background:#fef3c7;color:#92400e;">대기 중</span>';
+        const label = escapeHtml(p.label || p.platform);
+        const rem = Number(p.remaining || 0);
+        const lim = Number(p.dailyLimit || 0);
+        const used = Number(p.todayUsed || 0);
+        const nextTxt = escapeHtml(p.nextAllowedAt || "-");
+        const statusTxt = escapeHtml(p.statusText || "");
+        const note = escapeHtml(p.note || "");
+        return `<div class="card">
+          <div class="card-title" style="font-size:13px;">
+            <span>${label}</span>
+            ${badge}
+          </div>
+          <div class="kpi-num" style="font-size:22px;">남음 ${rem} / ${lim}회</div>
+          <div class="kpi-meta" style="margin-top:4px;">오늘 ${used}회 사용 · 다음 가능: <strong>${nextTxt}</strong></div>
+          <div class="text-muted" style="font-size:11px; margin-top:4px;">${statusTxt}</div>
+          <div class="text-muted" style="font-size:11px; margin-top:2px;">${note}</div>
+        </div>`;
+      })
+      .join("");
+  } catch (err) {
+    grid.innerHTML = `<div class="card"><div class="text-muted">제한시간 조회 실패: ${escapeHtml(err.message || err)}</div></div>`;
+  }
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  loadUploadLimits();
+  setInterval(loadUploadLimits, 60000);
+});
