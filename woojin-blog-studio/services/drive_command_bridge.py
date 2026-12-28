@@ -23,6 +23,9 @@ from core.db import get_conn, write_tx
 from services.control_dispatcher import dispatch_control_action
 
 KST = timezone(timedelta(hours=9))
+STUDIO_DIR = Path(__file__).resolve().parent.parent
+DRIVE_TOKEN_PATH = STUDIO_DIR / "secrets" / "drive_token.json"
+DRIVE_SCOPES = ["https://www.googleapis.com/auth/drive"]
 QUEUE_DOC_NAME = "우진_제어명령_큐"
 DEFAULT_QUEUE_DOC_ID = os.getenv("WOOJIN_DRIVE_QUEUE_DOC_ID", "13m66ME6Ss9TOTSNeKP2dA_QPuds40PnULgC38_AdvCc")
 
@@ -190,7 +193,29 @@ def process_command_queue_once(
     }
 
 
+def _get_drive_api_service():
+    """Build authenticated Google Drive v3 client from local `secrets/drive_token.json` if present."""
+    if not DRIVE_TOKEN_PATH.exists():
+        return None
+    from google.auth.transport.requests import Request
+    from google.oauth2.credentials import Credentials
+    from googleapiclient.discovery import build
+
+    creds = Credentials.from_authorized_user_file(str(DRIVE_TOKEN_PATH), DRIVE_SCOPES)
+    if creds.expired and creds.refresh_token:
+        creds.refresh(Request())
+        DRIVE_TOKEN_PATH.write_text(creds.to_json(), encoding="utf-8")
+    if not creds.valid:
+        return None
+    return build("drive", "v3", credentials=creds, cache_discovery=False)
+
+
 def _gdrive_read_doc_text(doc_id: str) -> str:
+    svc = _get_drive_api_service()
+    if svc is not None:
+        raw_bytes = svc.files().export_media(fileId=doc_id, mimeType="text/plain").execute()
+        return raw_bytes.decode("utf-8") if isinstance(raw_bytes, (bytes, bytearray)) else str(raw_bytes)
+
     with tempfile.TemporaryDirectory() as td:
         out_file = Path(td) / "queue.txt"
         proc = subprocess.run(
@@ -206,6 +231,14 @@ def _gdrive_read_doc_text(doc_id: str) -> str:
 
 
 def _gdrive_write_doc_text(doc_id: str, new_text: str) -> None:
+    svc = _get_drive_api_service()
+    if svc is not None:
+        from googleapiclient.http import MediaInMemoryUpload
+
+        media = MediaInMemoryUpload(new_text.encode("utf-8"), mimetype="text/markdown", resumable=False)
+        svc.files().update(fileId=doc_id, media_body=media).execute()
+        return
+
     with tempfile.TemporaryDirectory() as td:
         in_file = Path(td) / "queue_updated.md"
         in_file.write_text(new_text, encoding="utf-8")
@@ -233,7 +266,8 @@ def poll_google_drive_queue_once(doc_id: Optional[str] = None) -> Dict[str, Any]
         )
         res["docId"] = target_id
         res["docName"] = QUEUE_DOC_NAME
-        _BRIDGE_STATE["lastError"] = ""
+        res["authMode"] = "oauth_token" if DRIVE_TOKEN_PATH.exists() else "gdrive_cli"
+        _BRIDGE_STATE["lastError"] = None
         _BRIDGE_STATE["lastResult"] = {"executedCount": len(res.get("executedIds") or [])}
         return res
     except Exception as exc:
@@ -242,7 +276,7 @@ def poll_google_drive_queue_once(doc_id: Optional[str] = None) -> Dict[str, Any]
 
 
 # ---------------------------------------------------------------------------
-# Background 20-Second Polling Worker (v4.3.4 STEP 3)
+# Background 20-Second Polling Worker (v4.3.5)
 # ---------------------------------------------------------------------------
 _BRIDGE_STOP_EVENT = threading.Event()
 _BRIDGE_THREAD: Optional[threading.Thread] = None
@@ -252,7 +286,7 @@ _BRIDGE_STATE: Dict[str, Any] = {
     "docId": DEFAULT_QUEUE_DOC_ID,
     "docName": QUEUE_DOC_NAME,
     "lastPollAt": "",
-    "lastError": "",
+    "lastError": None,
     "lastResult": None,
 }
 
@@ -290,9 +324,11 @@ def stop_drive_bridge_worker() -> None:
 def get_drive_bridge_status() -> Dict[str, Any]:
     return {
         "driveBridgeActive": bool(_BRIDGE_STATE.get("active")),
+        "authMode": "oauth_token" if DRIVE_TOKEN_PATH.exists() else "gdrive_cli",
+        "oauthTokenReady": DRIVE_TOKEN_PATH.exists(),
         "pollIntervalSec": int(_BRIDGE_STATE.get("pollIntervalSec") or 20),
         "docId": _BRIDGE_STATE.get("docId") or DEFAULT_QUEUE_DOC_ID,
         "docName": _BRIDGE_STATE.get("docName") or QUEUE_DOC_NAME,
         "lastPollAt": _BRIDGE_STATE.get("lastPollAt") or "",
-        "lastError": _BRIDGE_STATE.get("lastError") or "",
+        "lastError": _BRIDGE_STATE.get("lastError"),
     }

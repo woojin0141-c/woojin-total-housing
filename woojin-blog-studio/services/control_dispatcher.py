@@ -184,6 +184,7 @@ def run_auto_generate_and_publish(
     matched_slug = media.get("matchedSlug") or project_slug_or_memo
     topic = (project_title or media.get("matchedTitle") or project_slug_or_memo or "부산 사상구 34평 아파트 리모델링").strip()
     pub_img_url = media.get("public_image_url") or ""
+    ig_pub_img_url = media.get("ig_public_image_url") or pub_img_url
     local_img_path = media.get("local_image_path") or ""
 
     if drafts_override is not None:
@@ -254,11 +255,12 @@ def run_auto_generate_and_publish(
                 }
                 continue
 
+            target_img_url = ig_pub_img_url if ch_name == "instagram" else pub_img_url
             pub_res = pub_executor(
                 channel=ch_name,
                 title=q_res["title"],
                 body=q_res["body"],
-                image_url=pub_img_url,
+                image_url=target_img_url,
                 local_image_path=local_img_path,
                 hashtags=q_res["tags"],
                 project_slug=matched_slug,

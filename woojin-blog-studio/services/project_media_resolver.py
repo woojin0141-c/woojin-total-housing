@@ -118,6 +118,7 @@ def _find_best_project(query: str, index: List[Dict[str, Any]]) -> Optional[Dict
 def resolve_project_media(
     project_slug_or_title: str,
     *,
+    channel: str = "facebook",
     max_photos: int = 3,
     run_preflight: bool = False,
     http_request: Optional[Callable[..., Any]] = None,
@@ -190,15 +191,21 @@ def resolve_project_media(
         }
 
     primary = photos[0]
-    prep = validate_and_prepare_instagram_image(Path(primary["local_image_path"]))
+    ig_cover_file = PUBLIC_DIR / "images" / "ig-covers" / f"{matched['slug']}.jpg"
+    ig_public_url = f"{HOMEPAGE_BASE_URL}/images/ig-covers/{matched['slug']}.jpg" if ig_cover_file.exists() else primary["public_image_url"]
+    ch_norm = (channel or "facebook").strip().lower()
+    selected_pub_url = ig_public_url if ch_norm == "instagram" else primary["public_image_url"]
+
+    prep = validate_and_prepare_instagram_image(ig_cover_file if ig_cover_file.exists() else Path(primary["local_image_path"]))
     preflight_res: Optional[Dict[str, Any]] = None
     if run_preflight:
-        preflight_res = preflight_instagram_image_url(primary["public_image_url"], http_request=http_request)
+        preflight_res = preflight_instagram_image_url(ig_public_url, http_request=http_request)
 
     aspect_info: Dict[str, Any] = {
         "ok": bool(prep.get("ok")) and (preflight_res["ok"] if preflight_res is not None else True),
         "aspectRatio": prep.get("aspectRatio"),
-        "jpegReadyLocalPath": prep.get("outputPath", ""),
+        "publicJpegUrl": ig_public_url if ig_cover_file.exists() else "",
+        "jpegReadyLocalPath": str(ig_cover_file.resolve()) if ig_cover_file.exists() else prep.get("outputPath", ""),
         "originalFormat": prep.get("originalFormat", ""),
         "convertedToJpeg": bool(prep.get("convertedToJpeg")),
         "preflightChecked": run_preflight,
@@ -210,7 +217,8 @@ def resolve_project_media(
         "ok": True,
         "matchedSlug": matched["slug"],
         "matchedTitle": matched["title"],
-        "public_image_url": primary["public_image_url"],
+        "public_image_url": selected_pub_url,
+        "ig_public_image_url": ig_public_url,
         "local_image_path": primary["local_image_path"],
         "aspect_ok_jpeg_url": aspect_info,
         "photos": photos,

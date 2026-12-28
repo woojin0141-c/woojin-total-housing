@@ -13,9 +13,10 @@ from datetime import datetime
 from typing import Any, Dict, List, Optional
 
 import httpx
+from dotenv import load_dotenv
 
 from collectors.sns_config import KST
-from core.db import get_conn, write_tx
+from core.db import STUDIO_DIR, get_conn, write_tx
 from core.quality_rules import apply_typo_fixes, load_quality_rules
 
 GRAPH_BASE = "https://graph.facebook.com/v22.0"
@@ -38,15 +39,63 @@ class FacebookCollector:
     """Official Meta Graph API collector & publisher for Woojin Facebook Page."""
 
     def __init__(self) -> None:
+        # Ensure .env is always loaded even in standalone scripts / background workers
+        load_dotenv(os.path.join(STUDIO_DIR, ".env"), override=False)
         self.access_token = (
             os.getenv("META_FB_PAGE_ACCESS_TOKEN")
             or os.getenv("META_GRAPH_ACCESS_TOKEN")
             or ""
         ).strip()
         self.page_id = (os.getenv("META_FB_PAGE_ID") or "").strip()
+        # Fallback: inspect SQLite sns_accounts (FACEBOOK) if env page_id/token missing
+        if not self.page_id or not self.access_token:
+            try:
+                conn = get_conn()
+                try:
+                    acc = conn.execute(
+                        "SELECT external_id, metadata_json FROM sns_accounts WHERE platform = 'FACEBOOK' AND is_own = 1 ORDER BY id DESC LIMIT 1"
+                    ).fetchone()
+                finally:
+                    conn.close()
+                if acc:
+                    if not self.page_id and acc["external_id"]:
+                        self.page_id = str(acc["external_id"]).strip()
+                    if not self.access_token and acc["metadata_json"]:
+                        meta = json.loads(acc["metadata_json"])
+                        tok = str(meta.get("pageAccessToken") or meta.get("accessToken") or "").strip()
+                        if tok:
+                            self.access_token = tok
+            except Exception:
+                pass
         self.page_url = (os.getenv("FB_PAGE_URL") or DEFAULT_FB_PAGE_URL).strip()
         self.page_name = (os.getenv("FB_PAGE_NAME") or DEFAULT_FB_PAGE_NAME).strip()
         self.handle = (os.getenv("FB_PAGE_HANDLE") or DEFAULT_FB_HANDLE).strip()
+
+    def publish_local_photo(self, message: str, file_path: str) -> Dict[str, Any]:
+        """Upload a locally enhanced JPEG directly to Graph API /{page_id}/photos."""
+        if not self.access_token:
+            return {
+                "ok": False,
+                "needsToken": True,
+                "message": ".env에 META_FB_PAGE_ACCESS_TOKEN(또는 META_GRAPH_ACCESS_TOKEN)을 설정해 주세요.",
+            }
+        cleaned, _, legacy_found = _normalize_with_ssot(message)
+        if legacy_found:
+            return {"ok": False, "blocked": True, "message": f"구 매장 표기({', '.join(legacy_found)}) 차단"}
+        try:
+            with httpx.Client(http1=True, http2=False, timeout=30.0) as client:
+                page_id, page_token = self._resolve_page_token_and_id(client)
+                with open(file_path, "rb") as f:
+                    files = {"source": (os.path.basename(file_path), f, "image/jpeg")}
+                    data = {"caption": cleaned, "access_token": page_token}
+                    res = client.post(f"{GRAPH_BASE}/{page_id}/photos", data=data, files=files)
+                body = res.json() if res.content else {}
+                if res.status_code != 200 or "error" in body:
+                    return {"ok": False, "statusCode": res.status_code, "error": body.get("error") or body}
+                post_id = str(body.get("post_id") or body.get("id") or "")
+                return {"ok": True, "id": post_id, "postId": post_id, "permalink": f"https://www.facebook.com/{post_id}" if post_id else ""}
+        except Exception as exc:
+            return {"ok": False, "error": str(exc)}
 
     def is_configured(self) -> Dict[str, Any]:
         return {
