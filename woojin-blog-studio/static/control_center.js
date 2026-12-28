@@ -139,7 +139,7 @@ function switchMenu(menuId, optionalTabId = "") {
 }
 
 function activateMarketingSubTab(tabId) {
-  const validTabs = ["tab1", "tab2", "tab3", "tab4", "tab6", "tab7", "tab8", "tab9", "tab10", "tab11"];
+  const validTabs = ["tab1", "tab2", "tab3", "tab4", "tab6", "tab7", "tab8", "tab9", "tab10", "tab11", "tab12"];
   const resolved = validTabs.includes(tabId) ? tabId : "tab1";
   state.activeTab = resolved;
 
