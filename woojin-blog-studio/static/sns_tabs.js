@@ -1464,6 +1464,7 @@ async function copyFacebookDraft() {
 async function publishFacebookDraft() {
   const input = document.getElementById("fbDraftInput");
   const linkEl = document.getElementById("fbDraftLink");
+  const photoEl = document.getElementById("fbDraftPhotoUrl");
   const banner = document.getElementById("fbStatusBanner");
   if (!input || !input.value.trim()) return;
   const res = await fetch("/api/sns/fb/publish", {
@@ -1472,6 +1473,7 @@ async function publishFacebookDraft() {
     body: JSON.stringify({
       message: input.value,
       link: linkEl ? linkEl.value.trim() : "",
+      photo_url: photoEl ? photoEl.value.trim() : "",
     }),
   });
   const data = await res.json();
@@ -1481,6 +1483,20 @@ async function publishFacebookDraft() {
   }
   if (data.ok) {
     loadFacebookTab();
+  }
+}
+
+function updateFbPhotoPreview() {
+  const photoEl = document.getElementById("fbDraftPhotoUrl");
+  const wrap = document.getElementById("fbDraftPhotoPreviewWrap");
+  const img = document.getElementById("fbDraftPhotoPreview");
+  if (!photoEl || !wrap || !img) return;
+  const u = safeUrl(photoEl.value.trim());
+  if (u && u.startsWith("http")) {
+    img.src = u;
+    wrap.style.display = "flex";
+  } else {
+    wrap.style.display = "none";
   }
 }
 
@@ -1501,15 +1517,17 @@ async function loadFacebookRecommendations() {
       .map((item, idx) => {
         const badge = escapeHtml(item.badge || "추천");
         const title = escapeHtml(item.title || "");
-        const preview = escapeHtml(String(item.message || "").slice(0, 95)) + "...";
+        const preview = escapeHtml(String(item.message || "").slice(0, 85)) + "...";
+        const thumb = item.photoUrl ? `<img src="${safeUrl(item.photoUrl)}" alt="" style="width:100%; height:96px; object-fit:cover; margin-bottom:6px; border:1px solid #e4e4e7;" />` : "";
         return `<div class="card card-surface" style="display:flex; flex-direction:column; justify-content:space-between; gap:8px;">
           <div>
-            <div style="font-size:11px; font-weight:700; color:#52525b; margin-bottom:4px;">${badge}</div>
+            ${thumb}
+            <div style="font-size:11px; font-weight:700; color:#52525b; margin-bottom:4px;">${badge} · 📷 사진 자동첨부</div>
             <div style="font-weight:700; font-size:13px; margin-bottom:6px;">${title}</div>
             <div class="text-muted" style="font-size:12px; line-height:1.45;">${preview}</div>
           </div>
           <div style="display:flex; gap:6px; flex-wrap:wrap;">
-            <button class="btn btn-primary btn-sm" onclick="applyFacebookRecommendation(${idx})">자동 작성</button>
+            <button class="btn btn-primary btn-sm" onclick="applyFacebookRecommendation(${idx})">자동 작성 + 사진 첨부</button>
           </div>
         </div>`;
       })
@@ -1524,14 +1542,18 @@ function applyFacebookRecommendation(idx) {
   if (!item) return;
   const input = document.getElementById("fbDraftInput");
   const linkEl = document.getElementById("fbDraftLink");
+  const photoEl = document.getElementById("fbDraftPhotoUrl");
   if (input) input.value = item.message || "";
   if (linkEl && item.link) linkEl.value = item.link;
+  if (photoEl) photoEl.value = item.photoUrl || "";
+  updateFbPhotoPreview();
   checkFacebookDraft();
 }
 
 async function generateFacebookDraft(theme) {
   const input = document.getElementById("fbDraftInput");
   const linkEl = document.getElementById("fbDraftLink");
+  const photoEl = document.getElementById("fbDraftPhotoUrl");
   const banner = document.getElementById("fbStatusBanner");
   try {
     const res = await fetch("/api/sns/fb/generate-draft", {
@@ -1543,10 +1565,12 @@ async function generateFacebookDraft(theme) {
     if (data && data.ok) {
       if (input) input.value = data.message || "";
       if (linkEl && data.link) linkEl.value = data.link;
+      if (photoEl) photoEl.value = data.photoUrl || "";
+      updateFbPhotoPreview();
       await checkFacebookDraft();
       if (banner) {
         banner.style.display = "block";
-        banner.textContent = "선택한 테마로 페이스북 게시물 초안을 자동 작성했습니다. 확인 후 [공식 API로 바로 발행]을 눌러주세요.";
+        banner.textContent = "선택한 테마로 페이스북 게시물 초안과 실제 시공 사진을 자동 첨부했습니다. 확인 후 [공식 API로 사진+글 발행]을 눌러주세요.";
       }
     }
   } catch (err) {
@@ -1555,4 +1579,107 @@ async function generateFacebookDraft(theme) {
       banner.textContent = `자동 작성 실패: ${err.message || err}`;
     }
   }
+}
+
+// ============================================================================
+// TAB 3: NAVER BLOG RECOMMENDATIONS + AUTO-DRAFT + AUTO-PHOTO ATTACHMENT
+// ============================================================================
+let blogRecommendationsCache = [];
+let blogCurrentAutoPhotos = [];
+
+function renderBlogAutoPhotos(photos) {
+  blogCurrentAutoPhotos = Array.isArray(photos) ? photos : [];
+  const wrap = document.getElementById("blogAutoPhotosWrap");
+  const box = document.getElementById("blogAutoPhotosBox");
+  const cnt = document.getElementById("blogAutoPhotoCount");
+  if (!wrap || !box) return;
+  if (!blogCurrentAutoPhotos.length) {
+    wrap.style.display = "none";
+    return;
+  }
+  wrap.style.display = "block";
+  if (cnt) cnt.textContent = String(blogCurrentAutoPhotos.length);
+  box.innerHTML = blogCurrentAutoPhotos
+    .map((u) => {
+      const su = safeUrl(u);
+      return `<a href="${safeUrl(su)}" target="_blank" rel="noopener" style="display:inline-block;">
+        <img src="${safeUrl(su)}" alt="자동 첨부 현장 사진" style="width:110px; height:76px; object-fit:cover; border:1px solid #d4d4d8;" />
+      </a>`;
+    })
+    .join("");
+}
+
+async function copyBlogPhotoUrls() {
+  if (!blogCurrentAutoPhotos.length) return;
+  try {
+    await navigator.clipboard.writeText(blogCurrentAutoPhotos.join("\n"));
+  } catch (_) {}
+}
+
+async function loadBlogRecommendations() {
+  const grid = document.getElementById("blogRecommendationsGrid");
+  if (!grid) return;
+  try {
+    const res = await fetch("/api/sns/blog/recommendations?limit=5");
+    const data = await res.json();
+    blogRecommendationsCache = data.recommendations || [];
+    if (!blogRecommendationsCache.length) {
+      grid.innerHTML = '<div class="text-muted">블로그 추천안이 없습니다.</div>';
+      return;
+    }
+    grid.innerHTML = blogRecommendationsCache
+      .map((item, idx) => {
+        const badge = escapeHtml(item.badge || "추천");
+        const title = escapeHtml(item.title || "");
+        const pcount = (item.photos || []).length;
+        const thumb = item.photos && item.photos[0]
+          ? `<img src="${safeUrl(item.photos[0])}" alt="" style="width:100%; height:92px; object-fit:cover; margin-bottom:6px; border:1px solid #e4e4e7;" />`
+          : "";
+        return `<div class="card card-surface" style="display:flex; flex-direction:column; justify-content:space-between; gap:8px;">
+          <div>
+            ${thumb}
+            <div style="font-size:11px; font-weight:700; color:#52525b; margin-bottom:4px;">${badge} · 📷 사진 ${pcount}장 자동첨부</div>
+            <div style="font-weight:700; font-size:13px;">${title}</div>
+          </div>
+          <button class="btn btn-primary btn-sm" onclick="applyBlogRecommendation(${idx})">자동 작성 + 사진 첨부</button>
+        </div>`;
+      })
+      .join("");
+  } catch (err) {
+    grid.innerHTML = `<div class="text-muted">블로그 추천안 불러오기 실패: ${escapeHtml(err.message || err)}</div>`;
+  }
+}
+
+function applyBlogRecommendation(idx) {
+  const item = blogRecommendationsCache[idx];
+  if (!item) return;
+  const tEl = document.getElementById("draftTitle");
+  const bEl = document.getElementById("draftBody");
+  const tagEl = document.getElementById("draftTags");
+  if (tEl) tEl.value = item.title || "";
+  if (bEl) bEl.value = item.body || "";
+  if (tagEl) tagEl.value = item.tags || "";
+  renderBlogAutoPhotos(item.photos || []);
+  if (typeof onDraftInputChanged === "function") onDraftInputChanged();
+}
+
+async function generateBlogDraft(theme) {
+  try {
+    const res = await fetch("/api/sns/blog/generate-draft", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ theme }),
+    });
+    const data = await res.json();
+    if (data && data.ok) {
+      const tEl = document.getElementById("draftTitle");
+      const bEl = document.getElementById("draftBody");
+      const tagEl = document.getElementById("draftTags");
+      if (tEl) tEl.value = data.title || "";
+      if (bEl) bEl.value = data.body || "";
+      if (tagEl) tagEl.value = data.tags || "";
+      renderBlogAutoPhotos(data.photos || []);
+      if (typeof onDraftInputChanged === "function") onDraftInputChanged();
+    }
+  } catch (_) {}
 }

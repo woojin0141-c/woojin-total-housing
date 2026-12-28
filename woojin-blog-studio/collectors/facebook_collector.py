@@ -275,7 +275,12 @@ class FacebookCollector:
             "warnings": warnings,
         }
 
-    def publish_post(self, message: str, link: Optional[str] = None) -> Dict[str, Any]:
+    def publish_post(
+        self,
+        message: str,
+        link: Optional[str] = None,
+        photo_url: Optional[str] = None,
+    ) -> Dict[str, Any]:
         check = self.check_post_draft(message)
         if not check["ok"] or check["legacyFound"]:
             raise ValueError("품질 게이트를 통과하지 못했습니다: " + "; ".join(check["warnings"]))
@@ -287,15 +292,27 @@ class FacebookCollector:
                 "message": ".env에 META_GRAPH_ACCESS_TOKEN(pages_manage_posts 권한)을 설정하면 원클릭 자동 발행이 가능합니다. 현재는 검사된 본문을 복사해 페이스북 페이지에 바로 붙여넣기 하실 수 있습니다.",
             }
 
-        with httpx.Client(http2=False, timeout=15.0) as client:
+        with httpx.Client(http2=False, timeout=20.0) as client:
             page_id, page_token = self._resolve_page_token_and_id(client)
-            payload: Dict[str, Any] = {
-                "message": check["cleaned"],
-                "access_token": page_token,
-            }
-            if link and link.strip():
-                payload["link"] = link.strip()
-            res = client.post(f"{GRAPH_BASE}/{page_id}/feed", data=payload)
+            clean_photo = (photo_url or "").strip()
+            if clean_photo and (clean_photo.startswith("https://") or clean_photo.startswith("http://")):
+                # Official Meta Graph API photo post with caption
+                res = client.post(
+                    f"{GRAPH_BASE}/{page_id}/photos",
+                    data={
+                        "url": clean_photo,
+                        "caption": check["cleaned"],
+                        "access_token": page_token,
+                    },
+                )
+            else:
+                payload: Dict[str, Any] = {
+                    "message": check["cleaned"],
+                    "access_token": page_token,
+                }
+                if link and link.strip():
+                    payload["link"] = link.strip()
+                res = client.post(f"{GRAPH_BASE}/{page_id}/feed", data=payload)
             data = res.json()
             if res.status_code != 200 or "error" in data:
                 msg = (data.get("error") or {}).get("message") or f"HTTP {res.status_code}"
@@ -303,10 +320,15 @@ class FacebookCollector:
 
         return {
             "ok": True,
-            "postId": data.get("id"),
+            "postId": data.get("post_id") or data.get("id"),
             "pageUrl": self.page_url,
+            "photoAttached": bool(clean_photo),
             "cleaned": check["cleaned"],
-            "message": "공식 Meta Graph API로 페이스북 페이지에 게시물을 발행했습니다.",
+            "message": (
+                "공식 Meta Graph API로 사진 첨부 페이스북 게시물을 발행했습니다."
+                if clean_photo
+                else "공식 Meta Graph API로 페이스북 페이지에 게시물을 발행했습니다."
+            ),
         }
 
     def suggest_posts(self, limit: int = 5) -> Dict[str, Any]:
@@ -337,12 +359,19 @@ class FacebookCollector:
                 f"#부산인테리어 #우진토탈하우징 #부산리모델링 #사상구인테리어 #현대리바트"
             )
             cleaned, _, _ = _normalize_with_ssot(raw_msg)
+            cover = str(p.get("coverImage") or "").strip()
+            photo_url = (
+                f"https://woojin-total-housing.pages.dev{cover}"
+                if cover.startswith("/")
+                else (cover or "https://woojin-total-housing.pages.dev/images/projects/ulsan-daun2-umirin-34py-interior/cover.webp")
+            )
             suggestions.append({
                 "id": f"proj-{slug or len(suggestions)}",
                 "badge": "실준공 사례",
                 "theme": "case",
                 "title": f"{title}{area_txt}",
                 "link": link,
+                "photoUrl": photo_url,
                 "message": cleaned,
             })
 
@@ -354,6 +383,7 @@ class FacebookCollector:
                 "theme": "new_apt",
                 "title": "엄궁·사상·사하 신축 아파트 입주 맞춤 시공 안내",
                 "link": "https://woojin-total-housing.pages.dev/guides/eomgung-thesharp-riomont-new-apartment-interior",
+                "photoUrl": "https://woojin-total-housing.pages.dev/images/projects/ulsan-daun2-umirin-34py-interior/cover.webp",
                 "message": (
                     "신축 아파트 입주 전, 꼭 필요한 공정만 깔끔하게 정리하는 방법!\n\n"
                     "엄궁 더샵 리오몬트 등 사상·사하·명지 신축 입주 고객님들이 가장 많이 선택하시는 현대리바트 더룸 아이방·맞춤 수납가구, LX하우시스 디아망 도배, 현대L&C 보닥필름, COB 매립등·라인조명까지 2층 쇼룸에서 실물 자재로 한 번에 설계해 드립니다.\n\n"
@@ -369,6 +399,7 @@ class FacebookCollector:
                 "theme": "film",
                 "title": "1등급 창호 교체 + 현대L&C 보닥필름 원톤 리폼",
                 "link": "https://woojin-total-housing.pages.dev/estimate",
+                "photoUrl": "https://woojin-total-housing.pages.dev/images/projects/busan-saha-jangrim-wilderheim-28py-remodeling/cover.webp",
                 "message": (
                     "구축 아파트 외풍·결로는 잡고, 예산은 스마트하게 줄이는 조합!\n\n"
                     "외창은 현대L&C·현대리바트·KCC·이건창호·LX하우시스 5대 브랜드 1등급 로이유리 창호로 단열을 높이고, 상태가 좋은 내창·문틀·싱크대는 현대L&C 보닥필름(경남 총판 직영)으로 원톤 리폼하면 교체 대비 50~70% 비용을 절감할 수 있습니다.\n\n"
@@ -442,12 +473,95 @@ class FacebookCollector:
             f"▶ 위치: 부산 사상구 강변대로 570, D동 7호 (부산건축자재판매단지)\n\n"
             f"{tags}"
         )
+        theme_photos = {
+            "new_apt": "https://woojin-total-housing.pages.dev/images/projects/ulsan-daun2-umirin-34py-interior/cover.webp",
+            "window": "https://woojin-total-housing.pages.dev/images/projects/busan-saha-jangrim-wilderheim-28py-remodeling/cover.webp",
+            "bath": "https://woojin-total-housing.pages.dev/images/projects/busan-gangseo-myeongji-daebang-34py-bathroom/cover.webp",
+            "film": "https://woojin-total-housing.pages.dev/images/projects/busan-saha-jangrim-wilderheim-24py-reform/cover.webp",
+            "case": "https://woojin-total-housing.pages.dev/images/projects/busan-dongnae-anlak-skview-74py-remodeling/cover.webp",
+        }
         check = self.check_post_draft(raw_msg)
         return {
             "ok": True,
             "theme": theme_key,
             "link": link,
+            "photoUrl": theme_photos.get(theme_key, theme_photos["case"]),
             "message": check["cleaned"],
             "quality": check,
+        }
+
+    def suggest_blog_posts(self, limit: int = 5) -> Dict[str, Any]:
+        """Generate Naver Blog post recommendations with auto-attached real Woojin photos."""
+        from services.project_sync import load_homepage_projects
+
+        loaded = load_homepage_projects()
+        projects = loaded.get("projects") or []
+        items: List[Dict[str, Any]] = []
+
+        for p in projects[:limit]:
+            slug = str(p.get("slug") or "").strip()
+            title = str(p.get("title") or "부산 아파트 리모델링 시공 후기").strip()
+            location = str(p.get("location") or "부산·경남").strip()
+            area = str(p.get("area") or "").strip()
+            summary = str(p.get("summary") or "부산 사상구 1층 건자재 도소매 · 2층 예약제 쇼룸 직영 시공 사례입니다.").strip()
+            cover = str(p.get("coverImage") or "").strip()
+            photos: List[str] = []
+            if cover:
+                photos.append(f"https://woojin-total-housing.pages.dev{cover}" if cover.startswith("/") else cover)
+            for g in (p.get("gallery") or [])[:4]:
+                src = str(g.get("src") if isinstance(g, dict) else g or "").strip()
+                if src:
+                    url = f"https://woojin-total-housing.pages.dev{src}" if src.startswith("/") else src
+                    if url not in photos:
+                        photos.append(url)
+            if not photos:
+                photos.append("https://woojin-total-housing.pages.dev/images/projects/ulsan-daun2-umirin-34py-interior/cover.webp")
+
+            blog_title = f"[{location}] {title}"[:44]
+            raw_body = (
+                f"안녕하세요, 우진토탈하우징(우진인테리어디자인)입니다.\n\n"
+                f"오늘은 {location} {area} 현장의 실제 시공 완료 사례를 정리해 드립니다.\n\n"
+                f"1. 현장 핵심 요약\n"
+                f"{summary}\n\n"
+                f"2. 자재 및 마감 포인트\n"
+                f"- 1층 건자재 도소매 직영 공급(현대L&C 보닥필름 경남 총판 · 현대리바트 공식점)\n"
+                f"- 2층 예약제 쇼룸에서 실물 자재 비교 후 1:1 도면·3D 설계 진행\n"
+                f"- 정밀한 실측과 빈틈없는 밀착 마감으로 사후 관리까지 책임 시공\n\n"
+                f"3. 상담 및 무료 실측 안내\n"
+                f"- 1분 셀프 견적 확인: https://woojin-total-housing.pages.dev/estimate\n"
+                f"- 대표전화: 051-311-0141 (평일 08:30~18:00 / 토 08:30~16:00)\n"
+                f"- 위치: 부산광역시 사상구 강변대로 570, D동 7호 (부산건축자재판매단지)"
+            )
+            cleaned_body, _, _ = _normalize_with_ssot(raw_body)
+            items.append({
+                "id": f"blog-{slug or len(items)}",
+                "badge": "실준공 사례",
+                "title": blog_title,
+                "body": cleaned_body,
+                "tags": "#부산인테리어 #우진토탈하우징 #부산리모델링 #사상구인테리어 #현대리바트 #보닥필름 #아파트인테리어 #부산시공사례",
+                "photos": photos,
+                "projectSlug": slug,
+            })
+
+        return {"ok": True, "count": len(items), "recommendations": items}
+
+    def generate_blog_draft(self, theme: str = "case", custom_memo: Optional[str] = None) -> Dict[str, Any]:
+        """Auto-generate a Naver Blog draft + real photo pack by theme."""
+        fb = self.generate_draft(theme=theme, custom_memo=custom_memo)
+        theme_titles = {
+            "new_apt": "부산 엄궁·사상 신축 아파트 입주 맞춤 시공 가이드",
+            "window": "부산 구축 아파트 1등급 창호 5대 브랜드 비교 정리",
+            "bath": "부산 욕실 리모델링 600각 포세린·졸리컷 스펙 비교",
+            "film": "현대L&C 보닥필름 원톤 리폼 비용 절감 시공 후기",
+            "case": "부산·경남 아파트 올수리 실준공 사례 및 견적 기준",
+        }
+        tkey = (theme or "case").strip().lower()
+        return {
+            "ok": True,
+            "theme": tkey,
+            "title": theme_titles.get(tkey, theme_titles["case"]),
+            "body": fb["message"],
+            "tags": "#부산인테리어 #우진토탈하우징 #부산리모델링 #사상구인테리어 #현대리바트 #보닥필름 #1분셀프견적 #부산쇼룸",
+            "photos": [fb["photoUrl"]],
         }
 

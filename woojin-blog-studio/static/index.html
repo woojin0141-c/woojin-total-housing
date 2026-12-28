@@ -537,6 +537,31 @@
                   </div>
                 </div>
 
+                <div class="card mb-12 no-print">
+                  <div class="card-title">
+                    <span>💡 추천 네이버 블로그 글 TOP 5 (클릭 시 제목·본문·태그 자동 작성 + 현장 사진 자동 첨부)</span>
+                    <button class="btn btn-sm" onclick="loadBlogRecommendations()">🔄 추천안 새로고침</button>
+                  </div>
+                  <div id="blogRecommendationsGrid" class="grid grid-3 mb-12">
+                    <div class="text-muted">블로그 추천안을 불러오는 중입니다...</div>
+                  </div>
+                  <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center; padding-top:8px; border-top:1px solid #e4e4e7;">
+                    <span class="text-muted" style="font-size:12px;">테마별 1클릭 블로그 자동 작성:</span>
+                    <button class="btn btn-sm" onclick="generateBlogDraft('new_apt')">🏢 신축 입주</button>
+                    <button class="btn btn-sm" onclick="generateBlogDraft('window')">🪟 1등급 창호</button>
+                    <button class="btn btn-sm" onclick="generateBlogDraft('bath')">🛁 욕실 리모델링</button>
+                    <button class="btn btn-sm" onclick="generateBlogDraft('film')">🎨 보닥필름 리폼</button>
+                    <button class="btn btn-sm" onclick="generateBlogDraft('case')">✨ 전체 올수리</button>
+                  </div>
+                  <div id="blogAutoPhotosWrap" style="display:none; margin-top:12px; padding-top:10px; border-top:1px solid #e4e4e7;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                      <strong style="font-size:13px;">📷 자동 첨부된 실제 시공 사진 (<span id="blogAutoPhotoCount">0</span>장)</strong>
+                      <button class="btn btn-sm" onclick="copyBlogPhotoUrls()">사진 URL 전체 복사</button>
+                    </div>
+                    <div id="blogAutoPhotosBox" style="display:flex; gap:8px; flex-wrap:wrap;"></div>
+                  </div>
+                </div>
+
                 <div class="draft-bar no-print">
                   <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
                     <strong>자동 저장:</strong>
@@ -1082,9 +1107,14 @@
                   <textarea id="fbDraftInput" rows="5" style="width:100%; padding:10px; border:1px solid #d4d4d8; font-family:inherit;" placeholder="페이스북 페이지에 올릴 시공 후기나 새 소식을 입력하세요..."></textarea>
                   <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:8px; align-items:center;">
                     <input id="fbDraftLink" type="url" style="flex:1; min-width:220px; padding:8px 10px; border:1px solid #d4d4d8;" placeholder="첨부 링크 (선택, 예: https://woojin-total-housing.pages.dev/estimate)" value="https://woojin-total-housing.pages.dev/estimate" />
+                    <input id="fbDraftPhotoUrl" type="url" style="flex:1; min-width:220px; padding:8px 10px; border:1px solid #d4d4d8;" placeholder="자동 첨부 사진 URL (https://...)" oninput="updateFbPhotoPreview()" />
                     <button class="btn btn-sm" onclick="checkFacebookDraft()">1분 품질 검사</button>
                     <button class="btn btn-sm" onclick="copyFacebookDraft()">검사본 복사</button>
-                    <button class="btn btn-primary btn-sm" onclick="publishFacebookDraft()">공식 API로 바로 발행</button>
+                    <button class="btn btn-primary btn-sm" onclick="publishFacebookDraft()">공식 API로 사진+글 발행</button>
+                  </div>
+                  <div id="fbDraftPhotoPreviewWrap" style="display:none; margin-top:10px; align-items:center; gap:10px;">
+                    <img id="fbDraftPhotoPreview" src="" alt="자동 첨부 예정 사진" style="width:120px; height:80px; object-fit:cover; border:1px solid #d4d4d8;" />
+                    <span class="text-muted" style="font-size:12px;">📷 위 실제 우진 시공 사진이 공식 Meta Graph API(/photos)로 함께 자동 첨부됩니다.</span>
                   </div>
                   <div id="fbDraftResult" class="mt-12" style="display:none;"></div>
                 </div>
@@ -1721,8 +1751,8 @@
   </div>
 
   <script src="/static/app.js?v=4.2.1"></script>
-  <script src="/static/sns_tabs.js?v=4.3.1"></script>
+  <script src="/static/sns_tabs.js?v=4.4.0"></script>
   <script src="/static/shorts_tab.js?v=4.3.0"></script>
-  <script src="/static/control_center.js?v=4.3.1"></script>
+  <script src="/static/control_center.js?v=4.4.0"></script>
 </body>
 </html>

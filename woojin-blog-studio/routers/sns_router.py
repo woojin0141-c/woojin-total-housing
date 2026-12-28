@@ -477,6 +477,7 @@ def mark_instagram_optimized_endpoint(req: InstagramMarkOptimizedRequest):
 class FacebookPostDraftRequest(BaseModel):
     message: str
     link: Optional[str] = None
+    photo_url: Optional[str] = None
 
 
 class FacebookSyncRequest(BaseModel):
@@ -658,9 +659,26 @@ def facebook_check_post(req: FacebookPostDraftRequest):
 @router.post("/fb/publish")
 def facebook_publish_post(req: FacebookPostDraftRequest):
     try:
-        return FacebookCollector().publish_post(message=req.message, link=req.link)
+        return FacebookCollector().publish_post(
+            message=req.message,
+            link=req.link,
+            photo_url=req.photo_url,
+        )
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
     except Exception as exc:
         raise HTTPException(status_code=502, detail=str(exc))
+
+
+@router.get("/blog/recommendations")
+def blog_recommendations(limit: int = Query(5, ge=1, le=10)):
+    return FacebookCollector().suggest_blog_posts(limit=limit)
+
+
+@router.post("/blog/generate-draft")
+def blog_generate_draft(req: FacebookGenerateDraftRequest):
+    return FacebookCollector().generate_blog_draft(
+        theme=req.theme,
+        custom_memo=req.custom_memo,
+    )
 

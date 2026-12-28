@@ -171,6 +171,9 @@ function activateMarketingSubTab(tabId) {
       loadRoiMatrix();
     }
   }
+  if (resolved === "tab3" && typeof loadBlogRecommendations === "function") {
+    loadBlogRecommendations();
+  }
   if (resolved === "tab9" && typeof loadShortsStudioAll === "function") {
     loadShortsStudioAll();
   }

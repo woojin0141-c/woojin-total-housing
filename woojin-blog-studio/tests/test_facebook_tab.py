@@ -70,3 +70,20 @@ def test_upload_limits_realtime_endpoint():
         assert platforms["youtube"]["dailyLimit"] == 1
         assert platforms["instagram"]["dailyLimit"] == 2
         assert platforms["facebook"]["dailyLimit"] == 2
+
+
+def test_blog_recommendations_and_auto_photos():
+    with TestClient(app) as client:
+        r1 = client.get("/api/sns/blog/recommendations?limit=5")
+        assert r1.status_code == 200
+        d1 = r1.json()
+        assert d1["ok"] is True
+        assert d1["count"] >= 1
+        assert all(len(item["photos"]) >= 1 for item in d1["recommendations"])
+
+        r2 = client.post("/api/sns/blog/generate-draft", json={"theme": "bath"})
+        assert r2.status_code == 200
+        d2 = r2.json()
+        assert d2["ok"] is True
+        assert len(d2["photos"]) >= 1
+        assert "051-311-0141" in d2["body"]
