@@ -1302,3 +1302,183 @@ function initSnsTabsUi() {
 }
 
 initSnsTabsUi();
+
+
+// ============================================================================
+// TAB 10: FACEBOOK PAGE (인테리어 실무반 / insilvan.woojin)
+// ============================================================================
+if (typeof HELP_GUIDES !== "undefined") {
+  HELP_GUIDES.tab10 = {
+    title: "10 페이스북 인테리어실무반 · 쉬운 설명서",
+    cards: [
+      {
+        id: "h10-geo",
+        title: "AI 검색(GEO) 공식 연결 상태",
+        html: `
+          <p>공식 홈페이지 <code>sameAs</code>, <code>/llms.txt</code>, 구글 비즈니스 프로필 소셜 링크에 <code>facebook.com/insilvan.woojin</code>이 모두 연결되어 AI가 공식 채널로 인식합니다.</p>
+        `,
+      },
+      {
+        id: "h10-api",
+        title: "Meta Graph API 연동 방법",
+        html: `
+          <p><code>.env</code>에 <code>META_GRAPH_ACCESS_TOKEN</code>(<code>pages_read_engagement</code>, <code>pages_manage_posts</code>)을 등록하면 게시물 동기화와 원클릭 발행이 공식 API로 자동 동작합니다. 토큰 없이도 1분 품질 검사와 원클릭 복사를 바로 쓸 수 있습니다.</p>
+        `,
+      },
+    ],
+  };
+}
+
+let fbLastCheckedText = "";
+
+function renderFacebookOverview(data) {
+  const page = data.page || {};
+  const summary = data.summary || {};
+  const cfg = data.configured || {};
+  const posts = data.posts || [];
+
+  const elFollowers = document.getElementById("fbKpiFollowers");
+  const elHandle = document.getElementById("fbKpiHandle");
+  const elPosts = document.getElementById("fbKpiPosts");
+  const elUpdated = document.getElementById("fbKpiUpdated");
+  const elEng = document.getElementById("fbKpiEngagement");
+  const elEngDetail = document.getElementById("fbKpiEngDetail");
+  const elGeo = document.getElementById("fbKpiGeoStatus");
+  const elApiMeta = document.getElementById("fbKpiApiMeta");
+  const tbody = document.getElementById("fbPostsTbody");
+
+  if (elFollowers) elFollowers.textContent = Number(page.followers || 0).toLocaleString("ko-KR");
+  if (elHandle) elHandle.textContent = `${page.name || "인테리어 실무반"} (${page.handle || "insilvan.woojin"})`;
+  if (elPosts) elPosts.textContent = `${posts.length}건`;
+  if (elUpdated) elUpdated.textContent = page.updatedAt ? `최근 동기화: ${String(page.updatedAt).slice(0, 16).replace("T", " ")}` : "아직 동기화 전";
+  if (elEng) elEng.textContent = Number(summary.totalEngagement || 0).toLocaleString("ko-KR");
+  if (elEngDetail) elEngDetail.textContent = `좋아요 ${summary.totalLikes || 0} · 댓글 ${summary.totalComments || 0} · 공유 ${summary.totalShares || 0}`;
+  if (elGeo) elGeo.textContent = cfg.hasToken ? "API 활성" : "GEO 연결됨";
+  if (elApiMeta) {
+    elApiMeta.textContent = cfg.hasToken
+      ? `Meta Graph ${cfg.graphVersion || "v22.0"} 연동됨`
+      : "홈페이지·구글 연결 완료 (토큰 등록 시 자동발행)";
+  }
+
+  if (tbody) {
+    if (!posts.length) {
+      tbody.innerHTML = '<tr><td colspan="6" class="text-muted">동기화된 게시물이 아직 없습니다. 상단 [Graph API 동기화] 버튼을 누르거나 .env 토큰을 확인해 주세요.</td></tr>';
+    } else {
+      tbody.innerHTML = posts
+        .map((p) => {
+          const dt = escapeHtml(String(p.published_at || "").slice(0, 10));
+          const title = escapeHtml(String(p.title || "(내용 없음)"));
+          const postSafeUrl = safeUrl(String(p.url || "https://www.facebook.com/insilvan.woojin"));
+          return `<tr>
+            <td>${dt}</td>
+            <td>${title}</td>
+            <td>${Number(p.likes || 0)}</td>
+            <td>${Number(p.comments || 0)}</td>
+            <td>${Number(p.shares || 0)}</td>
+            <td><a href="${safeUrl(postSafeUrl)}" target="_blank" rel="noopener">보기 ↗</a></td>
+          </tr>`;
+        })
+        .join("");
+    }
+  }
+}
+
+async function loadFacebookTab() {
+  try {
+    const res = await fetch("/api/sns/fb/status");
+    const data = await res.json();
+    if (data && data.ok) {
+      renderFacebookOverview(data);
+    }
+  } catch (err) {
+    const banner = document.getElementById("fbStatusBanner");
+    if (banner) {
+      banner.style.display = "block";
+      banner.textContent = `페이스북 상태 조회 실패: ${err.message || err}`;
+    }
+  }
+}
+
+async function syncFacebookPage() {
+  const btn = document.getElementById("btnFbSync");
+  const banner = document.getElementById("fbStatusBanner");
+  if (btn) btn.disabled = true;
+  try {
+    const res = await fetch("/api/sns/fb/sync", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ limit: 20 }),
+    });
+    const data = await res.json();
+    renderFacebookOverview(data);
+    if (banner) {
+      banner.style.display = "block";
+      banner.textContent = data.ok
+        ? `공식 Meta Graph API 동기화 완료 (게시물 ${data.syncedCount || 0}건 반영)`
+        : data.message || data.detail || "동기화를 위해 META_GRAPH_ACCESS_TOKEN 설정이 필요합니다.";
+    }
+  } catch (err) {
+    if (banner) {
+      banner.style.display = "block";
+      banner.textContent = `동기화 오류: ${err.message || err}`;
+    }
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+
+async function checkFacebookDraft() {
+  const input = document.getElementById("fbDraftInput");
+  const box = document.getElementById("fbDraftResult");
+  if (!input || !box) return;
+  const res = await fetch("/api/sns/fb/check-post", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ message: input.value }),
+  });
+  const data = await res.json();
+  fbLastCheckedText = data.cleaned || input.value;
+  if (data.cleaned) input.value = data.cleaned;
+
+  box.style.display = "block";
+  const badge = data.passed ? "✅ 품질 게이트 통과" : "⚠️ 수정 권장 항목 있음";
+  const warns = (data.warnings || []).map((w) => `<li>${escapeHtml(w)}</li>`).join("");
+  box.innerHTML = `<div class="alert"><strong>${badge}</strong> (해시태그 ${Number(data.hashtagCount || 0)}/5개)${warns ? `<ul style="margin:6px 0 0 18px;">${warns}</ul>` : ""}</div>`;
+}
+
+async function copyFacebookDraft() {
+  const input = document.getElementById("fbDraftInput");
+  const text = fbLastCheckedText || (input ? input.value : "");
+  if (!text.trim()) return;
+  try {
+    await navigator.clipboard.writeText(text);
+    const banner = document.getElementById("fbStatusBanner");
+    if (banner) {
+      banner.style.display = "block";
+      banner.textContent = "검사된 페이스북 본문을 클립보드에 복사했습니다.";
+    }
+  } catch (_) {}
+}
+
+async function publishFacebookDraft() {
+  const input = document.getElementById("fbDraftInput");
+  const linkEl = document.getElementById("fbDraftLink");
+  const banner = document.getElementById("fbStatusBanner");
+  if (!input || !input.value.trim()) return;
+  const res = await fetch("/api/sns/fb/publish", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      message: input.value,
+      link: linkEl ? linkEl.value.trim() : "",
+    }),
+  });
+  const data = await res.json();
+  if (banner) {
+    banner.style.display = "block";
+    banner.textContent = data.message || data.detail || (data.ok ? "발행 완료" : "발행 실패");
+  }
+  if (data.ok) {
+    loadFacebookTab();
+  }
+}

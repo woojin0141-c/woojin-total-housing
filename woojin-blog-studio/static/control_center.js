@@ -132,14 +132,14 @@ function switchMenu(menuId, optionalTabId = "") {
     renderHelpSidebar(menuId);
   }
 
-  if (menuId === "menu-home") loadHomeSummary(false);
-  if (menuId === "menu-geo") loadGeoCenter(false);
-  if (menuId === "menu-portal") loadPortalHub(false);
+  if (menuId === "menu-home") loadHomeSummary(true);
+  if (menuId === "menu-geo") loadGeoCenter(true);
+  if (menuId === "menu-portal") loadPortalHub(true);
   if (menuId === "menu-system") loadSystemOverview();
 }
 
 function activateMarketingSubTab(tabId) {
-  const validTabs = ["tab1", "tab2", "tab3", "tab4", "tab6", "tab7", "tab8", "tab9"];
+  const validTabs = ["tab1", "tab2", "tab3", "tab4", "tab6", "tab7", "tab8", "tab9", "tab10"];
   const resolved = validTabs.includes(tabId) ? tabId : "tab1";
   state.activeTab = resolved;
 
@@ -173,6 +173,9 @@ function activateMarketingSubTab(tabId) {
   }
   if (resolved === "tab9" && typeof loadShortsStudioAll === "function") {
     loadShortsStudioAll();
+  }
+  if (resolved === "tab10" && typeof loadFacebookTab === "function") {
+    loadFacebookTab();
   }
 }
 
@@ -589,11 +592,11 @@ async function loadPortalHub(force = false) {
     if (grid) {
       grid.innerHTML = (d.shortcuts || [])
         .map((sc) => {
-          const isFeat = sc.id === "contract-portal" || sc.id === "official-homepage";
-          let healthBadge = "";
+          const isFeat = sc.id === "contract-portal" || sc.id === "official-homepage" || sc.id === "staff-estimate";
+          let healthBadge = `<span class="badge badge-GREEN">바로가기 활성</span>`;
           if (sc.health) {
             healthBadge = sc.health.ok
-              ? `<span class="badge badge-GREEN">HTTP ${Number(sc.health.statusCode)} 정상</span>`
+              ? `<span class="badge badge-GREEN">HTTP ${Number(sc.health.statusCode)} 정상 (${Number(sc.health.latencyMs || 0)}ms)</span>`
               : `<span class="badge badge-RED">연결 점검</span>`;
           }
           return `

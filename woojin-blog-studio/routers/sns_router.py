@@ -6,6 +6,7 @@ from fastapi import APIRouter, File, Form, HTTPException, Query, UploadFile
 from fastapi.responses import Response
 from pydantic import BaseModel
 
+from collectors.facebook_collector import FacebookCollector
 from collectors.instagram_collector import (
     InstagramCollector,
     import_meta_business_csv,
@@ -471,3 +472,41 @@ def mark_instagram_optimized_endpoint(req: InstagramMarkOptimizedRequest):
     if not res.get("ok"):
         raise HTTPException(status_code=404, detail=res.get("error", "처리 실패"))
     return res
+
+
+class FacebookPostDraftRequest(BaseModel):
+    message: str
+    link: Optional[str] = None
+
+
+class FacebookSyncRequest(BaseModel):
+    limit: int = 20
+
+
+@router.get("/fb/status")
+def facebook_status():
+    return FacebookCollector().get_overview_from_db()
+
+
+@router.post("/fb/sync")
+def facebook_sync(req: FacebookSyncRequest = FacebookSyncRequest()):
+    try:
+        return FacebookCollector().sync_page(limit=req.limit)
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+
+@router.post("/fb/check-post")
+def facebook_check_post(req: FacebookPostDraftRequest):
+    return FacebookCollector().check_post_draft(req.message)
+
+
+@router.post("/fb/publish")
+def facebook_publish_post(req: FacebookPostDraftRequest):
+    try:
+        return FacebookCollector().publish_post(message=req.message, link=req.link)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail=str(exc))
+
