@@ -709,6 +709,36 @@
 
   document.addEventListener("DOMContentLoaded", () => {
     registerPwaSw();
+
+    // Auto-switch from Simple 3-Tab Mode to Admin Full View whenever the user clicks
+    // any Left Sidebar menu or Top Quick-Action button (prevents hidden #workspaceShell).
+    if (typeof window.switchMenu === "function" && !window.switchMenu.__v5Wrapped) {
+      const origSwitchMenu = window.switchMenu;
+      const wrappedSwitchMenu = function (...args) {
+        if (v5State.uiMode === "simple") {
+          v5SetUiMode("admin");
+        }
+        return origSwitchMenu.apply(this, args);
+      };
+      wrappedSwitchMenu.__v5Wrapped = true;
+      window.switchMenu = wrappedSwitchMenu;
+    }
+
+    const leftSidebar = document.getElementById("leftSidebar");
+    const quickBar = document.querySelector(".quick-bar");
+    [leftSidebar, quickBar].forEach((el) => {
+      if (!el) return;
+      el.addEventListener(
+        "click",
+        (ev) => {
+          if (v5State.uiMode === "simple" && ev.target && ev.target.closest("button")) {
+            v5SetUiMode("admin");
+          }
+        },
+        true
+      );
+    });
+
     let savedMode = "simple";
     let savedRole = "owner";
     try {
