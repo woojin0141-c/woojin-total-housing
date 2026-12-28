@@ -24,7 +24,7 @@ from pydantic import BaseModel
 from core.db import STUDIO_DIR
 
 DEFAULT_GEMINI_MODEL = "gemini-helium"
-DEFAULT_CLAUDE_MODEL = "claude-sonnet-4-20250514"
+DEFAULT_CLAUDE_MODEL = "claude-sonnet-5-6"
 DEFAULT_OPENAI_MODEL = "gpt-4o"
 DEPRECATED_GEMINI_PREFIXES = ("gemini-1.5", "gemini-2.0", "gemini-2.5", "gemini-4-argon")
 
