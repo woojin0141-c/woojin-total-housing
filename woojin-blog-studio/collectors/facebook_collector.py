@@ -60,31 +60,33 @@ class FacebookCollector:
         }
 
     def _resolve_page_token_and_id(self, client: httpx.Client) -> tuple[str, str]:
-        if self.page_id and self.access_token:
-            return self.page_id, self.access_token
         if not self.access_token:
             raise ValueError("META_GRAPH_ACCESS_TOKEN (또는 META_FB_PAGE_ACCESS_TOKEN)이 .env에 설정되지 않았습니다.")
 
-        res = client.get(
-            f"{GRAPH_BASE}/me/accounts",
-            params={"access_token": self.access_token, "fields": "id,name,access_token,link"},
-            timeout=15.0,
-        )
-        data = res.json()
-        if res.status_code != 200 or "error" in data:
-            msg = (data.get("error") or {}).get("message") or f"HTTP {res.status_code}"
-            raise RuntimeError(f"Facebook 페이지 목록 조회 실패: {msg}")
+        # If a User Access Token was provided, automatically exchange it for the target Page Access Token via /me/accounts
+        try:
+            res = client.get(
+                f"{GRAPH_BASE}/me/accounts",
+                params={"access_token": self.access_token, "fields": "id,name,access_token,link"},
+                timeout=15.0,
+            )
+            if res.status_code == 200:
+                pages = (res.json() or {}).get("data") or []
+                for p in pages:
+                    pid = str(p.get("id") or "")
+                    name = str(p.get("name") or "")
+                    link = str(p.get("link") or "")
+                    if (self.page_id and pid == self.page_id) or (self.handle in link) or ("인테리어 실무반" in name):
+                        if p.get("access_token"):
+                            return pid, str(p["access_token"])
+                if pages and pages[0].get("access_token"):
+                    return str(pages[0]["id"]), str(pages[0]["access_token"])
+        except Exception:
+            pass
 
-        pages = data.get("data") or []
-        for p in pages:
-            name = str(p.get("name") or "")
-            link = str(p.get("link") or "")
-            if self.handle in link or "인테리어 실무반" in name or "우진" in name:
-                return str(p["id"]), str(p.get("access_token") or self.access_token)
-        if pages:
-            p = pages[0]
-            return str(p["id"]), str(p.get("access_token") or self.access_token)
-        raise RuntimeError("연동 가능한 Facebook 페이지를 찾을 수 없습니다. Meta 앱 권한(pages_read_engagement, pages_manage_posts)을 확인해 주세요.")
+        if self.page_id:
+            return self.page_id, self.access_token
+        raise RuntimeError("연동 가능한 Facebook 페이지를 찾을 수 없습니다. Meta 앱 권한(pages_show_list, pages_read_engagement, pages_manage_posts)을 확인해 주세요.")
 
     def get_overview_from_db(self) -> Dict[str, Any]:
         cfg = self.is_configured()
@@ -171,10 +173,20 @@ class FacebookCollector:
                 params={
                     "access_token": page_token,
                     "limit": max(1, min(int(limit), 50)),
-                    "fields": "id,message,created_time,permalink_url,shares,likes.summary(true),comments.summary(true)",
+                    "fields": "id,message,created_time,permalink_url,shares",
                 },
             )
             posts_data = posts_res.json()
+            if posts_res.status_code != 200 or "error" in posts_data:
+                posts_res = client.get(
+                    f"{GRAPH_BASE}/{page_id}/posts",
+                    params={
+                        "access_token": page_token,
+                        "limit": max(1, min(int(limit), 50)),
+                        "fields": "id,message,created_time,permalink_url",
+                    },
+                )
+                posts_data = posts_res.json()
             posts_warning = ""
             if posts_res.status_code != 200 or "error" in posts_data:
                 posts_warning = (posts_data.get("error") or {}).get("message") or f"HTTP {posts_res.status_code}"
