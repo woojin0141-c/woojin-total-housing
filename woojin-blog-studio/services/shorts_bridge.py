@@ -1189,8 +1189,12 @@ def _scan_output_directories() -> List[Dict[str, Any]]:
         except Exception:
             continue
         for mp4 in mp4_files:
-            # Skip temporary intermediate clip folders
-            parts_lower = [pt.lower() for pt in mp4.parts]
+            # Skip temporary intermediate clip folders (relative to scan root so Windows Temp paths work in tests)
+            try:
+                rel_parts = mp4.relative_to(root).parts
+            except ValueError:
+                rel_parts = mp4.parts
+            parts_lower = [pt.lower() for pt in rel_parts]
             if any(skip in parts_lower for skip in ("_studio_jobs", "tmp", "temp", "clips", "raw_clips")):
                 continue
             real_mp4 = os.path.realpath(str(mp4))
