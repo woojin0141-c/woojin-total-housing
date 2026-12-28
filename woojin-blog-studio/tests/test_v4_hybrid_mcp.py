@@ -276,6 +276,8 @@ def test_woojin_mcp_server_registry_and_5_tools():
         "get_project_roi_matrix",
         "list_geo_citation_targets",
         "export_notebooklm_digest",
+        "control_dispatch_safe_action",
+        "get_control_audit_logs",
     }
     assert tool_names == expected_tools
     for t in tools:

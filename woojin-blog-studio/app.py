@@ -60,7 +60,10 @@ from routers.editor_bridge_router import router as editor_bridge_router
 from routers.shorts_router import router as shorts_router
 from routers.sns_router import router as sns_router
 from routers.wizard_router import router as wizard_router
+from routers.publish_control_router import router as publish_control_router
 from services.naver_editor_bridge import init_editor_bridge_schema
+
+APP_VERSION = "4.3.2"
 
 load_dotenv(os.path.join(STUDIO_DIR, ".env"), override=False)
 logger = logging.getLogger("woojin-blog-studio")
@@ -242,7 +245,7 @@ def create_app() -> FastAPI:
 
     application = FastAPI(
         title="우진토탈하우징 통합관리센터",
-        version="4.1.0",
+        version=APP_VERSION,
         lifespan=lifespan,
         docs_url=None if is_prod else "/docs",
         redoc_url=None if is_prod else "/redoc",
@@ -300,6 +303,7 @@ def create_app() -> FastAPI:
     application.include_router(shorts_router)
     application.include_router(editor_bridge_router)
     application.include_router(wizard_router)
+    application.include_router(publish_control_router)
 
     # --- Routes ---
     @application.get("/")
@@ -320,7 +324,7 @@ def create_app() -> FastAPI:
             "ok": True,
             "app": "woojin-blog-studio",
             "appTitle": "우진토탈하우징 통합관리센터",
-            "version": "4.1.0",
+            "version": APP_VERSION,
             "env": (os.getenv("STUDIO_ENV") or "development").strip().lower(),
             "sqliteJournalMode": str(journal_mode).upper(),
             "defusedxml": bool(getattr(openpyxl, "DEFUSEDXML", False)),
@@ -353,7 +357,7 @@ def create_app() -> FastAPI:
             "ok": True,
             "app": "woojin-blog-studio",
             "appTitle": "우진토탈하우징 통합관리센터",
-            "version": "4.1.0",
+            "version": APP_VERSION,
             "lanIp": cur_lan_ip,
             "lanUrl": lan_url,
             "tailscaleIp": cur_ts_ip,
@@ -827,9 +831,9 @@ if __name__ == "__main__":
     port = int(os.getenv("STUDIO_PORT", "8766"))
     lan_ip = get_lan_ip()
     ts_ip = get_tailscale_ip()
-    print(f"[우진토탈하우징 통합관리센터 v4.0] Local:     http://localhost:{port}")
-    print(f"[우진토탈하우징 통합관리센터 v4.0] LAN:       http://{lan_ip}:{port}")
+    print(f"[우진토탈하우징 통합관리센터 v{APP_VERSION}] Local:     http://localhost:{port}")
+    print(f"[우진토탈하우징 통합관리센터 v{APP_VERSION}] LAN:       http://{lan_ip}:{port}")
     if ts_ip:
-        print(f"[우진토탈하우징 통합관리센터 v4.0] Tailscale: http://{ts_ip}:{port}")
+        print(f"[우진토탈하우징 통합관리센터 v{APP_VERSION}] Tailscale: http://{ts_ip}:{port}")
     # Strictly single worker (--workers 1) for SQLite WAL concurrency safety
     uvicorn.run("app:app", host=host, port=port, workers=1, log_level="info")

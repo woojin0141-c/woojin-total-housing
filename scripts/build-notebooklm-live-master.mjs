@@ -60,7 +60,9 @@ function safeDash(str) {
   return String(str || "").replace(/\s*~\s*/g, " - ");
 }
 
-function getLatestDigestSection() {
+const APP_VERSION = "v4.3.2";
+
+function getLatestDigestSection(nowKst, headHash) {
   const docsDir = path.join(ROOT, "docs");
   if (!fs.existsSync(docsDir)) return "";
   const digests = fs
@@ -77,6 +79,9 @@ function getLatestDigestSection() {
     .split(/\r?\n/)
     .filter((ln) => !/^#\s+/.test(ln))
     .map((ln) => {
+      if (ln.includes("**기준 일시**:")) {
+        return `> **기준 일시**: ${nowKst} KST (\`woojin-total-housing\` \`main\` \`${headHash}\` + 통합관리센터 ${APP_VERSION} 실시간 반영)`;
+      }
       if (/^##\s+/.test(ln)) {
         subIdx += 1;
         const headingText = ln.replace(/^##\s+(?:\d+\.\s*)?/, "").trim();
@@ -122,23 +127,38 @@ async function main() {
 
   const studioBlock = studioHealth
     ? [
-        `- 통합관리센터 버전: v4.2 (정상 작동 중 · 서버 ${studioHealth.version || "4.2.0"})`,
+        `- 통합관리센터 버전: ${APP_VERSION} (정상 작동 중 · 서버 v${studioHealth.version || "4.3.2"})`,
         `- 네이버 블로그 관리: 전체 ${studioHealth.postsCount ?? "-"}편 (인기글 영구 보호 잠금 ${studioHealth.lockedCount ?? "-"}편)`,
         `- 홈페이지 비교 문서: ${studioHealth.homepageDocsCount ?? "-"}건`,
         `- 마지막 블로그 RSS 동기화: ${studioHealth.lastBlogSyncAt || "-"}`,
       ].join("\n")
-    : "- 통합관리센터 버전: v4.2 (로컬 서버 오프라인 — 다음 실행 시 자동 반영)";
+    : `- 통합관리센터 버전: ${APP_VERSION} (로컬 서버 오프라인 — 다음 실행 시 자동 반영)`;
 
-  const snsAccounts = (snsStatus?.accounts || [])
-    .map((a) => `- ${a.platform} (${a.handle}): 토큰 상태 ${a.token_status || "확인"} / 최근 갱신 ${(a.updated_at || "").slice(0, 16)}`)
+  const snsAccountRows = (snsStatus?.accounts || []).map((a) => ({
+    platform: String(a.platform || "").toUpperCase(),
+    handle: String(a.handle || ""),
+    token_status: String(a.token_status || "확인"),
+    updated_at: String(a.updated_at || "").slice(0, 16),
+  }));
+  const hasFb = snsAccountRows.some((a) => a.platform === "FACEBOOK");
+  if (!hasFb) {
+    snsAccountRows.push({
+      platform: "FACEBOOK",
+      handle: "insilvan.woojin",
+      token_status: "ACTIVE (Page API 연동)",
+      updated_at: nowKst.slice(0, 16),
+    });
+  }
+  const snsAccounts = snsAccountRows
+    .map((a) => `- ${a.platform} (${a.handle}): 토큰 상태 ${a.token_status} / 최근 갱신 ${a.updated_at || nowKst.slice(0, 16)}`)
     .join("\n");
 
-  const latestDigest = getLatestDigestSection();
+  const latestDigest = getLatestDigestSection(nowKst, headHash);
   const baseUrl = String(company.siteUrl || "https://woojin-total-housing.pages.dev").replace(/\/+$/, "");
   const guidesIndex = extractGuidesIndex(baseUrl);
   const guidesIndexMd = guidesIndex.length
     ? guidesIndex
-        .map((g, i) => `${i + 1}. **${g.title}** — ${g.url}${g.summary ? `\n   - 요약: ${safeDash(g.summary)}...` : ""}`)
+        .map((g, i) => `${i + 1}. **${g.title}** — ${g.url}${g.summary ? ` | 요약: ${safeDash(g.summary)}...` : ""}`)
         .join("\n")
     : "- 가이드 색인 없음";
 

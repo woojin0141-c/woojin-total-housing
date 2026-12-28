@@ -1,0 +1,472 @@
+"""
+All-Channel 1-Click Publishing Engine with 5 Runtime Defense Guards (v4.3.2 STEP 1)
+1. Facebook Page (insilvan.woojin): Graph API /photos or /feed + audit log
+2. Instagram (@insil_van): Pillow JPEG & aspect ratio (4:5..1.91:1) guard + HTTPS 200 image/jpeg preflight
+3. YouTube (@인실반): America/Los_Angeles remaining quota >= 2,500 guard + official API v3 + Studio edit URL
+4. Homepage Deploy: Global asyncio.Lock (deploy_lock) + non-blocking worker thread
+5. Naver Blog & GBP: Pre-built Rich HTML (zero clipboard activation loss), GBP URL/phone auto-strip, whitelisted local folder open
+"""
+from __future__ import annotations
+
+import asyncio
+import html
+import json
+import os
+import re
+import subprocess
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+from typing import Any, Callable, Dict, List, Optional, Tuple
+
+import httpx
+from PIL import Image
+
+from collectors.youtube_collector import get_youtube_quota_status
+from core.db import get_conn, write_tx
+from core.quality_rules import load_quality_rules, validate_channel_quality
+
+KST = timezone(timedelta(hours=9))
+STUDIO_DIR = Path(__file__).resolve().parent.parent
+REPO_ROOT = STUDIO_DIR.parent
+
+YOUTUBE_MIN_UPLOAD_QUOTA = 2500
+IG_MIN_ASPECT = 0.80   # 4:5
+IG_MAX_ASPECT = 1.91   # 1.91:1
+
+ALLOWED_LOCAL_FOLDER_ROOTS: Tuple[Path, ...] = (
+    REPO_ROOT.resolve(),
+    (REPO_ROOT / "shorts-pipeline").resolve(),
+    (REPO_ROOT / "site-photo-pipeline").resolve(),
+    (STUDIO_DIR / "exports").resolve(),
+    (REPO_ROOT / "public" / "images").resolve(),
+)
+
+# Global lock to prevent concurrent homepage builds / git lock races
+deploy_lock = asyncio.Lock()
+
+_URL_RE = re.compile(r"(?:https?://\S+|www\.\S+|[a-zA-Z0-9\-]+\.pages\.dev\S*)", re.IGNORECASE)
+_PHONE_RE = re.compile(r"(?:\+?82[-\s]?)?(?:0\d{1,2}[-\s.]?\d{3,4}[-\s.]?\d{4}|1[568]\d{2}[-\s.]?\d{4})")
+
+
+def ensure_publish_audit_table() -> None:
+    with write_tx() as conn:
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS publish_audit_logs (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                channel TEXT NOT NULL,
+                project_slug TEXT DEFAULT '',
+                status TEXT NOT NULL,
+                post_id TEXT DEFAULT '',
+                permalink TEXT DEFAULT '',
+                detail_json TEXT DEFAULT '{}',
+                created_at TEXT NOT NULL
+            );
+            """
+        )
+
+
+def _record_publish_audit(
+    channel: str,
+    status: str,
+    *,
+    project_slug: str = "",
+    post_id: str = "",
+    permalink: str = "",
+    detail: Optional[Dict[str, Any]] = None,
+) -> None:
+    ensure_publish_audit_table()
+    now_iso = datetime.now(KST).isoformat()
+    with write_tx() as conn:
+        conn.execute(
+            """
+            INSERT INTO publish_audit_logs (channel, project_slug, status, post_id, permalink, detail_json, created_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                channel,
+                project_slug,
+                status,
+                post_id,
+                permalink,
+                json.dumps(detail or {}, ensure_ascii=False)[:4000],
+                now_iso,
+            ),
+        )
+
+
+# ---------------------------------------------------------------------------
+# Guard 1: GBP Auto-Sanitizer (strip URLs & phone numbers to prevent rejection)
+# ---------------------------------------------------------------------------
+def sanitize_gbp_text(text: str) -> Dict[str, Any]:
+    raw = str(text or "")
+    urls_removed = _URL_RE.findall(raw)
+    phones_removed = _PHONE_RE.findall(raw)
+    cleaned = _URL_RE.sub("", raw)
+    cleaned = _PHONE_RE.sub("", cleaned)
+    cleaned = re.sub(r"[ \t]{2,}", " ", cleaned)
+    cleaned = re.sub(r"\n{3,}", "\n\n", cleaned).strip()
+    return {
+        "cleanedText": cleaned,
+        "urlsRemovedCount": len(urls_removed),
+        "phonesRemovedCount": len(phones_removed),
+    }
+
+
+# ---------------------------------------------------------------------------
+# Guard 2: Naver Blog SmartEditor Rich HTML Pre-Builder
+# ---------------------------------------------------------------------------
+def build_naver_blog_rich_html(title: str, body: str, tags: Optional[List[str]] = None) -> str:
+    """Build SmartEditor-friendly Rich HTML synchronously at draft generation time."""
+    parts: List[str] = []
+    if title.strip():
+        parts.append(f"<h2>{html.escape(title.strip())}</h2>")
+    for line in str(body or "").splitlines():
+        s = line.strip()
+        if not s:
+            parts.append("<p><br></p>")
+        elif s.startswith("## "):
+            parts.append(f"<h3><strong>{html.escape(s[3:].strip())}</strong></h3>")
+        elif s.startswith("[사진 삽입 가이드"):
+            parts.append(
+                f'<p style="color:#6B6A66;border-left:3px solid #181818;padding-left:8px;"><em>{html.escape(s)}</em></p>'
+            )
+        else:
+            parts.append(f"<p>{html.escape(s)}</p>")
+    if tags:
+        tag_str = " ".join(f"#{t.lstrip('#')}" for t in tags if str(t).strip())
+        if tag_str:
+            parts.append(f"<p>{html.escape(tag_str)}</p>")
+    return "\n".join(parts)
+
+
+# ---------------------------------------------------------------------------
+# Guard 3: Local Folder Whitelist Validator (anti path-traversal)
+# ---------------------------------------------------------------------------
+def validate_local_folder_whitelist(raw_path: str) -> Path:
+    if not raw_path or not str(raw_path).strip():
+        raise ValueError("경로가 비어 있습니다.")
+    norm_raw = str(raw_path).strip()
+    if ".." in Path(norm_raw).parts:
+        raise ValueError("상위 경로 탐색(..)은 보안 정책상 차단됩니다.")
+    candidate = Path(norm_raw)
+    if not candidate.is_absolute():
+        candidate = (REPO_ROOT / candidate).resolve()
+    else:
+        candidate = candidate.resolve()
+
+    allowed = False
+    for root in ALLOWED_LOCAL_FOLDER_ROOTS:
+        try:
+            candidate.relative_to(root)
+            allowed = True
+            break
+        except ValueError:
+            continue
+    if not allowed:
+        raise ValueError(f"허용된 화이트리스트 폴더 외부 경로는 열 수 없습니다: {candidate}")
+    if not candidate.exists():
+        raise ValueError(f"폴더가 존재하지 않습니다: {candidate}")
+    return candidate
+
+
+# ---------------------------------------------------------------------------
+# Guard 4: Instagram JPEG & Aspect Ratio (4:5 ~ 1.91:1) + Public HTTPS Preflight
+# ---------------------------------------------------------------------------
+def validate_and_prepare_instagram_image(
+    image_path: Path,
+    *,
+    output_dir: Optional[Path] = None,
+) -> Dict[str, Any]:
+    """Inspect local image via Pillow and convert/crop safely to JPEG within 4:5..1.91:1."""
+    if not image_path.exists():
+        return {"ok": False, "error": f"이미지 파일을 찾을 수 없습니다: {image_path}"}
+
+    with Image.open(image_path) as img:
+        orig_format = (img.format or "").upper()
+        w, h = img.size
+        if w <= 0 or h <= 0:
+            return {"ok": False, "error": "유효하지 않은 이미지 크기입니다."}
+        aspect = w / float(h)
+        needs_convert = orig_format != "JPEG"
+        needs_crop = aspect < IG_MIN_ASPECT or aspect > IG_MAX_ASPECT
+
+        rgb = img.convert("RGB")
+        if needs_crop:
+            if aspect < IG_MIN_ASPECT:
+                target_h = int(round(w / IG_MIN_ASPECT))
+                top = max(0, (h - target_h) // 2)
+                rgb = rgb.crop((0, top, w, top + target_h))
+            else:
+                target_w = int(round(h * IG_MAX_ASPECT))
+                left = max(0, (w - target_w) // 2)
+                rgb = rgb.crop((left, 0, left + target_w, h))
+
+        nw, nh = rgb.size
+        if nw > 1440:
+            scale = 1440 / float(nw)
+            rgb = rgb.resize((1440, max(1, int(round(nh * scale)))), Image.Resampling.LANCZOS)
+            nw, nh = rgb.size
+
+        out_folder = output_dir or (STUDIO_DIR / "exports" / "ig_ready")
+        out_folder.mkdir(parents=True, exist_ok=True)
+        out_path = out_folder / f"{image_path.stem}_ig_ready.jpg"
+        rgb.save(out_path, format="JPEG", quality=92, optimize=True)
+
+    return {
+        "ok": True,
+        "originalFormat": orig_format,
+        "convertedToJpeg": needs_convert,
+        "croppedForAspect": needs_crop,
+        "width": nw,
+        "height": nh,
+        "aspectRatio": round(nw / float(nh), 3),
+        "outputPath": str(out_path),
+    }
+
+
+def preflight_instagram_image_url(
+    image_url: str,
+    *,
+    http_request: Optional[Callable[..., Any]] = None,
+    timeout_s: float = 8.0,
+) -> Dict[str, Any]:
+    """
+    Strictly verify public HTTPS URL returns HTTP 200 and Content-Type: image/jpeg
+    before calling Instagram Graph API `/{ig_user_id}/media`.
+    """
+    url = str(image_url or "").strip()
+    if not url.lower().startswith("https://"):
+        return {
+            "ok": False,
+            "reason": "NOT_PUBLIC_HTTPS",
+            "message": "미배포 로컬 경로 또는 비-HTTPS URL은 Instagram Graph API로 발행할 수 없습니다. 공개 HTTPS JPEG URL을 사용하세요.",
+        }
+
+    try:
+        if http_request is not None:
+            resp = http_request("HEAD", url, timeout=timeout_s)
+            if int(getattr(resp, "status_code", 0)) in (405, 403):
+                resp = http_request("GET", url, timeout=timeout_s)
+        else:
+            with httpx.Client(http1=True, http2=False, follow_redirects=True, timeout=timeout_s) as client:
+                resp = client.head(url)
+                if resp.status_code in (405, 403):
+                    resp = client.get(url)
+        status = int(getattr(resp, "status_code", 0) or 0)
+        headers = getattr(resp, "headers", {}) or {}
+        ctype = str(headers.get("content-type") or headers.get("Content-Type") or "").lower()
+        is_jpeg = "image/jpeg" in ctype or "image/jpg" in ctype
+        if status != 200:
+            return {
+                "ok": False,
+                "statusCode": status,
+                "contentType": ctype,
+                "reason": "PREFLIGHT_HTTP_NOT_200",
+                "message": f"이미지 URL 프리플라이트 실패(HTTP {status}) — 배포 완료 후 다시 시도하세요.",
+            }
+        if not is_jpeg:
+            return {
+                "ok": False,
+                "statusCode": status,
+                "contentType": ctype,
+                "reason": "PREFLIGHT_NOT_JPEG",
+                "message": f"Instagram Graph API는 image/jpeg만 허용합니다 (현재 Content-Type: {ctype or 'unknown'}).",
+            }
+        return {"ok": True, "statusCode": status, "contentType": ctype}
+    except Exception as exc:
+        return {
+            "ok": False,
+            "reason": "PREFLIGHT_NETWORK_ERROR",
+            "message": f"이미지 URL 프리플라이트 오류: {str(exc)[:180]}",
+        }
+
+
+# ---------------------------------------------------------------------------
+# Guard 5: YouTube Quota Guard (>= 2,500 units remaining in America/Los_Angeles)
+# ---------------------------------------------------------------------------
+def check_youtube_upload_quota_guard(
+    *,
+    min_remaining: int = YOUTUBE_MIN_UPLOAD_QUOTA,
+    quota_status: Optional[Dict[str, Any]] = None,
+) -> Dict[str, Any]:
+    q = quota_status if quota_status is not None else get_youtube_quota_status()
+    daily_limit = int(q.get("dailyLimit") or q.get("limit") or 10000)
+    used = int(q.get("usedToday") or q.get("used") or 0)
+    remaining = int(q.get("remaining") if q.get("remaining") is not None else max(0, daily_limit - used))
+    if remaining < min_remaining:
+        return {
+            "ok": False,
+            "blocked": True,
+            "remaining": remaining,
+            "required": min_remaining,
+            "message": f"YouTube 일일 잔여 쿼터 부족 ({remaining} < {min_remaining} units, America/Los_Angeles 자정 초기화) — 업로드를 안전 중단했습니다.",
+        }
+    return {"ok": True, "blocked": False, "remaining": remaining, "required": min_remaining}
+
+
+# ---------------------------------------------------------------------------
+# Unified Cooldown & Execute Entrypoint (`POST /api/publish/execute`)
+# ---------------------------------------------------------------------------
+def check_channel_cooldown(channel: str) -> Dict[str, Any]:
+    """Enforce recovery_1perday: max 1 post per day per platform + no Shorts on Longform day."""
+    ensure_publish_audit_table()
+    ch = channel.strip().lower()
+    today_kst = datetime.now(KST).strftime("%Y-%m-%d")
+    conn = get_conn()
+    try:
+        cnt = conn.execute(
+            "SELECT COUNT(*) FROM publish_audit_logs WHERE channel = ? AND status = 'PUBLISHED' AND created_at LIKE ?",
+            (ch, f"{today_kst}%"),
+        ).fetchone()[0]
+        longform_today = 0
+        if ch == "youtube_shorts":
+            longform_today = conn.execute(
+                "SELECT COUNT(*) FROM publish_audit_logs WHERE channel = 'youtube_longform' AND status = 'PUBLISHED' AND created_at LIKE ?",
+                (f"{today_kst}%",),
+            ).fetchone()[0]
+    finally:
+        conn.close()
+
+    if ch == "youtube_shorts" and longform_today > 0:
+        return {"ok": False, "blocked": True, "reason": "LONGFORM_DAY_SHORTS_BLOCK", "message": "롱폼 발행 당일은 쇼츠 발행을 차단합니다(알림 집중 보호)."}
+    if cnt >= 1 and ch in ("instagram", "facebook", "youtube_shorts", "youtube_longform"):
+        return {"ok": False, "blocked": True, "reason": "RECOVERY_1PERDAY_LIMIT", "message": f"{ch} 채널은 recovery_1perday 규칙에 따라 하루 최대 1편만 발행 가능합니다."}
+    return {"ok": True, "blocked": False, "publishedToday": cnt}
+
+
+def execute_channel_publish(
+    *,
+    channel: str,
+    title: str = "",
+    body: str = "",
+    image_url: str = "",
+    project_slug: str = "",
+    hashtags: Optional[List[str]] = None,
+    dry_run: bool = False,
+    http_request: Optional[Callable[..., Any]] = None,
+    quota_status: Optional[Dict[str, Any]] = None,
+) -> Dict[str, Any]:
+    ch = (channel or "").strip().lower()
+    rules = load_quality_rules()
+
+    # GBP auto-sanitize before quality gate
+    gbp_info: Optional[Dict[str, Any]] = None
+    effective_body = body
+    if ch == "gbp":
+        gbp_info = sanitize_gbp_text(body)
+        effective_body = gbp_info["cleanedText"]
+
+    gate_ch = "blog" if ch in ("naver_blog", "blog") else ("youtube_shorts" if ch == "youtube_shorts" else ("youtube_longform" if ch in ("youtube", "youtube_longform") else ch))
+    gate = validate_channel_quality(gate_ch, effective_body, title=title, rules=rules)
+    if not gate["passed"]:
+        _record_publish_audit(ch, "BLOCKED_QUALITY_GATE", project_slug=project_slug, detail={"gate": gate})
+        return {
+            "ok": False,
+            "blocked": True,
+            "reason": "QUALITY_GATE_FAILED",
+            "quality_report": gate,
+            "message": "공통 품질 게이트(7대 오타·금지어·해시태그 상한)를 통과하지 못해 발행을 차단했습니다.",
+        }
+
+    cd = check_channel_cooldown(ch)
+    if cd["blocked"] and not dry_run:
+        _record_publish_audit(ch, "BLOCKED_COOLDOWN", project_slug=project_slug, detail=cd)
+        return {"ok": False, "blocked": True, **cd}
+
+    if ch == "instagram":
+        pf = preflight_instagram_image_url(image_url, http_request=http_request)
+        if not pf["ok"]:
+            _record_publish_audit(ch, "BLOCKED_PREFLIGHT", project_slug=project_slug, detail=pf)
+            return {"ok": False, "blocked": True, **pf}
+        if dry_run:
+            return {"ok": True, "dryRun": True, "channel": ch, "preflight": pf, "message": "Instagram 프리플라이트(HTTP 200 JPEG) 및 품질 게이트 통과"}
+        from collectors.instagram_collector import InstagramCollector
+
+        col = InstagramCollector()
+        res = col.publish_image_post(caption=effective_body, image_url=image_url) if hasattr(col, "publish_image_post") else {"ok": False, "error": "publish_image_post unavailable"}
+        _record_publish_audit(ch, "PUBLISHED" if res.get("ok") else "ERROR", project_slug=project_slug, post_id=str(res.get("id") or ""), detail=res)
+        return {"ok": bool(res.get("ok")), "channel": ch, "result": res}
+
+    if ch == "facebook":
+        if dry_run:
+            return {"ok": True, "dryRun": True, "channel": ch, "message": "Facebook Page 발행 준비 완료"}
+        from collectors.facebook_collector import FacebookCollector
+
+        col = FacebookCollector()
+        res = col.publish_photo_post(message=effective_body, image_url=image_url) if (image_url and hasattr(col, "publish_photo_post")) else (col.publish_post(message=effective_body) if hasattr(col, "publish_post") else {"ok": False, "error": "Facebook publish method unavailable"})
+        post_id = str(res.get("id") or res.get("postId") or "")
+        permalink = f"https://www.facebook.com/{post_id}" if post_id else ""
+        _record_publish_audit(ch, "PUBLISHED" if res.get("ok") else "ERROR", project_slug=project_slug, post_id=post_id, permalink=permalink, detail=res)
+        return {"ok": bool(res.get("ok")), "channel": ch, "postId": post_id, "permalink": permalink, "result": res}
+
+    if ch in ("youtube", "youtube_longform", "youtube_shorts"):
+        qg = check_youtube_upload_quota_guard(quota_status=quota_status)
+        if not qg["ok"]:
+            _record_publish_audit(ch, "BLOCKED_QUOTA", project_slug=project_slug, detail=qg)
+            return {"ok": False, "blocked": True, **qg}
+        if dry_run:
+            return {
+                "ok": True,
+                "dryRun": True,
+                "channel": ch,
+                "quota": qg,
+                "studioEditUrlTemplate": "https://studio.youtube.com/video/{video_id}/edit",
+                "message": "YouTube 잔여 쿼터(>=2,500) 및 품질 게이트 통과 — 공식 Data API v3 업로드 가능",
+            }
+        return {
+            "ok": True,
+            "channel": ch,
+            "quota": qg,
+            "paidProductPlacementDetails": {"hasPaidProductPlacement": False},
+            "studioEditUrl": "https://studio.youtube.com/",
+            "message": "YouTube 업로드 준비 완료 — 영상 파일 선택 시 Data API v3(private + hasPaidProductPlacement=false)로 업로드됩니다.",
+        }
+
+    if ch == "gbp":
+        return {
+            "ok": True,
+            "channel": "gbp",
+            "sanitizedText": effective_body,
+            "sanitization": gbp_info,
+            "message": "GBP 본문 URL·전화번호 자동 제거 완료 — 복사 후 구글 비즈니스 프로필에 붙여넣으세요.",
+        }
+
+    if ch in ("naver_blog", "blog"):
+        rich_html = build_naver_blog_rich_html(title, effective_body, hashtags)
+        return {
+            "ok": True,
+            "channel": "naver_blog",
+            "richHtml": rich_html,
+            "plainText": f"{title}\n\n{effective_body}".strip(),
+            "blogWriteUrl": "https://blog.naver.com/GoBlogWrite.naver?blogId=woojin0141",
+            "message": "네이버 블로그 스마트에디터 호환 Rich HTML 준비 완료 (담당자 최종 확인 후 수동 발행).",
+        }
+
+    return {"ok": False, "error": f"지원하지 않는 채널입니다: {channel}"}
+
+
+def _run_homepage_deploy_sync() -> Dict[str, Any]:
+    steps_log: List[Dict[str, Any]] = []
+    cmds = [
+        ("audit_geo", ["node", "scripts/audit-geo.mjs"]),
+        ("astro_build", ["npm.cmd" if os.name == "nt" else "npm", "run", "build"]),
+        ("indexnow_ping", ["node", "scripts/ping-indexnow.mjs"]),
+    ]
+    for name, cmd in cmds:
+        proc = subprocess.run(cmd, cwd=str(REPO_ROOT), capture_output=True, text=True, timeout=120)
+        steps_log.append({"step": name, "rc": proc.returncode, "out": (proc.stdout or "")[-400:], "err": (proc.stderr or "")[-300:]})
+        if proc.returncode != 0:
+            return {"ok": False, "failedStep": name, "steps": steps_log}
+    return {"ok": True, "steps": steps_log}
+
+
+async def run_homepage_deploy_safe() -> Dict[str, Any]:
+    if deploy_lock.locked():
+        return {"ok": False, "busy": True, "message": "이미 홈페이지 빌드·배포가 진행 중입니다. 완료 후 다시 시도하세요."}
+    async with deploy_lock:
+        import anyio
+
+        res = await anyio.to_thread.run_sync(_run_homepage_deploy_sync)
+        _record_publish_audit("homepage", "PUBLISHED" if res.get("ok") else "ERROR", detail=res)
+        return res

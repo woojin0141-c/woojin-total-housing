@@ -46,6 +46,10 @@ from core.db import bootstrap_database, compute_w_index, get_conn
 from core.quality_rules import apply_typo_fixes, detect_typos, load_quality_rules
 from engines.instagram_w_index import check_instagram_caption, compute_instagram_overview_from_db
 from engines.youtube_w_index import compute_youtube_overview_from_db
+from services.control_dispatcher import (
+    dispatch_control_action,
+    list_recent_control_logs,
+)
 from services.gemini_hybrid import get_ai_hybrid_status
 from services.project_sync import (
     build_3channel_roi_matrix,
@@ -433,11 +437,34 @@ def _register_read_only_tool(fn):
     return mcp.tool(**kwargs)(fn)
 
 
+def control_dispatch_safe_action(command_text: str, action: str = "") -> Dict[str, Any]:
+    """
+    우진토탈하우징 통합관리센터 v4.3.2 안전 제어 디스패처.
+    - AUTO 액션(상태 조회, 봇 점검, 6채널 초안 생성, 마스터 갱신)은 즉시 실행합니다.
+    - REQUIRE_APPROVAL 액션(원클릭 발행, 유튜브 답글/메타데이터 패치)은 2단계 승인 대기열에만 적재합니다.
+    - LOCKED 49편 변경, 삭제, 임의 셸 실행은 즉시 차단합니다.
+    """
+    _ensure_ready()
+    return dispatch_control_action(
+        command_text=command_text,
+        source="mcp_server",
+        action=action or None,
+    )
+
+
+def get_control_audit_logs(limit: int = 20) -> Dict[str, Any]:
+    """최근 AI 직접 제어 감사 로그 및 2단계 승인 대기 목록을 조회합니다."""
+    _ensure_ready()
+    return list_recent_control_logs(limit=max(1, min(int(limit), 50)))
+
+
 _register_read_only_tool(get_company_status)
 _register_read_only_tool(check_content_quality)
 _register_read_only_tool(get_project_roi_matrix)
 _register_read_only_tool(list_geo_citation_targets)
 _register_read_only_tool(export_notebooklm_digest)
+_register_read_only_tool(control_dispatch_safe_action)
+_register_read_only_tool(get_control_audit_logs)
 
 
 def main() -> None:

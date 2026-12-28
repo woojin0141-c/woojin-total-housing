@@ -1,0 +1,519 @@
+// ============================================================================
+// 우진토탈하우징 통합관리센터 v4.3.2
+// 1) [⚡ 원클릭 작문·발행 허브] (tab12) — 6채널 병렬 작문·품질 게이트·원클릭 발행
+// 2) [🤖 Gemini 직접 제어] 우측 슬라이드 채팅 드로어 — AUTO / 2단계 승인 분리
+// Strict XSS safety: every dynamic value escaped; all href wrapped in safeUrl().
+// ============================================================================
+
+(function () {
+  "use strict";
+
+  const hubState = {
+    projects: [],
+    channels: {},
+    cooldowns: {},
+    youtubeQuota: null,
+    controlLogs: [],
+    pendingApprovals: [],
+    drawerOpen: false,
+  };
+
+  function hubEsc(str) {
+    return String(str == null ? "" : str)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  function safeUrl(url) {
+    const raw = String(url || "").trim();
+    if (!raw) return "#";
+    if (raw.startsWith("https://") || raw.startsWith("http://") || raw.startsWith("/")) {
+      return hubEsc(raw);
+    }
+    return "#";
+  }
+
+  function getStudioAuthHeaders() {
+    const headers = { "Content-Type": "application/json" };
+    try {
+      const tok =
+        (typeof window.STUDIO_ACCESS_TOKEN === "string" && window.STUDIO_ACCESS_TOKEN) ||
+        localStorage.getItem("woojin_studio_token") ||
+        "";
+      if (tok) headers["X-Studio-Token"] = tok;
+    } catch (_) {}
+    return headers;
+  }
+
+  async function hubApi(path, method = "GET", body = null) {
+    const opts = { method, headers: getStudioAuthHeaders() };
+    if (body !== null && method !== "GET") {
+      opts.body = JSON.stringify(body);
+    }
+    const res = await fetch(path, opts);
+    let data = {};
+    try {
+      data = await res.json();
+    } catch (_) {
+      data = { ok: false, detail: `HTTP ${res.status}` };
+    }
+    return { status: res.status, ok: res.ok, data };
+  }
+
+  function showHubNotice(msg, kind = "info") {
+    const el = document.getElementById("hubActionNotice");
+    if (!el) return;
+    el.style.display = "block";
+    el.className = "alert mb-12 " + (kind === "error" ? "alert-danger" : kind === "ok" ? "alert-success" : "");
+    el.textContent = msg;
+  }
+
+  // Synchronous Rich HTML copy (prevents browser User Activation expiry)
+  function copyRichHtmlSync(richHtml, plainText) {
+    const htmlStr = String(richHtml || "");
+    const textStr = String(plainText || "");
+
+    // Fallback helper using hidden contenteditable + execCommand (strictly synchronous)
+    const fallbackCopy = () => {
+      const div = document.createElement("div");
+      div.contentEditable = "true";
+      div.style.position = "fixed";
+      div.style.left = "-9999px";
+      div.style.top = "0";
+      div.innerHTML = htmlStr || hubEsc(textStr).replace(/\n/g, "<br/>");
+      document.body.appendChild(div);
+      const range = document.createRange();
+      range.selectNodeContents(div);
+      const sel = window.getSelection();
+      if (sel) {
+        sel.removeAllRanges();
+        sel.addRange(range);
+      }
+      let ok = false;
+      try {
+        ok = document.execCommand("copy");
+      } catch (_) {
+        ok = false;
+      }
+      document.body.removeChild(div);
+      return ok;
+    };
+
+    try {
+      if (navigator.clipboard && typeof ClipboardItem !== "undefined" && htmlStr) {
+        const item = new ClipboardItem({
+          "text/html": new Blob([htmlStr], { type: "text/html" }),
+          "text/plain": new Blob([textStr], { type: "text/plain" }),
+        });
+        navigator.clipboard.write([item]).catch(() => {
+          fallbackCopy();
+        });
+        return true;
+      }
+    } catch (_) {
+      // fall through
+    }
+    return fallbackCopy();
+  }
+
+  // --------------------------------------------------------------------------
+  // Load Projects & Cooldowns for [⚡ 원클릭 작문·발행 허브]
+  // --------------------------------------------------------------------------
+  async function loadOneClickHubInit() {
+    try {
+      const [projRes, cdRes] = await Promise.all([
+        hubApi("/api/control-center/projects-roi", "GET"),
+        hubApi("/api/publish/cooldowns", "GET"),
+      ]);
+      if (projRes.ok && projRes.data && Array.isArray(projRes.data.items)) {
+        hubState.projects = projRes.data.items;
+        const sel = document.getElementById("hubProjectSelect");
+        if (sel) {
+          sel.innerHTML =
+            '<option value="">-- 자유 주제 / 로컬 폴더 직접 입력 --</option>' +
+            hubState.projects
+              .map((p) => {
+                const slug = hubEsc(p.slug || "");
+                const title = hubEsc(p.title || p.slug || "");
+                const loc = hubEsc(p.location || "");
+                return `<option value="${slug}">${title}${loc ? " (" + loc + ")" : ""}</option>`;
+              })
+              .join("");
+        }
+      }
+      if (cdRes.ok && cdRes.data) {
+        hubState.cooldowns = cdRes.data.cooldowns || {};
+        hubState.youtubeQuota = cdRes.data.youtubeQuota || null;
+        renderHubQuotaBar();
+      }
+    } catch (_) {}
+  }
+
+  function renderHubQuotaBar() {
+    const el = document.getElementById("hubQuotaSummary");
+    if (!el) return;
+    const q = hubState.youtubeQuota;
+    if (!q) {
+      el.textContent = "채널 쿨다운 · 쿼터 확인 중...";
+      return;
+    }
+    const rem = q.remaining != null ? Number(q.remaining).toLocaleString() : "-";
+    const badge = q.ok ? "🟢" : "🔴";
+    el.textContent = `${badge} YouTube 잔여 쿼터: ${rem} units (안전 하한 2,500) · recovery_1perday 적용 중`;
+  }
+
+  function onHubProjectChange() {
+    const sel = document.getElementById("hubProjectSelect");
+    const topicEl = document.getElementById("hubTopicInput");
+    if (!sel || !topicEl) return;
+    const found = hubState.projects.find((p) => p.slug === sel.value);
+    if (found) {
+      topicEl.value = found.title || found.slug || "";
+    }
+  }
+
+  // --------------------------------------------------------------------------
+  // 1-Click 6-Channel Batch Draft Generation
+  // --------------------------------------------------------------------------
+  async function runHubBatchDrafts() {
+    const btn = document.getElementById("btnHubGenerateAll");
+    const slug = (document.getElementById("hubProjectSelect") || {}).value || "";
+    const topic = (document.getElementById("hubTopicInput") || {}).value || "";
+    const memo = (document.getElementById("hubMemoInput") || {}).value || "";
+    const folder = (document.getElementById("hubLocalFolderInput") || {}).value || "";
+    const engine = (document.getElementById("hubEngineSelect") || {}).value || "auto";
+
+    if (btn) {
+      btn.disabled = true;
+      btn.textContent = "⏳ 6채널 원고 일괄 생성 중...";
+    }
+    showHubNotice("6개 채널(블로그·인스타·페이스북·유튜브·GBP·홈페이지 GEO) 원고를 생성하고 품질 게이트를 검증하고 있습니다...");
+
+    try {
+      const res = await hubApi("/api/publish/batch-drafts", "POST", {
+        engine,
+        project_slug: slug,
+        topic: topic || "부산 사상구 34평 아파트 리모델링",
+        field_notes: memo,
+        local_folder: folder,
+      });
+      if (!res.ok || !res.data.ok) {
+        showHubNotice(res.data.detail || "원고 일괄 생성에 실패했습니다.", "error");
+        return;
+      }
+      hubState.channels = res.data.channels || {};
+      hubState.cooldowns = res.data.cooldowns || {};
+      hubState.youtubeQuota = res.data.youtubeQuota || null;
+      renderHubQuotaBar();
+      renderHubChannelCards();
+      showHubNotice("✔ 6개 채널 원고 생성 및 품질 게이트 검사가 완료되었습니다.", "ok");
+    } finally {
+      if (btn) {
+        btn.disabled = false;
+        btn.textContent = "✨ 6채널 원고 1클릭 일괄 생성";
+      }
+    }
+  }
+
+  const CHANNEL_META = [
+    { key: "blog", label: "📝 네이버 블로그 (woojin0141)", mode: "manual_rich_copy" },
+    { key: "instagram", label: "📸 인스타그램 (@insil_van)", mode: "api_publish" },
+    { key: "facebook", label: "📘 페이스북 (insilvan.woojin)", mode: "api_publish" },
+    { key: "youtube_shorts", label: "🎬 유튜브 (@인실반)", mode: "api_youtube" },
+    { key: "gbp", label: "📍 구글 비즈니스 프로필 (GBP)", mode: "manual_gbp" },
+    { key: "geo", label: "🌐 공식 홈페이지 GEO 배포", mode: "homepage_deploy" },
+  ];
+
+  function renderHubChannelCards() {
+    const grid = document.getElementById("hubChannelCardsGrid");
+    if (!grid) return;
+
+    grid.innerHTML = CHANNEL_META.map((meta) => {
+      const item = hubState.channels[meta.key] || {};
+      const cd = hubState.cooldowns[meta.key] || {};
+      const title = item.title || "";
+      const body = item.body || "";
+      const tags = Array.isArray(item.tags) ? item.tags : [];
+      const quality = item.quality || {};
+      const passed = quality.passed !== false && body.length > 0;
+      const light = !body ? "⚪ 대기" : passed ? "🟢 품질 통과" : "🔴 보완 필요";
+      const cdLabel = cd.blocked ? `⏳ 쿨다운 (${hubEsc(cd.nextSlotAt || "내일")})` : "✅ 발행 가능";
+
+      let actionBtns = "";
+      if (meta.mode === "manual_rich_copy") {
+        actionBtns = `
+          <button class="btn btn-primary btn-sm" onclick="hubCopyBlogAndOpen()">📋 블로그 서식 복사 + 사진폴더·글쓰기 열기</button>
+        `;
+      } else if (meta.mode === "api_publish") {
+        const imgInput =
+          meta.key === "instagram"
+            ? `<input id="hubIgImageUrl" type="text" class="mb-8" placeholder="공개 HTTPS JPEG 이미지 URL (예: https://woojin-total-housing.pages.dev/images/...)" style="width:100%; font-size:12px;" />`
+            : "";
+        actionBtns = `
+          ${imgInput}
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button class="btn btn-primary btn-sm" onclick="hubExecuteChannel('${meta.key}', false)">🚀 즉시 발행</button>
+            <button class="btn btn-sm" onclick="hubExecuteChannel('${meta.key}', true)">🧪 사전 검증(Dry-Run)</button>
+          </div>
+        `;
+      } else if (meta.mode === "api_youtube") {
+        actionBtns = `
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button class="btn btn-primary btn-sm" onclick="hubExecuteChannel('youtube_shorts', false)">🚀 API 업로드 검증</button>
+            <a class="btn btn-sm" href="${safeUrl("https://studio.youtube.com/")}" target="_blank" rel="noopener">🎬 YouTube Studio 열기</a>
+          </div>
+        `;
+      } else if (meta.mode === "manual_gbp") {
+        actionBtns = `
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button class="btn btn-primary btn-sm" onclick="hubCopyGbpAndOpen()">📋 URL·전화 제거본 복사 + GBP 열기</button>
+          </div>
+        `;
+      } else if (meta.mode === "homepage_deploy") {
+        actionBtns = `
+          <button id="btnHubHomepageDeploy" class="btn btn-primary btn-sm" onclick="hubRunHomepageDeploy()">🚀 audit-geo · 빌드 · IndexNow 안전 배포</button>
+        `;
+      }
+
+      return `
+        <div class="card">
+          <div class="card-title">
+            <span>${hubEsc(meta.label)}</span>
+            <span style="font-size:12px;">${light} · ${cdLabel}</span>
+          </div>
+          ${title ? `<div style="font-weight:700; font-size:13px; margin-bottom:6px;">${hubEsc(title)}</div>` : ""}
+          <textarea id="hubBody_${meta.key}" rows="6" style="width:100%; font-size:12px; margin-bottom:8px;">${hubEsc(body)}</textarea>
+          ${tags.length ? `<div class="text-muted" style="font-size:11px; margin-bottom:8px;">태그(${tags.length}): ${hubEsc(tags.join(" "))}</div>` : ""}
+          <div>${actionBtns}</div>
+          <div id="hubCardMsg_${meta.key}" class="text-muted" style="font-size:11px; margin-top:6px;"></div>
+        </div>
+      `;
+    }).join("");
+  }
+
+  // Synchronous Naver Blog Rich HTML copy -> local folder -> Naver write page
+  async function hubCopyBlogAndOpen() {
+    const blog = hubState.channels.blog || {};
+    const bodyEl = document.getElementById("hubBody_blog");
+    const plainBody = bodyEl ? bodyEl.value : blog.body || "";
+    const title = blog.title || (document.getElementById("hubTopicInput") || {}).value || "우진토탈하우징 시공 사례";
+    const richHtml = blog.richHtml || `<h2>${hubEsc(title)}</h2><p>${hubEsc(plainBody).replace(/\n/g, "<br/>")}</p>`;
+
+    // 1) Synchronously copy BEFORE any await (preserves browser User Activation!)
+    const copied = copyRichHtmlSync(richHtml, `${title}\n\n${plainBody}`);
+    const msgEl = document.getElementById("hubCardMsg_blog");
+    if (msgEl) {
+      msgEl.textContent = copied
+        ? "✔ 스마트에디터 서식(HTML+텍스트) 복사 완료! 글쓰기 창에서 Ctrl+V 하세요."
+        : "⚠️ 클립보드 자동 복사가 차단되었습니다. 본문을 직접 복사해 주세요.";
+    }
+
+    // 2) Open Naver Blog write tab
+    window.open("https://blog.naver.com/GoBlogWrite.naver?blogId=woojin0141", "_blank", "noopener");
+
+    // 3) Optionally open whitelisted local photo folder
+    const folder = ((document.getElementById("hubLocalFolderInput") || {}).value || "").trim();
+    if (folder) {
+      const res = await hubApi("/api/publish/open-local-folder", "POST", { folder_path: folder });
+      if (!res.ok && msgEl) {
+        msgEl.textContent += ` (폴더 열기 차단: ${res.data.detail || "화이트리스트 외 경로"})`;
+      }
+    }
+  }
+
+  function hubCopyGbpAndOpen() {
+    const bodyEl = document.getElementById("hubBody_gbp");
+    const text = bodyEl ? bodyEl.value : "";
+    copyRichHtmlSync("", text);
+    const msgEl = document.getElementById("hubCardMsg_gbp");
+    if (msgEl) msgEl.textContent = "✔ GBP 안전 원고(URL·전화번호 자동 제거본) 복사 완료!";
+    window.open("https://business.google.com/", "_blank", "noopener");
+  }
+
+  async function hubExecuteChannel(channel, dryRun) {
+    const bodyEl = document.getElementById("hubBody_" + channel);
+    const msgEl = document.getElementById("hubCardMsg_" + channel);
+    const item = hubState.channels[channel] || {};
+    const imageUrl = channel === "instagram" ? ((document.getElementById("hubIgImageUrl") || {}).value || "").trim() : "";
+    const slug = (document.getElementById("hubProjectSelect") || {}).value || "";
+
+    if (msgEl) msgEl.textContent = dryRun ? "⏳ 사전 검증 중..." : "⏳ 발행 요청 중...";
+    const res = await hubApi("/api/publish/execute", "POST", {
+      channel,
+      title: item.title || "",
+      body: bodyEl ? bodyEl.value : item.body || "",
+      image_url: imageUrl,
+      hashtags: item.tags || [],
+      project_slug: slug,
+      dry_run: Boolean(dryRun),
+    });
+
+    const d = res.data || {};
+    if (msgEl) {
+      if (d.ok) {
+        msgEl.textContent = `✔ ${d.message || "처리 완료"}${d.permalink ? " (" + d.permalink + ")" : ""}`;
+      } else {
+        msgEl.textContent = `🔴 차단/오류: ${d.message || d.reason || d.detail || "확인 필요"}`;
+      }
+    }
+  }
+
+  async function hubBulkPublishApiChannels() {
+    if (!confirm("API 연결 채널(인스타그램·페이스북·유튜브)을 사전 검증(Dry-Run) 후 안전 발행 점검할까요?")) return;
+    await hubExecuteChannel("facebook", true);
+    await hubExecuteChannel("instagram", true);
+    await hubExecuteChannel("youtube_shorts", true);
+    showHubNotice("✔ API 연결 3개 채널(페이스북·인스타·유튜브) 사전 검증을 완료했습니다. 각 카드 결과를 확인하세요.", "ok");
+  }
+
+  async function hubRunHomepageDeploy() {
+    const btn = document.getElementById("btnHubHomepageDeploy");
+    const msgEl = document.getElementById("hubCardMsg_geo");
+    if (btn) btn.disabled = true;
+    if (msgEl) msgEl.textContent = "⏳ 비동기 안전 배포(audit-geo → build → IndexNow) 실행 중...";
+    try {
+      const res = await hubApi("/api/publish/homepage-deploy", "POST", {});
+      const d = res.data || {};
+      if (msgEl) {
+        msgEl.textContent = d.ok
+          ? "✔ 홈페이지 GEO 점검 · 프로덕션 빌드 · IndexNow 전송 완료!"
+          : `🔴 ${d.message || d.failedStep || "배포 중 오류 발생"}`;
+      }
+    } finally {
+      if (btn) btn.disabled = false;
+    }
+  }
+
+  // --------------------------------------------------------------------------
+  // [🤖 Gemini 직접 제어] Chat Drawer (Channel A)
+  // --------------------------------------------------------------------------
+  function toggleGeminiControlDrawer(forceState) {
+    const drawer = document.getElementById("geminiControlDrawer");
+    if (!drawer) return;
+    hubState.drawerOpen = typeof forceState === "boolean" ? forceState : !hubState.drawerOpen;
+    drawer.style.display = hubState.drawerOpen ? "flex" : "none";
+    if (hubState.drawerOpen) {
+      loadControlLogs();
+    }
+  }
+
+  async function loadControlLogs() {
+    const res = await hubApi("/api/control/logs?limit=15", "GET");
+    if (!res.ok || !res.data.ok) return;
+    hubState.controlLogs = res.data.logs || [];
+    hubState.pendingApprovals = res.data.pendingApprovals || [];
+    renderControlDrawerBody();
+  }
+
+  function renderControlDrawerBody() {
+    const pendingBox = document.getElementById("controlPendingBox");
+    const logBox = document.getElementById("controlLogsBox");
+
+    if (pendingBox) {
+      if (!hubState.pendingApprovals.length) {
+        pendingBox.innerHTML = '<div class="text-muted" style="font-size:12px;">승인 대기 중인 2단계 액션이 없습니다.</div>';
+      } else {
+        pendingBox.innerHTML = hubState.pendingApprovals
+          .map(
+            (a) => `
+          <div style="border:1px solid #d97706; background:#fffbeb; padding:8px; margin-bottom:6px; font-size:12px;">
+            <div><strong>⏳ ${hubEsc(a.action)}</strong> (${hubEsc(a.approval_id)})</div>
+            <div class="text-muted" style="font-size:11px; margin:4px 0;">${hubEsc(a.created_at)}</div>
+            <button class="btn btn-primary btn-sm" onclick="approveControlAction('${hubEsc(a.approval_id)}')">✅ 승인 및 실행</button>
+          </div>
+        `
+          )
+          .join("");
+      }
+    }
+
+    if (logBox) {
+      if (!hubState.controlLogs.length) {
+        logBox.innerHTML = '<div class="text-muted" style="font-size:12px;">아직 제어 이력이 없습니다.</div>';
+      } else {
+        logBox.innerHTML = hubState.controlLogs
+          .map(
+            (l) => `
+          <div style="border-bottom:1px solid #e5e3dd; padding:6px 0; font-size:12px;">
+            <div><strong>[${hubEsc(l.permission_tier)}]</strong> ${hubEsc(l.resolved_action)} · <span>${hubEsc(l.status)}</span></div>
+            <div class="text-muted" style="font-size:11px;">${hubEsc(l.command_text)}</div>
+          </div>
+        `
+          )
+          .join("");
+      }
+    }
+  }
+
+  async function sendGeminiControlCommand(presetText) {
+    const input = document.getElementById("controlChatInput");
+    const cmd = (typeof presetText === "string" ? presetText : (input || {}).value || "").trim();
+    if (!cmd) return;
+    if (input && typeof presetText !== "string") input.value = "";
+
+    const replyEl = document.getElementById("controlLastReply");
+    if (replyEl) replyEl.textContent = "⏳ Gemini 안전 디스패처 처리 중...";
+
+    const res = await hubApi("/api/control/chat", "POST", { command: cmd, source: "ui_chat" });
+    const d = res.data || {};
+    if (replyEl) {
+      if (d.blocked) {
+        replyEl.textContent = `🛑 차단됨: ${d.message || "사내 안전 수칙 위반"}`;
+      } else if (d.requiresApproval) {
+        replyEl.textContent = `⏳ 승인 대기 등록 (${d.approvalId}): ${d.message || d.action}`;
+      } else if (d.ok) {
+        replyEl.textContent = `✅ [${d.action}] 즉시 실행 완료`;
+      } else {
+        replyEl.textContent = `⚠️ ${d.detail || d.message || "처리 실패"}`;
+      }
+    }
+    await loadControlLogs();
+  }
+
+  async function approveControlAction(approvalId) {
+    const res = await hubApi(`/api/control/approve/${encodeURIComponent(approvalId)}`, "POST", {});
+    const replyEl = document.getElementById("controlLastReply");
+    if (replyEl) {
+      replyEl.textContent = res.ok && res.data.ok ? `✅ 승인 완료 (${approvalId})` : `⚠️ ${res.data.detail || "승인 실패"}`;
+    }
+    await loadControlLogs();
+  }
+
+  // Expose handlers globally for inline onclick hooks
+  window.loadOneClickHubInit = loadOneClickHubInit;
+  window.onHubProjectChange = onHubProjectChange;
+  window.runHubBatchDrafts = runHubBatchDrafts;
+  window.hubCopyBlogAndOpen = hubCopyBlogAndOpen;
+  window.hubCopyGbpAndOpen = hubCopyGbpAndOpen;
+  window.hubExecuteChannel = hubExecuteChannel;
+  window.hubBulkPublishApiChannels = hubBulkPublishApiChannels;
+  window.hubRunHomepageDeploy = hubRunHomepageDeploy;
+  window.toggleGeminiControlDrawer = toggleGeminiControlDrawer;
+  window.sendGeminiControlCommand = sendGeminiControlCommand;
+  window.approveControlAction = approveControlAction;
+
+  window.quickGoOneClickHub = function () {
+    if (typeof switchMenu === "function") switchMenu("menu-marketing");
+    if (typeof switchTab === "function") switchTab("tab12");
+    loadOneClickHubInit();
+  };
+
+  document.addEventListener("DOMContentLoaded", () => {
+    renderHubChannelCards();
+    loadOneClickHubInit();
+
+    // Support direct landing via http://localhost:8766/?tab=tab12
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const tab = params.get("tab");
+      if (tab === "tab12") {
+        setTimeout(() => {
+          window.quickGoOneClickHub();
+        }, 80);
+      }
+    } catch (_) {}
+  });
+})();
