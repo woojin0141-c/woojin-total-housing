@@ -174,7 +174,7 @@ def dispatch_control_action(
                 topic=str(resolved_params.get("topic") or "부산 사상구 34평 아파트 리모델링"),
                 field_notes=str(resolved_params.get("field_notes") or ""),
             )
-            result = {"ok": True, "action": resolved_action, "channels": list((pack.get("results") or pack.get("channels") or {}).keys())}
+            result = {"ok": True, "action": resolved_action, "channels": list((pack.get("drafts") or pack.get("results") or pack.get("channels") or {}).keys())}
         elif resolved_action == "refresh_master_doc":
             result = {"ok": True, "action": resolved_action, "message": "실시간 통합 마스터 갱신 대기열에 등록되었습니다."}
 

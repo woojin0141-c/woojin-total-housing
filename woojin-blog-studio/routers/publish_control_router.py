@@ -86,7 +86,7 @@ def api_publish_batch_drafts(req: BatchDraftsRequest):
         pyeong=req.pyeong or "",
         field_notes=req.field_notes or "",
     )
-    items: Dict[str, Any] = res.get("results") or res.get("channels") or {}
+    items: Dict[str, Any] = res.get("drafts") or res.get("results") or res.get("channels") or {}
 
     # Pre-build Naver Blog Rich HTML for synchronous clipboard copy (no User Activation loss)
     if "blog" in items and isinstance(items["blog"], dict):

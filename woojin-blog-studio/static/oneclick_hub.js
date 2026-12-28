@@ -125,11 +125,12 @@
   async function loadOneClickHubInit() {
     try {
       const [projRes, cdRes] = await Promise.all([
-        hubApi("/api/control-center/projects-roi", "GET"),
+        hubApi("/api/sns/roi-matrix?demo=false", "GET"),
         hubApi("/api/publish/cooldowns", "GET"),
       ]);
-      if (projRes.ok && projRes.data && Array.isArray(projRes.data.items)) {
-        hubState.projects = projRes.data.items;
+      const rows = (projRes.ok && projRes.data && (projRes.data.rows || projRes.data.items)) || [];
+      if (Array.isArray(rows) && rows.length) {
+        hubState.projects = rows;
         const sel = document.getElementById("hubProjectSelect");
         if (sel) {
           sel.innerHTML =
@@ -137,9 +138,11 @@
             hubState.projects
               .map((p) => {
                 const slug = hubEsc(p.slug || "");
-                const title = hubEsc(p.title || p.slug || "");
+                const title = hubEsc(p.siteName || p.title || p.slug || "");
                 const loc = hubEsc(p.location || "");
-                return `<option value="${slug}">${title}${loc ? " (" + loc + ")" : ""}</option>`;
+                const area = hubEsc(p.area || "");
+                const meta = [loc, area].filter(Boolean).join(" ");
+                return `<option value="${slug}">${title}${meta ? " (" + meta + ")" : ""}</option>`;
               })
               .join("");
         }
@@ -171,7 +174,7 @@
     if (!sel || !topicEl) return;
     const found = hubState.projects.find((p) => p.slug === sel.value);
     if (found) {
-      topicEl.value = found.title || found.slug || "";
+      topicEl.value = found.siteName || found.title || found.slug || "";
     }
   }
 

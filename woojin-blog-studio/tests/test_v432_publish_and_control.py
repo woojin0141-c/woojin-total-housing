@@ -266,3 +266,14 @@ def test_control_dispatcher_safety_and_two_step_approval():
     assert health.status_code == 200
     assert health.json()["version"] == "4.3.2"
     assert APP_VERSION == "4.3.2"
+
+    # /api/publish/batch-drafts must return all 6 channels + pre-built Naver Blog richHtml
+    batch = client.post(
+        "/api/publish/batch-drafts",
+        json={"engine": "local_fallback", "topic": "부산 사상구 34평 아파트 리모델링", "field_notes": "현대리바트 주방, 힘펠 휴젠뜨"},
+    )
+    assert batch.status_code == 200
+    bdata = batch.json()
+    assert bdata["ok"] is True
+    assert set(bdata["channels"].keys()) == {"blog", "instagram", "facebook", "youtube_shorts", "gbp", "geo"}
+    assert bdata["channels"]["blog"].get("richHtml")
