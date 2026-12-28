@@ -175,11 +175,12 @@ class FacebookCollector:
                 },
             )
             posts_data = posts_res.json()
+            posts_warning = ""
             if posts_res.status_code != 200 or "error" in posts_data:
-                msg = (posts_data.get("error") or {}).get("message") or f"HTTP {posts_res.status_code}"
-                raise RuntimeError(f"Facebook 게시물 조회 실패: {msg}")
-
-            items = posts_data.get("data") or []
+                posts_warning = (posts_data.get("error") or {}).get("message") or f"HTTP {posts_res.status_code}"
+                items = []
+            else:
+                items = posts_data.get("data") or []
 
         followers = int(info.get("followers_count") or info.get("fan_count") or 0)
         display_name = str(info.get("name") or self.page_name)
