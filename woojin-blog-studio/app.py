@@ -61,9 +61,14 @@ from routers.shorts_router import router as shorts_router
 from routers.sns_router import router as sns_router
 from routers.wizard_router import router as wizard_router
 from routers.publish_control_router import router as publish_control_router
+from services.drive_command_bridge import (
+    get_drive_bridge_status,
+    start_drive_bridge_worker,
+    stop_drive_bridge_worker,
+)
 from services.naver_editor_bridge import init_editor_bridge_schema
 
-APP_VERSION = "4.3.3"
+APP_VERSION = "v4.3.4"
 
 load_dotenv(os.path.join(STUDIO_DIR, ".env"), override=False)
 logger = logging.getLogger("woojin-blog-studio")
@@ -134,9 +139,11 @@ def _get_analyzer() -> BlogStudioAnalyzer:
 async def lifespan(app_instance: FastAPI):
     await anyio.to_thread.run_sync(_startup_initialize)
     start_sns_scheduler()
+    start_drive_bridge_worker(poll_interval_sec=20)
     try:
         yield
     finally:
+        stop_drive_bridge_worker()
         stop_sns_scheduler()
 
 
@@ -320,11 +327,14 @@ def create_app() -> FastAPI:
             locked = conn.execute("SELECT COUNT(*) FROM posts WHERE is_locked = 1").fetchone()[0]
         finally:
             conn.close()
+        bridge_st = get_drive_bridge_status()
         return {
             "ok": True,
             "app": "woojin-blog-studio",
             "appTitle": "우진토탈하우징 통합관리센터",
             "version": APP_VERSION,
+            "driveBridgeActive": bridge_st["driveBridgeActive"],
+            "lastPollAt": bridge_st["lastPollAt"],
             "env": (os.getenv("STUDIO_ENV") or "development").strip().lower(),
             "sqliteJournalMode": str(journal_mode).upper(),
             "defusedxml": bool(getattr(openpyxl, "DEFUSEDXML", False)),

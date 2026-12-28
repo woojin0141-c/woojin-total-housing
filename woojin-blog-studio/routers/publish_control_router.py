@@ -4,10 +4,14 @@ and Gemini Direct Control 3-Way Bridge (`/api/control/*`).
 """
 from __future__ import annotations
 
+import base64
+import io
 import os
+from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 from fastapi import APIRouter, HTTPException
+from PIL import Image
 from pydantic import BaseModel
 
 from collectors.youtube_collector import get_youtube_quota_status
@@ -28,8 +32,10 @@ from services.project_media_resolver import resolve_project_media
 from services.drive_command_bridge import (
     DEFAULT_QUEUE_DOC_ID,
     QUEUE_DOC_NAME,
+    get_drive_bridge_status,
     poll_google_drive_queue_once,
 )
+from services.photo_enhancer import enhance_interior_photo
 from services.oneclick_publisher import (
     build_naver_blog_rich_html,
     check_channel_cooldown,
@@ -52,6 +58,8 @@ class PublishExecuteRequest(BaseModel):
     hashtags: Optional[List[str]] = None
     project_slug: str = ""
     dry_run: bool = False
+    enhance_photo: bool = True
+    add_watermark: bool = False
 
 
 class OpenLocalFolderRequest(BaseModel):
@@ -75,6 +83,8 @@ class AutoGeneratePublishRequest(BaseModel):
     channels: Optional[List[str]] = None
     engine: str = "auto"
     auto_publish: bool = True
+    enhance_photo: bool = True
+    add_watermark: bool = False
     field_notes: str = ""
 
 
@@ -183,8 +193,40 @@ def api_publish_auto_generate_and_publish(req: AutoGeneratePublishRequest):
         channels=req.channels,
         engine=req.engine,
         auto_publish=req.auto_publish,
+        enhance_photo=req.enhance_photo,
+        add_watermark=req.add_watermark,
         field_notes=req.field_notes,
     )
+
+
+def _img_to_preview_data_url(path: Path, max_side: int = 720) -> str:
+    with Image.open(path) as im:
+        rgb = im.convert("RGB")
+        w, h = rgb.size
+        if max(w, h) > max_side:
+            sc = max_side / float(max(w, h))
+            rgb = rgb.resize((max(1, int(w * sc)), max(1, int(h * sc))), Image.Resampling.LANCZOS)
+        buf = io.BytesIO()
+        rgb.save(buf, format="JPEG", quality=85)
+        b64 = base64.b64encode(buf.getvalue()).decode("ascii")
+        return f"data:image/jpeg;base64,{b64}"
+
+
+@router.get("/api/publish/enhance-preview")
+def api_publish_enhance_preview(local_path: str, channel: str = "facebook", add_watermark: bool = False):
+    try:
+        resolved = validate_local_folder_whitelist(local_path)
+    except ValueError as exc:
+        raise HTTPException(status_code=403, detail=str(exc))
+    enh = enhance_interior_photo(resolved, channel=channel, add_watermark=add_watermark)
+    if not enh.get("ok"):
+        raise HTTPException(status_code=400, detail=enh.get("error", "사진 보정 실패"))
+    return {
+        "ok": True,
+        "originalDataUrl": _img_to_preview_data_url(resolved),
+        "enhancedDataUrl": _img_to_preview_data_url(Path(enh["enhancedPath"])),
+        "meta": enh,
+    }
 
 
 @router.put("/api/publish/drafts/{draft_id}/media")
@@ -229,6 +271,8 @@ def api_publish_execute(req: PublishExecuteRequest):
         hashtags=req.hashtags,
         project_slug=req.project_slug,
         dry_run=req.dry_run,
+        enhance_photo=req.enhance_photo,
+        add_watermark=req.add_watermark,
     )
 
 
@@ -279,13 +323,14 @@ def api_control_logs(limit: int = 20):
 
 @router.get("/api/control/drive-queue/status")
 def api_drive_queue_status():
+    st = get_drive_bridge_status()
     return {
         "ok": True,
         "docTitle": QUEUE_DOC_NAME,
         "docId": DEFAULT_QUEUE_DOC_ID,
-        "pollIntervalSec": 20,
         "mergeOnWrite": True,
         "smartQuoteNormalization": True,
+        **st,
     }
 
 

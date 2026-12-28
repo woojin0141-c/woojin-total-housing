@@ -341,9 +341,12 @@ def execute_channel_publish(
     title: str = "",
     body: str = "",
     image_url: str = "",
+    local_image_path: str = "",
     project_slug: str = "",
     hashtags: Optional[List[str]] = None,
     dry_run: bool = False,
+    enhance_photo: bool = True,
+    add_watermark: bool = False,
     http_request: Optional[Callable[..., Any]] = None,
     quota_status: Optional[Dict[str, Any]] = None,
 ) -> Dict[str, Any]:
@@ -374,31 +377,66 @@ def execute_channel_publish(
         _record_publish_audit(ch, "BLOCKED_COOLDOWN", project_slug=project_slug, detail=cd)
         return {"ok": False, "blocked": True, **cd}
 
+    # Optional interior photo enhancement (original preserved in cache/enhanced/)
+    enhanced_info: Optional[Dict[str, Any]] = None
+    effective_local_path = local_image_path
+    if enhance_photo and local_image_path and Path(local_image_path).exists():
+        from services.photo_enhancer import copy_enhanced_for_manual_upload, enhance_interior_photo
+
+        enhanced_info = enhance_interior_photo(local_image_path, channel=ch, add_watermark=add_watermark)
+        if enhanced_info.get("ok") and enhanced_info.get("enhancedPath"):
+            effective_local_path = enhanced_info["enhancedPath"]
+            if ch in ("blog", "naver_blog", "gbp"):
+                enhanced_info["manualUploadCopy"] = copy_enhanced_for_manual_upload(
+                    effective_local_path, local_image_path
+                )
+
     if ch == "instagram":
         pf = preflight_instagram_image_url(image_url, http_request=http_request)
         if not pf["ok"]:
             _record_publish_audit(ch, "BLOCKED_PREFLIGHT", project_slug=project_slug, detail=pf)
             return {"ok": False, "blocked": True, **pf}
         if dry_run:
-            return {"ok": True, "dryRun": True, "channel": ch, "preflight": pf, "message": "Instagram 프리플라이트(HTTP 200 JPEG) 및 품질 게이트 통과"}
+            return {
+                "ok": True,
+                "dryRun": True,
+                "channel": ch,
+                "preflight": pf,
+                "enhancedApplied": bool(enhanced_info and enhanced_info.get("ok")),
+                "message": "Instagram 프리플라이트(HTTP 200 JPEG) 및 품질 게이트 통과",
+            }
         from collectors.instagram_collector import InstagramCollector
 
         col = InstagramCollector()
         res = col.publish_image_post(caption=effective_body, image_url=image_url) if hasattr(col, "publish_image_post") else {"ok": False, "error": "publish_image_post unavailable"}
-        _record_publish_audit(ch, "PUBLISHED" if res.get("ok") else "ERROR", project_slug=project_slug, post_id=str(res.get("id") or ""), detail=res)
-        return {"ok": bool(res.get("ok")), "channel": ch, "result": res}
+        _record_publish_audit(ch, "PUBLISHED" if res.get("ok") else "ERROR", project_slug=project_slug, post_id=str(res.get("id") or ""), detail={"res": res, "enhancedApplied": bool(enhanced_info and enhanced_info.get("ok"))})
+        return {"ok": bool(res.get("ok")), "channel": ch, "enhancedApplied": bool(enhanced_info and enhanced_info.get("ok")), "result": res}
 
     if ch == "facebook":
         if dry_run:
-            return {"ok": True, "dryRun": True, "channel": ch, "message": "Facebook Page 발행 준비 완료"}
+            return {
+                "ok": True,
+                "dryRun": True,
+                "channel": ch,
+                "enhancedApplied": bool(enhanced_info and enhanced_info.get("ok")),
+                "enhancedPath": effective_local_path,
+                "message": "Facebook Page 발행 준비 완료",
+            }
         from collectors.facebook_collector import FacebookCollector
 
         col = FacebookCollector()
-        res = col.publish_photo_post(message=effective_body, image_url=image_url) if (image_url and hasattr(col, "publish_photo_post")) else (col.publish_post(message=effective_body) if hasattr(col, "publish_post") else {"ok": False, "error": "Facebook publish method unavailable"})
+        if effective_local_path and Path(effective_local_path).exists() and hasattr(col, "publish_local_photo"):
+            res = col.publish_local_photo(message=effective_body, file_path=effective_local_path)
+        elif image_url and hasattr(col, "publish_photo_post"):
+            res = col.publish_photo_post(message=effective_body, image_url=image_url)
+        elif hasattr(col, "publish_post"):
+            res = col.publish_post(message=effective_body)
+        else:
+            res = {"ok": False, "error": "Facebook publish method unavailable"}
         post_id = str(res.get("id") or res.get("postId") or "")
         permalink = f"https://www.facebook.com/{post_id}" if post_id else ""
-        _record_publish_audit(ch, "PUBLISHED" if res.get("ok") else "ERROR", project_slug=project_slug, post_id=post_id, permalink=permalink, detail=res)
-        return {"ok": bool(res.get("ok")), "channel": ch, "postId": post_id, "permalink": permalink, "result": res}
+        _record_publish_audit(ch, "PUBLISHED" if res.get("ok") else "ERROR", project_slug=project_slug, post_id=post_id, permalink=permalink, detail={"res": res, "enhancedApplied": bool(enhanced_info and enhanced_info.get("ok"))})
+        return {"ok": bool(res.get("ok")), "channel": ch, "postId": post_id, "permalink": permalink, "enhancedApplied": bool(enhanced_info and enhanced_info.get("ok")), "result": res}
 
     if ch in ("youtube", "youtube_longform", "youtube_shorts"):
         qg = check_youtube_upload_quota_guard(quota_status=quota_status)

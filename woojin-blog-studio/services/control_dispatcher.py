@@ -157,6 +157,8 @@ def run_auto_generate_and_publish(
     channels: Optional[List[str]] = None,
     engine: str = "auto",
     auto_publish: bool = True,
+    enhance_photo: bool = True,
+    add_watermark: bool = False,
     field_notes: str = "",
     publish_fn: Optional[Any] = None,
     cooldown_fn: Optional[Any] = None,
@@ -261,6 +263,8 @@ def run_auto_generate_and_publish(
                 hashtags=q_res["tags"],
                 project_slug=matched_slug,
                 dry_run=False,
+                enhance_photo=enhance_photo,
+                add_watermark=add_watermark,
             )
             if pub_res.get("ok"):
                 post_id = str(pub_res.get("postId") or pub_res.get("id") or (pub_res.get("result") or {}).get("id") or "")
@@ -275,6 +279,7 @@ def run_auto_generate_and_publish(
                     "postId": post_id,
                     "permalink": permalink,
                     "imageUrl": pub_img_url,
+                    "enhancedApplied": bool(pub_res.get("enhancedApplied", enhance_photo)),
                 }
             else:
                 blocked[ch_name] = {
@@ -421,6 +426,8 @@ def dispatch_control_action(
                 channels=resolved_params.get("channels") if isinstance(resolved_params.get("channels"), list) else None,
                 engine=str(resolved_params.get("engine") or "auto"),
                 auto_publish=bool(resolved_params.get("auto_publish", True)),
+                enhance_photo=bool(resolved_params.get("enhance_photo", True)),
+                add_watermark=bool(resolved_params.get("add_watermark", False)),
                 field_notes=str(resolved_params.get("field_notes") or ""),
             )
         elif resolved_action == "refresh_master_doc":

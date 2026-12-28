@@ -218,6 +218,48 @@
     if (igInput && p.public_image_url) igInput.value = p.public_image_url;
   }
 
+  async function hubOpenEnhancePreview() {
+    const p = getActiveMatchedPhoto();
+    if (!p || !p.local_image_path) {
+      showHubNotice("먼저 현장을 선택해 실사 사진을 매칭한 뒤 [🔍 보정 전/후 비교]를 눌러주세요.");
+      return;
+    }
+    const addWm = Boolean((document.getElementById("hubWatermarkToggle") || {}).checked);
+    const modal = document.getElementById("hubEnhanceCompareModal");
+    const bodyEl = document.getElementById("hubEnhanceCompareBody");
+    const metaEl = document.getElementById("hubEnhanceCompareMeta");
+    if (bodyEl) bodyEl.innerHTML = '<div class="text-muted">⏳ 로컬 자동 보정 미리보기 생성 중...</div>';
+    if (modal) modal.style.display = "flex";
+
+    const url = `/api/publish/enhance-preview?local_path=${encodeURIComponent(p.local_image_path)}&channel=facebook&add_watermark=${addWm ? "true" : "false"}`;
+    const res = await hubApi(url, "GET");
+    if (!res.ok || !res.data.ok) {
+      if (bodyEl) bodyEl.innerHTML = `<div class="alert alert-danger">${hubEsc(res.data.detail || "미리보기 실패")}</div>`;
+      return;
+    }
+    if (bodyEl) {
+      bodyEl.innerHTML = `
+        <div>
+          <div style="font-weight:700; font-size:12px; margin-bottom:4px;">원본 사진 (무수정 보관)</div>
+          <img src="${hubEsc(res.data.originalDataUrl)}" alt="원본" style="width:100%; border:1px solid #e5e3dd;" />
+        </div>
+        <div>
+          <div style="font-weight:700; font-size:12px; margin-bottom:4px;">자동 보정본 (WB·노출·샤프닝${addWm ? "·워터마크" : ""})</div>
+          <img src="${hubEsc(res.data.enhancedDataUrl)}" alt="보정본" style="width:100%; border:1px solid #181818;" />
+        </div>
+      `;
+    }
+    const m = res.data.meta || {};
+    if (metaEl) {
+      metaEl.textContent = `처리시간 ${m.elapsedMs || 0}ms · 밝기보정 x${m.brightnessFactor || 1.0} · 출력규격 ${(m.finalSize || []).join("x")} · 캐시경로 ${m.enhancedPath || ""}`;
+    }
+  }
+
+  function closeHubEnhancePreview() {
+    const modal = document.getElementById("hubEnhanceCompareModal");
+    if (modal) modal.style.display = "none";
+  }
+
   function hubCycleMatchedPhoto() {
     if (!hubState.matchedMedia || !Array.isArray(hubState.matchedMedia.photos) || !hubState.matchedMedia.photos.length) {
       showHubNotice("먼저 현장을 선택하면 해당 현장의 실사 사진이 자동 매칭됩니다.");
@@ -313,12 +355,16 @@
 
     try {
       if (autoPub) {
+        const enhOn = Boolean((document.getElementById("hubEnhancePhotoToggle") || { checked: true }).checked);
+        const wmOn = Boolean((document.getElementById("hubWatermarkToggle") || {}).checked);
         const autoRes = await hubApi("/api/publish/auto-generate-and-publish", "POST", {
           project_slug_or_memo: slug || topic,
           project_title: topic,
           channels: ["instagram", "facebook", "blog", "gbp"],
           engine,
           auto_publish: true,
+          enhance_photo: enhOn,
+          add_watermark: wmOn,
           field_notes: memo,
         });
         const ad = autoRes.data || {};
@@ -642,6 +688,8 @@
   window.hubBulkPublishApiChannels = hubBulkPublishApiChannels;
   window.hubRunHomepageDeploy = hubRunHomepageDeploy;
   window.hubCycleMatchedPhoto = hubCycleMatchedPhoto;
+  window.hubOpenEnhancePreview = hubOpenEnhancePreview;
+  window.closeHubEnhancePreview = closeHubEnhancePreview;
   window.loadHubDraftsVault = loadHubDraftsVault;
   window.hubReplaceDraftPhoto = hubReplaceDraftPhoto;
   window.hubPublishDraftNow = hubPublishDraftNow;

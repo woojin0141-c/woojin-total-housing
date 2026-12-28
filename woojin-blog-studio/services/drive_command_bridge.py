@@ -14,6 +14,7 @@ import os
 import re
 import subprocess
 import tempfile
+import threading
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Tuple
@@ -221,8 +222,10 @@ def _gdrive_write_doc_text(doc_id: str, new_text: str) -> None:
 
 def poll_google_drive_queue_once(doc_id: Optional[str] = None) -> Dict[str, Any]:
     target_id = (doc_id or DEFAULT_QUEUE_DOC_ID or "").strip()
+    _BRIDGE_STATE["lastPollAt"] = datetime.now(KST).isoformat()
     if not target_id:
-        return {"ok": False, "error": "우진_제어명령_큐 문서 ID가 설정되지 않았습니다."}
+        _BRIDGE_STATE["lastError"] = "우진_제어명령_큐 문서 ID가 설정되지 않았습니다."
+        return {"ok": False, "error": _BRIDGE_STATE["lastError"]}
     try:
         res = process_command_queue_once(
             read_doc_fn=lambda: _gdrive_read_doc_text(target_id),
@@ -230,6 +233,66 @@ def poll_google_drive_queue_once(doc_id: Optional[str] = None) -> Dict[str, Any]
         )
         res["docId"] = target_id
         res["docName"] = QUEUE_DOC_NAME
+        _BRIDGE_STATE["lastError"] = ""
+        _BRIDGE_STATE["lastResult"] = {"executedCount": len(res.get("executedIds") or [])}
         return res
     except Exception as exc:
+        _BRIDGE_STATE["lastError"] = str(exc)[:300]
         return {"ok": False, "docId": target_id, "error": str(exc)}
+
+
+# ---------------------------------------------------------------------------
+# Background 20-Second Polling Worker (v4.3.4 STEP 3)
+# ---------------------------------------------------------------------------
+_BRIDGE_STOP_EVENT = threading.Event()
+_BRIDGE_THREAD: Optional[threading.Thread] = None
+_BRIDGE_STATE: Dict[str, Any] = {
+    "active": False,
+    "pollIntervalSec": 20,
+    "docId": DEFAULT_QUEUE_DOC_ID,
+    "docName": QUEUE_DOC_NAME,
+    "lastPollAt": "",
+    "lastError": "",
+    "lastResult": None,
+}
+
+
+def _drive_bridge_loop() -> None:
+    while not _BRIDGE_STOP_EVENT.is_set():
+        try:
+            poll_google_drive_queue_once()
+        except Exception as exc:
+            _BRIDGE_STATE["lastError"] = str(exc)[:300]
+        _BRIDGE_STOP_EVENT.wait(timeout=int(_BRIDGE_STATE.get("pollIntervalSec") or 20))
+
+
+def start_drive_bridge_worker(poll_interval_sec: int = 20) -> None:
+    global _BRIDGE_THREAD
+    if _BRIDGE_THREAD is not None and _BRIDGE_THREAD.is_alive():
+        _BRIDGE_STATE["active"] = True
+        return
+    _BRIDGE_STOP_EVENT.clear()
+    _BRIDGE_STATE["pollIntervalSec"] = max(10, int(poll_interval_sec))
+    _BRIDGE_STATE["active"] = True
+    _BRIDGE_THREAD = threading.Thread(target=_drive_bridge_loop, name="woojin-drive-bridge", daemon=True)
+    _BRIDGE_THREAD.start()
+
+
+def stop_drive_bridge_worker() -> None:
+    global _BRIDGE_THREAD
+    _BRIDGE_STOP_EVENT.set()
+    _BRIDGE_STATE["active"] = False
+    if _BRIDGE_THREAD is not None and _BRIDGE_THREAD.is_alive():
+        _BRIDGE_THREAD.join(timeout=2.0)
+    _BRIDGE_THREAD = None
+
+
+def get_drive_bridge_status() -> Dict[str, Any]:
+    return {
+        "driveBridgeActive": bool(_BRIDGE_STATE.get("active")),
+        "pollIntervalSec": int(_BRIDGE_STATE.get("pollIntervalSec") or 20),
+        "docId": _BRIDGE_STATE.get("docId") or DEFAULT_QUEUE_DOC_ID,
+        "docName": _BRIDGE_STATE.get("docName") or QUEUE_DOC_NAME,
+        "lastPollAt": _BRIDGE_STATE.get("lastPollAt") or "",
+        "lastError": _BRIDGE_STATE.get("lastError") or "",
+    }
