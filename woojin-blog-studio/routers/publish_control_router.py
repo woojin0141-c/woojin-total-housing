@@ -26,6 +26,13 @@ from services.ai_writing_studio import (
     save_ai_draft,
     update_ai_draft_media,
 )
+from services.author_style_learner import (
+    add_style_benchmark,
+    delete_style_benchmark,
+    learn_author_style_from_db,
+    list_style_benchmarks,
+    load_style_dna_v2,
+)
 from services.control_dispatcher import (
     approve_staged_action,
     dispatch_control_action,
@@ -249,6 +256,42 @@ def exchange_and_persist_meta_tokens(
     finally:
         if own_client:
             client.close()
+
+
+class StyleBenchmarkCreateRequest(BaseModel):
+    title: str = "외부 상위권 참고글"
+    channel: str = "blog"
+    raw_text: str
+    note: str = ""
+
+
+@router.get("/api/style/dna")
+def api_style_get_dna():
+    dna = load_style_dna_v2()
+    return {"ok": bool(dna), "dna": dna}
+
+
+@router.post("/api/style/learn")
+def api_style_learn_from_db():
+    dna = learn_author_style_from_db()
+    return {"ok": True, "dna": dna}
+
+
+@router.get("/api/style/benchmarks")
+def api_style_list_benchmarks(channel: str = ""):
+    return list_style_benchmarks(channel=channel)
+
+
+@router.post("/api/style/benchmarks")
+def api_style_add_benchmark(req: StyleBenchmarkCreateRequest):
+    if not (req.raw_text or "").strip():
+        raise HTTPException(status_code=400, detail="참고글 본문을 입력해 주세요.")
+    return add_style_benchmark(title=req.title, channel=req.channel, raw_text=req.raw_text, note=req.note)
+
+
+@router.delete("/api/style/benchmarks/{benchmark_id}")
+def api_style_delete_benchmark(benchmark_id: int):
+    return delete_style_benchmark(benchmark_id)
 
 
 @router.post("/api/sns/meta/refresh-long-lived-token")

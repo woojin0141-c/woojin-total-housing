@@ -68,7 +68,7 @@ from services.drive_command_bridge import (
 )
 from services.naver_editor_bridge import init_editor_bridge_schema
 
-APP_VERSION = "v4.3.6"
+APP_VERSION = "v4.3.7"
 
 load_dotenv(os.path.join(STUDIO_DIR, ".env"), override=False)
 logger = logging.getLogger("woojin-blog-studio")

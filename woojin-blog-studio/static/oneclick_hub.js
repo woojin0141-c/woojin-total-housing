@@ -287,6 +287,101 @@
     }
   }
 
+  async function loadHubStyleDna() {
+    const el = document.getElementById("hubStyleDnaSummary");
+    if (!el) return;
+    const res = await hubApi("/api/style/dna", "GET");
+    if (res.ok && res.data && res.data.ok && res.data.dna) {
+      const m = res.data.dna.metrics || {};
+      el.textContent = `학습됨(${res.data.dna.analyzedPostsCount || 0}편) · 구어체 ${m.colloquialEndingPct || 0}% · 평균 ${m.avgSentenceLength || 0}자`;
+    } else {
+      el.textContent = "문체 DNA 미학습 ([🔄 다시 학습] 클릭)";
+    }
+  }
+
+  async function hubLearnAuthorStyle() {
+    const btn = document.getElementById("btnHubLearnStyle");
+    if (btn) btn.disabled = true;
+    showHubNotice("⏳ 우진 상위노출 블로그 49편 원문에서 문체 DNA를 추출하고 있습니다...");
+    try {
+      const res = await hubApi("/api/style/learn", "POST", {});
+      if (res.ok && res.data && res.data.ok) {
+        const dna = res.data.dna || {};
+        const m = dna.metrics || {};
+        showHubNotice(
+          `✔ 1위 블로그 ${dna.analyzedPostsCount || 0}편 학습 완료! 구어체 ${m.colloquialEndingPct || 0}% · 평균 문장 ${m.avgSentenceLength || 0}자 · 대표 표현: ${(dna.topFieldExpressions || []).slice(0, 5).join(", ")}`,
+          "ok"
+        );
+        loadHubStyleDna();
+      } else {
+        showHubNotice("문체 학습에 실패했습니다.", "error");
+      }
+    } finally {
+      if (btn) btn.disabled = false;
+    }
+  }
+
+  async function hubOpenBenchmarkModal() {
+    const modal = document.getElementById("hubBenchmarkModal");
+    if (modal) modal.style.display = "flex";
+    await loadHubBenchmarksList();
+  }
+
+  function closeHubBenchmarkModal() {
+    const modal = document.getElementById("hubBenchmarkModal");
+    if (modal) modal.style.display = "none";
+  }
+
+  async function loadHubBenchmarksList() {
+    const box = document.getElementById("hubBmListBox");
+    if (!box) return;
+    const res = await hubApi("/api/style/benchmarks", "GET");
+    const items = (res.ok && res.data && res.data.items) || [];
+    if (!items.length) {
+      box.innerHTML = '<div class="text-muted">등록된 외부 상위권 참고글이 없습니다.</div>';
+      return;
+    }
+    box.innerHTML = items
+      .map((b) => {
+        const sk = ((b.structureDna || {}).skeletonOutline || []).join(" → ");
+        return `
+          <div style="border-bottom:1px solid #e5e3dd; padding:6px 0; display:flex; justify-content:space-between; gap:8px;">
+            <div>
+              <strong>[${hubEsc(b.channel)}] ${hubEsc(b.title)}</strong>
+              <div class="text-muted" style="font-size:11px;">${hubEsc(sk)}</div>
+            </div>
+            <button class="btn btn-sm" onclick="hubDeleteBenchmark(${Number(b.id)})">삭제</button>
+          </div>
+        `;
+      })
+      .join("");
+  }
+
+  async function hubSubmitBenchmark() {
+    const title = ((document.getElementById("hubBmTitle") || {}).value || "").trim() || "외부 상위권 참고글";
+    const channel = ((document.getElementById("hubBmChannel") || {}).value || "blog").trim();
+    const rawText = ((document.getElementById("hubBmRawText") || {}).value || "").trim();
+    const stEl = document.getElementById("hubBmStatus");
+    if (!rawText) {
+      if (stEl) stEl.textContent = "참고글 본문을 붙여넣어 주세요.";
+      return;
+    }
+    const res = await hubApi("/api/style/benchmarks", "POST", { title, channel, raw_text: rawText });
+    if (res.ok && res.data && res.data.ok) {
+      const ta = document.getElementById("hubBmRawText");
+      if (ta) ta.value = "";
+      if (stEl) stEl.textContent = "✔ 구조 DNA 추출 및 등록 완료!";
+      loadHubBenchmarksList();
+    } else {
+      if (stEl) stEl.textContent = "등록 실패";
+    }
+  }
+
+  async function hubDeleteBenchmark(id) {
+    await hubApi(`/api/style/benchmarks/${Number(id)}`, "DELETE");
+    loadHubBenchmarksList();
+  }
+
   function closeHubEnhancePreview() {
     const modal = document.getElementById("hubEnhanceCompareModal");
     if (modal) modal.style.display = "none";
@@ -465,9 +560,11 @@
       const title = item.title || "";
       const body = item.body || "";
       const tags = Array.isArray(item.tags) ? item.tags : [];
-      const quality = item.quality || {};
+      const quality = item.quality || item.quality_report || {};
       const passed = quality.passed !== false && body.length > 0;
       const light = !body ? "⚪ 대기" : passed ? "🟢 품질 통과" : "🔴 보완 필요";
+      const aiSmell = item.aiSmell || null;
+      const aiBadge = aiSmell && aiSmell.badge ? ` · ${hubEsc(aiSmell.badge)}` : "";
       const cdLabel = cd.blocked ? `⏳ 쿨다운 (${hubEsc(cd.nextSlotAt || "내일")})` : "✅ 발행 가능";
 
       let actionBtns = "";
@@ -510,10 +607,11 @@
         <div class="card">
           <div class="card-title">
             <span>${hubEsc(meta.label)}</span>
-            <span style="font-size:12px;">${light} · ${cdLabel}</span>
+            <span style="font-size:12px;">${light}${aiBadge} · ${cdLabel}</span>
           </div>
           ${title ? `<div style="font-weight:700; font-size:13px; margin-bottom:6px;">${hubEsc(title)}</div>` : ""}
-          <textarea id="hubBody_${meta.key}" rows="6" style="width:100%; font-size:12px; margin-bottom:8px;">${hubEsc(body)}</textarea>
+          <textarea id="hubBody_${meta.key}" rows="6" style="width:100%; font-size:12px; margin-bottom:6px; white-space:pre-wrap;">${hubEsc(body)}</textarea>
+          ${body ? `<details style="margin-bottom:8px; font-size:12px;"><summary style="cursor:pointer; color:#555;">📱 SNS 줄바꿈 실제 미리보기</summary><div style="white-space:pre-wrap; border:1px solid #e5e3dd; background:#fafaf8; padding:8px; margin-top:4px; line-height:1.55;">${hubEsc(body)}</div></details>` : ""}
           ${tags.length ? `<div class="text-muted" style="font-size:11px; margin-bottom:8px;">태그(${tags.length}): ${hubEsc(tags.join(" "))}</div>` : ""}
           <div>${actionBtns}</div>
           <div id="hubCardMsg_${meta.key}" class="text-muted" style="font-size:11px; margin-top:6px;"></div>
@@ -723,6 +821,11 @@
   window.hubOpenEnhancePreview = hubOpenEnhancePreview;
   window.closeHubEnhancePreview = closeHubEnhancePreview;
   window.hubRefreshMetaToken = hubRefreshMetaToken;
+  window.hubLearnAuthorStyle = hubLearnAuthorStyle;
+  window.hubOpenBenchmarkModal = hubOpenBenchmarkModal;
+  window.closeHubBenchmarkModal = closeHubBenchmarkModal;
+  window.hubSubmitBenchmark = hubSubmitBenchmark;
+  window.hubDeleteBenchmark = hubDeleteBenchmark;
   window.loadHubDraftsVault = loadHubDraftsVault;
   window.hubReplaceDraftPhoto = hubReplaceDraftPhoto;
   window.hubPublishDraftNow = hubPublishDraftNow;
@@ -740,6 +843,7 @@
     renderHubChannelCards();
     loadOneClickHubInit();
     loadHubDraftsVault();
+    loadHubStyleDna();
 
     // Support direct landing via http://localhost:8766/?tab=tab12
     try {

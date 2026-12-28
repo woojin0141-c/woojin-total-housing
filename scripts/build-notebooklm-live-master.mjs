@@ -60,7 +60,7 @@ function safeDash(str) {
   return String(str || "").replace(/\s*~\s*/g, " - ");
 }
 
-const APP_VERSION = "v4.3.6";
+const APP_VERSION = "v4.3.7";
 
 function getLatestDigestSection(nowKst, headHash) {
   const docsDir = path.join(ROOT, "docs");

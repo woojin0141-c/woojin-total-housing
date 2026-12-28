@@ -99,13 +99,14 @@ def _record_publish_audit(
 # Guard 1: GBP Auto-Sanitizer (strip URLs & phone numbers to prevent rejection)
 # ---------------------------------------------------------------------------
 def sanitize_gbp_text(text: str) -> Dict[str, Any]:
+    from services.author_style_learner import preserve_newlines_clean
+
     raw = str(text or "")
     urls_removed = _URL_RE.findall(raw)
     phones_removed = _PHONE_RE.findall(raw)
     cleaned = _URL_RE.sub("", raw)
     cleaned = _PHONE_RE.sub("", cleaned)
-    cleaned = re.sub(r"[ \t]{2,}", " ", cleaned)
-    cleaned = re.sub(r"\n{3,}", "\n\n", cleaned).strip()
+    cleaned = preserve_newlines_clean(cleaned)
     return {
         "cleanedText": cleaned,
         "urlsRemovedCount": len(urls_removed),
@@ -353,12 +354,27 @@ def execute_channel_publish(
     ch = (channel or "").strip().lower()
     rules = load_quality_rules()
 
-    # GBP auto-sanitize before quality gate
+    # GBP auto-sanitize before quality gate (preserving \n\n)
+    from services.author_style_learner import analyze_ai_smell_and_readability, preserve_newlines_clean
+
     gbp_info: Optional[Dict[str, Any]] = None
-    effective_body = body
+    effective_body = preserve_newlines_clean(body)
     if ch == "gbp":
-        gbp_info = sanitize_gbp_text(body)
+        gbp_info = sanitize_gbp_text(effective_body)
         effective_body = gbp_info["cleanedText"]
+
+    # Wall-of-text guard for SNS channels (200+ chars with <2 paragraph breaks)
+    if ch in ("instagram", "facebook"):
+        readability = analyze_ai_smell_and_readability(effective_body, channel=ch)
+        if len(effective_body) >= 200 and readability["paragraphBreakCount"] < 2:
+            _record_publish_audit(ch, "BLOCKED_WALL_OF_TEXT", project_slug=project_slug, detail=readability)
+            return {
+                "ok": False,
+                "blocked": True,
+                "reason": "BLOCKED_WALL_OF_TEXT",
+                "readability": readability,
+                "message": "SNS 본문(200자 이상)에 문단 줄바꿈(\\n\\n)이 2회 미만인 벽돌 텍스트는 가독성 보호를 위해 발행을 차단했습니다.",
+            }
 
     gate_ch = "blog" if ch in ("naver_blog", "blog") else ("youtube_shorts" if ch == "youtube_shorts" else ("youtube_longform" if ch in ("youtube", "youtube_longform") else ch))
     gate = validate_channel_quality(gate_ch, effective_body, title=title, rules=rules)

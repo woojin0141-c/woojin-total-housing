@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>우진토탈하우징 통합관리센터</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23181818'/%3E%3Ctext x='16' y='22' text-anchor='middle' font-family='sans-serif' font-size='18' font-weight='800' fill='%23ffffff'%3EW%3C/text%3E%3C/svg%3E" />
-  <link rel="stylesheet" href="/static/style.css?v=4.3.6" />
+  <link rel="stylesheet" href="/static/style.css?v=4.3.7" />
 </head>
 <body>
   <div class="app-shell">
@@ -18,7 +18,7 @@
         </div>
         <div class="sidebar-brand-sub">
           <span>전사 마케팅 · AI 검색 · 포털 관제</span>
-          <span class="version-tag">v4.3.6</span>
+          <span class="version-tag">v4.3.7</span>
         </div>
       </div>
 
@@ -311,7 +311,7 @@
               <section id="tab12" class="tab-panel">
                 <div class="section-header">
                   <div>
-                    <h1 class="section-title">⚡ 원클릭 작문·발행 허브 (v4.3.6)</h1>
+                    <h1 class="section-title">⚡ 원클릭 작문·발행 허브 (v4.3.7)</h1>
                     <p class="section-desc">현장 1건 선택으로 블로그·인스타·페이스북·유튜브·GBP·홈페이지 GEO 6채널 원고를 일괄 생성하고, 5대 안전 방어막(품질 게이트·JPEG 프리플라이트·쿼터 2,500 하한·동기 서식 복사·비동기 배포)으로 안전하게 발행합니다.</p>
                   </div>
                   <div class="no-print" style="display:flex; gap:6px; flex-wrap:wrap;">
@@ -374,6 +374,16 @@
                     </label>
                     <button class="btn btn-sm" onclick="hubCycleMatchedPhoto()">🖼️ 사진 교체</button>
                     <button class="btn btn-sm" onclick="hubOpenEnhancePreview()">🔍 보정 전/후 비교</button>
+                  </div>
+                  <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap; border-top:1px solid #e5e3dd; padding-top:8px; margin-bottom:8px;">
+                    <span style="font-size:12px; font-weight:700;">✍️ 문체 학습 · 벤치마크:</span>
+                    <select id="hubStyleModeSelect" class="status-select" style="font-size:12px;">
+                      <option value="woojin_top49">✍️ 우리 1위 블로그 글쓴이 모방 (기본)</option>
+                      <option value="benchmark_plus_woojin">🏆 상위권 인기글 구조 + 우리 말투</option>
+                    </select>
+                    <button id="btnHubLearnStyle" class="btn btn-sm" onclick="hubLearnAuthorStyle()">🔄 내 블로그 1위 49편 문체 다시 학습</button>
+                    <button class="btn btn-sm" onclick="hubOpenBenchmarkModal()">➕ 상위권 참고글 등록</button>
+                    <span id="hubStyleDnaSummary" class="text-muted" style="font-size:12px;"></span>
                   </div>
                   <div id="hubMatchedMediaPreview" class="mb-8" style="display:none; align-items:center; gap:10px; border:1px solid #e5e3dd; padding:8px; background:#fafaf8;"></div>
                   <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap; border-top:1px solid #e5e3dd; padding-top:8px; margin-top:8px;">
@@ -2023,9 +2033,33 @@
   </div>
 
   <!-- [🤖 Gemini 직접 제어] Slide-over Drawer (v4.3.5 STEP 3) -->
+  <!-- [➕ 상위권 참고글 등록] Benchmark Modal (v4.3.7 STEP 4) -->
+  <div id="hubBenchmarkModal" class="modal-backdrop" onclick="if(event.target===this) closeHubBenchmarkModal()">
+    <div class="modal" style="max-width:620px;">
+      <div class="modal-head">
+        <strong>🏆 외부 상위권 인기글 구조 학습 (내용·타사명 제외, 뼈대만 추출)</strong>
+        <button class="btn btn-sm" onclick="closeHubBenchmarkModal()">닫기</button>
+      </div>
+      <div style="display:grid; grid-template-columns:1fr 140px; gap:8px;" class="mb-8">
+        <input id="hubBmTitle" type="text" placeholder="참고글 별칭 (예: 네이버 1위 30평 올수리 도입 훅)" />
+        <select id="hubBmChannel" class="status-select">
+          <option value="blog">블로그</option>
+          <option value="facebook">페이스북</option>
+          <option value="instagram">인스타그램</option>
+        </select>
+      </div>
+      <textarea id="hubBmRawText" rows="6" style="width:100%; font-size:12px;" class="mb-8" placeholder="마음에 드는 상위권 글 본문을 붙여넣으세요. 고유명사·연락처는 버리고 훅·소제목 리듬·줄바꿈 간격만 구조 DNA로 저장합니다."></textarea>
+      <div style="display:flex; gap:8px; margin-bottom:10px;">
+        <button class="btn btn-primary btn-sm" onclick="hubSubmitBenchmark()">💾 구조 DNA 추출 및 등록</button>
+        <span id="hubBmStatus" class="text-muted" style="font-size:12px;"></span>
+      </div>
+      <div id="hubBmListBox" style="max-height:180px; overflow-y:auto; font-size:12px;"></div>
+    </div>
+  </div>
+
   <aside id="geminiControlDrawer" class="no-print" style="display:none; position:fixed; top:0; right:0; width:380px; max-width:94vw; height:100vh; background:#ffffff; border-left:1px solid #181818; z-index:9999; flex-direction:column; padding:16px; box-sizing:border-box; overflow-y:auto;">
     <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #e5e3dd; padding-bottom:10px; margin-bottom:12px;">
-      <strong>🤖 Gemini 직접 제어 (v4.3.6)</strong>
+      <strong>🤖 Gemini 직접 제어 (v4.3.7)</strong>
       <button class="btn btn-sm" onclick="toggleGeminiControlDrawer(false)">닫기</button>
     </div>
     <div class="text-muted" style="font-size:12px; margin-bottom:10px;">
@@ -2048,12 +2082,12 @@
     <div id="controlLogsBox"></div>
   </aside>
 
-  <script src="/static/app.js?v=4.3.6"></script>
-  <script src="/static/sns_tabs.js?v=4.3.6"></script>
-  <script src="/static/shorts_tab.js?v=4.3.6"></script>
-  <script src="/static/ai_writing_studio.js?v=4.3.6"></script>
-  <script src="/static/control_center.js?v=4.3.6"></script>
-  <script src="/static/wizard_panel.js?v=4.3.6"></script>
-  <script src="/static/oneclick_hub.js?v=4.3.6"></script>
+  <script src="/static/app.js?v=4.3.7"></script>
+  <script src="/static/sns_tabs.js?v=4.3.7"></script>
+  <script src="/static/shorts_tab.js?v=4.3.7"></script>
+  <script src="/static/ai_writing_studio.js?v=4.3.7"></script>
+  <script src="/static/control_center.js?v=4.3.7"></script>
+  <script src="/static/wizard_panel.js?v=4.3.7"></script>
+  <script src="/static/oneclick_hub.js?v=4.3.7"></script>
 </body>
 </html>

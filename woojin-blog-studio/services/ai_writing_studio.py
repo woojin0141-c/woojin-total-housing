@@ -17,6 +17,14 @@ from pydantic import BaseModel, Field
 from core.db import get_conn, write_tx
 from core.quality_rules import detect_typos, load_quality_rules, validate_channel_quality
 from services.ai_engine_manager import call_multi_ai_structured
+from services.author_style_learner import (
+    _classify_post_category,
+    analyze_ai_smell_and_readability,
+    build_dynamic_style_prompt_block,
+    format_sns_paragraphs_and_nap,
+    humanize_text_local,
+    preserve_newlines_clean,
+)
 from services.gemini_hybrid import (
     _enforce_woojin_post_clean,
     _find_project_by_slug,
@@ -451,6 +459,7 @@ def generate_facebook_draft(
     topic: str = "",
     field_notes: str = "",
     cta_target: str = "estimate",
+    style_mode: str = "woojin_top49",
     client_factory: Optional[Callable[[str], Any]] = None,
     http_post: Optional[Callable[..., Any]] = None,
 ) -> Dict[str, Any]:
@@ -498,9 +507,11 @@ def generate_facebook_draft(
         ensure_ascii=False,
         indent=2,
     )
+    cat_key = _classify_post_category(ctx["topic"], f"{ctx['summary']} {ctx['fieldNotes']}")
+    style_dna_block = build_dynamic_style_prompt_block(category=cat_key, style_mode=style_mode, channel="facebook")
     parsed, routing = call_multi_ai_structured(
         task="facebook_draft",
-        system_instruction=system_instruction,
+        system_instruction=f"{system_instruction}\n\n{style_dna_block}",
         prompt_text=prompt_text,
         schema_cls=FacebookDraftAIResponse,
         requested_engine=engine,
@@ -548,9 +559,21 @@ def generate_facebook_draft(
         tags = _clean_tags(["부산인테리어", "우진토탈하우징", "사상구인테리어", "부산리모델링", "현대리바트"], max_count=5, forbid_shorts=True, rules=rules)
         first_comment = f"시공 사례 상세 사진과 1분 셀프 견적은 여기에서 바로 확인하실 수 있습니다 👉 {target_url} (문의: 051-311-0141)"
 
-    # Strip any accidental youtube/instagram UTM or #shorts
+    # Strip any accidental youtube/instagram UTM or #shorts (preserving \n\n!)
     body_core = body_core.replace("utm_source=youtube", "utm_source=facebook").replace("utm_source=instagram", "utm_source=facebook")
-    body_core = re.sub(r"#shorts\b", "", body_core, flags=re.IGNORECASE).strip()
+    body_core = re.sub(r"#shorts\b", "", body_core, flags=re.IGNORECASE)
+    body_core = preserve_newlines_clean(body_core)
+
+    # AI-Smell & readability gate -> automatic 1-pass Humanizer if needed
+    ai_smell = analyze_ai_smell_and_readability(body_core, channel="facebook")
+    humanized = False
+    if ai_smell["needsHumanizer"]:
+        body_core = humanize_text_local(body_core, channel="facebook")
+        ai_smell = analyze_ai_smell_and_readability(body_core, channel="facebook")
+        humanized = True
+    else:
+        body_core = format_sns_paragraphs_and_nap(body_core, channel="facebook")
+
     tag_line = " ".join(f"#{t}" for t in tags)
     full_copy = f"{body_core}\n\n{cta_block}\n\n{tag_line}"
     quality_report = validate_channel_quality("facebook", full_copy, title=hook_line, rules=rules)
@@ -571,6 +594,8 @@ def generate_facebook_draft(
         "full_copy": full_copy,
         "photo_url": ctx["photoUrl"],
         "quality_report": quality_report,
+        "aiSmell": ai_smell,
+        "humanized": humanized,
         "error": "" if mode == "gemini_live" else err,
     }
 
@@ -614,9 +639,11 @@ def generate_channel_draft(
         "gbp": "구글 비즈니스 프로필(GBP) 소식 글 작성. Answer-First 중립 팩트 구조. 절대 규칙: 본문에 전화번호(051-311-0141 등)와 URL(http/https)을 단 1자도 직접 기재하지 마세요(CTA 버튼으로 대체).",
     }[ch]
 
+    cat_key = _classify_post_category(ctx["topic"], f"{ctx['summary']} {ctx['fieldNotes']}")
+    style_block = build_dynamic_style_prompt_block(category=cat_key, style_mode="woojin_top49", channel=ch) if ch in ("instagram", "gbp") else ""
     parsed, routing = call_multi_ai_structured(
         task=ch,
-        system_instruction=f"{WOOJIN_BRAND_SYSTEM_CONTEXT}\n\n[채널 규칙: {ch}]\n{channel_rules_prompt}",
+        system_instruction=f"{WOOJIN_BRAND_SYSTEM_CONTEXT}\n\n[채널 규칙: {ch}]\n{channel_rules_prompt}" + (f"\n\n{style_block}" if style_block else ""),
         prompt_text=json.dumps(
             {
                 "channel": ch,
@@ -654,8 +681,15 @@ def generate_channel_draft(
             )
             tags = _clean_tags(["부산인테리어", "우진토탈하우징", "사상구인테리어", "부산리모델링", "현대리바트"], max_count=5, forbid_shorts=True, rules=rules)
             pinned = "프로필 상단 링크에서 1분 셀프 견적과 51건+ 실준공 사례를 확인해 보세요."
-        body = re.sub(r"#shorts\b", "", body, flags=re.IGNORECASE).strip()
-        body = re.sub(r"(?:\s+#[^\s#]+)+$", "", body).strip()
+        body = re.sub(r"#shorts\b", "", body, flags=re.IGNORECASE)
+        body = re.sub(r"(?:\s+#[^\s#]+)+$", "", body)
+        body = preserve_newlines_clean(body)
+        ig_smell = analyze_ai_smell_and_readability(body, channel="instagram")
+        if ig_smell["needsHumanizer"]:
+            body = humanize_text_local(body, channel="instagram")
+            ig_smell = analyze_ai_smell_and_readability(body, channel="instagram")
+        else:
+            body = format_sns_paragraphs_and_nap(body, channel="instagram")
         if "utm_source=instagram" not in body:
             body = f"{body}\n\n▶ 1분 셀프 견적: {ig_url}"
         tags = tags[:5]
@@ -673,6 +707,7 @@ def generate_channel_draft(
             "pinned_comment": pinned,
             "full_copy": full_copy,
             "quality_report": quality,
+            "aiSmell": ig_smell,
         }
 
     if ch == "youtube_shorts":
