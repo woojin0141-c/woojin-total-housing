@@ -378,7 +378,8 @@
                   <div id="hubMatchedMediaPreview" class="mb-8" style="display:none; align-items:center; gap:10px; border:1px solid #e5e3dd; padding:8px; background:#fafaf8;"></div>
                   <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap; border-top:1px solid #e5e3dd; padding-top:8px; margin-top:8px;">
                     <span style="font-size:12px; font-weight:700;">🔑 Meta(페북·인스타) 영구 토큰 갱신:</span>
-                    <input id="hubMetaTokenInput" type="password" placeholder="Meta Graph API Explorer 새 User Token 붙여넣기..." style="flex:1; min-width:220px; font-size:12px;" />
+                    <input id="hubMetaAppSecretInput" type="password" placeholder="앱 시크릿 코드 (최초 1회, .env 자동저장)" style="width:210px; font-size:12px;" />
+                    <input id="hubMetaTokenInput" type="password" placeholder="Graph API Explorer 새 User Token 붙여넣기..." style="flex:1; min-width:220px; font-size:12px;" />
                     <button id="btnHubMetaRefresh" class="btn btn-sm" onclick="hubRefreshMetaToken()">🔑 영구 페이지 토큰 1클릭 갱신</button>
                     <span id="hubMetaTokenBadge" class="text-muted" style="font-size:12px;"></span>
                   </div>

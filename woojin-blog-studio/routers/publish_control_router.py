@@ -200,6 +200,8 @@ def exchange_and_persist_meta_tokens(
 
         # 4) Persist to .env, os.environ, and SQLite sns_accounts
         env_updates = {
+            "META_APP_ID": aid,
+            "META_APP_SECRET": asec,
             "META_GRAPH_ACCESS_TOKEN": long_user_token,
             "META_FB_PAGE_ACCESS_TOKEN": page_token,
             "META_FB_PAGE_ID": page_id,
