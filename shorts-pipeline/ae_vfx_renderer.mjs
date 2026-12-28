@@ -710,15 +710,19 @@ function drawEbsChrome(ctx, t) {
     ctx.fillText(S.chBadge, x + 33, y + h + 28);
   }
   ctx.restore();
-  // channel logo (top-right broadcast bug — crisp white inverted from real logo_transparent.png!)
+  // channel logo (top-right broadcast bug — 2026-12-28 new woojin interior design white/black logo, +50% larger!)
   if (IMGS.logoUrl) {
-    const lw = 210, lh = lw * (IMGS.logoUrl.height / IMGS.logoUrl.width);
+    const aspect = IMGS.logoUrl.width / Math.max(1, IMGS.logoUrl.height);
+    const lh = Number(S.logoHeightPx || 104);
+    const lw = lh * aspect;
     ctx.save();
-    ctx.globalAlpha = 0.94;
-    if (S.logoInvertWhite !== false) {
-      ctx.filter = 'brightness(0) invert(1) drop-shadow(0px 2px 6px rgba(0,0,0,0.65))';
+    ctx.globalAlpha = 0.96;
+    if (S.logoTone === 'black' || S.logoInvertWhite === false) {
+      ctx.filter = 'drop-shadow(0px 1px 2px rgba(255,255,255,0.45))';
+    } else {
+      ctx.filter = 'drop-shadow(0px 2px 7px rgba(0,0,0,0.68))';
     }
-    ctx.drawImage(IMGS.logoUrl, 1920 - 80 - lw, 46, lw, lh);
+    ctx.drawImage(IMGS.logoUrl, 1920 - 76 - lw, 32, lw, lh);
     ctx.restore();
   }
   // source credit
@@ -1686,12 +1690,14 @@ window.__renderFrame = (frameIdx, totalFrames, fps) => {
     // Thin warm architectural border
     ctx.strokeStyle = '#DDD9D0'; ctx.lineWidth = 2;
     ctx.strokeRect(120, 96, 1680, 888);
-    // REAL Woojin Logo centered cleanly in original crisp black!
+    // REAL Woojin Logo centered cleanly in original crisp black (+50% larger 2026-12-28 standard!)
     if (IMGS.logoUrl) {
-      const lw = 560, lh = lw * (IMGS.logoUrl.height / IMGS.logoUrl.width);
+      const aspect = IMGS.logoUrl.width / Math.max(1, IMGS.logoUrl.height);
+      const lh = 290;
+      const lw = lh * aspect;
       ctx.save();
       ctx.globalAlpha = p1;
-      ctx.drawImage(IMGS.logoUrl, 960 - lw / 2, 230 + (1 - p1) * 18, lw, lh);
+      ctx.drawImage(IMGS.logoUrl, 960 - lw / 2, 192 + (1 - p1) * 18, lw, lh);
       ctx.restore();
     }
     ctx.save();
