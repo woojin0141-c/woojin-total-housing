@@ -46,8 +46,23 @@ def ensure_drive_cmd_table() -> None:
         )
 
 
+def _extract_json_span(cleaned: str) -> Optional[Tuple[int, int]]:
+    """Find the (start, end) character span of the first JSON array/object containing commands."""
+    dec = json.JSONDecoder()
+    for idx, ch in enumerate(cleaned):
+        if ch not in "[{":
+            continue
+        try:
+            obj, end_idx = dec.raw_decode(cleaned, idx)
+            if isinstance(obj, list) or (isinstance(obj, dict) and "commands" in obj):
+                return (idx, end_idx)
+        except json.JSONDecodeError:
+            continue
+    return None
+
+
 def normalize_google_docs_json(raw_text: str) -> str:
-    """Normalize Google Docs smart quotes, control chars, and extract fenced JSON block if present."""
+    """Normalize Google Docs smart quotes, control chars, and extract fenced or embedded JSON block."""
     s = str(raw_text or "")
     replacements = {
         "\u201c": '"',  # “
@@ -67,17 +82,24 @@ def normalize_google_docs_json(raw_text: str) -> str:
     if m:
         return m.group(1).strip()
 
+    span = _extract_json_span(s)
+    if span is not None:
+        return s[span[0] : span[1]].strip()
+
     s = re.sub(r"^```(?:json)?\s*|\s*```$", "", s.strip(), flags=re.IGNORECASE)
     return s.strip()
 
 
 def _split_prose_and_json_block(raw_text: str) -> Tuple[str, str, bool]:
-    """Return (prefix_prose, suffix_prose, had_fence) so prose outside ```json``` is preserved."""
+    """Return (prefix_prose, suffix_prose, has_prose_wrapper) so prose outside JSON is preserved."""
     cleaned = str(raw_text or "").replace("\uec02", "").replace("\uec03", "").replace("\ufeff", "")
     m = _FENCED_JSON_RE.search(cleaned)
-    if not m:
-        return ("", "", False)
-    return (cleaned[: m.start()].rstrip(), cleaned[m.end() :].lstrip(), True)
+    if m:
+        return (cleaned[: m.start()].rstrip(), cleaned[m.end() :].lstrip(), True)
+    span = _extract_json_span(cleaned)
+    if span is not None and span[0] > 0:
+        return (cleaned[: span[0]].rstrip(), cleaned[span[1] :].lstrip(), True)
+    return ("", "", False)
 
 
 def parse_command_queue_text(raw_text: str) -> List[Dict[str, Any]]:
