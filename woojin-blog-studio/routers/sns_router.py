@@ -483,9 +483,29 @@ class FacebookSyncRequest(BaseModel):
     limit: int = 20
 
 
+class FacebookGenerateDraftRequest(BaseModel):
+    theme: str = "case"
+    project_slug: Optional[str] = None
+    custom_memo: Optional[str] = ""
+
+
 @router.get("/fb/status")
 def facebook_status():
     return FacebookCollector().get_overview_from_db()
+
+
+@router.get("/fb/recommendations")
+def facebook_recommendations(limit: int = Query(5, ge=1, le=10)):
+    return FacebookCollector().suggest_posts(limit=limit)
+
+
+@router.post("/fb/generate-draft")
+def facebook_generate_draft(req: FacebookGenerateDraftRequest):
+    return FacebookCollector().generate_draft(
+        theme=req.theme,
+        project_slug=req.project_slug,
+        custom_memo=req.custom_memo,
+    )
 
 
 @router.post("/fb/sync")

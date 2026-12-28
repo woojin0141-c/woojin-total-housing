@@ -38,3 +38,21 @@ def test_homepage_html_includes_facebook_tab10():
         assert 'data-tab="tab10"' in res.text
         assert 'id="tab10"' in res.text
         assert "페이스북 인테리어실무반" in res.text
+
+
+def test_facebook_recommendations_and_generate_draft():
+    with TestClient(app) as client:
+        r1 = client.get("/api/sns/fb/recommendations?limit=5")
+        assert r1.status_code == 200
+        d1 = r1.json()
+        assert d1["ok"] is True
+        assert d1["count"] >= 2
+        assert all("051-311-0141" in item["message"] for item in d1["recommendations"])
+
+        r2 = client.post("/api/sns/fb/generate-draft", json={"theme": "window", "custom_memo": "사상구 32평 구축"})
+        assert r2.status_code == 200
+        d2 = r2.json()
+        assert d2["ok"] is True
+        assert d2["quality"]["passed"] is True
+        assert "사상구 32평 구축" in d2["message"]
+        assert "051-311-0141" in d2["message"]

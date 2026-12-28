@@ -1049,6 +1049,24 @@
 
                 <div class="card mb-12">
                   <div class="card-title">
+                    <span>💡 추천 페이스북 게시물 TOP 5 (클릭하면 아래 입력창에 자동 작성됩니다)</span>
+                    <button class="btn btn-sm" onclick="loadFacebookRecommendations()">🔄 추천안 새로고침</button>
+                  </div>
+                  <div id="fbRecommendationsGrid" class="grid grid-3 mb-12">
+                    <div class="text-muted">추천 게시물을 불러오는 중입니다...</div>
+                  </div>
+                  <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center; padding-top:8px; border-top:1px solid #e4e4e7;">
+                    <span class="text-muted" style="font-size:12px;">테마별 1클릭 자동 작성:</span>
+                    <button class="btn btn-sm" onclick="generateFacebookDraft('new_apt')">🏢 신축 입주</button>
+                    <button class="btn btn-sm" onclick="generateFacebookDraft('window')">🪟 1등급 창호</button>
+                    <button class="btn btn-sm" onclick="generateFacebookDraft('bath')">🛁 욕실 리모델링</button>
+                    <button class="btn btn-sm" onclick="generateFacebookDraft('film')">🎨 보닥필름 리폼</button>
+                    <button class="btn btn-sm" onclick="generateFacebookDraft('case')">✨ 전체 올수리</button>
+                  </div>
+                </div>
+
+                <div class="card mb-12">
+                  <div class="card-title">
                     <span>✍️ 페이스북 게시물 발행 전 1분 품질 검사 &amp; 공식 API 발행</span>
                     <span class="text-muted">7대 오타 자동 교정 · 해시태그 5개 상한 · 대표전화/견적 링크 점검</span>
                   </div>

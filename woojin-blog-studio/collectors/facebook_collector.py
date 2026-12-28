@@ -308,3 +308,146 @@ class FacebookCollector:
             "cleaned": check["cleaned"],
             "message": "공식 Meta Graph API로 페이스북 페이지에 게시물을 발행했습니다.",
         }
+
+    def suggest_posts(self, limit: int = 5) -> Dict[str, Any]:
+        """Generate ready-to-publish Facebook post recommendations from real Woojin homepage projects + high-intent themes."""
+        from services.project_sync import load_homepage_projects
+
+        loaded = load_homepage_projects()
+        projects = loaded.get("projects") or []
+
+        suggestions: List[Dict[str, Any]] = []
+
+        # 1) Top real project case studies (up to 3)
+        for p in projects[:3]:
+            slug = str(p.get("slug") or "").strip()
+            title = str(p.get("title") or "부산 아파트 리모델링").strip()
+            location = str(p.get("location") or "부산·경남").strip()
+            area = str(p.get("area") or "").strip()
+            summary = str(p.get("summary") or "1층 건자재 직영 공급과 2층 예약제 쇼룸 1:1 설계로 완성한 실준공 현장입니다.").strip()
+            link = f"https://woojin-total-housing.pages.dev/projects/{slug}" if slug else "https://woojin-total-housing.pages.dev/projects"
+            area_txt = f" ({area})" if area else ""
+            raw_msg = (
+                f"[{location} 실준공 사례] {title}{area_txt}\n\n"
+                f"{summary}\n\n"
+                f"부산 사상구 엄궁동 1층 건자재 도소매 · 2층 예약제 상담 쇼룸에서 실물 자재를 직접 비교하고 투명한 공정별 견적으로 진행합니다.\n\n"
+                f"▶ 현장 사진·스펙 전체 보기: {link}\n"
+                f"▶ 1분 셀프 견적 확인: https://woojin-total-housing.pages.dev/estimate\n"
+                f"▶ 대표전화: 051-311-0141 (평일 08:30~18:00 / 토 08:30~16:00)\n\n"
+                f"#부산인테리어 #우진토탈하우징 #부산리모델링 #사상구인테리어 #현대리바트"
+            )
+            cleaned, _, _ = _normalize_with_ssot(raw_msg)
+            suggestions.append({
+                "id": f"proj-{slug or len(suggestions)}",
+                "badge": "실준공 사례",
+                "theme": "case",
+                "title": f"{title}{area_txt}",
+                "link": link,
+                "message": cleaned,
+            })
+
+        # 2) High-intent evergreen / seasonal themes
+        theme_presets = [
+            {
+                "id": "theme-new-apt",
+                "badge": "신축 입주 인기",
+                "theme": "new_apt",
+                "title": "엄궁·사상·사하 신축 아파트 입주 맞춤 시공 안내",
+                "link": "https://woojin-total-housing.pages.dev/guides/eomgung-thesharp-riomont-new-apartment-interior",
+                "message": (
+                    "신축 아파트 입주 전, 꼭 필요한 공정만 깔끔하게 정리하는 방법!\n\n"
+                    "엄궁 더샵 리오몬트 등 사상·사하·명지 신축 입주 고객님들이 가장 많이 선택하시는 현대리바트 더룸 아이방·맞춤 수납가구, LX하우시스 디아망 도배, 현대L&C 보닥필름, COB 매립등·라인조명까지 2층 쇼룸에서 실물 자재로 한 번에 설계해 드립니다.\n\n"
+                    "▶ 신축 입주 가이드 & 가격 기준: https://woojin-total-housing.pages.dev/guides/eomgung-thesharp-riomont-new-apartment-interior\n"
+                    "▶ 1분 셀프 견적: https://woojin-total-housing.pages.dev/estimate\n"
+                    "▶ 대표전화: 051-311-0141 (부산 사상구 강변대로 570, D동 7호)\n\n"
+                    "#부산신축인테리어 #엄궁인테리어 #우진토탈하우징 #리바트더룸 #보닥필름"
+                ),
+            },
+            {
+                "id": "theme-window-film",
+                "badge": "비용 절감 추천",
+                "theme": "film",
+                "title": "1등급 창호 교체 + 현대L&C 보닥필름 원톤 리폼",
+                "link": "https://woojin-total-housing.pages.dev/estimate",
+                "message": (
+                    "구축 아파트 외풍·결로는 잡고, 예산은 스마트하게 줄이는 조합!\n\n"
+                    "외창은 현대L&C·현대리바트·KCC·이건창호·LX하우시스 5대 브랜드 1등급 로이유리 창호로 단열을 높이고, 상태가 좋은 내창·문틀·싱크대는 현대L&C 보닥필름(경남 총판 직영)으로 원톤 리폼하면 교체 대비 50~70% 비용을 절감할 수 있습니다.\n\n"
+                    "▶ 1분 셀프 견적 확인: https://woojin-total-housing.pages.dev/estimate\n"
+                    "▶ 대표전화 무료 실측: 051-311-0141 (평일 08:30~18:00 / 토 08:30~16:00)\n"
+                    "▶ 2층 예약제 쇼룸: 부산 사상구 강변대로 570, D동 7호\n\n"
+                    "#부산창호교체 #보닥필름 #부산구축인테리어 #우진토탈하우징 #사상구인테리어"
+                ),
+            },
+        ]
+
+        for tp in theme_presets:
+            cleaned, _, _ = _normalize_with_ssot(tp["message"])
+            suggestions.append({**tp, "message": cleaned})
+
+        return {
+            "ok": True,
+            "count": len(suggestions[:limit]),
+            "recommendations": suggestions[:limit],
+        }
+
+    def generate_draft(
+        self,
+        theme: str = "case",
+        project_slug: Optional[str] = None,
+        custom_memo: Optional[str] = None,
+    ) -> Dict[str, Any]:
+        """Auto-generate a quality-gate-verified Facebook post draft by theme or project slug."""
+        theme_key = (theme or "case").strip().lower()
+        memo = (custom_memo or "").strip()
+
+        templates = {
+            "new_apt": (
+                "https://woojin-total-housing.pages.dev/guides/eomgung-thesharp-riomont-new-apartment-interior",
+                "신축 아파트 입주 전 필수 체크! 3D 설계부터 마감까지 원스톱 진행\n\n"
+                "거실 라인조명·COB 매립등, 현대L&C 보닥필름 톤 통일, 현대리바트 더룸 아이방·맞춤가구까지 필요한 공정만 투명하게 설계합니다.",
+                "#부산신축인테리어 #우진토탈하우징 #리바트더룸 #보닥필름 #부산인테리어",
+            ),
+            "window": (
+                "https://woojin-total-housing.pages.dev/guides/busan-apartment-window-sash-comparison",
+                "부산 구축 아파트 1등급 로이유리 창호 5대 브랜드 비교 안내\n\n"
+                "현대L&C · 현대리바트 · KCC · 이건창호 · LX하우시스 5대 브랜드 실물 단면을 2층 쇼룸에서 직접 비교하고 우리 집 예산에 맞는 최적의 단열 창호를 선택하세요.",
+                "#부산창호교체 #1등급창호 #우진토탈하우징 #부산리모델링 #사상구인테리어",
+            ),
+            "bath": (
+                "https://woojin-total-housing.pages.dev/guides/busan-bathroom-remodeling-grade-comparison",
+                "욕실 리모델링, 300×600 표준형부터 600각 포세린·45도 졸리컷 호텔형까지\n\n"
+                "아덱스 방수·현대리바트 바스(본사 직영 최대 3년 A/S)·힘펠 휴젠뜨·아메리칸스탠다드 도기까지 실물 타일과 함께 1:1 맞춤 설계해 드립니다.",
+                "#부산욕실리모델링 #600각포세린 #우진토탈하우징 #현대리바트 #부산인테리어",
+            ),
+            "film": (
+                "https://woojin-total-housing.pages.dev/guides/busan-interior-film-reform-vs-replace",
+                "교체 대비 50~70% 절감! 현대L&C 보닥필름 경남 총판 직영 리폼\n\n"
+                "현관문·방문틀·샷시·싱크대·신발장까지 철거 없이 1~3일 만에 새 집처럼 깔끔한 원톤 마감으로 완성합니다.",
+                "#보닥필름 #인테리어필름 #우진토탈하우징 #부산부분인테리어 #사상구인테리어",
+            ),
+            "case": (
+                "https://woojin-total-housing.pages.dev/projects",
+                "부산·경남·울산 주거·상업·공공 공간 51건+ 실준공 포트폴리오\n\n"
+                "부산 사상구 엄궁동 1층 건자재 도소매 · 2층 예약제 쇼룸을 직접 운영하는 우진토탈하우징(우진인테리어디자인)입니다.",
+                "#부산인테리어 #우진토탈하우징 #부산리모델링 #사상구인테리어 #현대리바트",
+            ),
+        }
+
+        link, body_head, tags = templates.get(theme_key, templates["case"])
+        memo_block = f"\n\n[현장 포인트]\n{memo}" if memo else ""
+        raw_msg = (
+            f"{body_head}{memo_block}\n\n"
+            f"▶ 1분 셀프 견적 확인: https://woojin-total-housing.pages.dev/estimate\n"
+            f"▶ 대표전화: 051-311-0141 (평일 08:30~18:00 / 토 08:30~16:00)\n"
+            f"▶ 위치: 부산 사상구 강변대로 570, D동 7호 (부산건축자재판매단지)\n\n"
+            f"{tags}"
+        )
+        check = self.check_post_draft(raw_msg)
+        return {
+            "ok": True,
+            "theme": theme_key,
+            "link": link,
+            "message": check["cleaned"],
+            "quality": check,
+        }
+

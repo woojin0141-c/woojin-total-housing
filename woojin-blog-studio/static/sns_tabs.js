@@ -1384,6 +1384,7 @@ function renderFacebookOverview(data) {
 }
 
 async function loadFacebookTab() {
+  loadFacebookRecommendations();
   try {
     const res = await fetch("/api/sns/fb/status");
     const data = await res.json();
@@ -1480,5 +1481,78 @@ async function publishFacebookDraft() {
   }
   if (data.ok) {
     loadFacebookTab();
+  }
+}
+
+let fbRecommendationsCache = [];
+
+async function loadFacebookRecommendations() {
+  const grid = document.getElementById("fbRecommendationsGrid");
+  if (!grid) return;
+  try {
+    const res = await fetch("/api/sns/fb/recommendations?limit=5");
+    const data = await res.json();
+    fbRecommendationsCache = data.recommendations || [];
+    if (!fbRecommendationsCache.length) {
+      grid.innerHTML = '<div class="text-muted">추천 게시물이 없습니다.</div>';
+      return;
+    }
+    grid.innerHTML = fbRecommendationsCache
+      .map((item, idx) => {
+        const badge = escapeHtml(item.badge || "추천");
+        const title = escapeHtml(item.title || "");
+        const preview = escapeHtml(String(item.message || "").slice(0, 95)) + "...";
+        return `<div class="card card-surface" style="display:flex; flex-direction:column; justify-content:space-between; gap:8px;">
+          <div>
+            <div style="font-size:11px; font-weight:700; color:#52525b; margin-bottom:4px;">${badge}</div>
+            <div style="font-weight:700; font-size:13px; margin-bottom:6px;">${title}</div>
+            <div class="text-muted" style="font-size:12px; line-height:1.45;">${preview}</div>
+          </div>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button class="btn btn-primary btn-sm" onclick="applyFacebookRecommendation(${idx})">자동 작성</button>
+          </div>
+        </div>`;
+      })
+      .join("");
+  } catch (err) {
+    grid.innerHTML = `<div class="text-muted">추천안 불러오기 실패: ${escapeHtml(err.message || err)}</div>`;
+  }
+}
+
+function applyFacebookRecommendation(idx) {
+  const item = fbRecommendationsCache[idx];
+  if (!item) return;
+  const input = document.getElementById("fbDraftInput");
+  const linkEl = document.getElementById("fbDraftLink");
+  if (input) input.value = item.message || "";
+  if (linkEl && item.link) linkEl.value = item.link;
+  checkFacebookDraft();
+}
+
+async function generateFacebookDraft(theme) {
+  const input = document.getElementById("fbDraftInput");
+  const linkEl = document.getElementById("fbDraftLink");
+  const banner = document.getElementById("fbStatusBanner");
+  try {
+    const res = await fetch("/api/sns/fb/generate-draft", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ theme }),
+    });
+    const data = await res.json();
+    if (data && data.ok) {
+      if (input) input.value = data.message || "";
+      if (linkEl && data.link) linkEl.value = data.link;
+      await checkFacebookDraft();
+      if (banner) {
+        banner.style.display = "block";
+        banner.textContent = "선택한 테마로 페이스북 게시물 초안을 자동 작성했습니다. 확인 후 [공식 API로 바로 발행]을 눌러주세요.";
+      }
+    }
+  } catch (err) {
+    if (banner) {
+      banner.style.display = "block";
+      banner.textContent = `자동 작성 실패: ${err.message || err}`;
+    }
   }
 }
