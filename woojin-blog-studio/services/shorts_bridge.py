@@ -70,7 +70,7 @@ DRIVE_REPORTS_MIRROR_DIR = Path(r"G:\내 드라이브\woojinhome\_shorts_handoff
 DEFAULT_TRACKING_SINCE = "2026-12-26"
 AUTOPILOT_TASK_NAME = "WoojinDailyShortsAutopilot"
 YT_VIDEOS_INSERT_DAILY_CAP = 100
-DAILY_PUBLISH_TARGET = 3
+DAILY_PUBLISH_TARGET = 1
 DEFAULT_DUPLICATE_COOLDOWN_DAYS = 21
 
 
@@ -738,7 +738,7 @@ def _query_windows_autopilot_task() -> Dict[str, Any]:
     return info
 
 
-def _get_db_autopilot_flag(default_val: bool = True) -> bool:
+def _get_db_autopilot_flag(default_val: bool = False) -> bool:
     conn = get_conn()
     try:
         row = conn.execute("SELECT value FROM settings WHERE key = 'shorts_autopilot_enabled'").fetchone()
@@ -849,7 +849,7 @@ def get_shorts_status() -> Dict[str, Any]:
             "lastReactionSyncAt": last_reaction_sync,
             "trackingSince": DEFAULT_TRACKING_SINCE,
             "windowsTask": win_task,
-            "scheduleLabel": "매일 09:17 KST 조회수순 3편 생성 · 3h 간격 API 예약 · 3h마다 반응 수집",
+            "scheduleLabel": "수동 검수 모드 (오토파일럿 중단 · 하루 최대 1편 · 롱폼 발행일 쇼츠 미발행)",
         },
         "quota": {
             "ptDate": yt_st.get("pt_date", dt.datetime.now(PT).strftime("%Y-%m-%d")),
@@ -1015,24 +1015,40 @@ def _ensure_youtube_conversion_footer(
 ) -> str:
     yt_cfg = rules.get("youtube") or {}
     nap = rules.get("nap") or {}
-    conv_url = yt_cfg.get("conversionUrl") or "https://woojin-total-housing.pages.dev/?utm_source=youtube&utm_medium=shorts#reservation"
-    footer_block = yt_cfg.get("conversionFooterBlock") or (
-        "---\n"
-        "▶ 무료 견적 · 2층 쇼룸 상담 예약\n"
-        "https://woojin-total-housing.pages.dev/?utm_source=youtube&utm_medium=shorts#reservation\n"
-        "▶ 대표전화 (부산·경남·울산 시공 & 1층 건자재 도소매): 051-311-0141\n"
-        "▶ 위치: 부산 사상구 강변대로 570, D동 7호 (평일 08:30~18:00 / 토 08:30~16:00)\n"
-        "---"
-    )
-    if is_longform or "utm_medium=longform" in (description or ""):
-        conv_url = conv_url.replace("utm_medium=shorts", "utm_medium=longform")
-        footer_block = footer_block.replace("utm_medium=shorts", "utm_medium=longform")
     phone = nap.get("phone") or "051-311-0141"
     hours_short = nap.get("hoursShort") or "평일 08:30~18:00 / 토 08:30~16:00"
-
+    eff_longform = bool(is_longform or "utm_medium=longform" in (description or ""))
     raw = (description or "").strip()
-    if conv_url in raw and phone in raw and hours_short in raw:
-        return raw
+
+    if eff_longform:
+        conv_url = yt_cfg.get("longformConversionUrl") or "https://woojin-total-housing.pages.dev/estimate?utm_source=youtube&utm_medium=longform"
+        footer_block = yt_cfg.get("longformConversionFooterBlock") or (
+            "---\n"
+            "▶ 1분 셀프 견적 · 2층 쇼룸 무료 상담 예약\n"
+            f"{conv_url}\n"
+            "▶ 대표전화 (부산·경남·울산 시공 & 1층 건자재 도소매): 051-311-0141\n"
+            "▶ 위치: 부산 사상구 강변대로 570, D동 7호 (평일 08:30~18:00 / 토 08:30~16:00)\n"
+            "---"
+        )
+        has_link = (conv_url in raw) or ("woojin-total-housing.pages.dev/estimate" in raw) or ("utm_medium=longform" in raw)
+        if has_link and phone in raw and hours_short in raw:
+            return raw
+    else:
+        footer_block = yt_cfg.get("shortsConversionFooterBlock") or (
+            "---\n"
+            "▶ 풀버전 견적·시공 상세: 화면 하단 [▶ 관련 동영상] 클릭\n"
+            "▶ 1분 셀프 견적·쇼룸 예약: 채널 프로필 첫 번째 링크 (woojin-total-housing.pages.dev)\n"
+            "▶ 대표전화 (부산·경남·울산 시공 & 1층 건자재 도소매): 051-311-0141\n"
+            "▶ 위치: 부산 사상구 강변대로 570, D동 7호 (평일 08:30~18:00 / 토 08:30~16:00)\n"
+            "---"
+        )
+        raw = re.sub(
+            r"https?://woojin-total-housing\.pages\.dev/\?utm_source=youtube&utm_medium=shorts#reservation\s*",
+            "",
+            raw,
+        ).strip()
+        if "관련 동영상" in raw and phone in raw and hours_short in raw:
+            return raw
 
     lines = raw.splitlines()
     tail_tags: List[str] = []

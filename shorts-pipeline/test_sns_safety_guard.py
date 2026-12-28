@@ -397,28 +397,33 @@ class TestSNSSafetyRules(unittest.TestCase):
         self.assertGreater(len(seen_site_combos), 5, "Random studio sites should vary across runs")
 
     # ------------------------------------------------------------------
-    # 9. Mandatory YouTube Conversion Block (UTM Link, Phone, Address, Hours)
+    # 9. Mandatory YouTube Conversion Block (Shorts Related-Video Bridge + Longform Clickable /estimate UTM)
     # ------------------------------------------------------------------
     def test_09_youtube_conversion_footer_always_present_and_safe(self) -> None:
         raw = "명지 34평 욕실 조적욕조 리모델링 전후 비교! #부산인테리어 #욕실리모델링 #보닥필름 #우진토탈하우징 #초과1 #초과2"
         clean_desc, kept = guard.enforce_hashtag_hygiene(raw, platform="youtube", max_tags=5, require_shorts_tag=True)
-        with_footer = guard.ensure_youtube_conversion_footer(clean_desc)
+        with_footer = guard.ensure_youtube_conversion_footer(clean_desc, is_longform=False)
 
-        # Must preserve URL #reservation fragment and NOT count it as a hashtag
-        self.assertIn("https://woojin-total-housing.pages.dev/?utm_source=youtube&utm_medium=shorts#reservation", with_footer)
+        # Shorts: must guide to clickable [▶ 관련 동영상] + NAP/phone without unclickable long Shorts UTM
+        self.assertIn("[▶ 관련 동영상]", with_footer)
+        self.assertNotIn("utm_medium=shorts#reservation", with_footer)
         self.assertIn("051-311-0141", with_footer)
         self.assertIn("부산 사상구 강변대로 570, D동 7호", with_footer)
         self.assertIn("평일 08:30~18:00 / 토 08:30~16:00", with_footer)
         self.assertLessEqual(len(guard.extract_hashtags(with_footer)), 5)
-        self.assertNotIn("#reservation", guard.extract_hashtags(with_footer))
 
-        # Re-running enforce_hashtag_hygiene + ensure_youtube_conversion_footer must be idempotent & keep #reservation intact
+        # Idempotent re-run on Shorts
         clean2, kept2 = guard.enforce_hashtag_hygiene(with_footer, platform="youtube", max_tags=5, require_shorts_tag=True)
-        with_footer2 = guard.ensure_youtube_conversion_footer(clean2)
-        self.assertEqual(with_footer2.count("https://woojin-total-housing.pages.dev/?utm_source=youtube&utm_medium=shorts#reservation"), 1)
+        with_footer2 = guard.ensure_youtube_conversion_footer(clean2, is_longform=False)
+        self.assertEqual(with_footer2.count("[▶ 관련 동영상]"), 1)
         self.assertLessEqual(len(kept2), 5)
 
-        # build_youtube_insert_body automatically embeds the mandatory conversion block
+        # Longform: must guarantee clickable /estimate?utm_source=youtube&utm_medium=longform
+        lf_footer = guard.ensure_youtube_conversion_footer("부산 28평 구축 실제 견적 공개", is_longform=True)
+        self.assertIn("https://woojin-total-housing.pages.dev/estimate?utm_source=youtube&utm_medium=longform", lf_footer)
+        self.assertIn("051-311-0141", lf_footer)
+
+        # build_youtube_insert_body automatically embeds the matching conversion block
         body = yt_up.build_youtube_insert_body(
             title="테스트 쇼츠 제목 #shorts",
             description="짧은 현장 소개",
@@ -426,7 +431,7 @@ class TestSNSSafetyRules(unittest.TestCase):
             publish_at_iso="2026-12-26T09:17:00Z",
         )
         desc_out = body["snippet"]["description"]
-        self.assertIn("https://woojin-total-housing.pages.dev/?utm_source=youtube&utm_medium=shorts#reservation", desc_out)
+        self.assertIn("[▶ 관련 동영상]", desc_out)
         self.assertIn("051-311-0141", desc_out)
         self.assertIn("평일 08:30~18:00 / 토 08:30~16:00", desc_out)
 
@@ -462,8 +467,8 @@ class TestSNSSafetyRules(unittest.TestCase):
         self.assertNotIn("동래점", res["description"])
         self.assertTrue(len(res["legacy_removed"]) >= 1)
 
-        # 3) Mandatory conversion block present
-        self.assertIn("https://woojin-total-housing.pages.dev/?utm_source=youtube&utm_medium=shorts#reservation", res["description"])
+        # 3) Mandatory Shorts bridge block present
+        self.assertIn("[▶ 관련 동영상]", res["description"])
         self.assertIn("051-311-0141", res["description"])
         self.assertIn("평일 08:30~18:00 / 토 08:30~16:00", res["description"])
 
@@ -760,6 +765,32 @@ class TestSNSSafetyRules(unittest.TestCase):
         rupload_calls = [c for c in calls if c[0] == "POST" and "rupload.facebook.com" in c[1]]
         self.assertEqual(len(rupload_calls), 1)
         self.assertEqual(rupload_calls[0][2]["headers"].get("offset"), "0")
+
+    def test_14_recovery_1perday_and_longform_day_shorts_block(self) -> None:
+        """Verify 2026-12-28 recovery standard: max 1/day and zero Shorts on Longform publish/upload KST days."""
+        now_utc = dt.datetime(2026, 12, 28, 3, 0, tzinfo=dt.timezone.utc)  # 2026-12-28 12:00 KST
+        st = guard.load_safety_state(self.state_path)
+        self.assertEqual(st["youtube"]["channel_maturity"], "recovery_1perday")
+
+        # Record a longform uploaded today KST
+        guard.record_youtube_upload_success(
+            st,
+            slug="jangrim-28py-longform",
+            caption="부산 사하구 28평 구축 실제 견적 공개",
+            hashtags=["#우진토탈하우징"],
+            video_id="LF_TEST_01",
+            now_utc=now_utc - dt.timedelta(hours=4),
+            is_longform=True,
+        )
+        # Shorts on the same KST day MUST be blocked!
+        with self.assertRaises(guard.SafetyBlockError) as ctx:
+            guard.precheck_youtube_upload(st, now_utc=now_utc, is_longform=False)
+        self.assertIn("롱폼 발행일 쇼츠 미발행", str(ctx.exception))
+
+        # Next KST day (still within 24h? push +26h so both next KST day & >24h) -> Shorts allowed!
+        next_day_utc = now_utc + dt.timedelta(hours=26)
+        ok = guard.precheck_youtube_upload(st, now_utc=next_day_utc, is_longform=False)
+        self.assertTrue(ok["notify_subscribers"])
 
 
 if __name__ == "__main__":

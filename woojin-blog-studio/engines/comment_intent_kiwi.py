@@ -28,6 +28,42 @@ DEFAULT_INQUIRY_KEYWORDS = [
 HIGH_INTENT_KEYWORDS = {"견적", "비용", "가격", "평수", "평형", "연락", "쇼룸", "시공"}
 QUESTION_CUES = ("?", "얼마", "궁금", "알려주", "가능한가요", "가능할까요", "문의", "상담", "부탁", "어떻게", "어디서", "몇평", "몇 평")
 
+OWN_CHANNEL_IDS = {"UCf65LLL4mbrToK67peWgi2g"}
+OWN_AUTHOR_ALIASES = {
+    "@인실반",
+    "인실반",
+    "@인테리어실무반",
+    "인테리어실무반",
+    "@insil_van",
+    "insil_van",
+    "우진토탈하우징",
+    "우진인테리어디자인",
+    "우진디자인",
+}
+OWN_CTA_SIGNATURES = (
+    "051-311-0141",
+    "woojin-total-housing.pages.dev",
+    "강변대로 570",
+    "2층 쇼룸 상담 예약",
+    "무료 견적 · 2층 쇼룸",
+)
+
+
+def _is_own_channel_cta_comment(author: str, author_channel_id: str, text: str) -> bool:
+    """
+    Detect Woojin/@인실반 own pinned CTA comments for analytics-only exclusion
+    (NEVER deletes actual YouTube/Instagram comments).
+    """
+    if author_channel_id and author_channel_id.strip() in OWN_CHANNEL_IDS:
+        return True
+    norm_author = (author or "").strip().lower()
+    if norm_author and (norm_author in OWN_AUTHOR_ALIASES or norm_author.lstrip("@") in OWN_AUTHOR_ALIASES):
+        return True
+    # Fallback signature check for own pinned CTA blocks when author metadata is omitted
+    if sum(1 for sig in OWN_CTA_SIGNATURES if sig in (text or "")) >= 2:
+        return True
+    return False
+
 
 def _extract_morphemes(text: str, kiwi_inst: Any) -> List[str]:
     if not text:
@@ -44,17 +80,22 @@ def _extract_morphemes(text: str, kiwi_inst: Any) -> List[str]:
 def classify_inquiry_comments(
     comments: Iterable[Any],
     config: Optional[dict] = None,
+    *,
+    exclude_own_channel: bool = True,
 ) -> Dict[str, Any]:
     """
     Reuse the single global Kiwi(num_workers=4) singleton from `core.analyzer`
     to detect real construction/interior inquiry intent in YouTube & Instagram comments.
-    Accepts list of strings or dicts with {'text': ..., 'author': ..., 'id': ...}.
+    Accepts list of strings or dicts with {'text': ..., 'author': ..., 'authorChannelId': ..., 'id': ...}.
+    When `exclude_own_channel=True` (default), filters out @인실반 own pinned CTA comments
+    from analytics statistics only (never modifies/deletes live comments).
     """
     kiwi_inst, morph_engine = init_kiwi_singleton()
     cfg = config or load_sns_config()
     keywords = list(cfg.get("comment_intent", {}).get("inquiry_keywords", DEFAULT_INQUIRY_KEYWORDS))
 
     total = 0
+    excluded_own_count = 0
     matched_items: List[Dict[str, Any]] = []
     high_intent_count = 0
     keyword_hits: Dict[str, int] = {}
@@ -63,13 +104,18 @@ def classify_inquiry_comments(
         if isinstance(raw, dict):
             text = str(raw.get("text") or raw.get("comment") or "").strip()
             author = str(raw.get("author") or "")
+            author_channel_id = str(raw.get("authorChannelId") or "")
             cid = str(raw.get("id") or "")
         else:
             text = str(raw or "").strip()
             author = ""
+            author_channel_id = ""
             cid = ""
 
         if not text:
+            continue
+        if exclude_own_channel and _is_own_channel_cta_comment(author, author_channel_id, text):
+            excluded_own_count += 1
             continue
         total += 1
 
@@ -123,6 +169,7 @@ def classify_inquiry_comments(
     return {
         "morphEngine": morph_engine,
         "totalComments": total,
+        "excludedOwnCommentsCount": excluded_own_count,
         "inquiryCount": inquiry_count,
         "highIntentCount": high_intent_count,
         "inquiryRatioPct": ratio_pct,

@@ -182,27 +182,33 @@ def job_shorts_upload_queue_processor() -> Dict[str, Any]:
 
 
 def job_shorts_daily_views_autopilot(db_path: Optional[str] = None) -> Dict[str, Any]:
-    """Daily at 09:17 KST: when autopilot ON & today < 3, launch views-ranked 3-video generation + official API upload."""
+    """Daily at 09:17 KST: guarded autopilot (default OFF; when manually enabled, max 1/day and skipped on longform publish days)."""
     try:
-        from services.shorts_bridge import get_shorts_status, start_shorts_render_job
+        from services.shorts_bridge import _load_safety_state, get_shorts_status, start_shorts_render_job
         st = get_shorts_status()
         ap = st.get("autopilot") or {}
         if not ap.get("enabled"):
             return {"ok": True, "skipped": True, "reason": "autopilot_disabled"}
         if (st.get("safety") or {}).get("youtubeStatus") != "active":
             return {"ok": True, "skipped": True, "reason": "youtube_circuit_breaker_paused"}
+        # Longform-day Shorts protection (2026-12-28 recovery standard)
+        today_kst = datetime.now(KST).strftime("%Y-%m-%d")
+        safety_state = _load_safety_state()
+        lf_dates = set(str(x) for x in ((safety_state.get("youtube") or {}).get("longform_dates_kst") or []))
+        if today_kst in lf_dates:
+            return {"ok": True, "skipped": True, "reason": f"longform_publish_day_protected ({today_kst})"}
+        daily_cap = min(1, max(1, int(ap.get("dailyTarget") or 1)))
         already = max(int(ap.get("todayPublished") or 0), int(ap.get("todayGenerated") or 0))
-        if already >= int(ap.get("dailyTarget") or 3):
-            return {"ok": True, "skipped": True, "reason": f"daily_target_reached ({already}/3)"}
-        remaining = max(1, min(3, int(ap.get("dailyTarget") or 3) - already))
+        if already >= daily_cap:
+            return {"ok": True, "skipped": True, "reason": f"daily_target_reached ({already}/{daily_cap})"}
         job = start_shorts_render_job(
             mode="views_rank_pack",
             platform_target="all",
-            count=remaining,
-            auto_upload=True,
+            count=1,
+            auto_upload=False,  # 2026-12-28 recovery standard: human review before publish
         )
-        logger.info("[SNS Scheduler] daily views autopilot started: job=%s count=%s", job.get("jobId"), remaining)
-        return {"ok": True, "started": True, "jobId": job.get("jobId"), "count": remaining}
+        logger.info("[SNS Scheduler] daily shorts draft started: job=%s count=1", job.get("jobId"))
+        return {"ok": True, "started": True, "jobId": job.get("jobId"), "count": 1}
     except Exception as exc:
         logger.warning("[SNS Scheduler] daily views autopilot failed: %s", exc)
         return {"ok": False, "error": str(exc)}

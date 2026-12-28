@@ -59,6 +59,7 @@ from sns_safety_guard import (
 SCOPES = [
     "https://www.googleapis.com/auth/youtube.upload",
     "https://www.googleapis.com/auth/youtube.force-ssl",
+    "https://www.googleapis.com/auth/yt-analytics.readonly",
 ]
 DEFAULT_SECRETS = HERE / "client_secrets.json"
 DRIVE_SECRETS = Path(r"G:\내 드라이브\woojinhome\_shorts_handoff\client_secrets.json")
@@ -310,23 +311,25 @@ def upload_video(
             save_audit_on_block=True,
         )
 
-    # 3) Quota, daily/weekly cap, spacing, and circuit breaker gate
+    # 3) Quota, daily/weekly cap, spacing, longform-day Shorts protection, and circuit breaker gate
+    publish_at_iso, publish_kst = _resolve_safe_publish_at(
+        publish_at,
+        slot_index=slot_index,
+        strict_publish_at=strict_publish_at,
+    )
     units_needed = YT_INSERT_UNIT_COST + (YT_COMMENT_UNIT_COST if comment_text.strip() else 0)
     gate = precheck_youtube_upload(
         state,
         units_needed=units_needed,
         allow_over_three_silent=allow_over_three_silent,
+        is_longform=eff_longform,
+        publish_at_utc=publish_at_iso,
     )
     eff_notify = gate["notify_subscribers"] if notify_subscribers is None else (notify_subscribers and gate["notify_subscribers"])
 
     # 4) Enforce mandatory private + publishAt (6~24h ahead, jittered, non-overnight)
     if privacy != "private":
         print(f"[Safety Guard] 요청된 privacy='{privacy}' -> 규칙 제3조에 따라 'private + 6~24h publishAt'으로 강제 전환")
-    publish_at_iso, publish_kst = _resolve_safe_publish_at(
-        publish_at,
-        slot_index=slot_index,
-        strict_publish_at=strict_publish_at,
-    )
 
     body = build_youtube_insert_body(
         title=title,
@@ -427,6 +430,7 @@ def upload_video(
         file_name=video_file.name,
         title=title,
         publish_at_utc=publish_at_iso,
+        is_longform=eff_longform,
     )
     save_safety_state(state, state_path)
 

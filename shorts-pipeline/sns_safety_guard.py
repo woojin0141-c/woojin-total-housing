@@ -107,7 +107,7 @@ def next_pt_midnight_utc(now_utc: dt.datetime | None = None) -> dt.datetime:
 def _default_state() -> dict[str, Any]:
     return {
         "youtube": {
-            "channel_maturity": "stable",  # "new" (1/day, 5/week) or "stable" (max 3/day)
+            "channel_maturity": "recovery_1perday",  # "recovery_1perday" (1/day, no shorts on longform day), "new" (1/day, 5/week), or "stable" (max 3/day)
             "status": "active",  # active | paused_until | kill_switch
             "paused_until_utc": None,
             "pause_reason": "",
@@ -115,6 +115,7 @@ def _default_state() -> dict[str, Any]:
             "pt_videos_insert_count": 0,
             "pt_units_used": 0,
             "upload_timestamps_utc": [],
+            "longform_dates_kst": [],
             "consecutive_zero_feed_impressions": 0,
             "recent_captions": [],
             "recent_hashtag_sets": [],
@@ -282,9 +283,12 @@ def precheck_youtube_upload(
     units_needed: int = YT_INSERT_UNIT_COST,
     now_utc: dt.datetime | None = None,
     allow_over_three_silent: bool = False,
+    is_longform: bool = False,
+    publish_at_utc: str = "",
 ) -> dict[str, Any]:
     """
-    Validate YouTube circuit breaker, PT quota bucket, daily/weekly cap, and 3h min spacing.
+    Validate YouTube circuit breaker, PT quota bucket, daily/weekly cap,
+    longform-day Shorts protection (2026-12-28 recovery rule), and 3h min spacing.
     Returns recommended flags: {"notify_subscribers": bool, "daily_count_so_far": int}.
     """
     now = now_utc or _now_utc()
@@ -301,9 +305,35 @@ def precheck_youtube_upload(
     stamps = [t for t in (_parse_iso(s) for s in yt.get("upload_timestamps_utc", [])) if t is not None]
     recent_24h = [t for t in stamps if (now - t) < dt.timedelta(hours=24)]
     recent_7d = [t for t in stamps if (now - t) < dt.timedelta(days=7)]
-    maturity = yt.get("channel_maturity", "stable")
+    maturity = yt.get("channel_maturity", "recovery_1perday")
 
-    if maturity == "new":
+    # Longform-day Shorts protection: never let Shorts steal notification slots on a Longform publish/upload KST day
+    if not is_longform:
+        today_kst = _kst_date_str(now)
+        target_kst = today_kst
+        pub_dt = _parse_iso(publish_at_utc) if publish_at_utc else None
+        if pub_dt is not None:
+            target_kst = _kst_date_str(pub_dt)
+        lf_dates = set(str(x) for x in (yt.get("longform_dates_kst") or []) if x)
+        for rec in state.get("uploaded_registry") or []:
+            if not isinstance(rec, dict) or rec.get("platform") != "youtube" or not rec.get("is_longform"):
+                continue
+            for ts_key in ("uploaded_at_utc", "publish_at_utc"):
+                t_rec = _parse_iso(rec.get(ts_key))
+                if t_rec is not None:
+                    lf_dates.add(_kst_date_str(t_rec))
+        if today_kst in lf_dates or target_kst in lf_dates:
+            raise SafetyBlockError(
+                f"[롱폼 발행일 쇼츠 미발행 규칙] 롱폼 발행/업로드 당일({today_kst if today_kst in lf_dates else target_kst})은 "
+                "구독자 알림·초기 시드 집중 보호를 위해 쇼츠 업로드를 차단합니다."
+            )
+
+    if maturity == "recovery_1perday":
+        if len(recent_24h) >= 1 and not allow_over_three_silent:
+            raise SafetyBlockError("[YouTube 회생 표준 일일 상한] 하루 최대 1편 발행 엄수 (알림 상한·시청 집중 보호)")
+        if len(recent_7d) >= 5 and not allow_over_three_silent:
+            raise SafetyBlockError("[YouTube 회생 표준 주간 상한] 주 5편 초과 차단 (롱폼 1편 + 쇼츠 3~4편 리듬 준수)")
+    elif maturity == "new":
         if len(recent_24h) >= 1:
             raise SafetyBlockError("[YouTube 신규 채널 상한] 일 1회 초과 차단")
         if len(recent_7d) >= 5:
@@ -335,6 +365,7 @@ def record_youtube_upload_success(
     file_name: str = "",
     title: str = "",
     publish_at_utc: str = "",
+    is_longform: bool = False,
 ) -> None:
     now = now_utc or _now_utc()
     yt = state["youtube"]
@@ -342,6 +373,13 @@ def record_youtube_upload_success(
     yt["pt_units_used"] = int(yt.get("pt_units_used", 0)) + units_used
     yt.setdefault("upload_timestamps_utc", []).append(_iso(now))
     yt["upload_timestamps_utc"] = yt["upload_timestamps_utc"][-40:]
+    if is_longform:
+        lf_dates = list(yt.get("longform_dates_kst") or [])
+        lf_dates.append(_kst_date_str(now))
+        pub_dt = _parse_iso(publish_at_utc) if publish_at_utc else None
+        if pub_dt is not None:
+            lf_dates.append(_kst_date_str(pub_dt))
+        yt["longform_dates_kst"] = list(dict.fromkeys(lf_dates))[-30:]
     yt.setdefault("recent_captions", []).append(caption[:240])
     yt["recent_captions"] = yt["recent_captions"][-10:]
     yt.setdefault("recent_hashtag_sets", []).append(sorted({h.lower() for h in hashtags}))
@@ -357,9 +395,15 @@ def record_youtube_upload_success(
         "video_sha256": video_sha256 or "",
         "uploaded_at_utc": _iso(now),
         "publish_at_utc": publish_at_utc or "",
+        "is_longform": bool(is_longform),
     })
     state["uploaded_registry"] = state["uploaded_registry"][-300:]
-    _append_audit(state, "youtube", "upload_success", f"slug={slug} video_id={video_id or '-'} units={units_used}")
+    _append_audit(
+        state,
+        "youtube",
+        "upload_success",
+        f"slug={slug} video_id={video_id or '-'} longform={int(bool(is_longform))} units={units_used}",
+    )
 
 
 def precheck_instagram_publish(
@@ -469,15 +513,25 @@ def record_instagram_publish_success(
 # ---------------------------------------------------------------------------
 QUALITY_RULES_PATH = Path(__file__).resolve().parent.parent / "config" / "woojin_quality_rules.json"
 
-YOUTUBE_CONVERSION_URL = "https://woojin-total-housing.pages.dev/?utm_source=youtube&utm_medium=shorts#reservation"
-YOUTUBE_CONVERSION_FOOTER_BLOCK = (
+YOUTUBE_LONGFORM_CONVERSION_URL = "https://woojin-total-housing.pages.dev/estimate?utm_source=youtube&utm_medium=longform"
+YOUTUBE_LONGFORM_FOOTER_BLOCK = (
     "---\n"
-    "▶ 무료 견적 · 2층 쇼룸 상담 예약\n"
-    f"{YOUTUBE_CONVERSION_URL}\n"
+    "▶ 1분 셀프 견적 · 2층 쇼룸 무료 상담 예약\n"
+    f"{YOUTUBE_LONGFORM_CONVERSION_URL}\n"
     "▶ 대표전화 (부산·경남·울산 시공 & 1층 건자재 도소매): 051-311-0141\n"
     "▶ 위치: 부산 사상구 강변대로 570, D동 7호 (평일 08:30~18:00 / 토 08:30~16:00)\n"
     "---"
 )
+YOUTUBE_SHORTS_FOOTER_BLOCK = (
+    "---\n"
+    "▶ 풀버전 견적·시공 상세: 화면 하단 [▶ 관련 동영상] 클릭\n"
+    "▶ 1분 셀프 견적·쇼룸 예약: 채널 프로필 첫 번째 링크 (woojin-total-housing.pages.dev)\n"
+    "▶ 대표전화 (부산·경남·울산 시공 & 1층 건자재 도소매): 051-311-0141\n"
+    "▶ 위치: 부산 사상구 강변대로 570, D동 7호 (평일 08:30~18:00 / 토 08:30~16:00)\n"
+    "---"
+)
+YOUTUBE_CONVERSION_URL = YOUTUBE_LONGFORM_CONVERSION_URL
+YOUTUBE_CONVERSION_FOOTER_BLOCK = YOUTUBE_SHORTS_FOOTER_BLOCK
 
 _DEFAULT_QUALITY_RULES: dict[str, Any] = {
     "version": "4.0.0",
@@ -596,27 +650,36 @@ def ensure_youtube_conversion_footer(
     is_longform: bool = False,
 ) -> str:
     """
-    Idempotently guarantee the mandatory Woojin conversion block (homepage UTM reservation URL,
-    phone 051-311-0141, address & business hours) is included in every newly generated/uploaded
-    YouTube description without duplicating it. Respects `utm_medium=longform` for longform videos.
+    Idempotently guarantee the Woojin conversion block for YouTube without duplicating it:
+    - Shorts (`is_longform=False`): YouTube disables external URL clicks in Shorts descriptions,
+      so guide viewers to the clickable [▶ 관련 동영상] (Related Video -> Longform) & profile link + NAP/phone.
+    - Longform (`is_longform=True`): Include clickable `/estimate?utm_source=youtube&utm_medium=longform` URL + NAP/phone.
     """
     cfg = rules or load_woojin_quality_rules()
     yt_cfg = cfg.get("youtube") or {}
     nap_cfg = cfg.get("nap") or {}
-    conv_url = yt_cfg.get("conversionUrl") or YOUTUBE_CONVERSION_URL
-    footer_block = yt_cfg.get("conversionFooterBlock") or YOUTUBE_CONVERSION_FOOTER_BLOCK
-    if is_longform or "utm_medium=longform" in (description or ""):
-        conv_url = conv_url.replace("utm_medium=shorts", "utm_medium=longform")
-        footer_block = footer_block.replace("utm_medium=shorts", "utm_medium=longform")
     phone = nap_cfg.get("phone") or "051-311-0141"
     hours_short = nap_cfg.get("hoursShort") or "평일 08:30~18:00 / 토 08:30~16:00"
 
+    eff_longform = bool(is_longform or "utm_medium=longform" in (description or ""))
     raw = (description or "").strip()
-    has_url = conv_url in raw
-    has_phone = phone in raw
-    has_hours = hours_short in raw
-    if has_url and has_phone and has_hours:
-        return raw
+
+    if eff_longform:
+        conv_url = yt_cfg.get("longformConversionUrl") or YOUTUBE_LONGFORM_CONVERSION_URL
+        footer_block = yt_cfg.get("longformConversionFooterBlock") or YOUTUBE_LONGFORM_FOOTER_BLOCK
+        has_link = (conv_url in raw) or ("woojin-total-housing.pages.dev/estimate" in raw) or ("utm_medium=longform" in raw)
+        if has_link and phone in raw and hours_short in raw:
+            return raw
+    else:
+        footer_block = yt_cfg.get("shortsConversionFooterBlock") or YOUTUBE_SHORTS_FOOTER_BLOCK
+        # Strip legacy unclickable long Shorts UTM line so Shorts description stays clean
+        raw = re.sub(
+            r"https?://woojin-total-housing\.pages\.dev/\?utm_source=youtube&utm_medium=shorts#reservation\s*",
+            "",
+            raw,
+        ).strip()
+        if "관련 동영상" in raw and phone in raw and hours_short in raw:
+            return raw
 
     # Insert conversion block cleanly above any trailing standalone hashtag line
     lines = raw.splitlines()

@@ -110,6 +110,62 @@ def test_youtube_cohort_split_and_forbidden_search_list(tmp_path):
     assert q["buckets"]["videos_insert"]["limit"] == 100
 
 
+def test_youtube_own_channel_comment_excluded_and_reporting_jobs(tmp_path):
+    # 1) @인실반 own pinned CTA comments must be excluded from inquiry count without deleting comments
+    sample_comments = [
+        {
+            "id": "c_own_1",
+            "author": "@인실반",
+            "authorChannelId": "UCf65LLL4mbrToK67peWgi2g",
+            "text": "무료 견적 · 2층 쇼룸 상담 예약 https://woojin-total-housing.pages.dev 051-311-0141",
+        },
+        {
+            "id": "c_viewer_1",
+            "author": "@톤초이",
+            "authorChannelId": "UC_VIEWER_999",
+            "text": "24평 올수리 예산 얼마 잡아야할까요? 문의는 어디로?",
+        },
+    ]
+    res = classify_inquiry_comments(sample_comments)
+    assert res["excludedOwnCommentsCount"] == 1
+    assert res["totalComments"] == 1
+    assert res["inquiryCount"] == 1
+    assert res["matchedComments"][0]["author"] == "@톤초이"
+
+    # 2) YouTube Reporting API job auto-creation & SHORTS_CONTENT_LINKS mocked verification
+    db_path = _init_tmp_db(tmp_path)
+    created_types = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        url = str(request.url)
+        if "youtubeanalytics.googleapis.com" in url and "SHORTS_CONTENT_LINKS" in url:
+            return httpx.Response(
+                200,
+                json={
+                    "columnHeaders": [{"name": "video"}, {"name": "views"}, {"name": "estimatedMinutesWatched"}],
+                    "rows": [["aH-qlcKIma8", 42, 118.5]],
+                },
+            )
+        if "youtubereporting.googleapis.com/v1/jobs" in url and request.method == "GET":
+            return httpx.Response(200, json={"jobs": [{"id": "job_basic_1", "reportTypeId": "channel_reach_basic_a1"}]})
+        if "youtubereporting.googleapis.com/v1/jobs" in url and request.method == "POST":
+            body = json.loads(request.content.decode("utf-8"))
+            created_types.append(body.get("reportTypeId"))
+            return httpx.Response(200, json={"id": "job_comb_2", "reportTypeId": body.get("reportTypeId")})
+        return httpx.Response(404, json={"error": {"code": 404, "message": "not found"}})
+
+    transport = httpx.MockTransport(handler)
+    with httpx.Client(transport=transport) as client:
+        col = YouTubeCollector(api_key="TEST_KEY", oauth_token="TEST_OAUTH", db_path=db_path, http_client=client)
+        sl = col.fetch_analytics_shorts_content_links("2026-12-01", "2026-12-28")
+        assert sl["aH-qlcKIma8"]["shorts_content_links_views"] == 42
+        jobs_res = col.ensure_reporting_jobs()
+        assert jobs_res["ok"] is True
+        assert jobs_res["jobs"]["channel_reach_basic_a1"]["status"] == "existing"
+        assert jobs_res["jobs"]["channel_reach_combined_a1"]["status"] == "created"
+        assert created_types == ["channel_reach_combined_a1"]
+
+
 # =============================================================================
 # 2. W-YT Index Own (100pt) & Competitor Normalized (75 -> 100pt) Scoring Tests
 # =============================================================================

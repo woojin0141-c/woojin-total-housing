@@ -287,6 +287,92 @@ def parse_reporting_reach_csv(csv_text: str) -> Dict[str, Dict[str, float]]:
     return result
 
 
+REQUIRED_ANALYTICS_SCOPE = "https://www.googleapis.com/auth/yt-analytics.readonly"
+FORBIDDEN_ANALYTICS_SCOPES = {"https://www.googleapis.com/auth/yt-analytics-monetary.readonly"}
+DEFAULT_ANALYTICS_TOKEN_CANDIDATES = (
+    os.path.join(STUDIO_DIR, "secrets", "youtube_analytics_token.json"),
+    os.path.join(os.path.dirname(STUDIO_DIR), "shorts-pipeline", "youtube_token.json"),
+)
+
+
+def _load_or_refresh_oauth_token_from_file(
+    token_path: Optional[str] = None,
+    http_client: Optional[httpx.Client] = None,
+) -> Tuple[str, Dict[str, Any]]:
+    """
+    Load an OAuth 2.0 token JSON that includes `yt-analytics.readonly` and refresh it via
+    Google's token endpoint if expired. Never requests `yt-analytics-monetary.readonly`.
+    Returns (access_token, meta_dict).
+    """
+    candidates = [token_path] if token_path else list(DEFAULT_ANALYTICS_TOKEN_CANDIDATES)
+    for raw_p in candidates:
+        if not raw_p or not os.path.exists(raw_p):
+            continue
+        try:
+            with open(raw_p, "r", encoding="utf-8-sig") as f:
+                data = json.load(f)
+        except Exception:
+            continue
+        scopes = [str(s) for s in (data.get("scopes") or [])]
+        if REQUIRED_ANALYTICS_SCOPE not in scopes:
+            continue
+        token = str(data.get("token") or data.get("access_token") or "").strip()
+        refresh_token = str(data.get("refresh_token") or "").strip()
+        client_id = str(data.get("client_id") or "").strip()
+        client_secret = str(data.get("client_secret") or "").strip()
+        token_uri = str(data.get("token_uri") or "https://oauth2.googleapis.com/token").strip()
+        expiry_raw = str(data.get("expiry") or "").strip()
+
+        needs_refresh = not token
+        if expiry_raw and not needs_refresh:
+            try:
+                exp_dt = datetime.fromisoformat(expiry_raw.replace("Z", "+00:00"))
+                if exp_dt.tzinfo is None:
+                    exp_dt = exp_dt.replace(tzinfo=timezone.utc)
+                if exp_dt <= datetime.now(timezone.utc):
+                    needs_refresh = True
+            except Exception:
+                pass
+
+        if needs_refresh and refresh_token and client_id and client_secret:
+            client = http_client or httpx.Client(http1=True, http2=False, timeout=15.0)
+            close_after = http_client is None
+            try:
+                r = client.post(
+                    token_uri,
+                    data={
+                        "client_id": client_id,
+                        "client_secret": client_secret,
+                        "refresh_token": refresh_token,
+                        "grant_type": "refresh_token",
+                    },
+                )
+                if r.status_code == 200:
+                    payload = r.json()
+                    new_tok = str(payload.get("access_token") or "").strip()
+                    if new_tok:
+                        token = new_tok
+                        data["token"] = new_tok
+                        exp_sec = int(payload.get("expires_in") or 3500)
+                        new_exp = datetime.now(timezone.utc).timestamp() + max(60, exp_sec - 60)
+                        data["expiry"] = datetime.fromtimestamp(new_exp, tz=timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+                        try:
+                            with open(raw_p, "w", encoding="utf-8") as wf:
+                                json.dump(data, wf, ensure_ascii=False, indent=2)
+                        except Exception:
+                            pass
+            except Exception:
+                pass
+            finally:
+                if close_after:
+                    client.close()
+
+        if token:
+            return token, {"tokenPath": raw_p, "scopes": scopes, "refreshed": needs_refresh}
+
+    return "", {"tokenPath": "", "scopes": [], "refreshed": False}
+
+
 class YouTubeCollector:
     """
     YouTube Data API v3 + Analytics API + Reporting API collector with strict
@@ -300,26 +386,45 @@ class YouTubeCollector:
         db_path: Optional[str] = None,
         config: Optional[dict] = None,
         http_client: Optional[httpx.Client] = None,
+        oauth_token_path: Optional[str] = None,
     ):
         self.api_key = (api_key if api_key is not None else os.getenv("YOUTUBE_API_KEY", "")).strip()
-        self.oauth_token = (oauth_token if oauth_token is not None else os.getenv("YOUTUBE_OAUTH_TOKEN", "")).strip()
         self.oauth_client_secret_path = (os.getenv("YOUTUBE_OAUTH_CLIENT_SECRET_PATH") or "").strip()
+        self.oauth_token_path = (oauth_token_path or os.getenv("YOUTUBE_ANALYTICS_TOKEN_PATH") or "").strip()
         self.db_path = db_path
         self.config = config or load_sns_config()
         self._http_client = http_client
+        self._oauth_meta: Dict[str, Any] = {"tokenPath": "", "scopes": [], "refreshed": False}
+
+        explicit_tok = (oauth_token if oauth_token is not None else os.getenv("YOUTUBE_OAUTH_TOKEN", "")).strip()
+        if explicit_tok:
+            self.oauth_token = explicit_tok
+        else:
+            loaded_tok, meta = _load_or_refresh_oauth_token_from_file(
+                self.oauth_token_path or None,
+                http_client=http_client,
+            )
+            self.oauth_token = loaded_tok
+            self._oauth_meta = meta
 
     def _resolved_oauth_secret_path(self) -> str:
         raw = self.oauth_client_secret_path
         if not raw:
-            return ""
+            default_sec = os.path.join(STUDIO_DIR, "secrets", "youtube_client_secret.json")
+            return default_sec if os.path.exists(default_sec) else ""
         return raw if os.path.isabs(raw) else os.path.join(STUDIO_DIR, raw)
 
-    def is_configured(self) -> Dict[str, bool]:
+    def is_configured(self) -> Dict[str, Any]:
         sec_path = self._resolved_oauth_secret_path()
         return {
             "dataApiConfigured": bool(self.api_key),
             "analyticsOAuthConfigured": bool(self.oauth_token),
+            "analyticsScopesReady": bool(self.oauth_token) and (
+                REQUIRED_ANALYTICS_SCOPE in (self._oauth_meta.get("scopes") or [])
+                or not self._oauth_meta.get("tokenPath")
+            ),
             "oauthClientSecretPresent": bool(sec_path and os.path.exists(sec_path)),
+            "analyticsTokenPath": self._oauth_meta.get("tokenPath") or "",
         }
 
     def _get(
@@ -495,8 +600,8 @@ class YouTubeCollector:
 
     def fetch_analytics_video_metrics(self, start_date: str, end_date: str) -> Dict[str, dict]:
         """
-        YouTube Analytics API: engagedViews, views, averageViewPercentage, subscribersGained.
-        Requires OAuth2 bearer token.
+        YouTube Analytics API: engagedViews, views, averageViewDuration, averageViewPercentage, subscribersGained.
+        Requires OAuth2 bearer token with `yt-analytics.readonly` (never monetary scope).
         """
         if not self.oauth_token:
             return {}
@@ -508,7 +613,7 @@ class YouTubeCollector:
                 "startDate": start_date,
                 "endDate": end_date,
                 "dimensions": "video",
-                "metrics": "engagedViews,views,averageViewPercentage,subscribersGained",
+                "metrics": "engagedViews,views,averageViewDuration,averageViewPercentage,subscribersGained",
                 "maxResults": 200,
                 "sort": "-views",
             },
@@ -525,10 +630,112 @@ class YouTubeCollector:
                 out[vid] = {
                     "engaged_views": _to_int(rec.get("engagedViews")),
                     "views": _to_int(rec.get("views")),
+                    "avg_watch_time_sec": _to_float(rec.get("averageViewDuration")),
                     "avg_view_pct": _to_float(rec.get("averageViewPercentage")),
                     "follows_gained": _to_int(rec.get("subscribersGained")),
                 }
         return out
+
+    def fetch_analytics_shorts_content_links(self, start_date: str, end_date: str) -> Dict[str, dict]:
+        """
+        YouTube Analytics API (2026-12-03 update): track Shorts -> Longform clicks via
+        `insightTrafficSourceType==SHORTS_CONTENT_LINKS`.
+        """
+        if not self.oauth_token:
+            return {}
+        data = self._get(
+            "youtubeAnalytics.reports.query(SHORTS_CONTENT_LINKS)",
+            YOUTUBE_ANALYTICS_BASE,
+            params={
+                "ids": "channel==MINE",
+                "startDate": start_date,
+                "endDate": end_date,
+                "dimensions": "video",
+                "filters": "insightTrafficSourceType==SHORTS_CONTENT_LINKS",
+                "metrics": "views,estimatedMinutesWatched",
+                "maxResults": 200,
+                "sort": "-views",
+            },
+            headers={"Authorization": f"Bearer {self.oauth_token}"},
+            quota_bucket="daily_default",
+            quota_cost=1,
+        )
+        headers = [h.get("name") for h in data.get("columnHeaders") or []]
+        out: Dict[str, dict] = {}
+        for row in data.get("rows") or []:
+            rec = dict(zip(headers, row))
+            vid = str(rec.get("video") or "")
+            if vid:
+                out[vid] = {
+                    "shorts_content_links_views": _to_int(rec.get("views")) or 0,
+                    "shorts_content_links_watch_min": _to_float(rec.get("estimatedMinutesWatched")) or 0.0,
+                }
+        return out
+
+    def ensure_reporting_jobs(
+        self,
+        report_types: Tuple[str, ...] = ("channel_reach_basic_a1", "channel_reach_combined_a1"),
+    ) -> Dict[str, Any]:
+        """
+        Ensure YouTube Reporting API jobs exist for impressions & CTR (`channel_reach_basic_a1`
+        and `channel_reach_combined_a1`). First report file takes up to 48h after creation.
+        """
+        if not self.oauth_token:
+            return {
+                "ok": False,
+                "error": "yt-analytics.readonly OAuth 토큰이 개통되지 않았습니다. authorize_youtube_analytics.py를 먼저 실행하세요.",
+                "jobs": {},
+            }
+        headers = {"Authorization": f"Bearer {self.oauth_token}"}
+        existing_data = self._get(
+            "youtubeReporting.jobs.list",
+            f"{YOUTUBE_REPORTING_BASE}/jobs",
+            params={},
+            headers=headers,
+            quota_bucket="daily_default",
+            quota_cost=1,
+        )
+        by_type = {
+            str(j.get("reportTypeId") or ""): j
+            for j in (existing_data.get("jobs") or [])
+            if j.get("reportTypeId")
+        }
+
+        client = self._http_client or httpx.Client(http1=True, http2=False, follow_redirects=True, timeout=20.0)
+        close_after = self._http_client is None
+        results: Dict[str, Any] = {}
+        try:
+            for rtype in report_types:
+                if rtype in by_type:
+                    results[rtype] = {"status": "existing", "jobId": by_type[rtype].get("id", "")}
+                    continue
+                consume_youtube_quota(bucket="daily_default", cost=1, db_path=self.db_path, config=self.config)
+                resp = client.post(
+                    f"{YOUTUBE_REPORTING_BASE}/jobs",
+                    json={"reportTypeId": rtype, "name": f"woojin_{rtype}"},
+                    headers=headers,
+                )
+                ok = resp.status_code in (200, 201)
+                payload = resp.json() if resp.content else {}
+                _log_audit(
+                    f"youtubeReporting.jobs.create({rtype})",
+                    "daily_default",
+                    1,
+                    resp.status_code,
+                    ok,
+                    "" if ok else str(resp.status_code),
+                    "" if ok else str(payload)[:300],
+                    self.db_path,
+                )
+                if ok:
+                    results[rtype] = {"status": "created", "jobId": payload.get("id", "")}
+                else:
+                    results[rtype] = {"status": "error", "httpStatus": resp.status_code, "detail": str(payload)[:240]}
+        finally:
+            if close_after:
+                client.close()
+
+        return {"ok": all(v.get("status") in ("existing", "created") for v in results.values()), "jobs": results}
 
     def fetch_reporting_ctr_metrics(self, report_type_id: str = "channel_reach_basic_a1") -> Dict[str, Dict[str, float]]:
         """
@@ -609,14 +816,18 @@ class YouTubeCollector:
         videos = self.fetch_videos_details(video_ids)
 
         analytics_map: Dict[str, dict] = {}
+        shorts_links_map: Dict[str, dict] = {}
         ctr_map: Dict[str, dict] = {}
         now_kst = datetime.now(KST)
         if self.oauth_token:
             try:
-                start_d = (now_kst.replace(day=1)).strftime("%Y-%m-%d")
                 analytics_map = self.fetch_analytics_video_metrics("2025-01-01", now_kst.strftime("%Y-%m-%d"))
             except Exception:
                 analytics_map = {}
+            try:
+                shorts_links_map = self.fetch_analytics_shorts_content_links("2025-01-01", now_kst.strftime("%Y-%m-%d"))
+            except Exception:
+                shorts_links_map = {}
             try:
                 ctr_map = self.fetch_reporting_ctr_metrics("channel_reach_basic_a1")
             except Exception:
@@ -673,6 +884,7 @@ class YouTubeCollector:
             permalink = f"https://www.youtube.com/shorts/{vid}" if ctype == "YT_SHORTS" else f"https://www.youtube.com/watch?v={vid}"
 
             an = analytics_map.get(vid, {})
+            sl = shorts_links_map.get(vid, {})
             ctr_info = ctr_map.get(vid, {})
             views_val = an.get("views") if an.get("views") is not None else _to_int(v_st.get("viewCount"))
             likes_val = _to_int(v_st.get("likeCount"))  # None if hidden
@@ -739,10 +951,11 @@ class YouTubeCollector:
                 "likes_val": likes_val,
                 "comments_val": comments_val,
                 "avg_view_pct": an.get("avg_view_pct"),
+                "avg_watch_time_sec": an.get("avg_watch_time_sec"),
                 "ctr_pct": ctr_info.get("ctr_pct"),
                 "follows_gained": an.get("follows_gained"),
                 "inquiry_count": int(inq_res.get("inquiryCount") or 0),
-                "raw_metrics": {"stats": v_st, "analytics": an, "reporting": ctr_info},
+                "raw_metrics": {"stats": v_st, "analytics": an, "shorts_content_links": sl, "reporting": ctr_info},
             })
 
         # Fast atomic SQLite persistence (pure DB writes, zero I/O inside transaction)
@@ -818,8 +1031,8 @@ class YouTubeCollector:
                     """
                     INSERT INTO sns_content_metrics
                     (content_pk, captured_at, views, engaged_views, likes, comments, avg_view_pct,
-                     ctr_pct, follows_gained, inquiry_comment_count, is_finalized, raw_json)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?)
+                     avg_watch_time_sec, ctr_pct, follows_gained, inquiry_comment_count, is_finalized, raw_json)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?)
                     """,
                     (
                         cpk,
@@ -829,6 +1042,7 @@ class YouTubeCollector:
                         pv["likes_val"],
                         pv["comments_val"],
                         pv["avg_view_pct"],
+                        pv["avg_watch_time_sec"],
                         pv["ctr_pct"],
                         pv["follows_gained"],
                         pv["inquiry_count"],

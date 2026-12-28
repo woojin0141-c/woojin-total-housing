@@ -16,10 +16,10 @@ SEVEN_TYPO_SAMPLE = (
 def test_quality_rules_ssot_loaded():
     assert os.path.exists(QUALITY_RULES_PATH), "config/woojin_quality_rules.json must exist"
     rules = load_quality_rules()
-    assert rules.get("version") == "4.0.0"
+    assert rules.get("version") == "4.1.0"
     assert rules["nap"]["phone"] == "051-311-0141"
     assert rules["instagram"]["maxHashtags"] == 5
-    assert "woojin-total-housing.pages.dev/?utm_source=youtube&utm_medium=shorts#reservation" in rules["youtube"]["conversionUrl"]
+    assert "woojin-total-housing.pages.dev/estimate?utm_source=youtube&utm_medium=longform" in rules["youtube"]["conversionUrl"]
 
 
 def test_detect_and_fix_all_seven_standard_typos():

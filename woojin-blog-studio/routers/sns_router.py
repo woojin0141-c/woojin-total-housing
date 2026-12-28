@@ -155,6 +155,12 @@ def youtube_sync(req: YouTubeSyncRequest = YouTubeSyncRequest()):
     return collector.sync_account(handle=req.handle or "@인실반", max_videos=req.max_videos)
 
 
+@router.post("/yt/ensure-reporting-jobs")
+def youtube_ensure_reporting_jobs():
+    collector = YouTubeCollector()
+    return collector.ensure_reporting_jobs()
+
+
 @router.post("/yt/import-csv")
 async def youtube_import_csv(
     file: UploadFile = File(...),

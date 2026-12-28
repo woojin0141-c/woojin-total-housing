@@ -114,11 +114,24 @@ def test_shorts_quality_gate_preview_7_typos_and_conversion_footer():
     for right_word in ("힘펠 휴젠뜨", "깜포르테", "아메리칸스탠다드", "LX하우시스", "현대L&C"):
         assert right_word in res["description"]
     assert "동래점 쇼룸" not in res["description"]
-    assert "https://woojin-total-housing.pages.dev/?utm_source=youtube&utm_medium=shorts#reservation" in res["description"]
+    # Shorts: no unclickable long Shorts UTM; guide to clickable [▶ 관련 동영상] & profile link
+    assert "utm_medium=shorts#reservation" not in res["description"]
+    assert "[▶ 관련 동영상]" in res["description"]
     assert "051-311-0141" in res["description"]
     assert "평일 08:30~18:00 / 토 08:30~16:00" in res["description"]
     assert len(res["hashtags"]) <= 5
     assert "#shorts" in res["hashtags"]
+
+    # Longform: clickable /estimate?utm_source=youtube&utm_medium=longform guaranteed
+    res_lf = preview_shorts_quality_gate(
+        title="부산 사하구 28평 구축 올리모델링 실제 견적 공개",
+        description="현대L&C 1등급 창호와 현대리바트 주방 시공 사례입니다.\n#우진토탈하우징 #부산인테리어",
+        project_slug="jangrim-28py",
+        record_audit=False,
+        is_longform=True,
+    )
+    assert "https://woojin-total-housing.pages.dev/estimate?utm_source=youtube&utm_medium=longform" in res_lf["description"]
+    assert "#shorts" not in res_lf["hashtags"]
 
 
 def test_shorts_studio_router_endpoints_and_ui_integration(monkeypatch):
