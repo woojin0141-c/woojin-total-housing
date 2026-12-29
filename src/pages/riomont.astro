@@ -211,13 +211,33 @@ const faqSchema = {
       <div class="riomont-aurora riomont-aurora-3" aria-hidden="true"></div>
 
       <div class="relative z-10 mx-auto max-w-[1160px] px-5 py-14 sm:px-10 sm:py-20">
-        <!-- 상단 단지 타이포 엠블럼 + 우진토탈하우징 상호 배지 -->
-        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[#001241]/12 pb-5">
-          <div class="flex flex-wrap items-center gap-2.5">
-            <span class="riomont-emblem-prussian">
-              <span class="riomont-emblem-gold-bar" aria-hidden="true"></span>
-              엄궁 더샵 리오몬트 · RIOMONT
-            </span>
+        <!-- 상단 플래그십 건축 기하학 엠블럼 + 단지 타이포 + 우진토탈하우징 상호 배지 -->
+        <div class="flex flex-wrap items-center justify-between gap-4 border-b border-[#001241]/15 pb-6">
+          <div class="flex flex-wrap items-center gap-3.5">
+            <div class="riomont-crest-lockup">
+              <!-- 우진 자체 건축 기하학 격자 엠블럼 (프러시안 블루 & 샴페인 골드) -->
+              <svg
+                width="38"
+                height="38"
+                viewBox="0 0 38 38"
+                fill="none"
+                xmlns="http://www.w3.org/2000/svg"
+                aria-hidden="true"
+                class="shrink-0"
+              >
+                <rect x="0.75" y="0.75" width="36.5" height="36.5" fill="#001241" stroke="#C5A059" stroke-width="1.5"></rect>
+                <path d="M13 8V30M25 8V30M8 14H30M8 24H30" stroke="#E8C882" stroke-width="2" stroke-linecap="square"></path>
+                <rect x="13" y="14" width="12" height="10" stroke="#FFFFFF" stroke-width="1.4"></rect>
+              </svg>
+              <div class="leading-tight">
+                <div class="text-[10px] font-bold tracking-[0.26em] text-[#9E7830] uppercase">
+                  EOMGUNG · RIOMONT EDITION
+                </div>
+                <div class="mt-0.5 text-sm font-black tracking-[0.06em] text-[#001241] sm:text-base">
+                  엄궁 더샵 리오몬트 <span class="font-light text-[#C5A059]">|</span> RIOMONT
+                </div>
+              </div>
+            </div>
             <span class="riomont-emblem-woojin">
               우진토탈하우징 (우진인테리어디자인) 직영
             </span>
@@ -717,6 +737,16 @@ const faqSchema = {
     width: 3px;
     height: 12px;
     background: #c5a059;
+  }
+
+  .riomont-crest-lockup {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.35rem 0.9rem 0.35rem 0.35rem;
+    background: #ffffff;
+    border: 1px solid #cbd9ec;
+    box-shadow: 0 6px 18px rgba(0, 18, 65, 0.08);
   }
 
   .riomont-emblem-woojin {
