@@ -122,7 +122,9 @@ def get_credentials(secrets_path: Path):
     token_path = DEFAULT_TOKEN if DEFAULT_TOKEN.exists() else (DRIVE_TOKEN if DRIVE_TOKEN.exists() else DEFAULT_TOKEN)
     creds = None
     if token_path.exists():
-        creds = Credentials.from_authorized_user_file(str(token_path), SCOPES)
+        # Preserve the token's own granted scopes so refresh never fails with invalid_scope
+        # when upload/comment scopes (youtube.upload + youtube.force-ssl) are already present.
+        creds = Credentials.from_authorized_user_file(str(token_path))
     if not creds or not creds.valid:
         if creds and creds.expired and creds.refresh_token:
             creds.refresh(Request())
