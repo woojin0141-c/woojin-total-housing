@@ -100,6 +100,27 @@ const services = [
   includeFaqSchema={true}
   includeProcessSchema={true}
 >
+  <!-- 엄궁 더샵 리오몬트 입주자 전용 프로모션 상단 리본 (기존 메인 레이아웃 무영향) -->
+  <div class="border-b border-[#C5A059]/60 bg-[#001241] text-white">
+    <div class="mx-auto flex max-w-[1320px] flex-wrap items-center justify-between gap-2 px-4 py-2.5 sm:px-10">
+      <div class="flex flex-wrap items-center gap-2 text-xs sm:text-[13px]">
+        <span class="bg-[#C5A059] px-2 py-0.5 text-[11px] font-extrabold text-[#001241]">
+          엄궁 더샵 리오몬트
+        </span>
+        <span class="font-medium text-white/95">
+          입주자 전용 · 박람회 수수료 0원 · 엄궁 본사(차량 3~5분) 직영 선제시 가격표
+        </span>
+      </div>
+      <a
+        href="/riomont"
+        class="inline-flex items-center gap-1 text-xs font-bold text-[#E8C882] underline underline-offset-4 transition-opacity hover:opacity-80 sm:text-[13px]"
+      >
+        <span>특별 혜택전 보기</span>
+        <span aria-hidden="true">&rarr;</span>
+      </a>
+    </div>
+  </div>
+
   <!-- 1. 메인 히어로 섹션 (A안: 순백 배경 + 대형 건축 사진 + 여백 · 폴드4 344px 최적화) -->
   <section class="bg-studio-white pt-8 pb-16 sm:pt-20 sm:pb-24 lg:pt-24 lg:pb-28">
     <div class="mx-auto max-w-[1320px] px-4 sm:px-10">

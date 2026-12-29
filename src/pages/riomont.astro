@@ -21,7 +21,7 @@ const benefits = [
     badge: '선착순 20세대 한정',
     title: '사전점검 동행 · 3D 평면 무료 설계',
     value: '100% 무료',
-    accent: 'amber',
+    accent: 'prussian',
     detail:
       '59㎡ · 72㎡ · 84㎡ 타입별 도면 기준 가구·조명·중문 배치를 시공 전 3D로 미리 확인하고 결정하실 수 있습니다.',
   },
@@ -30,7 +30,7 @@ const benefits = [
     badge: '단지 차량 3~5분 초근접',
     title: '1층 건자재 도소매 본사 직공급',
     value: '박람회 수수료 0원',
-    accent: 'orange',
+    accent: 'gold',
     detail:
       '현대L&C 보닥필름 경남 총판·LX하우시스·현대리바트 직영 출고! 입주 박람회 부스비·중개 수수료 거품을 완전히 뺐습니다.',
   },
@@ -39,7 +39,7 @@ const benefits = [
     badge: '베스트 패키지 이상 계약 시',
     title: '현관문 내측 보닥필름 or 간접등 업그레이드',
     value: '체감 30~50만 원',
-    accent: 'emerald',
+    accent: 'royal',
     detail:
       '입주자분들이 가장 선호하는 현관문 내측 현대L&C 보닥필름 리폼 또는 3000K 간접조명 업그레이드를 서비스로 제공합니다.',
   },
@@ -48,7 +48,7 @@ const benefits = [
     badge: '2층 쇼룸 방문 상담',
     title: '실물 샘플북 대조 + 방문 사은품 증정',
     value: '사전 예약제',
-    accent: 'blue',
+    accent: 'slate',
     detail:
       '단지에서 차로 3~5분 거리(강변대로 570, D동 7호) 2층 쇼룸에서 필름·중문·도배·마루 실물을 직접 비교해 보세요.',
   },
@@ -202,8 +202,8 @@ const faqSchema = {
   includeFaqSchema={false}
   extraJsonLd={[offerCatalogSchema, faqSchema]}
 >
-  <div class="riomont-ad-root overflow-x-clip bg-white pb-20 text-slate-900 sm:pb-24">
-    <!-- 1. BRIGHT SUNLIT HIGH-IMPACT HERO -->
+  <div class="riomont-ad-root overflow-x-clip bg-white pb-20 text-[#001241] sm:pb-24">
+    <!-- 1. BRIGHT PRUSSIAN BLUE & CHAMPAGNE GOLD HERO -->
     <section class="riomont-hero relative overflow-hidden">
       <div class="riomont-hero-grid" aria-hidden="true"></div>
       <div class="riomont-aurora riomont-aurora-1" aria-hidden="true"></div>
@@ -211,20 +211,35 @@ const faqSchema = {
       <div class="riomont-aurora riomont-aurora-3" aria-hidden="true"></div>
 
       <div class="relative z-10 mx-auto max-w-[1160px] px-5 py-14 sm:px-10 sm:py-20">
-        <!-- 상단 LIVE 배지 -->
-        <div class="flex flex-wrap items-center gap-2.5 text-xs font-extrabold tracking-wide">
-          <span class="riomont-live-pill inline-flex items-center gap-2 px-3.5 py-1.5">
+        <!-- 상단 단지 타이포 엠블럼 + 우진토탈하우징 상호 배지 -->
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[#001241]/12 pb-5">
+          <div class="flex flex-wrap items-center gap-2.5">
+            <span class="riomont-emblem-prussian">
+              <span class="riomont-emblem-gold-bar" aria-hidden="true"></span>
+              엄궁 더샵 리오몬트 · RIOMONT
+            </span>
+            <span class="riomont-emblem-woojin">
+              우진토탈하우징 (우진인테리어디자인) 직영
+            </span>
+          </div>
+          <span class="riomont-live-pill inline-flex items-center gap-2 px-3.5 py-1.5 text-xs font-extrabold">
             <span class="riomont-pulse-dot"></span>
-            엄궁 더샵 리오몬트 입주자 전용 · 선착순 20세대
-          </span>
-          <span class="border border-orange-200 bg-white/90 px-3 py-1.5 text-orange-700 shadow-sm">
-            1,305세대 · 39 / 59 / 72 / 84㎡ · 2027.06 입주 예정
+            입주자 전용 선착순 20세대
           </span>
         </div>
 
         <div class="mt-8 grid gap-10 lg:grid-cols-12 lg:items-center">
           <div class="lg:col-span-7">
-            <h1 class="text-3xl font-black leading-[1.22] tracking-[-0.03em] text-slate-900 sm:text-5xl lg:text-[52px]">
+            <div class="inline-flex flex-wrap items-center gap-2 text-xs font-bold text-[#144272]">
+              <span class="border border-[#001241]/20 bg-white/90 px-3 py-1">
+                부산 사상구 엄궁동 · 총 1,305세대
+              </span>
+              <span class="border border-[#C5A059]/50 bg-[#FDF9F0] px-3 py-1 text-[#8A6828]">
+                39 / 59 / 72 / 84㎡ · 2027.06 입주 예정
+              </span>
+            </div>
+
+            <h1 class="mt-5 text-3xl font-black leading-[1.22] tracking-[-0.03em] text-[#001241] sm:text-5xl lg:text-[52px]">
               엄궁 더샵 리오몬트<br />
               입주 인테리어,<br />
               <span class="riomont-accent-text">박람회 수수료 0원</span>으로<br class="sm:hidden" />
@@ -233,7 +248,7 @@ const faqSchema = {
 
             <p class="mt-6 max-w-2xl text-base leading-relaxed text-slate-700 sm:text-lg">
               중문 · 우물천장 간접등 · 실링팬 · 냉장고장 리폼 · 현대L&amp;C 보닥필름 · 탄성코트 · 에폭시 줄눈까지.
-              단지에서 <strong class="bg-amber-100 px-1.5 py-0.5 text-orange-800">차량 3~5분 거리 엄궁 본사</strong> 1층 건자재 직공급과
+              단지에서 <strong class="bg-[#E8EFF8] px-1.5 py-0.5 text-[#001241]">차량 3~5분 거리 엄궁 본사</strong> 1층 건자재 직공급과
               2층 쇼룸 실물 상담으로 투명한 선제시 가격표를 공개합니다.
             </p>
 
@@ -248,19 +263,19 @@ const faqSchema = {
             </div>
 
             <div class="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-bold text-slate-600">
-              <span class="text-emerald-700">✓ 3D 평면 무료 설계</span>
-              <span class="text-emerald-700">✓ 단품 부분 시공 OK</span>
-              <span class="text-emerald-700">✓ 엄궁 본사 즉시 A/S</span>
+              <span class="text-[#144272]">✓ 3D 평면 무료 설계</span>
+              <span class="text-[#144272]">✓ 단품 부분 시공 OK</span>
+              <span class="text-[#144272]">✓ 엄궁 본사 즉시 A/S</span>
               <a
                 href="/guides/eomgung-thesharp-riomont-new-apartment-interior"
-                class="text-orange-600 underline underline-offset-4 hover:text-orange-700"
+                class="text-[#9E7830] underline underline-offset-4 hover:text-[#001241]"
               >
                 공정별 상세 가이드 보기 →
               </a>
             </div>
           </div>
 
-          <!-- 우측 밝은 프리미엄 비주얼 카드 -->
+          <!-- 우측 밝은 프러시안 블루 & 골드 비주얼 카드 -->
           <div class="lg:col-span-5">
             <div class="riomont-hero-card">
               <div class="relative aspect-[4/3] overflow-hidden">
@@ -269,86 +284,86 @@ const faqSchema = {
                   alt="우진토탈하우징 최근 신축아파트 거실 우물천장 간접등 실링팬 실사"
                   class="h-full w-full object-cover transition-transform duration-700 hover:scale-105"
                 />
-                <div class="absolute inset-0 bg-gradient-to-t from-slate-900/75 via-transparent to-transparent"></div>
-                <div class="absolute left-3.5 top-3.5 bg-gradient-to-r from-orange-500 to-amber-500 px-3 py-1 text-xs font-extrabold text-white shadow-md">
+                <div class="absolute inset-0 bg-gradient-to-t from-[#001241]/80 via-transparent to-transparent"></div>
+                <div class="absolute left-3.5 top-3.5 bg-[#001241] px-3 py-1 text-xs font-extrabold text-[#E8C882] shadow-md">
                   2026 신축 실사 · 100% 무보정
                 </div>
                 <div class="absolute bottom-3.5 left-4 right-4">
-                  <div class="text-xs font-bold text-amber-300">BEST 인기 조합</div>
+                  <div class="text-xs font-bold text-[#E8C882]">RIOMONT BEST 조합</div>
                   <div class="mt-0.5 text-lg font-extrabold text-white">
                     우물천장 간접등 + 실링팬 + 중문 + 보닥필름
                   </div>
                 </div>
               </div>
-              <div class="grid grid-cols-2 divide-x divide-orange-100 bg-white p-4 text-center">
+              <div class="grid grid-cols-2 divide-x divide-[#001241]/10 bg-white p-4 text-center">
                 <div>
                   <div class="text-[11px] font-bold text-slate-500">59㎡ 실속 필수</div>
-                  <div class="mt-0.5 text-lg font-black text-orange-600">290만 원~</div>
+                  <div class="mt-0.5 text-lg font-black text-[#001241]">290만 원~</div>
                 </div>
                 <div>
                   <div class="text-[11px] font-bold text-slate-500">59㎡ 베스트 인기</div>
-                  <div class="mt-0.5 text-lg font-black text-amber-600">460만 원~</div>
+                  <div class="mt-0.5 text-lg font-black text-[#9E7830]">460만 원~</div>
                 </div>
               </div>
             </div>
           </div>
         </div>
 
-        <!-- 카운트업 핵심 지표 바 (밝은 화이트 글래스 카드) -->
+        <!-- 카운트업 핵심 지표 바 -->
         <div class="mt-12 grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">
           <div class="riomont-stat-card">
             <div class="text-xs font-bold text-slate-500">대상 단지 규모</div>
-            <div class="mt-1 text-2xl font-black text-slate-900 sm:text-3xl">
-              <span class="riomont-count" data-target="1305">1,305</span><span class="text-base font-bold text-orange-600">세대</span>
+            <div class="mt-1 text-2xl font-black text-[#001241] sm:text-3xl">
+              <span class="riomont-count" data-target="1305">1,305</span><span class="text-base font-bold text-[#1D4ED8]">세대</span>
             </div>
           </div>
           <div class="riomont-stat-card">
             <div class="text-xs font-bold text-slate-500">엄궁 본사·쇼룸 거리</div>
-            <div class="mt-1 text-2xl font-black text-slate-900 sm:text-3xl">
-              <span class="riomont-count" data-target="3">3</span>~5<span class="text-base font-bold text-orange-600">분</span>
+            <div class="mt-1 text-2xl font-black text-[#001241] sm:text-3xl">
+              <span class="riomont-count" data-target="3">3</span>~5<span class="text-base font-bold text-[#1D4ED8]">분</span>
             </div>
           </div>
           <div class="riomont-stat-card">
             <div class="text-xs font-bold text-slate-500">박람회 중개 수수료</div>
-            <div class="mt-1 text-2xl font-black text-orange-600 sm:text-3xl">
-              0<span class="text-base font-bold text-orange-500">%</span>
+            <div class="mt-1 text-2xl font-black text-[#9E7830] sm:text-3xl">
+              0<span class="text-base font-bold text-[#C5A059]">%</span>
             </div>
           </div>
           <div class="riomont-stat-card">
             <div class="text-xs font-bold text-slate-500">우진 실준공 포트폴리오</div>
-            <div class="mt-1 text-2xl font-black text-slate-900 sm:text-3xl">
-              <span class="riomont-count" data-target="51">51</span><span class="text-base font-bold text-orange-600">건+</span>
+            <div class="mt-1 text-2xl font-black text-[#001241] sm:text-3xl">
+              <span class="riomont-count" data-target="51">51</span><span class="text-base font-bold text-[#1D4ED8]">건+</span>
             </div>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- 2. 흐르는 마퀴 혜택 티커 (밝고 선명한 오렌지-앰버 그라데이션) -->
+    <!-- 2. 흐르는 마퀴 혜택 티커 (프러시안 블루 & 샴페인 골드 포인트) -->
     <div class="riomont-marquee-wrap" aria-label="핵심 프로모션 요약">
       <div class="riomont-marquee-track">
-        <span>★ 엄궁 더샵 리오몬트 차량 3~5분 엄궁 본사 직영</span>
-        <span>★ 현대L&amp;C 보닥필름 경남 총판 직공급 단가</span>
-        <span>★ 입주 박람회 수수료 0원 · 거품 없는 선제시 가격</span>
-        <span>★ 선착순 20세대 3D 평면 무료 설계</span>
-        <span>★ 베스트 패키지 계약 시 현관문 보닥필름 or 간접등 업글</span>
-        <span>★ 엄궁 더샵 리오몬트 차량 3~5분 엄궁 본사 직영</span>
-        <span>★ 현대L&amp;C 보닥필름 경남 총판 직공급 단가</span>
-        <span>★ 입주 박람회 수수료 0원 · 거품 없는 선제시 가격</span>
-        <span>★ 선착순 20세대 3D 평면 무료 설계</span>
-        <span>★ 베스트 패키지 계약 시 현관문 보닥필름 or 간접등 업글</span>
+        <span>◆ 엄궁 더샵 리오몬트 차량 3~5분 · 우진토탈하우징 본사 직영</span>
+        <span>◆ 현대L&amp;C 보닥필름 경남 총판 직공급 단가</span>
+        <span>◆ 입주 박람회 수수료 0원 · 거품 없는 선제시 가격</span>
+        <span>◆ 선착순 20세대 3D 평면 무료 설계</span>
+        <span>◆ 베스트 패키지 계약 시 현관문 보닥필름 or 간접등 업글</span>
+        <span>◆ 엄궁 더샵 리오몬트 차량 3~5분 · 우진토탈하우징 본사 직영</span>
+        <span>◆ 현대L&amp;C 보닥필름 경남 총판 직공급 단가</span>
+        <span>◆ 입주 박람회 수수료 0원 · 거품 없는 선제시 가격</span>
+        <span>◆ 선착순 20세대 3D 평면 무료 설계</span>
+        <span>◆ 베스트 패키지 계약 시 현관문 보닥필름 or 간접등 업글</span>
       </div>
     </div>
 
-    <!-- 3. 입주자 전용 4대 혜택 (화사한 컬러 포인트 카드) -->
-    <section class="bg-[#FFFDF9] py-16 sm:py-22">
+    <!-- 3. 입주자 전용 4대 혜택 -->
+    <section class="bg-[#F8FAFD] py-16 sm:py-22">
       <div class="mx-auto max-w-[1160px] px-5 sm:px-10">
         <div class="riomont-reveal text-center">
-          <span class="inline-block bg-orange-100 px-3.5 py-1 text-xs font-extrabold tracking-widest text-orange-700 uppercase">
+          <span class="inline-block border border-[#001241]/15 bg-[#E8EFF8] px-3.5 py-1 text-xs font-extrabold tracking-widest text-[#001241] uppercase">
             EXCLUSIVE 4 BENEFITS
           </span>
-          <h2 class="mt-3 text-2xl font-black tracking-[-0.03em] text-slate-900 sm:text-4xl">
-            왜 박람회 대신 <span class="text-orange-600">엄궁 본사 직영</span>을 선택할까요?
+          <h2 class="mt-3 text-2xl font-black tracking-[-0.03em] text-[#001241] sm:text-4xl">
+            왜 박람회 대신 <span class="text-[#154580]">엄궁 본사 직영</span>을 선택할까요?
           </h2>
           <p class="mx-auto mt-3 max-w-2xl text-sm text-slate-600 sm:text-base">
             부스 대여료와 영업 수수료가 빠진 만큼 자재 등급과 마감 퀄리티에 그대로 돌려드립니다.
@@ -365,7 +380,7 @@ const faqSchema = {
                 </div>
                 <span class={`riomont-benefit-pill riomont-pill-${b.accent}`}>{b.value}</span>
               </div>
-              <h3 class="mt-4 text-xl font-extrabold text-slate-900">{b.title}</h3>
+              <h3 class="mt-4 text-xl font-extrabold text-[#001241]">{b.title}</h3>
               <p class="mt-2.5 text-sm leading-relaxed text-slate-600">{b.detail}</p>
             </div>
           ))}
@@ -373,19 +388,19 @@ const faqSchema = {
       </div>
     </section>
 
-    <!-- 4. 인터랙티브 평형 선택 선제시 가격표 (밝은 선라이즈 톤) -->
+    <!-- 4. 인터랙티브 평형 선택 선제시 가격표 (밝은 아이스화이트 & 프러시안 블루/골드) -->
     <section id="pricing" class="riomont-pricing-section py-16 sm:py-24">
       <div class="mx-auto max-w-[1160px] px-5 sm:px-10">
         <div class="riomont-reveal flex flex-col items-center text-center">
-          <span class="inline-block border border-amber-300 bg-amber-100 px-3.5 py-1 text-xs font-extrabold tracking-widest text-amber-800 uppercase">
+          <span class="inline-block border border-[#C5A059]/60 bg-[#FDF9F0] px-3.5 py-1 text-xs font-extrabold tracking-widest text-[#8A6828] uppercase">
             TRANSPARENT UPFRONT PRICING
           </span>
-          <h2 class="mt-3 text-2xl font-black tracking-[-0.03em] text-slate-900 sm:text-4xl">
+          <h2 class="mt-3 text-2xl font-black tracking-[-0.03em] text-[#001241] sm:text-4xl">
             평형을 누르면 <span class="riomont-accent-text">직영 선제시 가격</span>이 바로 보입니다
           </h2>
 
           <!-- 인터랙티브 평형 전환 탭 -->
-          <div class="mt-7 inline-flex border border-orange-200 bg-white p-1.5 shadow-sm" role="tablist" aria-label="평형 선택">
+          <div class="mt-7 inline-flex border border-[#001241]/20 bg-white p-1.5 shadow-sm" role="tablist" aria-label="평형 선택">
             <button
               type="button"
               role="tab"
@@ -423,31 +438,31 @@ const faqSchema = {
             >
               <div>
                 <div class="flex items-center justify-between gap-2">
-                  <span class={`text-xs font-extrabold tracking-wider ${pkg.recommended ? 'text-orange-600' : 'text-slate-500'}`}>
+                  <span class={`text-xs font-extrabold tracking-wider ${pkg.recommended ? 'text-[#9E7830]' : 'text-slate-500'}`}>
                     {pkg.tier}
                   </span>
                   {pkg.recommended && (
-                    <span class="bg-gradient-to-r from-orange-500 to-amber-500 px-2.5 py-0.5 text-[11px] font-extrabold text-white shadow-sm">
-                      🔥 최다 선택
+                    <span class="bg-gradient-to-r from-[#001241] to-[#154580] px-2.5 py-0.5 text-[11px] font-extrabold text-[#E8C882] shadow-sm">
+                      ★ 최다 선택
                     </span>
                   )}
                 </div>
 
-                <h3 class="mt-3 text-2xl font-black text-slate-900">{pkg.name}</h3>
+                <h3 class="mt-3 text-2xl font-black text-[#001241]">{pkg.name}</h3>
 
-                <div class="mt-5 border-y border-orange-100 py-5">
+                <div class="mt-5 border-y border-[#001241]/10 py-5">
                   <div class="text-xs font-bold text-slate-500">
-                    선택 평형 기준 (<span class="riomont-size-label text-orange-600">전용 59㎡ · 25평형</span>)
+                    선택 평형 기준 (<span class="riomont-size-label text-[#154580]">전용 59㎡ · 25평형</span>)
                   </div>
                   <div
-                    class="riomont-pkg-price mt-1.5 text-3xl font-black tracking-tight text-orange-600"
+                    class="riomont-pkg-price mt-1.5 text-3xl font-black tracking-tight text-[#001241]"
                     data-price-59={pkg.price59}
                     data-price-72={pkg.price72}
                     data-price-84={pkg.price84}
                   >
                     {pkg.price59}
                   </div>
-                  <div class="mt-2 inline-block bg-emerald-50 px-2.5 py-1 text-xs font-bold text-emerald-700 border border-emerald-200">
+                  <div class="mt-2 inline-block border border-[#C5A059]/45 bg-[#FDF9F0] px-2.5 py-1 text-xs font-bold text-[#8A6828]">
                     ✓ {pkg.saveTag}
                   </div>
                 </div>
@@ -455,7 +470,7 @@ const faqSchema = {
                 <ul class="mt-5 space-y-3 text-sm leading-relaxed text-slate-700">
                   {pkg.items.map((item) => (
                     <li class="flex items-start gap-2.5">
-                      <span class="mt-0.5 font-bold text-orange-500">✔</span>
+                      <span class="mt-0.5 font-bold text-[#154580]">✔</span>
                       <span>{item}</span>
                     </li>
                   ))}
@@ -480,16 +495,16 @@ const faqSchema = {
       </div>
     </section>
 
-    <!-- 5. 신축 실사 갤러리 (호버 줌 + 클릭 확대 라이트박스) -->
+    <!-- 5. 신축 실사 갤러리 -->
     <section class="bg-white py-16 sm:py-22">
       <div class="mx-auto max-w-[1160px] px-5 sm:px-10">
         <div class="riomont-reveal flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
           <div>
-            <span class="inline-block bg-amber-100 px-3 py-1 text-xs font-extrabold tracking-widest text-amber-800 uppercase">
+            <span class="inline-block bg-[#E8EFF8] px-3 py-1 text-xs font-extrabold tracking-widest text-[#001241] uppercase">
               REAL PORTFOLIO GALLERY
             </span>
-            <h2 class="mt-3 text-2xl font-black tracking-[-0.03em] text-slate-900 sm:text-4xl">
-              말이 아닌 <span class="text-orange-600">최근 신축 실사</span>로 확인하세요
+            <h2 class="mt-3 text-2xl font-black tracking-[-0.03em] text-[#001241] sm:text-4xl">
+              말이 아닌 <span class="text-[#154580]">최근 신축 실사</span>로 확인하세요
             </h2>
           </div>
           <p class="text-xs font-bold text-slate-500">사진을 클릭하면 큰 화면으로 자세히 볼 수 있습니다.</p>
@@ -504,23 +519,23 @@ const faqSchema = {
               data-lightbox-caption={photo.caption}
               data-lightbox-tag={photo.tag}
             >
-              <div class="relative aspect-[4/3] overflow-hidden bg-amber-50">
+              <div class="relative aspect-[4/3] overflow-hidden bg-[#F4F7FB]">
                 <img
                   src={photo.src}
                   alt={photo.alt}
                   loading="lazy"
                   class="h-full w-full object-cover transition-transform duration-500 group-hover:scale-110"
                 />
-                <div class="absolute inset-0 bg-gradient-to-t from-slate-900/55 via-transparent to-transparent opacity-60 transition-opacity group-hover:opacity-80"></div>
-                <span class="absolute left-3 top-3 bg-gradient-to-r from-orange-500 to-amber-500 px-2.5 py-1 text-[11px] font-extrabold text-white shadow-sm">
+                <div class="absolute inset-0 bg-gradient-to-t from-[#001241]/60 via-transparent to-transparent opacity-60 transition-opacity group-hover:opacity-80"></div>
+                <span class="absolute left-3 top-3 bg-[#001241] px-2.5 py-1 text-[11px] font-extrabold text-[#E8C882] shadow-sm">
                   {photo.tag}
                 </span>
-                <span class="absolute bottom-3 right-3 bg-white/95 px-2.5 py-1 text-[11px] font-extrabold text-orange-600 opacity-0 shadow-sm transition-opacity group-hover:opacity-100">
+                <span class="absolute bottom-3 right-3 bg-white/95 px-2.5 py-1 text-[11px] font-extrabold text-[#001241] opacity-0 shadow-sm transition-opacity group-hover:opacity-100">
                   확대 보기 +
                 </span>
               </div>
               <div class="p-4">
-                <p class="text-sm font-bold leading-snug text-slate-900">{photo.caption}</p>
+                <p class="text-sm font-bold leading-snug text-[#001241]">{photo.caption}</p>
               </div>
             </button>
           ))}
@@ -529,27 +544,27 @@ const faqSchema = {
     </section>
 
     <!-- 6. FAQ -->
-    <section class="border-t border-orange-100 bg-[#FFFBF5] py-16 sm:py-20">
+    <section class="border-t border-[#001241]/10 bg-[#F4F7FB] py-16 sm:py-20">
       <div class="mx-auto max-w-[920px] px-5 sm:px-10">
         <div class="riomont-reveal text-center">
-          <span class="inline-block bg-orange-100 px-3 py-1 text-xs font-extrabold tracking-widest text-orange-700 uppercase">
+          <span class="inline-block bg-[#E8EFF8] px-3 py-1 text-xs font-extrabold tracking-widest text-[#001241] uppercase">
             FAQ
           </span>
-          <h2 class="mt-3 text-2xl font-black tracking-[-0.03em] text-slate-900 sm:text-3xl">
+          <h2 class="mt-3 text-2xl font-black tracking-[-0.03em] text-[#001241] sm:text-3xl">
             엄궁 더샵 리오몬트 입주 상담 자주 묻는 질문
           </h2>
         </div>
 
         <div class="mt-8 space-y-3">
           {faqs.map((faq) => (
-            <details class="riomont-reveal group border border-orange-100 bg-white p-5 shadow-sm transition-colors open:border-orange-400">
-              <summary class="flex cursor-pointer list-none items-center justify-between gap-4 text-base font-extrabold text-slate-900">
+            <details class="riomont-reveal group border border-[#001241]/12 bg-white p-5 shadow-sm transition-colors open:border-[#154580]">
+              <summary class="flex cursor-pointer list-none items-center justify-between gap-4 text-base font-extrabold text-[#001241]">
                 <span>Q. {faq.q}</span>
-                <span class="flex h-7 w-7 shrink-0 items-center justify-center bg-orange-100 text-sm font-black text-orange-600 transition-transform group-open:rotate-45 group-open:bg-orange-500 group-open:text-white">
+                <span class="flex h-7 w-7 shrink-0 items-center justify-center bg-[#E8EFF8] text-sm font-black text-[#001241] transition-transform group-open:rotate-45 group-open:bg-[#001241] group-open:text-[#E8C882]">
                   +
                 </span>
               </summary>
-              <p class="mt-3.5 border-t border-orange-50 pt-3.5 text-sm leading-relaxed text-slate-600">
+              <p class="mt-3.5 border-t border-slate-100 pt-3.5 text-sm leading-relaxed text-slate-600">
                 {faq.a}
               </p>
             </details>
@@ -558,21 +573,25 @@ const faqSchema = {
       </div>
     </section>
 
-    <!-- 7. 최종 클로징 CTA 배너 (화사한 선라이즈 그라데이션) -->
+    <!-- 7. 최종 클로징 CTA 배너 (밝은 아이스블루 & 샴페인골드) -->
     <section class="riomont-closing-cta relative overflow-hidden py-16 sm:py-22">
       <div class="relative z-10 mx-auto max-w-[1160px] px-5 sm:px-10">
         <div class="grid gap-8 lg:grid-cols-12 lg:items-center">
           <div class="lg:col-span-7">
-            <span class="inline-block bg-orange-600 px-3 py-1 text-xs font-extrabold text-white shadow-sm">
-              단지 차량 3~5분 · 엄궁 본사 2층 쇼룸
+            <span class="inline-block bg-[#001241] px-3.5 py-1 text-xs font-extrabold text-[#E8C882] shadow-sm">
+              단지 차량 3~5분 · 우진토탈하우징 엄궁 본사 2층 쇼룸
             </span>
-            <h2 class="mt-4 text-2xl font-black leading-tight text-slate-900 sm:text-4xl">
+            <h2 class="mt-4 text-2xl font-black leading-tight text-[#001241] sm:text-4xl">
               엄궁 더샵 리오몬트 입주 준비,<br />
-              지금 <span class="text-orange-600">무료 3D 설계</span>부터 받아보세요!
+              지금 <span class="text-[#154580]">무료 3D 설계</span>부터 받아보세요!
             </h2>
             <p class="mt-4 text-sm font-medium leading-relaxed text-slate-700">
+              · 상호: 우진토탈하우징 (우진인테리어디자인)<br />
               · 주소: 부산광역시 사상구 강변대로 570, D동 7호 (엄궁동, 부산건축자재판매단지)<br />
               · 대표전화: {company.phone} · 영업시간: 평일 08:30 ~ 18:00 / 토요일 08:30 ~ 16:00 (일요일 휴무)
+            </p>
+            <p class="mt-3 text-[11px] leading-relaxed text-slate-500">
+              ※ 본 페이지는 엄궁 더샵 리오몬트 입주 예정자를 위한 우진토탈하우징(우진인테리어디자인) 자체 직영 시공 프로모션 안내이며, 시공사(포스코이앤씨) 공식 행사가 아닙니다.
             </p>
           </div>
           <div class="flex flex-col gap-3 sm:flex-row lg:col-span-5 lg:justify-end">
@@ -587,17 +606,17 @@ const faqSchema = {
       </div>
     </section>
 
-    <!-- 하단 플로팅 고정 전환 바 (밝은 화이트 글래스) -->
+    <!-- 하단 플로팅 고정 전환 바 (밝은 화이트 글래스 + 프러시안 블루/골드) -->
     <div class="riomont-sticky-bar" role="region" aria-label="빠른 상담 신청">
       <div class="mx-auto flex max-w-[1160px] items-center justify-between gap-3 px-4 py-3 sm:px-8">
         <div class="hidden sm:block">
-          <div class="text-xs font-extrabold text-orange-600">엄궁 더샵 리오몬트 선착순 20세대</div>
-          <div class="text-sm font-black text-slate-900">3D 무료 설계 + 엄궁 본사 직영가 견적</div>
+          <div class="text-xs font-extrabold text-[#9E7830]">엄궁 더샵 리오몬트 · 우진토탈하우징 직영</div>
+          <div class="text-sm font-black text-[#001241]">3D 무료 설계 + 박람회 수수료 0원 선제시 견적</div>
         </div>
         <div class="flex w-full items-center gap-2.5 sm:w-auto">
           <a
             href={`tel:${company.phone}`}
-            class="inline-flex min-h-[44px] flex-1 items-center justify-center border border-orange-200 bg-orange-50 px-4 text-xs font-extrabold text-orange-700 transition-colors hover:bg-orange-100 sm:flex-none sm:px-5 sm:text-sm"
+            class="inline-flex min-h-[44px] flex-1 items-center justify-center border border-[#001241]/25 bg-[#F4F7FB] px-4 text-xs font-extrabold text-[#001241] transition-colors hover:bg-[#E8EFF8] sm:flex-none sm:px-5 sm:text-sm"
           >
             📞 {company.phone}
           </a>
@@ -617,7 +636,7 @@ const faqSchema = {
       <div class="riomont-lightbox-inner">
         <img id="riomontLightboxImg" src="" alt="" class="max-h-[75vh] w-auto object-contain shadow-2xl" />
         <div class="mt-3 text-center">
-          <span id="riomontLightboxTag" class="inline-block bg-orange-500 px-2.5 py-0.5 text-xs font-extrabold text-white"></span>
+          <span id="riomontLightboxTag" class="inline-block bg-[#001241] px-2.5 py-0.5 text-xs font-extrabold text-[#E8C882]"></span>
           <p id="riomontLightboxCaption" class="mt-2 text-sm font-bold text-white"></p>
         </div>
       </div>
@@ -626,23 +645,23 @@ const faqSchema = {
 </BaseLayout>
 
 <style>
-  /* 페이지 전용 밝은 하이임팩트 스타일 — 공식 홈페이지 전역 CSS 무영향 */
+  /* 페이지 전용 밝은 더샵 프러시안 블루(#001241) & 샴페인 골드(#C5A059) 테마 */
   .riomont-hero {
-    background: linear-gradient(135deg, #ffffff 0%, #fffbf0 48%, #fff1e6 100%);
-    border-bottom: 1px solid #fed7aa;
+    background: linear-gradient(135deg, #ffffff 0%, #f4f7fb 52%, #e8eff8 100%);
+    border-bottom: 1px solid #cbd9ec;
   }
 
   .riomont-hero-grid {
     position: absolute;
     inset: 0;
-    background-image: radial-gradient(rgba(234, 88, 12, 0.08) 1px, transparent 1px);
+    background-image: radial-gradient(rgba(0, 18, 65, 0.07) 1px, transparent 1px);
     background-size: 26px 26px;
   }
 
   .riomont-aurora {
     position: absolute;
     border-radius: 9999px;
-    filter: blur(75px);
+    filter: blur(80px);
     pointer-events: none;
     animation: riomontFloat 9s ease-in-out infinite alternate;
   }
@@ -652,7 +671,7 @@ const faqSchema = {
     height: 440px;
     top: -130px;
     right: -70px;
-    background: radial-gradient(circle, rgba(251, 191, 36, 0.36), transparent 70%);
+    background: radial-gradient(circle, rgba(21, 69, 128, 0.2), transparent 70%);
   }
 
   .riomont-aurora-2 {
@@ -660,16 +679,16 @@ const faqSchema = {
     height: 360px;
     bottom: -140px;
     left: -80px;
-    background: radial-gradient(circle, rgba(251, 146, 60, 0.28), transparent 70%);
+    background: radial-gradient(circle, rgba(197, 160, 89, 0.24), transparent 70%);
     animation-delay: 2.2s;
   }
 
   .riomont-aurora-3 {
     width: 300px;
     height: 300px;
-    top: 35%;
-    left: 42%;
-    background: radial-gradient(circle, rgba(56, 189, 248, 0.16), transparent 70%);
+    top: 32%;
+    left: 44%;
+    background: radial-gradient(circle, rgba(59, 130, 246, 0.14), transparent 70%);
     animation-delay: 4s;
   }
 
@@ -682,36 +701,65 @@ const faqSchema = {
     }
   }
 
+  .riomont-emblem-prussian {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    background: #001241;
+    color: #ffffff;
+    padding: 0.45rem 0.9rem;
+    font-size: 0.78rem;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+  }
+
+  .riomont-emblem-gold-bar {
+    width: 3px;
+    height: 12px;
+    background: #c5a059;
+  }
+
+  .riomont-emblem-woojin {
+    display: inline-flex;
+    align-items: center;
+    border: 1px solid #001241;
+    background: #ffffff;
+    color: #001241;
+    padding: 0.4rem 0.85rem;
+    font-size: 0.78rem;
+    font-weight: 800;
+  }
+
   .riomont-live-pill {
-    background: linear-gradient(90deg, #fff7ed 0%, #fef3c7 100%);
-    border: 1px solid #fb923c;
-    color: #c2410c;
-    box-shadow: 0 4px 12px rgba(234, 88, 12, 0.12);
+    background: linear-gradient(90deg, #fdf9f0 0%, #f4f7fb 100%);
+    border: 1px solid #c5a059;
+    color: #001241;
+    box-shadow: 0 4px 12px rgba(0, 18, 65, 0.08);
   }
 
   .riomont-pulse-dot {
     width: 8px;
     height: 8px;
     border-radius: 9999px;
-    background: #ea580c;
-    box-shadow: 0 0 0 0 rgba(234, 88, 12, 0.75);
+    background: #c5a059;
+    box-shadow: 0 0 0 0 rgba(197, 160, 89, 0.8);
     animation: riomontPulse 1.8s infinite;
   }
 
   @keyframes riomontPulse {
     0% {
-      box-shadow: 0 0 0 0 rgba(234, 88, 12, 0.75);
+      box-shadow: 0 0 0 0 rgba(197, 160, 89, 0.8);
     }
     70% {
-      box-shadow: 0 0 0 9px rgba(234, 88, 12, 0);
+      box-shadow: 0 0 0 9px rgba(197, 160, 89, 0);
     }
     100% {
-      box-shadow: 0 0 0 0 rgba(234, 88, 12, 0);
+      box-shadow: 0 0 0 0 rgba(197, 160, 89, 0);
     }
   }
 
   .riomont-accent-text {
-    background: linear-gradient(90deg, #ea580c 0%, #f59e0b 55%, #e11d48 100%);
+    background: linear-gradient(90deg, #001241 0%, #1d4ed8 55%, #b58932 100%);
     -webkit-background-clip: text;
     background-clip: text;
     color: transparent;
@@ -729,8 +777,9 @@ const faqSchema = {
     font-size: 0.95rem;
     font-weight: 800;
     color: #ffffff;
-    background: linear-gradient(90deg, #ea580c 0%, #f59e0b 100%);
-    box-shadow: 0 10px 26px rgba(234, 88, 12, 0.3);
+    background: linear-gradient(90deg, #001241 0%, #154580 70%, #1e5aa8 100%);
+    border: 1px solid #c5a059;
+    box-shadow: 0 10px 26px rgba(0, 18, 65, 0.24);
     transition: transform 0.2s ease, box-shadow 0.2s ease;
   }
 
@@ -741,14 +790,14 @@ const faqSchema = {
     left: -120%;
     width: 60%;
     height: 100%;
-    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.5), transparent);
+    background: linear-gradient(90deg, transparent, rgba(232, 200, 130, 0.45), transparent);
     transform: skewX(-24deg);
     animation: riomontShimmer 3.2s infinite;
   }
 
   .riomont-btn-primary:hover {
     transform: translateY(-2px);
-    box-shadow: 0 14px 32px rgba(234, 88, 12, 0.42);
+    box-shadow: 0 14px 32px rgba(0, 18, 65, 0.34);
   }
 
   @keyframes riomontShimmer {
@@ -770,17 +819,16 @@ const faqSchema = {
     padding: 0.85rem 1.6rem;
     font-size: 0.95rem;
     font-weight: 800;
-    color: #0f172a;
-    border: 1.5px solid #fdba74;
+    color: #001241;
+    border: 1.5px solid #001241;
     background: #ffffff;
-    box-shadow: 0 6px 18px rgba(15, 23, 42, 0.06);
+    box-shadow: 0 6px 18px rgba(0, 18, 65, 0.06);
     transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
   }
 
   .riomont-btn-outline:hover {
-    background: #fff7ed;
-    border-color: #ea580c;
-    color: #c2410c;
+    background: #f4f7fb;
+    border-color: #c5a059;
     transform: translateY(-2px);
   }
 
@@ -788,44 +836,45 @@ const faqSchema = {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    border: 1.5px solid #0f172a;
+    border: 1.5px solid #001241;
     background: #ffffff;
-    color: #0f172a;
+    color: #001241;
     transition: background-color 0.2s ease, color 0.2s ease, transform 0.2s ease;
   }
 
   .riomont-btn-soft:hover {
-    background: #0f172a;
-    color: #ffffff;
+    background: #001241;
+    color: #e8c882;
     transform: translateY(-2px);
   }
 
   .riomont-hero-card {
-    border: 2px solid #fed7aa;
-    box-shadow: 0 22px 50px rgba(234, 88, 12, 0.14);
+    border: 2px solid #c5a059;
+    box-shadow: 0 22px 50px rgba(0, 18, 65, 0.14);
     background: #ffffff;
   }
 
   .riomont-stat-card {
-    border: 1px solid #fed7aa;
-    background: rgba(255, 255, 255, 0.92);
+    border: 1px solid #cbd9ec;
+    background: rgba(255, 255, 255, 0.94);
     backdrop-filter: blur(8px);
     padding: 1.15rem 1.25rem;
-    box-shadow: 0 8px 22px rgba(234, 88, 12, 0.06);
+    box-shadow: 0 8px 22px rgba(0, 18, 65, 0.05);
     transition: border-color 0.25s ease, transform 0.25s ease, box-shadow 0.25s ease;
   }
 
   .riomont-stat-card:hover {
-    border-color: #f59e0b;
+    border-color: #c5a059;
     transform: translateY(-3px);
-    box-shadow: 0 14px 28px rgba(234, 88, 12, 0.12);
+    box-shadow: 0 14px 28px rgba(0, 18, 65, 0.11);
   }
 
   /* 마퀴 티커 */
   .riomont-marquee-wrap {
     overflow: hidden;
-    background: linear-gradient(90deg, #ea580c 0%, #f59e0b 50%, #ea580c 100%);
-    color: #ffffff;
+    background: linear-gradient(90deg, #001241 0%, #154580 50%, #001241 100%);
+    border-bottom: 2px solid #c5a059;
+    color: #f8fafc;
     padding: 0.8rem 0;
     font-size: 0.88rem;
     font-weight: 800;
@@ -854,28 +903,28 @@ const faqSchema = {
   /* 4대 혜택 카드 */
   .riomont-benefit-card {
     background: #ffffff;
-    border: 1px solid #f1f5f9;
+    border: 1px solid #dce6f4;
     border-top-width: 4px;
     padding: 1.75rem;
-    box-shadow: 0 10px 26px rgba(15, 23, 42, 0.05);
+    box-shadow: 0 10px 26px rgba(0, 18, 65, 0.05);
     transition: transform 0.25s ease, box-shadow 0.25s ease;
   }
 
   .riomont-benefit-card:hover {
     transform: translateY(-5px);
-    box-shadow: 0 18px 36px rgba(234, 88, 12, 0.1);
+    box-shadow: 0 18px 36px rgba(0, 18, 65, 0.11);
   }
 
-  .riomont-accent-amber {
-    border-top-color: #f59e0b;
+  .riomont-accent-prussian {
+    border-top-color: #001241;
   }
-  .riomont-accent-orange {
-    border-top-color: #ea580c;
+  .riomont-accent-gold {
+    border-top-color: #c5a059;
   }
-  .riomont-accent-emerald {
-    border-top-color: #10b981;
+  .riomont-accent-royal {
+    border-top-color: #154580;
   }
-  .riomont-accent-blue {
+  .riomont-accent-slate {
     border-top-color: #3b82f6;
   }
 
@@ -890,17 +939,19 @@ const faqSchema = {
     color: #ffffff;
   }
 
-  .riomont-num-amber {
-    background: #f59e0b;
+  .riomont-num-prussian {
+    background: #001241;
+    color: #e8c882;
   }
-  .riomont-num-orange {
-    background: #ea580c;
+  .riomont-num-gold {
+    background: #c5a059;
+    color: #001241;
   }
-  .riomont-num-emerald {
-    background: #10b981;
+  .riomont-num-royal {
+    background: #154580;
   }
-  .riomont-num-blue {
-    background: #3b82f6;
+  .riomont-num-slate {
+    background: #2563eb;
   }
 
   .riomont-benefit-pill {
@@ -909,32 +960,32 @@ const faqSchema = {
     font-weight: 800;
   }
 
-  .riomont-pill-amber {
-    background: #fef3c7;
-    color: #b45309;
-    border: 1px solid #fcd34d;
+  .riomont-pill-prussian {
+    background: #e8eff8;
+    color: #001241;
+    border: 1px solid #b9cde6;
   }
-  .riomont-pill-orange {
-    background: #ffedd5;
-    color: #c2410c;
-    border: 1px solid #fdba74;
+  .riomont-pill-gold {
+    background: #fdf9f0;
+    color: #8a6828;
+    border: 1px solid #dfc284;
   }
-  .riomont-pill-emerald {
-    background: #d1fae5;
-    color: #047857;
-    border: 1px solid #6ee7b7;
-  }
-  .riomont-pill-blue {
-    background: #dbeafe;
+  .riomont-pill-royal {
+    background: #eff6ff;
     color: #1d4ed8;
-    border: 1px solid #93c5fd;
+    border: 1px solid #bfdbfe;
+  }
+  .riomont-pill-slate {
+    background: #f1f5f9;
+    color: #0f172a;
+    border: 1px solid #cbd5e1;
   }
 
   /* 밝은 가격표 섹션 */
   .riomont-pricing-section {
-    background: linear-gradient(180deg, #fff7ed 0%, #fffbeb 50%, #ffffff 100%);
-    border-top: 1px solid #fed7aa;
-    border-bottom: 1px solid #fed7aa;
+    background: linear-gradient(180deg, #f4f7fb 0%, #ffffff 55%, #fdf9f0 100%);
+    border-top: 1px solid #cbd9ec;
+    border-bottom: 1px solid #cbd9ec;
   }
 
   .riomont-size-tab {
@@ -947,8 +998,8 @@ const faqSchema = {
   }
 
   .riomont-size-tab.is-active {
-    background: linear-gradient(90deg, #ea580c 0%, #f59e0b 100%);
-    color: #ffffff;
+    background: #001241;
+    color: #e8c882;
     font-weight: 800;
   }
 
@@ -958,44 +1009,45 @@ const faqSchema = {
     justify-content: space-between;
     padding: 2rem;
     background: #ffffff;
-    border: 1px solid #e2e8f0;
-    box-shadow: 0 10px 28px rgba(15, 23, 42, 0.05);
+    border: 1px solid #dce6f4;
+    box-shadow: 0 10px 28px rgba(0, 18, 65, 0.05);
     transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
   }
 
   .riomont-pkg-card:hover {
     transform: translateY(-6px);
-    border-color: #fb923c;
-    box-shadow: 0 18px 40px rgba(234, 88, 12, 0.12);
+    border-color: #154580;
+    box-shadow: 0 18px 40px rgba(0, 18, 65, 0.12);
   }
 
   .riomont-pkg-card.is-best {
-    background: linear-gradient(180deg, #fffbeb 0%, #ffffff 42%);
-    border: 2px solid #ea580c;
-    box-shadow: 0 20px 46px rgba(234, 88, 12, 0.16);
+    background: linear-gradient(180deg, #f4f7fb 0%, #ffffff 42%);
+    border: 2px solid #001241;
+    box-shadow: 0 20px 46px rgba(0, 18, 65, 0.16);
   }
 
   /* 갤러리 카드 */
   .riomont-gallery-card {
-    border: 1px solid #fed7aa;
+    border: 1px solid #dce6f4;
     background: #ffffff;
-    box-shadow: 0 8px 22px rgba(15, 23, 42, 0.05);
+    box-shadow: 0 8px 22px rgba(0, 18, 65, 0.05);
     transition: transform 0.25s ease, box-shadow 0.25s ease;
     cursor: pointer;
   }
 
   .riomont-gallery-card:hover {
     transform: translateY(-4px);
-    box-shadow: 0 18px 34px rgba(234, 88, 12, 0.13);
+    border-color: #c5a059;
+    box-shadow: 0 18px 34px rgba(0, 18, 65, 0.12);
   }
 
-  /* 최종 클로징 배너 (화사한 선라이즈 톤) */
+  /* 최종 클로징 배너 */
   .riomont-closing-cta {
-    background: linear-gradient(120deg, #fff7ed 0%, #fef3c7 52%, #ffedd5 100%);
-    border-top: 1px solid #fed7aa;
+    background: linear-gradient(120deg, #f4f7fb 0%, #e8eff8 52%, #fdf9f0 100%);
+    border-top: 2px solid #c5a059;
   }
 
-  /* 하단 고정 CTA 바 (밝은 화이트 글래스) */
+  /* 하단 고정 CTA 바 */
   .riomont-sticky-bar {
     position: fixed;
     left: 0;
@@ -1003,8 +1055,8 @@ const faqSchema = {
     bottom: 0;
     z-index: 40;
     background: rgba(255, 255, 255, 0.96);
-    border-top: 2px solid #fb923c;
-    box-shadow: 0 -8px 24px rgba(15, 23, 42, 0.08);
+    border-top: 2px solid #001241;
+    box-shadow: 0 -8px 24px rgba(0, 18, 65, 0.09);
     backdrop-filter: blur(10px);
   }
 
@@ -1016,7 +1068,7 @@ const faqSchema = {
     display: flex;
     align-items: center;
     justify-content: center;
-    background: rgba(15, 23, 42, 0.85);
+    background: rgba(0, 18, 65, 0.88);
     padding: 1.25rem;
   }
 
@@ -1030,8 +1082,8 @@ const faqSchema = {
     right: 1.25rem;
     width: 44px;
     height: 44px;
-    background: #ea580c;
-    color: #ffffff;
+    background: #c5a059;
+    color: #001241;
     font-size: 1.25rem;
     font-weight: 900;
     cursor: pointer;
@@ -1074,7 +1126,6 @@ const faqSchema = {
 
 <script>
   (() => {
-    // 1. 스크롤 리빌
     const reveals = document.querySelectorAll('.riomont-reveal');
     if ('IntersectionObserver' in window) {
       const io = new IntersectionObserver(
@@ -1093,7 +1144,6 @@ const faqSchema = {
       reveals.forEach((el) => el.classList.add('is-visible'));
     }
 
-    // 2. 숫자 카운트업
     const counters = document.querySelectorAll<HTMLElement>('.riomont-count');
     counters.forEach((el) => {
       const target = Number(el.dataset.target || '0');
@@ -1109,7 +1159,6 @@ const faqSchema = {
       requestAnimationFrame(tick);
     });
 
-    // 3. 인터랙티브 평형 스위처 (59 / 72 / 84)
     const sizeTabs = document.querySelectorAll<HTMLButtonElement>('.riomont-size-tab');
     const priceEls = document.querySelectorAll<HTMLElement>('.riomont-pkg-price');
     const sizeLabels = document.querySelectorAll<HTMLElement>('.riomont-size-label');
@@ -1144,7 +1193,6 @@ const faqSchema = {
       });
     });
 
-    // 4. 갤러리 라이트박스 확대 보기
     const lightbox = document.getElementById('riomontLightbox');
     const lbImg = document.getElementById('riomontLightboxImg') as HTMLImageElement | null;
     const lbTag = document.getElementById('riomontLightboxTag');
