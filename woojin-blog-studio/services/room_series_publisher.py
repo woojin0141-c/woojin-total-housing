@@ -23,6 +23,52 @@ KST = timezone(timedelta(hours=9))
 _SAFE_JITTER_MINUTES = (19, 27, 34, 41, 49, 13, 23)
 
 
+_ROOM_IG_HOOKS: Dict[str, tuple[str, str]] = {
+    "거실": (
+        "집의 첫인상을 결정하는 거실, 천장 라인과 마감 톤만 정리해도 체감 평수가 달라집니다.",
+        "거실 리모델링에서 가장 신경 쓰이는 포인트(조명·아트월·바닥)는 어디인가요? 댓글로 알려주세요.",
+    ),
+    "주방": (
+        "매일 머무는 주방은 예쁜 것보다 동선과 수납이 먼저입니다.",
+        "대면형 아일랜드와 실용 수납형 중 어떤 주방 구조를 더 선호하시나요?",
+    ),
+    "안방": (
+        "하루를 마무리하는 안방, 과한 장식 대신 차분한 톤과 수납 균형에 집중했습니다.",
+        "안방에 붙박이장·화장대 일체형 설계가 고민이라면 저장해 두고 참고해 보세요.",
+    ),
+    "작은방": (
+        "2~3평 작은방도 가구 배치와 맞춤 수납을 함께 설계하면 여유롭게 쓸 수 있습니다.",
+        "아이방이나 서재 수납 동선이 고민이라면 댓글로 평형을 남겨주세요.",
+    ),
+    "드레스룸": (
+        "옷이 많아질수록 빛을 발하는 드레스룸, 동선과 조명까지 한 번에 정리했습니다.",
+        "오픈형 시스템장과 도어형 붙박이장 중 어떤 쪽이 편하신가요?",
+    ),
+    "욕실": (
+        "매일 물이 닿는 욕실은 타일 각도와 배수·수납 디테일이 만족도를 좌우합니다.",
+        "호텔식 600각 포세린 욕실 준비 중이라면 저장해 두고 미팅 때 참고해 보세요.",
+    ),
+    "현관": (
+        "문을 여는 순간 집의 분위기를 전하는 현관, 중문과 수납·타일 톤을 하나로 맞췄습니다.",
+        "현관 중문과 벤치·하부 간접등 중 가장 마음에 드는 디테일을 골라주세요.",
+    ),
+}
+
+
+def _extract_region_tag(location: str, title: str) -> str:
+    src = f"{location} {title}"
+    mapping = [
+        ("명지", "#명지인테리어"), ("해운대", "#해운대인테리어"), ("사하구", "#사하구인테리어"),
+        ("사상구", "#사상구인테리어"), ("동래구", "#동래구인테리어"), ("부산진구", "#서면인테리어"),
+        ("수영구", "#수영구인테리어"), ("기장", "#기장인테리어"), ("김해", "#김해인테리어"),
+        ("창원", "#창원인테리어"), ("울산", "#울산인테리어"), ("양산", "#양산인테리어"),
+    ]
+    for kw, tag in mapping:
+        if kw in src:
+            return tag
+    return "#부산아파트리모델링"
+
+
 def _build_room_copy(
     *,
     title: str,
@@ -37,24 +83,34 @@ def _build_room_copy(
 ) -> str:
     area_txt = f" ({area})" if area else ""
     loc_txt = f"{location} " if location else ""
-    alt_lines = "\n".join(f"- {a}" for a in photo_alts[:4] if a)
+    alt_lines = "\n".join(f"• {a}" for a in photo_alts[:4] if a)
     detail_block = f"\n{alt_lines}\n" if alt_lines else ""
 
     site_short = title.split(",")[-1].strip() if "," in title else title
     tag_room = f"#{room}인테리어"
-    tag_site = f"#{''.join(ch for ch in site_short if ch.isalnum())[:16]}" if site_short else "#우진토탈하우징"
+    tag_region = _extract_region_tag(location, title)
+    tag_site = f"#{''.join(ch for ch in site_short if ch.isalnum())[:16]}" if site_short else ""
 
     if channel == "instagram":
+        hook, cta_q = _ROOM_IG_HOOKS.get(
+            room,
+            (
+                f"같은 현장이라도 공간마다 디테일이 다릅니다. 이번에는 {room} 마감 포인트를 모았습니다.",
+                "저장해 두고 인테리어 미팅 때 참고해 보세요. 궁금한 자재는 댓글로 남겨주세요.",
+            ),
+        )
+        ig_tags = list(dict.fromkeys([t for t in (tag_region, tag_room, tag_site, "#부산인테리어", "#우진토탈하우징") if t]))[:5]
         return (
-            f"[{series_index}/{series_total}] {loc_txt}{site_short}{area_txt} — {room} 편\n\n"
-            f"한 현장을 공간별로 디테일하게 소개해 드립니다.\n"
+            f"[{series_index}/{series_total}] {loc_txt}{site_short}{area_txt} — {room} 편\n"
+            f"{hook}\n"
             f"{detail_block}\n"
-            f"자재 실물은 부산 사상구 엄궁동 1층 건자재 매장 · 2층 예약제 쇼룸에서 직접 보실 수 있습니다.\n\n"
-            f"문의 · 무료 실측은 프로필 링크에서 1분 셀프 견적을 확인해 주세요.\n\n"
-            f"{tag_room} {tag_site} #부산인테리어 #우진토탈하우징 #사상구인테리어"
+            f"{cta_q}\n\n"
+            f"전체 시공 사진과 1분 셀프 견적은 프로필 상단 링크(@insil_van)에서 확인하실 수 있습니다.\n\n"
+            f"{' '.join(ig_tags)}"
         )
 
     # Facebook (clickable UTM link allowed)
+    fb_tags = list(dict.fromkeys([t for t in (tag_room, tag_region, tag_site, "#부산인테리어", "#우진토탈하우징") if t]))[:5]
     return (
         f"[{series_index}/{series_total}] {loc_txt}{title}{area_txt} — {room} 편\n\n"
         f"같은 현장이라도 공간마다 자재와 디테일이 다릅니다. 이번 게시물은 {room} 시공 컷만 모아 소개해 드립니다.\n"
@@ -66,7 +122,7 @@ def _build_room_copy(
         f"부산광역시 사상구 강변대로 570, D동 7호 (엄궁동, 부산건축자재판매단지)\n"
         f"대표전화: 051-311-0141\n"
         f"영업시간: 평일 08:30 - 18:00 / 토요일 08:30 - 16:00 (일요일 휴무)\n\n"
-        f"{tag_room} {tag_site} #부산인테리어 #부산리모델링 #우진토탈하우징"
+        f"{' '.join(fb_tags)}"
     )
 
 

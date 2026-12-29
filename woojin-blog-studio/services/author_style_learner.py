@@ -624,7 +624,8 @@ def format_sns_paragraphs_and_nap(text: str, channel: str = "facebook") -> str:
         out_paras = [x for x in rebuilt if x]
 
     # Format NAP lines cleanly under a `—` divider if NAP keywords appear in the final paragraph
-    if out_paras and any(k in out_paras[-1] for k in ("051-311-0141", "강변대로 570", "평일 08:30")):
+    # (Instagram skips business-card NAP footer per 2026-12 engagement analysis — contacts go to pinned comment/bio)
+    if (channel or "").lower() != "instagram" and out_paras and any(k in out_paras[-1] for k in ("051-311-0141", "강변대로 570", "평일 08:30")):
         nap_raw = out_paras.pop()
         if not nap_raw.startswith("—"):
             nap_formatted = (

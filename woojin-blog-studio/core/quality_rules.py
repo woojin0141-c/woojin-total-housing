@@ -179,8 +179,10 @@ def validate_channel_quality(
             blockers.append(f"인스타그램 해시태그 5개 상한 초과 ({len(hashtags)}개)")
         if "utm_source=youtube" in combined:
             blockers.append("인스타그램에 youtube UTM 혼입 차단")
-        if "utm_source=instagram" not in combined:
-            warnings.append("인스타그램 전용 UTM(utm_source=instagram&utm_medium=reels) 권장")
+        if re.search(r"https?://", combined):
+            warnings.append("인스타그램 본문 URL은 클릭 불가하므로 프로필 링크 유도를 권장합니다.")
+        if "051-311-0141" in combined or "강변대로 570" in combined:
+            warnings.append("인스타그램 본문 하단 명함 푸터(주소·전화)는 첫 댓글로 분리하는 것을 권장합니다.")
     elif ch == "youtube_shorts":
         if "utm_source=youtube&utm_medium=shorts#reservation" not in combined and "woojin-total-housing.pages.dev" not in combined:
             warnings.append("유튜브 쇼츠 전환 링크/안내 누락")

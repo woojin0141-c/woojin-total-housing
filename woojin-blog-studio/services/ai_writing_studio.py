@@ -664,9 +664,12 @@ def generate_channel_draft(
 
     channel_rules_prompt = {
         "instagram": (
-            "인스타그램 릴스/피드 캡션 작성(메타 뮤즈 + 구글/빙 외부 색인 동시 공략). "
-            "첫 2줄 안에 반드시 '지역·단지명·평형·핵심 공법·자재명·우진토탈하우징·부산 사상구 강변대로 570'을 자연 문장으로 배치하세요. "
-            "해시태그는 반드시 3~5개(#shorts 절대 금지). 본문 하단에 utm_source=instagram&utm_medium=reels 안내 포함."
+            "인스타그램 릴스/피드 캡션 작성 (2026-12 데이터 분석 기반 5대 원칙 필수 준수). "
+            "1) 광고 명함 푸터 금지: 본문에 주소(강변대로 570)·전화번호(051-311-0141)·클릭 불가 URL(http/https)을 넣지 마세요. 연락처·쇼룸 안내는 반드시 pinned_comment(첫 댓글)에만 짧게 배치하세요. "
+            "2) 초반 125자 훅 집중: 첫 2줄에 '지역·평형·핵심 고민/반전·실제 공법/자재'를 담아 바로 시선을 잡으세요. "
+            "3) 어조 100% 통일: 한 글 안에서 존댓말과 반말을 섞지 말고, 깔끔하고 친근한 전문가 존댓말(~해요/~습니다)로 끝까지 통일하세요. "
+            "4) 저장·댓글 참여 유도: 본문 끝에 '저장해 두고 인테리어 미팅 때 참고해 보세요' 또는 구체적 질문형 댓글 유도와 '프로필 상단 링크(@insil_van)' 안내를 자연스럽게 배치하세요. "
+            "5) 해시태그 3~5개 정밀 매칭: 현장 실제 지역명과 공간명에 100% 일치하는 태그만 3~5개 작성하세요(#shorts 절대 금지, 무관한 타 지역/타 공간 태그 금지)."
         ),
         "youtube_shorts": (
             "유튜브 1인칭 실촬영 쇼츠 제목 3안(50자 이내), 설명란, 고정댓글 작성. "
@@ -707,26 +710,61 @@ def generate_channel_draft(
     mode = "gemini_live" if parsed is not None else "local_fallback"
 
     if ch == "instagram":
-        ig_url = "https://woojin-total-housing.pages.dev/estimate?utm_source=instagram&utm_medium=reels"
+        def _derive_ig_tags() -> List[str]:
+            text_src = f"{ctx['region']} {ctx['siteName']} {ctx['topic']} {ctx['summary']}"
+            derived: List[str] = []
+            region_map = [
+                ("명지", "명지인테리어"), ("해운대", "해운대인테리어"), ("사하구", "사하구인테리어"),
+                ("사상구", "사상구인테리어"), ("동래구", "동래구인테리어"), ("부산진구", "서면인테리어"),
+                ("수영구", "수영구인테리어"), ("기장", "기장인테리어"), ("김해", "김해인테리어"),
+                ("창원", "창원인테리어"), ("울산", "울산인테리어"), ("양산", "양산인테리어"),
+            ]
+            for kw, tag in region_map:
+                if kw in text_src and tag not in derived:
+                    derived.append(tag)
+                    break
+            room_map = [
+                ("욕실", "욕실인테리어"), ("주방", "주방인테리어"), ("거실", "거실인테리어"),
+                ("안방", "안방인테리어"), ("아이방", "아이방인테리어"), ("드레스룸", "드레스룸인테리어"),
+                ("현관", "현관인테리어"), ("맞춤가구", "맞춤가구"), ("필름", "인테리어필름"),
+            ]
+            for kw, tag in room_map:
+                if kw in text_src and tag not in derived:
+                    derived.append(tag)
+                    break
+            for base in ("부산인테리어", "부산아파트리모델링", "우진토탈하우징"):
+                if base not in derived:
+                    derived.append(base)
+            return derived[:5]
+
         if parsed is not None:
             body, _ = _enforce_woojin_post_clean(parsed.body, rules)
-            tags = _clean_tags(parsed.hashtags, max_count=5, forbid_shorts=True, rules=rules)
+            tags = _clean_tags(parsed.hashtags, max_count=5, forbid_shorts=True, rules=rules) or _derive_ig_tags()
             pinned, _ = _enforce_woojin_post_clean(parsed.pinned_comment, rules)
         else:
+            hook = f"{ctx['region']} {ctx['pyeong']} {ctx['topic']}, 공간의 분위기가 완전히 달라진 시공 디테일입니다."
+            notes_line = f"\n\n✔️ 현장 포인트: {ctx['fieldNotes']}" if ctx["fieldNotes"] else ""
             body = (
-                f"{ctx['region']} {ctx['pyeong']} {ctx['topic']} — 우진토탈하우징(부산 사상구 강변대로 570, D동 7호) 실준공 마감 기록.\n"
-                f"핵심 공법·자재: {ctx['summary']}\n\n"
-                + (f"• 현장 포인트: {ctx['fieldNotes']}\n" if ctx["fieldNotes"] else "")
-                + "• 1층 건자재 도소매(보닥필름 m단위 컷팅 시공자가 직공급) · 2층 예약제 쇼룸\n"
-                "• 상담 문의: 051-311-0141 (평일 08:30~18:00 / 토 08:30~16:00)"
+                f"{hook}\n\n"
+                f"핵심 공법과 자재 조합: {ctx['summary']}{notes_line}\n\n"
+                "리모델링을 앞두고 계시다면 저장해 두고 미팅 때 참고해 보세요.\n"
+                "자재 스펙이나 시공 과정 중 궁금한 점이 있다면 댓글로 편하게 남겨주세요.\n\n"
+                "더 많은 실준공 사례와 1분 셀프 견적은 프로필 상단 링크(@insil_van)에서 확인하실 수 있습니다."
             )
-            tags = _clean_tags(["부산인테리어", "우진토탈하우징", "사상구인테리어", "부산리모델링", "현대리바트"], max_count=5, forbid_shorts=True, rules=rules)
-            pinned = "프로필 상단 링크에서 1분 셀프 견적과 51건+ 실준공 사례를 확인해 보세요."
+            tags = _clean_tags(_derive_ig_tags(), max_count=5, forbid_shorts=True, rules=rules)
+            pinned = (
+                "📌 1층 건자재 매장 · 2층 예약제 쇼룸 (부산 사상구 강변대로 570, D동 7호)\n"
+                "📞 무료 실측·상담: 051-311-0141 | 1분 셀프 견적은 프로필 상단 링크에서 바로 확인해 보세요."
+            )
         body = re.sub(r"#shorts\b", "", body, flags=re.IGNORECASE)
         body = re.sub(r"(?:\s+#[^\s#]+)+$", "", body)
-        # Instagram captions do NOT support clickable URLs -> strip raw URLs and guide to bio link
+        # Instagram 5대 원칙: 본문 내 클릭 불가 URL 및 전단지형 주소/전화 푸터 제거 (연락처는 첫 댓글에만)
         body = re.sub(r"https?://\S+", "", body)
-        body = preserve_newlines_clean(body)
+        body_lines = [
+            ln for ln in body.splitlines()
+            if not any(k in ln for k in ("051-311-0141", "강변대로 570", "부산건축자재판매단지", "평일 08:30"))
+        ]
+        body = preserve_newlines_clean("\n".join(body_lines))
         ig_smell = analyze_ai_smell_and_readability(body, channel="instagram")
         if ig_smell["needsHumanizer"]:
             body = humanize_text_local(body, channel="instagram")
@@ -734,7 +772,12 @@ def generate_channel_draft(
         else:
             body = format_sns_paragraphs_and_nap(body, channel="instagram")
         if "프로필" not in body:
-            body = f"{body}\n\n▶ 51건+ 시공 사례 · 무료 견적 상담: 프로필 상단 링크(공식 홈페이지, @insil_van)"
+            body = f"{body}\n\n더 많은 시공 사례와 1분 셀프 견적은 프로필 상단 링크(@insil_van)에서 확인해 보세요."
+        if not pinned:
+            pinned = (
+                "📌 1층 건자재 매장 · 2층 예약제 쇼룸 (부산 사상구 강변대로 570, D동 7호)\n"
+                "📞 무료 실측·상담: 051-311-0141 | 프로필 상단 링크에서 1분 셀프 견적을 확인해 보세요."
+            )
         tags = tags[:5]
         full_copy = f"{body}\n\n" + " ".join(f"#{t}" for t in tags)
         quality = validate_channel_quality("instagram", full_copy, rules=rules)

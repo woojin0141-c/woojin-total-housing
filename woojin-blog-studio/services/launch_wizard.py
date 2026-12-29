@@ -154,13 +154,12 @@ TOP4_SNS_QUEUE_SEED: List[Dict[str, Any]] = [
         "site_name": "부산 사하구 다대롯데캐슬몰운대 33평 전체 리모델링",
         "image_url": "https://woojin-total-housing.pages.dev/images/projects/daedae-lotte-castle-33py-remodeling/cover.webp",
         "ig_caption": (
-            "부산 사하구 다대롯데캐슬몰운대 33평 전체 리모델링 — 우진토탈하우징(부산 사상구 강변대로 570, D동 7호) 실준공 기록.\n"
-            "핵심 공법·자재: 무몰딩·9mm 슬림 문선, LX하우시스 디아망 회벽 도배, 현대L&C 보닥필름, 현대리바트 주방·바스 정품 시공.\n\n"
-            "바다 인접 구축 33평의 단열과 채광 동선을 정리하고, 2층 쇼룸에서 실물 샘플을 조합해 톤 편차 없이 마감했습니다.\n"
-            "• 1층 건자재 도소매(보닥필름 1m 컷팅 시공자가 직공급) · 2층 예약제 쇼룸\n"
-            "• 상담 문의: 051-311-0141 (평일 08:30-18:00 / 토 08:30-16:00)\n"
-            "• 1분 셀프 견적: https://woojin-total-housing.pages.dev/estimate?utm_source=instagram&utm_medium=feed\n\n"
-            "#부산인테리어 #다대롯데캐슬 #사하구인테리어 #우진토탈하우징 #부산리모델링"
+            "바다 인접 33평 구축 아파트, 단열과 채광 동선을 정리해 완전히 새롭게 바꿨습니다.\n"
+            "• 핵심 마감: 무몰딩·9mm 슬림 문선, LX하우시스 디아망 회벽 도배, 현대L&C 보닥필름, 현대리바트 주방·바스\n\n"
+            "실물 샘플을 직접 조합해 톤 편차 없이 마감한 부산 사하구 다대롯데캐슬몰운대 33평 현장입니다.\n"
+            "구축 30평대 리모델링을 준비 중이라면 저장해 두고 미팅 때 참고해 보세요.\n"
+            "전체 사진과 1분 셀프 견적은 프로필 상단 링크(@insil_van)에서 확인하실 수 있습니다.\n\n"
+            "#사하구인테리어 #다대롯데캐슬 #부산33평인테리어 #부산인테리어 #우진토탈하우징"
         ),
         "fb_message": (
             "[실준공 사례 1호] 부산 사하구 다대롯데캐슬몰운대 33평 전체 리모델링\n\n"
@@ -177,11 +176,11 @@ TOP4_SNS_QUEUE_SEED: List[Dict[str, Any]] = [
         "site_name": "부산 사하구 장림윌더하임 28평 구축 올리모델링",
         "image_url": "https://woojin-total-housing.pages.dev/images/projects/busan-saha-jangrim-wilderheim-28py-remodeling/cover.webp",
         "ig_caption": (
-            "부산 사하구 장림윌더하임 28평 구축 올리모델링 — 우진토탈하우징(부산 사상구 강변대로 570, D동 7호) 실준공 기록.\n"
-            "핵심 공법·자재: 현대리바트 L3 1등급 창호 외창 교체, 현대L&C 보닥필름 전면 리폼, 현대리바트 M100 주방·백조씽크 깜포르테 860.\n\n"
-            "21년 차 구축 아파트에서 외창만 1등급 샤시로 집중 교체하고 내창·문틀은 보닥필름으로 리폼해 합리적 예산으로 완성했습니다.\n"
-            "• 상담 문의: 051-311-0141 | 1분 셀프 견적: https://woojin-total-housing.pages.dev/estimate?utm_source=instagram&utm_medium=feed\n\n"
-            "#부산28평인테리어 #장림윌더하임 #사하구인테리어 #우진토탈하우징 #현대리바트"
+            "21년 차 28평 구축 아파트, 전체 교체 대신 외창만 1등급 샤시로 집중 투자한 예산 최적화 사례입니다.\n"
+            "• 핵심 마감: 현대리바트 L3 1등급 외창 교체, 내창·문틀 현대L&C 보닥필름 리폼, 현대리바트 M100 주방·백조씽크 깜포르테 860\n\n"
+            "상태가 양호한 부분은 살리고 꼭 필요한 단열·주방에 집중한 부산 사하구 장림윌더하임 28평 현장입니다.\n"
+            "예산 배분이 고민이라면 저장해 두고 댓글로 궁금한 공정을 남겨주세요. 상세 사진은 프로필 상단 링크(@insil_van)에 있습니다.\n\n"
+            "#사하구인테리어 #장림윌더하임 #부산28평인테리어 #보닥필름 #우진토탈하우징"
         ),
         "fb_message": (
             "[실준공 사례 2호] 부산 사하구 장림윌더하임 28평 구축 아파트 올수리\n\n"
@@ -197,11 +196,11 @@ TOP4_SNS_QUEUE_SEED: List[Dict[str, Any]] = [
         "site_name": "부산 동래구 안락SK뷰 74평 대형 아파트 하이엔드 리모델링",
         "image_url": "https://woojin-total-housing.pages.dev/images/projects/busan-dongnae-anlak-skview-74py-remodeling/cover.webp",
         "ig_caption": (
-            "부산 동래구 안락SK뷰 74평 대형 아파트 리모델링 — 우진토탈하우징(부산 사상구 강변대로 570, D동 7호) 실준공 기록.\n"
-            "핵심 공법·자재: 무몰딩·무걸레받이·히든도어 미니멀 마감, 600각 포세린 타일, LX하우시스 디아망·에디톤, 힘펠 휴젠뜨.\n\n"
-            "74평 대형 평형의 동선 비례와 간접조명 조도를 정밀하게 설계해 호텔급 개방감을 구현했습니다.\n"
-            "• 상담 문의: 051-311-0141 | 1분 셀프 견적: https://woojin-total-housing.pages.dev/estimate?utm_source=instagram&utm_medium=feed\n\n"
-            "#동래구인테리어 #안락SK뷰 #부산대형평수인테리어 #우진토탈하우징 #무몰딩인테리어"
+            "74평 대형 평형의 동선 비례와 간접조명 조도를 정밀하게 설계한 하이엔드 미니멀 마감입니다.\n"
+            "• 핵심 마감: 무몰딩·무걸레받이·히든도어, 600각 포세린 타일, LX하우시스 디아망·에디톤, 힘펠 휴젠뜨\n\n"
+            "부산 동래구 안락SK뷰 74평 현장의 공간감과 마감 디테일을 확인해 보세요.\n"
+            "대형 평형 리모델링 레퍼런스를 찾고 계시다면 저장해 두시고, 상세 사진은 프로필 상단 링크(@insil_van)에서 보실 수 있습니다.\n\n"
+            "#동래구인테리어 #안락SK뷰 #부산대형평수인테리어 #무몰딩인테리어 #우진토탈하우징"
         ),
         "fb_message": (
             "[실준공 사례 3호] 부산 동래구 안락SK뷰 74평 하이엔드 리모델링\n\n"
@@ -217,11 +216,11 @@ TOP4_SNS_QUEUE_SEED: List[Dict[str, Any]] = [
         "site_name": "경남 김해 삼계구산아이파크 현대리바트 더 룸 솔루션 아이방 맞춤가구",
         "image_url": "https://woojin-total-housing.pages.dev/images/projects/gimhae-samgye-gusan-ipark-kids-room/cover.webp",
         "ig_caption": (
-            "경남 김해 삼계구산아이파크 작은 아이방 — 우진토탈하우징(부산 사상구 강변대로 570, D동 7호) 현대리바트 더 룸 솔루션 실준공.\n"
-            "핵심 공법·자재: 현대리바트 더 룸 솔루션 E0 친환경 보드(공식 본사 직영 최대 3년 무상 A/S), 침대·책상·붙박이장 일체형 수납.\n\n"
-            "2~3평 작은방도 거주 중 1~2일 단독 시공으로 학습 동선과 수납력을 동시에 해결할 수 있습니다.\n"
-            "• 상담 문의: 051-311-0141 | 비교 가이드: https://woojin-total-housing.pages.dev/guides/busan-small-kids-room-livart-theroom-guide\n\n"
-            "#김해인테리어 #현대리바트더룸 #아이방인테리어 #우진토탈하우징 #맞춤가구"
+            "2~3평 작은 아이방, 침대·책상·붙박이장을 일체형으로 설계해 학습 동선과 수납력을 동시에 잡았습니다.\n"
+            "• 핵심 자재: 현대리바트 더 룸 솔루션 E0 친환경 보드 (본사 직영 최대 3년 무상 A/S)\n\n"
+            "거주 중에도 1~2일 단독 시공으로 완성한 경남 김해 삼계구산아이파크 아이방 현장입니다.\n"
+            "작은방 맞춤가구가 고민이라면 저장해 두고 댓글로 평형을 남겨주세요. 상세 가이드는 프로필 상단 링크(@insil_van)에 있습니다.\n\n"
+            "#김해인테리어 #현대리바트더룸 #아이방인테리어 #맞춤가구 #우진토탈하우징"
         ),
         "fb_message": (
             "[실준공 사례 4호] 경남 김해 삼계구산아이파크 — 현대리바트 더 룸 솔루션 아이방\n\n"
@@ -351,7 +350,7 @@ WIZARD_COPY_BLOCKS: Dict[str, Any] = {
     },
     "kakao_kanana": {
         "channelAdminUrl": "https://center-pf.kakao.com/",
-        "kakaoMapUrl": "https://store.kakao.com/",
+        "kakaoMapUrl": "https://business.kakao.com/dashboard/",
         "daumWebmasterUrl": "https://webmaster.daum.net/",
         "channelIntro": (
             "부산 사상구 강변대로 570, D동 7호(부산건축자재판매단지 1층 건자재 도소매 / 2층 예약제 인테리어 쇼룸) 우진토탈하우징입니다. "
