@@ -488,17 +488,20 @@ FORMAT_PLATFORM_FIT: dict[str, str] = {
     "insilvan_vlog": "instagram",
     "luxury_hometour": "instagram",
     "before_after_detail_loop": "instagram",
-    # 📺 유튜브 적합 (4종)
+    # 📺 유튜브 적합 (6종)
     "viral_story_letterbox": "youtube",
     "fast_list_tips": "youtube",
     "hiroom_empathy_story": "youtube",
     "magazine_editorial": "youtube",
-    # 🔥 유튜브+인스타 모두 적합 (5종)
+    "regret_top2_hook": "youtube",
+    "pro_trade_step_breakdown": "youtube",
+    # 🔥 유튜브+인스타 모두 적합 (6종)
     "formatB_3d_hybrid": "both",
     "volka_15s_3d_asmr": "both",
     "blueprint_3d_loop": "both",
     "material_lookbook": "both",
     "kinetic_whip_cinema": "both",
+    "luxury_detail_macro_16s": "both",
 }
 PLATFORM_FIT_LABELS: dict[str, str] = {
     "instagram": "📸 인스타 적합",

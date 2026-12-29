@@ -155,6 +155,123 @@ async function loadAiStudioProjects(preselectSlug = "") {
   } catch (_) {}
 }
 
+function _buildAutoKeywords(topic, region, pyeong, category = "") {
+  const kws = [];
+  const regShort = String(region || "")
+    .replace(/부산광역시\s*/g, "부산 ")
+    .replace(/경상남도\s*/g, "")
+    .trim();
+  const gu = (regShort.match(/([가-힣]+구|[가-힣]+군|[가-힣]+시)/) || [])[1] || "";
+  const pyMatch = String(pyeong || topic || "").match(/(\d{2}\s*평)/);
+  const py = pyMatch ? pyMatch[1].replace(/\s+/g, "") : "";
+  const siteClean = String(topic || "")
+    .replace(/리모델링|인테리어|올수리|시공|사례|현장/g, "")
+    .trim()
+    .split(/\s+/)
+    .slice(0, 3)
+    .join(" ");
+
+  if (siteClean) kws.push(`${siteClean} 인테리어`);
+  if (gu) kws.push(`부산 ${gu} 인테리어`);
+  if (gu && py) kws.push(`${gu} ${py} 리모델링`);
+  else if (py) kws.push(`부산 ${py} 아파트 리모델링`);
+  if (String(category || "").includes("관공서") || String(topic || "").includes("관공서")) {
+    kws.push("부산 관공서 인테리어");
+  } else {
+    kws.push("부산 아파트 리모델링");
+  }
+  kws.push("우진토탈하우징");
+  return Array.from(new Set(kws.map((x) => x.replace(/\s+/g, " ").trim()).filter(Boolean))).slice(0, 6);
+}
+
+let _aiKwReqSeq = 0;
+
+async function _enrichKeywordsFromKeywordSystem(seedKeywords, baseKeywords) {
+  const kwEl = document.getElementById("aiStudioKeywords");
+  if (!kwEl || !seedKeywords.length) return;
+  const reqId = ++_aiKwReqSeq;
+  try {
+    const res = await fetch("/api/keywords/analyze", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        keywords: seedKeywords.slice(0, 2),
+        include_related: true,
+        max_related: 12,
+      }),
+    });
+    if (!res.ok || reqId !== _aiKwReqSeq) return;
+    const data = await res.json();
+    const rows = Array.isArray(data?.rows) ? data.rows : [];
+    if (!rows.length) return;
+    // Prefer golden/blue-ocean grades, then lower saturation, then higher totalVolume
+    const gradeScore = (g) => {
+      const s = String(g || "");
+      if (s.includes("황금") || s.includes("🟢")) return 3;
+      if (s.includes("블루") || s.includes("🟡") || s.includes("보통")) return 2;
+      return 1;
+    };
+    const rankedObjs = [...rows]
+      .filter((r) => r && r.keyword && Number(r.totalVolume || 0) >= 10)
+      .sort((a, b) => {
+        const gs = gradeScore(b.grade) - gradeScore(a.grade);
+        if (gs !== 0) return gs;
+        const satA = Number(a.saturation ?? 999999);
+        const satB = Number(b.saturation ?? 999999);
+        if (satA !== satB) return satA - satB;
+        return Number(b.totalVolume || 0) - Number(a.totalVolume || 0);
+      });
+    const ranked = rankedObjs.map((r) => String(r.keyword).trim());
+    if (!ranked.length || reqId !== _aiKwReqSeq) return;
+    const goldenCnt = rankedObjs.slice(0, 4).filter((r) => gradeScore(r.grade) >= 2).length;
+    const merged = Array.from(
+      new Set([baseKeywords[0], ...ranked.slice(0, 4), "우진토탈하우징"].filter(Boolean))
+    ).slice(0, 6);
+    kwEl.value = merged.join(", ");
+    const metaEl = document.getElementById("aiStudioKwMeta");
+    if (metaEl) {
+      metaEl.textContent = goldenCnt > 0
+        ? `🟢 황금·블루오션 키워드 ${goldenCnt}개 포함 · 총 ${merged.length}개 자동 반영 (검색량·포화도 기준)`
+        : `🔍 네이버 키워드 시스템 추천 ${merged.length}개 반영 (낮은 포화도 우선 정렬)`;
+    }
+    if (typeof showGlobalBanner === "function") {
+      showGlobalBanner(
+        goldenCnt > 0
+          ? `🔍 황금·블루오션 키워드 ${goldenCnt}개 포함 ${merged.length}개 자동 반영 완료!`
+          : `🔍 네이버 키워드 시스템 추천 반영 완료 (${merged.length}개)`,
+        "green"
+      );
+    }
+  } catch (_) {}
+}
+
+async function fetchAiGoldenKeywords(force = false) {
+  const kwEl = document.getElementById("aiStudioKeywords");
+  if (!kwEl) return;
+  if (!force && kwEl.value.trim()) return;
+  const topic = (document.getElementById("aiStudioTopic")?.value || "").trim();
+  const region = (document.getElementById("aiStudioRegion")?.value || "").trim();
+  const pyeong = (document.getElementById("aiStudioPyeong")?.value || "").trim();
+  if (!topic && !region && !pyeong) {
+    if (force && typeof showGlobalBanner === "function") {
+      showGlobalBanner("주제·지역·평형 중 하나 이상을 먼저 입력해 주세요.", "yellow");
+    }
+    return;
+  }
+  const baseKws = _buildAutoKeywords(topic, region, pyeong);
+  if (!baseKws.length) return;
+  if (force || !kwEl.value.trim()) kwEl.value = baseKws.join(", ");
+  const metaEl = document.getElementById("aiStudioKwMeta");
+  if (metaEl) metaEl.textContent = "⏳ 네이버 키워드 시스템에서 황금키워드 조회 중...";
+  await _enrichKeywordsFromKeywordSystem(baseKws.slice(0, 2), baseKws);
+}
+
+function onAiFreeTopicChanged() {
+  const slug = (document.getElementById("aiStudioProjectSelect")?.value || "").trim();
+  if (slug) return; // Project dropdown already handles enrichment
+  fetchAiGoldenKeywords(false);
+}
+
 function onAiStudioProjectChanged() {
   const sel = document.getElementById("aiStudioProjectSelect");
   if (!sel) return;
@@ -164,9 +281,27 @@ function onAiStudioProjectChanged() {
   const topicEl = document.getElementById("aiStudioTopic");
   const regEl = document.getElementById("aiStudioRegion");
   const pyEl = document.getElementById("aiStudioPyeong");
-  if (topicEl) topicEl.value = proj.siteName || proj.title || "";
-  if (regEl) regEl.value = proj.location || "";
-  if (pyEl) pyEl.value = proj.area || "";
+  const kwEl = document.getElementById("aiStudioKeywords");
+  const notesEl = document.getElementById("aiStudioFieldNotes");
+  const titleVal = proj.siteName || proj.title || "";
+  const regVal = proj.location || "";
+  const pyVal = proj.area || "";
+  if (topicEl) topicEl.value = titleVal;
+  if (regEl) regEl.value = regVal;
+  if (pyEl) pyEl.value = pyVal;
+  const baseKws = _buildAutoKeywords(titleVal, regVal, pyVal, proj.category || "");
+  if (kwEl) {
+    kwEl.value = baseKws.join(", ");
+    // Immediately enrich with live Naver SearchAd keyword system (/api/keywords/analyze, 24h cached)
+    _enrichKeywordsFromKeywordSystem(baseKws.slice(0, 2), baseKws);
+  }
+  if (notesEl && !notesEl.value.trim()) {
+    const bits = [];
+    if (Array.isArray(proj.materials) && proj.materials.length) bits.push(`주요 자재: ${proj.materials.slice(0, 4).join(", ")}`);
+    if (Array.isArray(proj.highlights) && proj.highlights.length) bits.push(`시공 포인트: ${proj.highlights.slice(0, 3).join(" / ")}`);
+    if (proj.summary) bits.push(proj.summary);
+    if (bits.length) notesEl.value = bits.join("\n");
+  }
 }
 
 function openAiWritingForSlug(slug) {
@@ -185,8 +320,13 @@ function _getAiStudioInputs() {
   const topic = (document.getElementById("aiStudioTopic")?.value || "").trim();
   const region = (document.getElementById("aiStudioRegion")?.value || "").trim();
   const pyeong = (document.getElementById("aiStudioPyeong")?.value || "").trim();
-  const kwRaw = (document.getElementById("aiStudioKeywords")?.value || "").trim();
-  const main_keywords = kwRaw ? kwRaw.split(/[,\n]+/).map((s) => s.trim()).filter(Boolean) : [];
+  const kwEl = document.getElementById("aiStudioKeywords");
+  let kwRaw = (kwEl?.value || "").trim();
+  let main_keywords = kwRaw ? kwRaw.split(/[,\n]+/).map((s) => s.trim()).filter(Boolean) : [];
+  if (!main_keywords.length && (topic || region || pyeong)) {
+    main_keywords = _buildAutoKeywords(topic, region, pyeong);
+    if (kwEl) kwEl.value = main_keywords.join(", ");
+  }
   const field_notes = (document.getElementById("aiStudioFieldNotes")?.value || "").trim();
   const photo_count = Number(document.getElementById("aiStudioPhotoCount")?.value || 25);
   const channels = Array.from(document.querySelectorAll('input[name="aiStudioChannel"]:checked')).map((el) => el.value);
@@ -206,6 +346,10 @@ function _getAiStudioInputs() {
 
 // ---------- MULTI-CHANNEL & SINGLE-CHANNEL GENERATION ----------
 async function runAiMultiChannelDraft() {
+  const kwEl = document.getElementById("aiStudioKeywords");
+  if (kwEl && !kwEl.value.trim()) {
+    await fetchAiGoldenKeywords(true);
+  }
   const payload = _getAiStudioInputs();
   if (!payload.channels.length) {
     if (typeof showGlobalBanner === "function") showGlobalBanner("최소 1개 이상의 생성 대상 채널을 체크해 주세요.", "yellow");
@@ -238,6 +382,9 @@ async function runAiMultiChannelDraft() {
     renderAiChannelSignalBadges(data.signals || {});
     if (typeof showGlobalBanner === "function") {
       showGlobalBanner(`✔ ${data.channelsGenerated.length}개 채널 원고 생성 및 품질 게이트 검증 완료!`, "green");
+    }
+    if (document.getElementById("aiStudioIncludeAiImages")?.checked) {
+      await runAiGenerateImages();
     }
   } catch (err) {
     if (typeof showGlobalBanner === "function") {
@@ -463,19 +610,50 @@ function renderAiResultPanel() {
 async function polishActiveAiDraft(ch) {
   const editorId = ch === "blog" ? "aiBlogBodyEditor" : ch === "facebook" ? "aiFbBodyEditor" : "aiChannelBodyEditor";
   const ta = document.getElementById(editorId);
-  if (!ta || !ta.value.trim()) return;
+  if (!ta || !ta.value.trim()) {
+    if (typeof showGlobalBanner === "function") showGlobalBanner("다듬을 원고 본문이 비어 있습니다.", "yellow");
+    return;
+  }
   const polishCh = ch.startsWith("youtube") ? "youtube" : ch;
-  if (typeof showGlobalBanner === "function") showGlobalBanner("✨ Gemini로 문장 흐름과 7대 표기를 다듬고 있습니다...", "yellow");
+  const engine = typeof getSelectedAiEngine === "function" ? getSelectedAiEngine() : "auto";
+  const selectedTitle =
+    ch === "blog"
+      ? (document.querySelector('input[name="aiBlogTitleChoice"]:checked')?.value || "")
+      : "";
+  if (typeof showGlobalBanner === "function") showGlobalBanner("✨ AI로 문장 흐름·모바일 줄바꿈·7대 표기를 다듬고 있습니다...", "yellow");
   try {
     const res = await fetch("/api/ai/polish", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ channel: polishCh, body: ta.value }),
+      body: JSON.stringify({ channel: polishCh, title: selectedTitle, body: ta.value, engine }),
     });
     const data = await res.json();
-    if (data && data.ok && data.result && data.result.polishedBody) {
-      ta.value = data.result.polishedBody;
-      if (typeof showGlobalBanner === "function") showGlobalBanner(`✔ ${data.notice || "다듬기 완료"}`, "green");
+    let polished = data?.result?.polishedBody || data?.result?.polished_body || "";
+    if (res.ok && data && data.ok && polished) {
+      if (ch === "blog" && typeof formatForNaverSmartEditor === "function") {
+        polished = formatForNaverSmartEditor(polished).plain.replace(/\r\n/g, "\n");
+      }
+      ta.value = polished;
+      ta.dispatchEvent(new Event("input", { bubbles: true }));
+      if (aiStudioState?.results?.[ch]) {
+        aiStudioState.results[ch].body = polished;
+      }
+      if (ch === "blog") {
+        const pureNoSpace = polished
+          .replace(/\[사진\s*삽입\s*가이드[^\]]*\]/g, "")
+          .replace(/\s+/g, "").length;
+        const badge = document.querySelector("#aiStudioResultArea .text-muted, #aiBlogStatsLine");
+        if (badge && badge.textContent && badge.textContent.includes("공백제외")) {
+          badge.textContent = badge.textContent.replace(/공백제외\s*[\d,]+자/, `공백제외 ${pureNoSpace.toLocaleString()}자`);
+        }
+      }
+      const engLabel = data.used_engine ? ` (${data.used_engine})` : "";
+      if (typeof showGlobalBanner === "function") {
+        showGlobalBanner(`✔ 원고 다듬기 및 문단 정리 완료${engLabel} — 되돌리려면 Ctrl+Z`, "green");
+      }
+    } else {
+      const msg = data?.detail || data?.fallback_reason || data?.notice || `HTTP ${res.status}`;
+      if (typeof showGlobalBanner === "function") showGlobalBanner(`⚠ 다듬기 반영 실패: ${msg}`, "red");
     }
   } catch (err) {
     if (typeof showGlobalBanner === "function") showGlobalBanner(`✖ 다듬기 오류: ${err.message || err}`, "red");
@@ -484,14 +662,29 @@ async function polishActiveAiDraft(ch) {
 
 function sendAiBlogToChecker() {
   const selectedTitle = document.querySelector('input[name="aiBlogTitleChoice"]:checked')?.value || "";
-  const body = document.getElementById("aiBlogBodyEditor")?.value || "";
+  let rawBody = document.getElementById("aiBlogBodyEditor")?.value || "";
+  // Strip trailing studio signature block (with or without `---` divider) so tab3 doesn't append a duplicate closing CTA
+  rawBody = rawBody.replace(/\n{1,3}---\s*\n[\s\S]*$/m, "").trim();
+  rawBody = rawBody.replace(/\n*\s*상호:\s*우진토탈하우징[\s\S]*$/m, "").trim();
+  rawBody = rawBody.replace(/\n*\s*▶\s*관련\s*상세\s*안내\s*바로가기:\s*https?:\/\/\S+\s*$/m, "").trim();
+  const body =
+    typeof formatForNaverSmartEditor === "function" && rawBody
+      ? formatForNaverSmartEditor(rawBody).plain.replace(/\r\n/g, "\n")
+      : rawBody;
   const tags = document.getElementById("aiBlogTagsText")?.textContent || "";
+  const kwRaw = (document.getElementById("aiStudioKeywords")?.value || "").trim();
+  const primaryKw = kwRaw ? kwRaw.split(/[,\n]+/).map((s) => s.trim()).filter(Boolean)[0] || "" : "";
+  const photoCnt = Number(document.getElementById("aiStudioPhotoCount")?.value || 25);
   if (typeof switchMenu === "function") switchMenu("menu-marketing", "tab3");
   setTimeout(() => {
     const tEl = document.getElementById("draftTitle");
+    const kEl = document.getElementById("draftKeyword");
+    const imgEl = document.getElementById("draftImages");
     const bEl = document.getElementById("draftBody");
     const tagEl = document.getElementById("draftTags");
     if (tEl) tEl.value = selectedTitle;
+    if (kEl && primaryKw) kEl.value = primaryKw;
+    if (imgEl && photoCnt > 0) imgEl.value = String(photoCnt);
     if (bEl) bEl.value = body;
     if (tagEl && tags) tagEl.value = tags;
     if (typeof onDraftInputChanged === "function") onDraftInputChanged();
@@ -514,23 +707,135 @@ function sendAiFacebookToPublisher() {
   }, 80);
 }
 
+function formatForNaverSmartEditor(rawText) {
+  let t = String(rawText || "").replace(/\r\n/g, "\n").trim();
+  if (!t) return { plain: "", html: "" };
+  // 1) Separate [사진 삽입 가이드: ...] and [BUSAN ... | ...] onto their own blocks
+  t = t.replace(/\s*(\[사진\s*삽입\s*가이드[^\]]*\])\s*/g, "\n\n$1\n\n");
+  t = t.replace(/\s*(\[[A-Z0-9\s]+[\|｜][^\]]+\])\s*/g, "$1\n\n");
+  // 2) Separate section headings (■ 01. ... / 1. ... / 2. ...) so numbers never stick to the previous sentence
+  t = t.replace(/\s*(■\s*\d+\.\s+[^\n■\[]{2,45})/g, "\n\n$1\n\n");
+  t = t.replace(/(^|[\n.!?]\s*)([1-9]\.\s+[^\n:]{2,40}:)/g, "$1\n\n$2\n\n");
+  t = t.replace(/([.!?])\s+([1-9]\.\s+(?=[가-힣]))/g, "$1\n\n$2");
+  // 3) Break dense paragraphs into mobile-friendly 1~2 sentence chunks (never split after bare `1.`)
+  const blocks = t.split(/\n{2,}/).map((b) => b.trim()).filter(Boolean);
+  const spacedBlocks = [];
+  for (const b of blocks) {
+    if (b.startsWith("[사진") || b.startsWith("#") || b.length <= 95) {
+      spacedBlocks.push(b);
+      continue;
+    }
+    const sentences = b.split(/(?<!\b\d)(?<=[.!?])\s+(?=[가-힣A-Za-z0-9\[\(])/);
+    let buf = [];
+    for (const s of sentences) {
+      buf.push(s.trim());
+      if (buf.length >= 2 || buf.join(" ").length >= 90) {
+        spacedBlocks.push(buf.join(" "));
+        buf = [];
+      }
+    }
+    if (buf.length) spacedBlocks.push(buf.join(" "));
+  }
+  const plain = spacedBlocks.join("\r\n\r\n");
+  const html = spacedBlocks
+    .map((b) => {
+      const esc = b
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/\n/g, "<br>");
+      if (b.startsWith("[사진")) {
+        return `<p style="color:#888;margin:16px 0;">${esc}</p><p><br></p>`;
+      }
+      if (/^[1-9]\.\s+/.test(b)) {
+        return `<p style="font-weight:700;font-size:17px;margin:20px 0 8px 0;">${esc}</p><p><br></p>`;
+      }
+      return `<p style="margin:0 0 12px 0;line-height:1.8;">${esc}</p><p><br></p>`;
+    })
+    .join("");
+  return { plain, html };
+}
+
+async function _copyRichOrPlain(plain, html) {
+  // 1) Modern ClipboardItem (HTTPS / localhost)
+  if (html && navigator.clipboard && typeof ClipboardItem !== "undefined" && navigator.clipboard.write) {
+    try {
+      await navigator.clipboard.write([
+        new ClipboardItem({
+          "text/html": new Blob([html], { type: "text/html" }),
+          "text/plain": new Blob([plain], { type: "text/plain" }),
+        }),
+      ]);
+      return true;
+    } catch (_) {}
+  }
+  // 2) LAN HTTP fallback: temporary contenteditable selection copy (preserves HTML <p> for Naver SmartEditor ONE!)
+  if (html) {
+    try {
+      const div = document.createElement("div");
+      div.contentEditable = "true";
+      div.style.position = "fixed";
+      div.style.left = "-9999px";
+      div.innerHTML = html;
+      document.body.appendChild(div);
+      const range = document.createRange();
+      range.selectNodeContents(div);
+      const sel = window.getSelection();
+      sel.removeAllRanges();
+      sel.addRange(range);
+      const ok = document.execCommand("copy");
+      sel.removeAllRanges();
+      document.body.removeChild(div);
+      if (ok) return true;
+    } catch (_) {}
+  }
+  // 3) Plain text fallback
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      await navigator.clipboard.writeText(plain);
+      return true;
+    }
+  } catch (_) {}
+  const ta = document.createElement("textarea");
+  ta.value = plain;
+  ta.style.position = "fixed";
+  ta.style.left = "-9999px";
+  document.body.appendChild(ta);
+  ta.select();
+  const ok = document.execCommand("copy");
+  document.body.removeChild(ta);
+  return ok;
+}
+
 async function copyAiStudioCurrent(ch) {
   let text = "";
+  let html = "";
   if (ch === "blog") {
     const title = document.querySelector('input[name="aiBlogTitleChoice"]:checked')?.value || "";
     const body = document.getElementById("aiBlogBodyEditor")?.value || "";
     const tags = document.getElementById("aiBlogTagsText")?.textContent || "";
-    text = `${title}\n\n${body}\n\n${tags}`.trim();
+    const raw = `${title}\n\n${body}\n\n${tags}`.trim();
+    const formatted = formatForNaverSmartEditor(raw);
+    text = formatted.plain;
+    html = formatted.html;
+    // Also reflect clean spacing into the editor so user sees it immediately
+    const ed = document.getElementById("aiBlogBodyEditor");
+    if (ed && body) ed.value = formatForNaverSmartEditor(body).plain.replace(/\r\n/g, "\n");
   } else if (ch === "facebook") {
     text = document.getElementById("aiFbBodyEditor")?.value || "";
   } else {
     text = document.getElementById("aiChannelBodyEditor")?.value || "";
   }
   if (!text) return;
-  try {
-    await navigator.clipboard.writeText(text);
-    if (typeof showGlobalBanner === "function") showGlobalBanner("📋 클립보드에 전체 원고를 복사했습니다.", "green");
-  } catch (_) {}
+  const ok = await _copyRichOrPlain(text, html);
+  if (typeof showGlobalBanner === "function") {
+    showGlobalBanner(
+      ok
+        ? "📋 네이버 스마트에디터용(문단·줄바꿈 유지)으로 복사했습니다! Ctrl+V로 붙여넣으세요."
+        : "⚠ 복사에 실패했습니다. 브라우저 권한을 확인해 주세요.",
+      ok ? "green" : "red"
+    );
+  }
 }
 
 async function copyAiFbFirstComment() {
@@ -708,6 +1013,125 @@ async function runFbTabGeminiPolish() {
   } catch (err) {
     if (typeof showGlobalBanner === "function") showGlobalBanner(`✖ 페이스북 다듬기 오류: ${err.message || err}`, "red");
   }
+}
+
+// ---------- FREE-TOPIC AI REFERENCE IMAGE GENERATION ----------
+function toggleAiImageOptions() {
+  const chk = document.getElementById("aiStudioIncludeAiImages");
+  const row = document.getElementById("aiStudioImageOptionsRow");
+  if (row) row.style.display = chk && chk.checked ? "grid" : "none";
+}
+
+async function runAiGenerateImages() {
+  const topic = (document.getElementById("aiStudioTopic")?.value || "").trim();
+  const region = (document.getElementById("aiStudioRegion")?.value || "").trim();
+  const pyeong = (document.getElementById("aiStudioPyeong")?.value || "").trim();
+  const field_notes = (document.getElementById("aiStudioFieldNotes")?.value || "").trim();
+  const count = Number(document.getElementById("aiStudioAiImageCount")?.value || 2);
+  const style = (document.getElementById("aiStudioAiImageStyle")?.value || "interior_concept").trim();
+  const box = document.getElementById("aiStudioGeneratedImagesBox");
+  const btn = document.getElementById("btnAiGenImagesOnly");
+
+  if (!topic) {
+    if (typeof showGlobalBanner === "function") showGlobalBanner("AI 참고 시안 이미지를 만들 '주제 / 현장명'을 먼저 입력해 주세요.", "yellow");
+    return;
+  }
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = "⏳ 생성 중...";
+  }
+  if (box) {
+    box.innerHTML = '<div class="alert">🖼️ Gemini 이미지 모델로 자유 주제 AI 참고 시안 이미지를 생성 중입니다... (10~25초 소요)</div>';
+  }
+  if (typeof showGlobalBanner === "function") {
+    showGlobalBanner(`🖼️ AI 참고 시안 이미지 ${count}장을 생성 중입니다...`, "yellow");
+  }
+  try {
+    const res = await fetch("/api/ai/generate-images", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ topic, region, pyeong, style, count, field_notes }),
+    });
+    const data = await res.json();
+    if (!res.ok || !data.ok) {
+      throw new Error(data.error || data.detail || "AI 이미지 생성 실패");
+    }
+    aiStudioState.generatedImages = data.images || [];
+    renderAiGeneratedImages(data);
+    if (typeof showGlobalBanner === "function") {
+      showGlobalBanner(`✔ ${data.notice || "AI 참고 시안 이미지 생성 완료!"}`, "green");
+    }
+  } catch (err) {
+    if (box) {
+      box.innerHTML = `<div class="alert alert-red">⚠ AI 이미지 생성 실패: ${escapeHtml(err.message || String(err))}</div>`;
+    }
+    if (typeof showGlobalBanner === "function") {
+      showGlobalBanner(`✖ AI 이미지 생성 오류: ${err.message || err}`, "red");
+    }
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = "이미지만 생성";
+    }
+  }
+}
+
+function renderAiGeneratedImages(data) {
+  const box = document.getElementById("aiStudioGeneratedImagesBox");
+  if (!box) return;
+  const imgs = (data && data.images) || aiStudioState.generatedImages || [];
+  if (!imgs.length) {
+    box.innerHTML = "";
+    return;
+  }
+  const cards = imgs
+    .map(
+      (im, i) => `
+      <div style="border:1px solid #e5e3dd; padding:8px; background:#fff;">
+        <img src="${escapeHtml(im.url)}" alt="${escapeHtml(im.label)}" style="width:100%; height:140px; object-fit:cover; display:block; margin-bottom:6px;" />
+        <div style="font-size:12px; font-weight:600; margin-bottom:4px;">${Number(im.index || i + 1)}. ${escapeHtml(im.label)}</div>
+        <div class="text-muted" style="font-size:11px; margin-bottom:6px;">${escapeHtml(im.caption)}</div>
+        <div style="display:flex; gap:4px; flex-wrap:wrap;">
+          <a class="btn btn-sm" href="${safeUrl(im.url)}" download="${escapeHtml(im.filename)}">⬇ 저장</a>
+          <button type="button" class="btn btn-sm" onclick="copyAiImageCaption(${i})">📋 캡션 복사</button>
+          <button type="button" class="btn btn-sm" onclick="insertAiImageMarkerToBlog(${i})">📌 본문 삽입</button>
+        </div>
+      </div>`
+    )
+    .join("");
+  box.innerHTML = `
+    <div style="border:1px solid #d4d4d8; padding:12px; background:#faf9f6;">
+      <div class="flex-between" style="margin-bottom:8px;">
+        <strong>🖼️ 생성된 AI 참고 시안 (${imgs.length}장 · ${escapeHtml(data?.modelUsed || "Gemini Image")})</strong>
+        <span class="text-muted" style="font-size:11px;">블로그 첨부 시 'AI 생성 참고 시안' 문구를 함께 안내해 주세요</span>
+      </div>
+      <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(210px, 1fr)); gap:10px;">
+        ${cards}
+      </div>
+    </div>
+  `;
+}
+
+async function copyAiImageCaption(idx) {
+  const im = (aiStudioState.generatedImages || [])[idx];
+  if (!im || !im.caption) return;
+  const ok = typeof _copyRichOrPlain === "function" ? await _copyRichOrPlain(im.caption, "") : false;
+  if (typeof showGlobalBanner === "function") {
+    showGlobalBanner(ok ? "📋 AI 참고 시안 캡션을 복사했습니다." : "⚠ 캡션 복사 실패", ok ? "green" : "red");
+  }
+}
+
+function insertAiImageMarkerToBlog(idx) {
+  const im = (aiStudioState.generatedImages || [])[idx];
+  const ta = document.getElementById("aiBlogBodyEditor");
+  if (!im || !ta) {
+    if (typeof showGlobalBanner === "function") showGlobalBanner("블로그 원고를 먼저 생성하거나 블로그 탭을 열어주세요.", "yellow");
+    return;
+  }
+  const marker = `${im.placementMarker}\n${im.caption}`;
+  ta.value = `${marker}\n\n${ta.value}`.trim();
+  ta.dispatchEvent(new Event("input", { bubbles: true }));
+  if (typeof showGlobalBanner === "function") showGlobalBanner(`📌 본문 상단에 '${im.label}' 시안 위치를 삽입했습니다.`, "green");
 }
 
 document.addEventListener("DOMContentLoaded", () => {

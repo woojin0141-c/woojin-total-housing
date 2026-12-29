@@ -226,6 +226,74 @@ def job_youtube_low_exposure_daily_optimizer(db_path: Optional[str] = None) -> D
         return {"ok": False, "error": str(exc)}
 
 
+def job_meta_token_healthcheck(db_path: Optional[str] = None) -> Dict[str, Any]:
+    """Daily at 08:43 KST: verify never-expiring Meta Page Access Token health via GET /me."""
+    import httpx
+    token = (os.getenv("META_FB_PAGE_ACCESS_TOKEN") or "").strip()
+    if not token:
+        return {"ok": False, "status": "MISSING_TOKEN"}
+    try:
+        r = httpx.get(
+            "https://graph.facebook.com/v22.0/me",
+            params={"fields": "id,name", "access_token": token},
+            timeout=10.0,
+        )
+        data = r.json() if r.headers.get("content-type", "").startswith("application/json") else {}
+        if r.status_code == 200 and data.get("id"):
+            logger.info("[SNS Scheduler] Meta permanent token healthy: %s", data.get("name"))
+            return {"ok": True, "status": "HEALTHY", "pageName": data.get("name")}
+        err = (data.get("error") or {}).get("message") or f"HTTP {r.status_code}"
+        logger.warning("[SNS Scheduler] Meta token healthcheck failed: %s", err)
+        return {"ok": False, "status": "REAUTH_REQUIRED", "error": err}
+    except Exception as exc:
+        logger.warning("[SNS Scheduler] Meta token healthcheck exception: %s", exc)
+        return {"ok": False, "status": "ERROR", "error": str(exc)}
+
+
+def job_facebook_daily_premium_draft(db_path: Optional[str] = None) -> Dict[str, Any]:
+    """
+    Daily at 10:19 KST (jittered, non-:00): pick the newest unpublished high-end project,
+    generate a GREEN-verified Facebook draft into ai_writing_drafts, and optionally
+    auto-publish via official Meta Graph API ONLY when META_FB_AUTO_PUBLISH=true.
+    """
+    try:
+        from services.project_sync import list_projects
+        from routers.ai_hybrid_router import FacebookDraftRequest, api_ai_facebook_draft
+
+        projects = list_projects()
+        # Prioritize recent (2025/2026+) large/high-end projects, deprioritize older ones
+        def _rank(p: Dict[str, Any]):
+            date_s = str(p.get("completedDate") or "2020-01")
+            area_s = str(p.get("area") or "")
+            is_large = any(k in area_s for k in ("40평", "44평", "45평", "46평", "47평", "48평", "50평", "60평", "74평"))
+            return (1 if date_s >= "2025" else 0, 1 if is_large else 0, date_s)
+
+        with get_conn(db_path) as conn:
+            used_slugs = {
+                str(r["project_slug"])
+                for r in conn.execute(
+                    "SELECT DISTINCT project_slug FROM ai_writing_drafts WHERE channel='facebook' AND project_slug != ''"
+                ).fetchall()
+            }
+
+        candidates = [p for p in sorted(projects, key=_rank, reverse=True) if p.get("slug") not in used_slugs]
+        if not candidates:
+            return {"ok": True, "skipped": True, "reason": "all_projects_drafted"}
+        pick = candidates[0]
+        req = FacebookDraftRequest(
+            project_slug=pick["slug"],
+            post_type="case_story",
+            topic=f"{pick.get('title') or pick['slug']} 하이엔드 시공사례",
+            cta_target="project",
+        )
+        res = api_ai_facebook_draft(req)
+        logger.info("[SNS Scheduler] FB daily premium draft prepared: slug=%s ok=%s", pick["slug"], res.get("ok"))
+        return {"ok": True, "slug": pick["slug"], "draftId": res.get("draftId"), "autoPublished": False}
+    except Exception as exc:
+        logger.warning("[SNS Scheduler] FB daily premium draft failed: %s", exc)
+        return {"ok": False, "error": str(exc)}
+
+
 def create_sns_scheduler(db_path: Optional[str] = None) -> BackgroundScheduler:
     cfg = load_sns_config().get("scheduler", {})
     story_hours = int(cfg.get("story_snapshot_hours", 6))
@@ -314,6 +382,30 @@ def create_sns_scheduler(db_path: Optional[str] = None) -> BackgroundScheduler:
         kwargs={"db_path": db_path},
         id="yt_low_exposure_daily_optimizer",
         name="Daily 15:23 KST YouTube Low-Exposure Metadata Optimizer (Max 5/day)",
+        replace_existing=True,
+        max_instances=1,
+        coalesce=True,
+    )
+    sched.add_job(
+        job_meta_token_healthcheck,
+        trigger="cron",
+        hour=8,
+        minute=43,
+        kwargs={"db_path": db_path},
+        id="meta_permanent_token_healthcheck",
+        name="Daily 08:43 KST Meta Permanent Page Token Healthcheck",
+        replace_existing=True,
+        max_instances=1,
+        coalesce=True,
+    )
+    sched.add_job(
+        job_facebook_daily_premium_draft,
+        trigger="cron",
+        hour=10,
+        minute=19,
+        kwargs={"db_path": db_path},
+        id="fb_daily_premium_draft",
+        name="Daily 10:19 KST Facebook Newest High-End Project Draft Prep",
         replace_existing=True,
         max_instances=1,
         coalesce=True,

@@ -808,7 +808,111 @@
     await loadControlLogs();
   }
 
+  // ---------- ROOM-BY-ROOM SERIES GROUPING & ENQUEUE ----------
+  let hubRoomSeriesLastData = null;
+
+  async function loadHubRoomSeriesPreview() {
+    const slug = ((document.getElementById("hubProjectSelect") || {}).value || "").trim();
+    const topic = ((document.getElementById("hubTopicInput") || {}).value || "").trim();
+    const query = slug || topic;
+    const statusEl = document.getElementById("hubRoomSeriesStatus");
+    const gridEl = document.getElementById("hubRoomSeriesGrid");
+    const btnEnq = document.getElementById("btnHubRoomSeriesEnqueue");
+    if (!query) {
+      if (statusEl) statusEl.textContent = "먼저 위에서 시공 현장을 선택하거나 현장명을 입력해 주세요.";
+      return;
+    }
+    if (statusEl) statusEl.textContent = "공간별 사진 분류 및 중복 컷 검사를 진행 중입니다...";
+    if (gridEl) gridEl.innerHTML = "";
+    if (btnEnq) btnEnq.disabled = true;
+
+    const res = await hubApi(
+      `/api/publish/resolve-media-by-room?query=${encodeURIComponent(query)}&channel=facebook&max_per_room=6&min_per_room=1`,
+      "GET"
+    );
+    const d = res.data || {};
+    if (!res.ok || !d.ok || !(d.rooms || []).length) {
+      hubRoomSeriesLastData = null;
+      if (statusEl) statusEl.textContent = "공간별로 분류할 수 있는 시공 완료 사진을 찾지 못했습니다.";
+      return;
+    }
+    hubRoomSeriesLastData = d;
+    if (statusEl) {
+      statusEl.textContent = `✔ ${d.matchedTitle} — ${d.totalRooms}개 공간 · 고유 사진 ${d.totalUniquePhotos}장 (중복 ${d.duplicatesRemoved || 0}장 자동 제외). 발행할 공간을 체크한 뒤 [선택 공간 시리즈 일별 예약]을 누르세요.`;
+    }
+    if (gridEl) {
+      gridEl.innerHTML = d.rooms
+        .map((rm) => {
+          const checked = rm.photoCount >= 2 ? "checked" : "";
+          const thumbs = (rm.photos || [])
+            .slice(0, 4)
+            .map(
+              (p) =>
+                `<img src="${esc(p.public_image_url)}" alt="${esc(p.alt || rm.room)}" style="width:46px; height:46px; object-fit:cover; border:1px solid #e5e3dd;" loading="lazy" />`
+            )
+            .join("");
+          return `
+            <label style="display:block; border:1px solid #e5e3dd; background:#ffffff; padding:10px; cursor:pointer;">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+                <span style="font-weight:700; font-size:13px;">
+                  <input type="checkbox" class="hub-room-chk" value="${esc(rm.room)}" ${checked} /> ${esc(rm.room)}
+                </span>
+                <span class="badge">${Number(rm.photoCount)}장</span>
+              </div>
+              <div style="display:flex; gap:4px; flex-wrap:wrap;">${thumbs}</div>
+            </label>
+          `;
+        })
+        .join("");
+    }
+    if (btnEnq) btnEnq.disabled = false;
+  }
+
+  async function runHubRoomSeriesEnqueue() {
+    if (!hubRoomSeriesLastData || !hubRoomSeriesLastData.matchedSlug) {
+      await loadHubRoomSeriesPreview();
+      return;
+    }
+    const chosen = Array.from(document.querySelectorAll(".hub-room-chk:checked")).map((el) => el.value);
+    const statusEl = document.getElementById("hubRoomSeriesStatus");
+    const btnEnq = document.getElementById("btnHubRoomSeriesEnqueue");
+    if (!chosen.length) {
+      if (statusEl) statusEl.textContent = "예약할 공간을 1개 이상 선택해 주세요.";
+      return;
+    }
+    const enhOn = Boolean((document.getElementById("hubEnhancePhotoToggle") || { checked: true }).checked);
+    const wmOn = Boolean((document.getElementById("hubWatermarkToggle") || {}).checked);
+    if (btnEnq) btnEnq.disabled = true;
+    if (statusEl) statusEl.textContent = `${chosen.join(", ")} 공간별 사진 보정 및 1일 1공간 시리즈 대기열 등록 중...`;
+
+    const res = await hubApi("/api/publish/room-series", "POST", {
+      project_slug_or_title: hubRoomSeriesLastData.matchedSlug,
+      channels: ["facebook", "instagram"],
+      rooms: chosen,
+      max_per_room: 6,
+      min_per_room: 1,
+      enhance_photo: enhOn,
+      add_watermark: wmOn,
+      dry_run: false,
+    });
+    const d = res.data || {};
+    if (btnEnq) btnEnq.disabled = false;
+    if (!res.ok || !d.ok) {
+      if (statusEl) statusEl.textContent = `⚠️ 시리즈 예약 실패: ${d.error || d.detail || "오류 발생"}`;
+      return;
+    }
+    const summary = (d.schedule || [])
+      .map((s) => `${s.seriesIndex}/${s.seriesTotal} ${s.room}(${s.photoCount}장 · ${String(s.scheduledAtKst || "").slice(0, 10)})`)
+      .join(" → ");
+    if (statusEl) {
+      statusEl.textContent = `✅ ${d.enqueuedCount}개 공간 시리즈 일별 예약 완료 (자동 보정 ${enhOn ? "ON" : "OFF"}): ${summary}`;
+    }
+    showHubNotice(`✅ 공간별 시리즈 ${d.enqueuedCount}편이 하루 1공간씩 안전 대기열에 등록되었습니다.`, "ok");
+  }
+
   // Expose handlers globally for inline onclick hooks
+  window.loadHubRoomSeriesPreview = loadHubRoomSeriesPreview;
+  window.runHubRoomSeriesEnqueue = runHubRoomSeriesEnqueue;
   window.loadOneClickHubInit = loadOneClickHubInit;
   window.onHubProjectChange = onHubProjectChange;
   window.runHubBatchDrafts = runHubBatchDrafts;

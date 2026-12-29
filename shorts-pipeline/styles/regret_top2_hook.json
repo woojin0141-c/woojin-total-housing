@@ -1,0 +1,35 @@
+{
+  "id": "regret_top2_hook",
+  "number": 13,
+  "name": "구축 안 하고 후회한 인테리어 TOP 2 (요즘살림 902만뷰)",
+  "short_label": "13번. 구축 후회 인테리어 TOP 2",
+  "description": "902만뷰·댓글 1,840개(요즘살림YoZM) 검증 포맷 — 0~2초 강력한 손실회피 훅('구축아파트 안 하고 후회한 인테리어 2가지!')으로 이탈을 막고, 실거주 불편→해결 2가지를 밀도 있게 전개해 댓글 경험담과 관련 롱폼·견적 유입 극대화",
+  "category": "손실회피·공감·댓글폭발형 (유튜브 쇼츠 최적화)",
+  "channels": ["youtube"],
+  "video_engine": "site_zero_jitter",
+  "aspect_ratio": "9:16",
+  "duration_target_sec": "48~58초",
+  "structure": [
+    "1. 손실회피 훅 (0~3초): '구축아파트 리모델링, 이거 안 하고 제일 후회합니다 2가지!' 상단 고정 타이틀",
+    "2. 후회 1번 (3~26초): 실제 거주 중 가장 많이 겪는 불편(예: 구축 창호 단열/결로 또는 주방 수납·콘센트 동선) + 우진 실측 해결 사례",
+    "3. 후회 2번 (26~50초): 입주 후 고치기 가장 어려운 공정(예: 시스템에어컨 단내림·무몰딩·욕실 젠다이/환풍기) + 시공 전후 체감 비교",
+    "4. 댓글 논쟁 & 관련 롱폼 CTA (50~58초): '여러분은 어떤 공정이 제일 후회되셨나요? 전체 시공 과정은 아래 관련 동영상에서 확인하세요'"
+  ],
+  "voice": {
+    "engine": "gemini",
+    "gemini_voice": "Kore",
+    "single_pass": true,
+    "speed": 1.05,
+    "tone_guide": "현실 경험을 또렷하고 리듬감 있게 짚어주는 실장 톤 (대표님 ceo_main 선택 가능)"
+  },
+  "fonts": {
+    "subtitle": "fonts/GmarketSansTTFBold.ttf",
+    "cover_title": "fonts/GmarketSansTTFBold.ttf"
+  },
+  "audio": {
+    "bgm_style": "bright_lifestyle_lofi",
+    "sfx_style": "pop_and_alert"
+  },
+  "builder_script": "daily_shorts_autopilot.py (--format regret_top2_hook)",
+  "reference_source": "https://www.youtube.com/shorts/utSbsNdELmg"
+}

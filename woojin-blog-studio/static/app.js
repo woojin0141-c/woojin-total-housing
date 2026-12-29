@@ -1226,7 +1226,11 @@ async function runDraftAnalyze(forcedRotation = null) {
         <button class="btn btn-primary btn-sm" onclick="copyPublishReady()">완성본 전체 복사</button>
       </div>
       ${cleanedBanner}
-      <pre id="publishReadyBlock" class="code-block" style="max-height:240px; overflow-y:auto;">${esc(r.ctaSuggestion.publishReadyText || r.ctaSuggestion.fullCopyText)}</pre>
+      <pre id="publishReadyBlock" class="code-block" style="max-height:240px; overflow-y:auto; white-space:pre-wrap;">${esc(
+        typeof formatForNaverSmartEditor === "function"
+          ? formatForNaverSmartEditor(r.ctaSuggestion.publishReadyText || r.ctaSuggestion.fullCopyText).plain.replace(/\r\n/g, "\n")
+          : (r.ctaSuggestion.publishReadyText || r.ctaSuggestion.fullCopyText)
+      )}</pre>
     </div>
   `;
 }
@@ -1236,8 +1240,23 @@ function copyCtaBlock() {
   copyTextSafe(txt, "맨 아래 안내문과 해시태그 8개가 복사되었습니다.");
 }
 
-function copyPublishReady() {
+async function copyPublishReady() {
   const txt = document.getElementById("publishReadyBlock").textContent;
+  if (typeof formatForNaverSmartEditor === "function" && typeof _copyRichOrPlain === "function") {
+    const formatted = formatForNaverSmartEditor(txt);
+    const ok = await _copyRichOrPlain(formatted.plain, formatted.html);
+    if (typeof showGlobalBanner === "function") {
+      showGlobalBanner(
+        ok
+          ? "📋 네이버 스마트에디터용 완성본(문단·줄바꿈 유지)이 복사되었습니다! Ctrl+V로 붙여넣으세요."
+          : "⚠ 복사에 실패했습니다.",
+        ok ? "green" : "red"
+      );
+    } else if (ok) {
+      alert("네이버 블로그에 바로 붙여넣을 완성본(문단·줄바꿈 유지)이 복사되었습니다!");
+    }
+    return;
+  }
   copyTextSafe(txt, "네이버 블로그에 바로 붙여넣을 완성본이 복사되었습니다!");
 }
 

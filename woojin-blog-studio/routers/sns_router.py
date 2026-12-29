@@ -479,6 +479,10 @@ class FacebookPostDraftRequest(BaseModel):
     message: str
     link: Optional[str] = None
     photo_url: Optional[str] = None
+    project_slug: Optional[str] = None
+    room: Optional[str] = None
+    enhance_photo: bool = True
+    max_photos: int = 6
 
 
 class FacebookSyncRequest(BaseModel):
@@ -585,9 +589,30 @@ def sns_upload_limits():
     yt_ts = [str(x) for x in (yt_st.get("upload_timestamps") or [])]
     ig_ts = [str(x) for x in (ig_st.get("publish_timestamps") or [])]
 
-    # Facebook today count from DB cache
+    # Facebook today count from DB cache + real-time publish_audit_logs
     fb_overview = FacebookCollector().get_overview_from_db()
     fb_ts = [str(p.get("published_at") or "") for p in (fb_overview.get("posts") or []) if p.get("published_at")]
+
+    try:
+        from core.db import get_conn
+        with get_conn() as conn:
+            audit_rows = conn.execute(
+                "SELECT channel, created_at FROM publish_audit_logs WHERE status = 'PUBLISHED' AND created_at LIKE ?",
+                (f"{today_str}%",),
+            ).fetchall()
+            for r in audit_rows:
+                ch = str(r["channel"] or "").lower()
+                ts = str(r["created_at"] or "")
+                if not ts:
+                    continue
+                if ch == "facebook" and ts not in fb_ts:
+                    fb_ts.append(ts)
+                elif ch == "instagram" and ts not in ig_ts:
+                    ig_ts.append(ts)
+                elif ch.startswith("youtube") and ts not in yt_ts:
+                    yt_ts.append(ts)
+    except Exception:
+        pass
 
     platforms = [
         _calc_platform(
@@ -660,11 +685,68 @@ def facebook_check_post(req: FacebookPostDraftRequest):
 @router.post("/fb/publish")
 def facebook_publish_post(req: FacebookPostDraftRequest):
     try:
-        return FacebookCollector().publish_post(
-            message=req.message,
-            link=req.link,
-            photo_url=req.photo_url,
-        )
+        col = FacebookCollector()
+        slug = (req.project_slug or "").strip()
+        if not slug:
+            import re as _re
+            for candidate in (req.link or "", req.photo_url or "", req.message or ""):
+                m = _re.search(r"/(?:projects|images/projects)/([a-z0-9\-]+)", candidate)
+                if m:
+                    slug = m.group(1)
+                    break
+
+        res = None
+        used_enhanced_count = 0
+        if slug:
+            from services.photo_enhancer import enhance_interior_photo
+            from services.project_media_resolver import resolve_project_media
+
+            media = resolve_project_media(
+                slug,
+                channel="facebook",
+                max_photos=max(2, min(int(req.max_photos or 6), 6)),
+                room=(req.room or "").strip() or None,
+            )
+            raw_paths = list(media.get("local_image_paths") or [])[:6]
+            if raw_paths:
+                final_paths = []
+                for lp in raw_paths:
+                    if req.enhance_photo:
+                        ei = enhance_interior_photo(lp, channel="facebook", add_watermark=False)
+                        final_paths.append(ei["enhancedPath"] if (ei.get("ok") and ei.get("enhancedPath")) else lp)
+                    else:
+                        final_paths.append(lp)
+                used_enhanced_count = len(final_paths)
+                if len(final_paths) >= 2:
+                    res = col.publish_multi_local_photos(message=req.message, file_paths=final_paths)
+                else:
+                    res = col.publish_local_photo(message=req.message, file_path=final_paths[0])
+
+        if res is None:
+            res = col.publish_post(
+                message=req.message,
+                link=req.link,
+                photo_url=req.photo_url,
+            )
+        if res and res.get("ok"):
+            try:
+                from services.oneclick_publisher import _record_publish_audit
+                _record_publish_audit(
+                    "facebook",
+                    "PUBLISHED",
+                    project_slug=slug,
+                    post_id=str(res.get("postId") or res.get("id") or ""),
+                    permalink=str(res.get("permalink") or res.get("pageUrl") or ""),
+                    detail={
+                        "photoAttached": bool(res.get("photoAttached") or used_enhanced_count > 0),
+                        "photoCount": int(res.get("photoCount") or used_enhanced_count or 1),
+                        "enhanced": bool(req.enhance_photo and used_enhanced_count > 0),
+                        "room": (req.room or "").strip(),
+                    },
+                )
+            except Exception:
+                pass
+        return res
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
     except Exception as exc:

@@ -99,6 +99,18 @@ class AutoGeneratePublishRequest(BaseModel):
     field_notes: str = ""
 
 
+class RoomSeriesRequest(BaseModel):
+    project_slug_or_title: str
+    channels: Optional[List[str]] = None
+    rooms: Optional[List[str]] = None
+    max_per_room: int = 6
+    min_per_room: int = 2
+    enhance_photo: bool = True
+    add_watermark: bool = False
+    start_date: Optional[str] = None
+    dry_run: bool = False
+
+
 class DraftMediaUpdateRequest(BaseModel):
     image_url: str = ""
     local_image_path: str = ""
@@ -391,8 +403,42 @@ def api_publish_batch_drafts(req: BatchDraftsRequest):
 
 
 @router.get("/api/publish/resolve-media")
-def api_publish_resolve_media(query: str = "", max_photos: int = 3, preflight: bool = False):
-    return resolve_project_media(query, max_photos=max_photos, run_preflight=preflight)
+def api_publish_resolve_media(query: str = "", max_photos: int = 6, room: str = "", preflight: bool = False):
+    return resolve_project_media(query, max_photos=max_photos, room=room or None, run_preflight=preflight)
+
+
+@router.get("/api/publish/resolve-media-by-room")
+def api_publish_resolve_media_by_room(
+    query: str = "",
+    channel: str = "facebook",
+    max_per_room: int = 6,
+    min_per_room: int = 1,
+):
+    from services.project_media_resolver import resolve_project_media_by_room
+
+    return resolve_project_media_by_room(
+        query,
+        channel=channel,
+        max_per_room=max_per_room,
+        min_per_room=min_per_room,
+    )
+
+
+@router.post("/api/publish/room-series")
+def api_publish_room_series(req: RoomSeriesRequest):
+    from services.room_series_publisher import schedule_room_series_publish
+
+    return schedule_room_series_publish(
+        project_slug_or_title=req.project_slug_or_title,
+        channels=req.channels,
+        rooms=req.rooms,
+        max_per_room=req.max_per_room,
+        min_per_room=req.min_per_room,
+        enhance_photo=req.enhance_photo,
+        add_watermark=req.add_watermark,
+        start_date=req.start_date,
+        dry_run=req.dry_run,
+    )
 
 
 @router.post("/api/publish/auto-generate-and-publish")
@@ -458,14 +504,26 @@ def api_publish_draft_now(draft_id: int, dry_run: bool = False):
     if not fetched or not fetched.get("item"):
         raise HTTPException(status_code=404, detail="초안을 찾을 수 없습니다.")
     item = fetched["item"]
+    ch = str(item.get("channel") or "")
+    proj_slug = str(item.get("project_slug") or "")
+    local_paths = []
+    if item.get("local_image_path"):
+        local_paths.append(str(item["local_image_path"]))
+    if proj_slug and ch.lower() in ("facebook", "instagram"):
+        media = resolve_project_media(proj_slug, channel=ch, max_photos=6)
+        resolved_locals = [str(p.get("local_image_path") or "") for p in (media.get("photos") or []) if p.get("local_image_path")]
+        if len(resolved_locals) >= 2:
+            local_paths = resolved_locals[:6]
     return execute_channel_publish(
-        channel=str(item.get("channel") or ""),
+        channel=ch,
         title=str(item.get("title") or ""),
         body=str(item.get("body") or ""),
         image_url=str(item.get("image_url") or ""),
         local_image_path=str(item.get("local_image_path") or ""),
+        local_image_paths=local_paths,
         hashtags=item.get("tags") or [],
-        project_slug=str(item.get("project_slug") or ""),
+        project_slug=proj_slug,
+        enhance_photo=True,
         dry_run=dry_run,
     )
 

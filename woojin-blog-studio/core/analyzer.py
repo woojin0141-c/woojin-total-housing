@@ -324,13 +324,16 @@ class BlogStudioAnalyzer:
         target_keyword = (target_keyword or "").strip()
         full_text = f"{title}\n{body}"
 
-        # 1. Basic specs & readability
-        chars_with = len(body)
-        chars_no = len(re.sub(r"\s+", "", body))
-        words = body.split()
-        paras = [p.strip() for p in body.splitlines() if p.strip()]
-        sents = [s.strip() for s in re.split(r"(?<=[.!?])\s+|\n+", body) if len(re.sub(r"[^가-힣0-9A-Za-z]", "", s)) >= 4]
-        img_cnt = max(int(image_count or 0), 0)
+        # 1. Basic specs & readability (exclude [사진 삽입 가이드: ...] placeholder markers from body text metrics)
+        photo_marker_matches = re.findall(r"\[사진\s*삽입\s*가이드[^\]]*\]", body)
+        clean_body_for_spec = re.sub(r"\[사진\s*삽입\s*가이드[^\]]*\]", "", body)
+        clean_body_for_spec = re.sub(r"\n{3,}", "\n\n", clean_body_for_spec).strip()
+        chars_with = len(clean_body_for_spec)
+        chars_no = len(re.sub(r"\s+", "", clean_body_for_spec))
+        words = clean_body_for_spec.split()
+        paras = [p.strip() for p in clean_body_for_spec.splitlines() if p.strip()]
+        sents = [s.strip() for s in re.split(r"(?<=[.!?])\s+|\n+", clean_body_for_spec) if len(re.sub(r"[^가-힣0-9A-Za-z]", "", s)) >= 4]
+        img_cnt = max(int(image_count or 0), len(photo_marker_matches) if not image_count else 0)
         cpi = round(chars_no / img_cnt, 1) if img_cnt > 0 else float(chars_no)
         avg_para_chars = round(chars_no / max(len(paras), 1), 1)
 
@@ -357,8 +360,10 @@ class BlogStudioAnalyzer:
             spec_score -= 10  # Wall of text hurts mobile readability
         spec_score = max(0, min(100, spec_score))
 
-        # 2. Morpheme analysis (Kiwi)
-        nouns, total_content = self.extract_nouns(full_text)
+        # 2. Morpheme analysis (Kiwi) — strip photo placeholder markers like [사진 삽입 가이드: ...]
+        morph_text = re.sub(r"\[사진\s*삽입\s*가이드[^\]]*\]", " ", full_text)
+        morph_text = re.sub(r"\[사진[^\]]*\]", " ", morph_text)
+        nouns, total_content = self.extract_nouns(morph_text)
         noun_counts = Counter(nouns)
         top20_nouns = [{"word": w, "count": c} for w, c in noun_counts.most_common(20)]
         unique_ratio = round(len(noun_counts) / max(len(nouns), 1) * 100, 1) if nouns else 0.0

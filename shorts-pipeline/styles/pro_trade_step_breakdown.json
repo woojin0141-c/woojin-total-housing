@@ -1,0 +1,34 @@
+{
+  "id": "pro_trade_step_breakdown",
+  "number": 14,
+  "name": "현장 실무자 공정 순서·치수 해부 (목수 마리오 4.4만뷰)",
+  "short_label": "14번. 현장 실무 공정·치수 해부",
+  "description": "현장 실무자(인테리어목수 마리오 4.4만뷰) 검증 포맷 — 목공 가벽·보닥필름·타일·창호 등 실제 현장 공정을 Step 1→2→3→4 순서와 핵심 원리로 브리핑하고, 설명란에 '영상이 짧아서 빠진 실무 치수·노하우'를 텍스트로 정리해 저장·구독·전문가 신뢰 극대화",
+  "category": "실무전문성·저장·신뢰형 (유튜브 쇼츠 최적화)",
+  "channels": ["youtube"],
+  "video_engine": "site_zero_jitter",
+  "aspect_ratio": "9:16",
+  "duration_target_sec": "50~59초",
+  "structure": [
+    "1. 현장 질문 훅 (0~4초): '현장에서 가장 많이 묻는 ○○ 시공 순서, 딱 1분 만에 정리합니다'",
+    "2. Step 1~4 공정 해부 (4~48초): 기초 밑작업 → 핵심 치수·원리 → 마감 정밀 체크까지 1인칭 실촬영 컷 + 단계 번호 배지",
+    "3. 설명란 심화 노트 유도 (48~59초): '영상이 짧아서 빠진 세부 치수와 자재 기준은 설명란에 적어뒀습니다. 저장해 두고 확인하세요'"
+  ],
+  "voice": {
+    "engine": "qwen",
+    "gemini_voice": "Charon",
+    "single_pass": true,
+    "speed": 1.0,
+    "tone_guide": "30년 건자재·현장 실무자의 담백하고 명확한 현장 브리핑 톤 (대표님 ceo_main 또는 Charon)"
+  },
+  "fonts": {
+    "subtitle": "fonts/GmarketSansTTFBold.ttf",
+    "cover_title": "fonts/GmarketSansTTFBold.ttf"
+  },
+  "audio": {
+    "bgm_style": "clean_documentary_minimal",
+    "sfx_style": "subtle_tick"
+  },
+  "builder_script": "daily_shorts_autopilot.py (--format pro_trade_step_breakdown)",
+  "reference_source": "https://www.youtube.com/shorts/EWBca8F623M"
+}

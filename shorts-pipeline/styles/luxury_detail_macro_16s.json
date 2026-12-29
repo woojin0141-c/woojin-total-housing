@@ -1,0 +1,34 @@
+{
+  "id": "luxury_detail_macro_16s",
+  "number": 12,
+  "name": "16초 하이엔드 디테일 매크로 루프 (Creating Homes MX 987만뷰)",
+  "short_label": "12번. 16초 디테일 매크로 루프",
+  "description": "987만뷰(Creating Homes MX) 검증 포맷 — 무음성·최소자막으로 9mm 문선·무몰딩·히든도어·라인조명·포세린 타일 접합부 등 하이엔드 마감 디테일 4~5컷을 16초 초압축 리듬으로 보여줘 완시청률 150%+ 및 글로벌/국내 동시 확산 유도",
+  "category": "비주얼·초압축 루프형 (유튜브+인스타 동시 최적화)",
+  "channels": ["youtube", "instagram"],
+  "video_engine": "site_zero_jitter",
+  "aspect_ratio": "9:16",
+  "duration_target_sec": "15~18초",
+  "structure": [
+    "1. 임팩트 오프닝 (0~2초): '디테일이 품격을 만듭니다' 짧은 1줄 영문/한글 미니멀 타이틀 + 히든도어/라인조명 매크로 컷",
+    "2. 디테일 4~5컷 리듬 전환 (2~14초): 2.5~3초 간격으로 9mm 문선·무몰딩 천장·조적욕조·포세린 줄눈·간접조명 클로즈업 슬로우 줌",
+    "3. 심리스 루프 엔딩 (14~16초): 첫 컷과 자연스럽게 이어지는 여운 컷 + 우상단 우진토탈하우징 미니멀 로고"
+  ],
+  "voice": {
+    "engine": "none",
+    "gemini_voice": "none:bgm",
+    "single_pass": true,
+    "speed": 1.0,
+    "tone_guide": "무음성 (절제된 로파이/앰비언트 비트 + 컷 전환 미세 SFX)"
+  },
+  "fonts": {
+    "subtitle": "fonts/GmarketSansTTFMedium.ttf",
+    "cover_title": "fonts/GmarketSansTTFBold.ttf"
+  },
+  "audio": {
+    "bgm_style": "luxury_minimal_ambient",
+    "sfx_style": "soft_cinematic_whoosh"
+  },
+  "builder_script": "daily_shorts_autopilot.py (--format luxury_detail_macro_16s)",
+  "reference_source": "https://www.youtube.com/shorts/4A2-4E5PkMQ"
+}

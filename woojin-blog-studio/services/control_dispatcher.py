@@ -150,11 +150,50 @@ def _retry_fix_quality_once(channel: str, title: str, body: str, tags: Optional[
     }
 
 
+def _find_existing_youtube_upload(project_slug: str, *, is_longform: bool) -> Optional[Dict[str, Any]]:
+    """
+    Inspect `sns_safety_state.json` `uploaded_registry` for an already uploaded/scheduled
+    YouTube video matching `project_slug` and format (`is_longform`) so control queue
+    commands never misreport an already-scheduled longform as an empty Shorts draft.
+    """
+    slug_clean = (project_slug or "").strip().lower()
+    if not slug_clean:
+        return None
+    try:
+        from services.shorts_bridge import _load_safety_state
+        st = _load_safety_state()
+    except Exception:
+        return None
+    for rec in reversed(st.get("uploaded_registry") or []):
+        if not isinstance(rec, dict) or rec.get("platform") != "youtube":
+            continue
+        rec_slug = str(rec.get("slug") or "").strip().lower()
+        if rec_slug != slug_clean:
+            continue
+        rec_lf = bool(rec.get("is_longform")) or ("longform" in str(rec.get("file_name") or "").lower()) or ("16x9" in str(rec.get("file_name") or "").lower())
+        if rec_lf != bool(is_longform):
+            continue
+        vid = str(rec.get("video_id") or "").strip()
+        if not vid:
+            continue
+        return {
+            "videoId": vid,
+            "url": f"https://www.youtube.com/watch?v={vid}" if rec_lf else f"https://www.youtube.com/shorts/{vid}",
+            "studioUrl": f"https://studio.youtube.com/video/{vid}/edit",
+            "title": str(rec.get("title") or ""),
+            "publishAtUtc": str(rec.get("publish_at_utc") or ""),
+            "uploadedAtUtc": str(rec.get("uploaded_at_utc") or ""),
+            "isLongform": rec_lf,
+        }
+    return None
+
+
 def run_auto_generate_and_publish(
     *,
     project_slug_or_memo: str = "",
     project_title: str = "",
     channels: Optional[List[str]] = None,
+    content_type: str = "",
     engine: str = "auto",
     auto_publish: bool = True,
     enhance_photo: bool = True,
@@ -163,6 +202,7 @@ def run_auto_generate_and_publish(
     publish_fn: Optional[Any] = None,
     cooldown_fn: Optional[Any] = None,
     drafts_override: Optional[Dict[str, Dict[str, Any]]] = None,
+    youtube_lookup_fn: Optional[Any] = None,
 ) -> Dict[str, Any]:
     """
     v4.3.3 Full Auto-Pipeline:
@@ -170,14 +210,25 @@ def run_auto_generate_and_publish(
     2) Generate drafts for selected channels + 1-retry quality gate + save to SQLite vault (`savedDraftIds` integers)
     3) If `auto_publish=True`, immediately publish API-supported channels (`facebook`, `instagram`)
        after quality gate + `recovery_1perday` check (already published today -> `SCHEDULED_NEXT_SLOT`)
-    4) Mark manual channels (`blog`, `gbp`, `geo`) as `READY_FOR_1CLICK` with attached photo paths.
+    4) Preserve `youtube_longform` vs `youtube_shorts` distinction via `content_type` / title hints,
+       and detect already-scheduled/uploaded YouTube videos (`ALREADY_SCHEDULED`) instead of leaving `scheduled` empty.
+    5) Mark manual channels (`blog`, `gbp`, `geo`) as `READY_FOR_1CLICK` with attached photo paths.
     """
     from services.ai_writing_studio import generate_multi_channel_draft, save_ai_draft
     from services.oneclick_publisher import check_channel_cooldown, execute_channel_publish
     from services.project_media_resolver import resolve_project_media
 
     target_channels = list(channels or ["instagram", "facebook", "blog", "gbp"])
-    norm_channels = ["youtube_shorts" if c == "youtube" else c for c in target_channels]
+    ct_hint = (content_type or "").strip().lower()
+    is_longform_hint = (
+        ct_hint in ("longform", "yt_long", "youtube_longform", "롱폼")
+        or "longform" in (project_slug_or_memo or "").lower()
+        or "롱폼" in (project_title or "")
+    )
+    norm_channels = [
+        ("youtube_longform" if is_longform_hint else "youtube_shorts") if c == "youtube" else c
+        for c in target_channels
+    ]
 
     query = (project_slug_or_memo or project_title or "").strip()
     media = resolve_project_media(query, max_photos=6, run_preflight=False)
@@ -211,6 +262,7 @@ def run_auto_generate_and_publish(
 
     pub_executor = publish_fn or execute_channel_publish
     cd_checker = cooldown_fn or check_channel_cooldown
+    yt_lookup = youtube_lookup_fn or _find_existing_youtube_upload
 
     for ch_name in norm_channels:
         d_item = drafts_map.get(ch_name) or {}
@@ -293,6 +345,28 @@ def run_auto_generate_and_publish(
                     "draftId": draft_id,
                     "reason": pub_res.get("message") or pub_res.get("reason") or pub_res.get("error") or "API 발행 차단",
                     "detail": pub_res,
+                }
+        elif ch_name in ("youtube_longform", "youtube_shorts"):
+            existing_yt = yt_lookup(matched_slug, is_longform=(ch_name == "youtube_longform"))
+            if existing_yt:
+                scheduled[ch_name] = {
+                    "status": "ALREADY_SCHEDULED",
+                    "draftId": draft_id,
+                    "videoId": existing_yt["videoId"],
+                    "url": existing_yt["url"],
+                    "studioUrl": existing_yt["studioUrl"],
+                    "publishAtUtc": existing_yt["publishAtUtc"],
+                    "contentType": "longform" if existing_yt["isLongform"] else "shorts",
+                    "note": "이미 공식 YouTube Data API v3로 비공개 예약/업로드된 영상이 확인되어 중복 업로드를 방지했습니다.",
+                }
+            else:
+                ready_for_1click[ch_name] = {
+                    "status": "READY_FOR_1CLICK",
+                    "draftId": draft_id,
+                    "contentType": "longform" if ch_name == "youtube_longform" else "shorts",
+                    "imageUrl": pub_img_url,
+                    "localImagePath": local_img_path,
+                    "note": "유튜브 영상은 MP4 렌더링·담당자 검수 후 공식 Data API v3 private 예약 초안으로 업로드됩니다.",
                 }
         else:
             ready_for_1click[ch_name] = {
@@ -430,6 +504,7 @@ def dispatch_control_action(
                 project_slug_or_memo=str(resolved_params.get("project_slug_or_memo") or resolved_params.get("project_slug") or ""),
                 project_title=str(resolved_params.get("project_title") or resolved_params.get("topic") or ""),
                 channels=resolved_params.get("channels") if isinstance(resolved_params.get("channels"), list) else None,
+                content_type=str(resolved_params.get("content_type") or ""),
                 engine=str(resolved_params.get("engine") or "auto"),
                 auto_publish=bool(resolved_params.get("auto_publish", True)),
                 enhance_photo=bool(resolved_params.get("enhance_photo", True)),

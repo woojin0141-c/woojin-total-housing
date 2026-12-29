@@ -147,7 +147,7 @@ def test_shorts_studio_router_endpoints_and_ui_integration(monkeypatch):
         sd = r_st.json()
         assert sd["ok"] is True
         assert sd["quota"]["videosInsertCap"] == 100
-        assert len(sd["catalogs"]["formats"]) == 12
+        assert len(sd["catalogs"]["formats"]) == 15
         assert sd["catalogs"]["formats"][0]["benchmarkViews"] >= sd["catalogs"]["formats"][-1]["benchmarkViews"]
         assert len(sd["catalogs"]["emotions"]) == 7
         assert len(sd["catalogs"]["engines"]) == 4
@@ -285,7 +285,7 @@ def test_3way_platform_classification_ssot_and_autopilot_balanced_slots(monkeypa
     import app as studio_app
     from services.shorts_bridge import SHORTS_FORMATS
 
-    # 1) Verify all 12 formats have exact 3-way platformFit (instagram=3, youtube=4, both=5)
+    # 1) Verify all 15 formats have exact 3-way platformFit (instagram=3, youtube=6, both=6)
     valid_fits = {"instagram", "youtube", "both"}
     counts = {"instagram": 0, "youtube": 0, "both": 0}
     bridge_map = {}
@@ -297,7 +297,7 @@ def test_3way_platform_classification_ssot_and_autopilot_balanced_slots(monkeypa
         assert f["igOk"] is (pf in ("instagram", "both"))
         counts[pf] += 1
         bridge_map[f["id"]] = pf
-    assert counts == {"instagram": 3, "youtube": 4, "both": 5}
+    assert counts == {"instagram": 3, "youtube": 6, "both": 6}
 
     # 2) Verify zero drift with shorts-pipeline/daily_shorts_autopilot.py & shorts_studio_app.py
     repo_root = os.path.dirname(STUDIO_DIR)
@@ -363,10 +363,10 @@ def test_3way_platform_classification_ssot_and_autopilot_balanced_slots(monkeypa
     with TestClient(test_app) as client:
         st = client.get("/api/shorts/status").json()
         ps = st["catalogs"]["platformSummary"]
-        assert ps["all"] == 12
+        assert ps["all"] == 15
         assert ps["instagram"] == 3
-        assert ps["youtube"] == 4
-        assert ps["both"] == 5
+        assert ps["youtube"] == 6
+        assert ps["both"] == 6
 
         r_ok = client.post(
             "/api/shorts/render",

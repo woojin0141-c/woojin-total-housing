@@ -428,6 +428,20 @@
                 <div id="hubChannelCardsGrid" class="grid grid-3 mb-12"></div>
 
                 <div class="card mb-12">
+                  <div class="card card-surface mt-12" id="hubRoomSeriesCard" style="border:1px solid #e5e3dd; background:#f8f7f4; padding:14px;">
+                    <div class="card-title" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+                      <span>🏠 공간별 시리즈 발행 (거실·주방·안방·작은방·드레스룸·욕실·현관 · 1일 1공간)</span>
+                      <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                        <button type="button" class="btn btn-sm" onclick="loadHubRoomSeriesPreview()">🔍 선택한 현장 공간별 분석</button>
+                        <button type="button" class="btn btn-primary btn-sm" id="btnHubRoomSeriesEnqueue" onclick="runHubRoomSeriesEnqueue()" disabled>📅 선택 공간 시리즈 일별 예약</button>
+                      </div>
+                    </div>
+                    <div id="hubRoomSeriesStatus" class="text-muted" style="font-size:12px; margin-bottom:8px;">
+                      위에서 시공 현장을 선택한 뒤 [선택한 현장 공간별 분석]을 누르면 공간별 2~6장 컷과 중복 제거 결과를 미리 볼 수 있습니다.
+                    </div>
+                    <div id="hubRoomSeriesGrid" style="display:grid; grid-template-columns:repeat(auto-fill, minmax(220px, 1fr)); gap:10px;"></div>
+                  </div>
+
                   <div class="card-title">
                     <span>💾 초안 보관함 (첨부 실사 사진 · 1클릭 즉시 발행)</span>
                     <button class="btn btn-sm" onclick="loadHubDraftsVault()">🔄 보관함 새로고침</button>
@@ -486,16 +500,16 @@
                     </div>
                     <div class="mb-12">
                       <label class="field-label">주제 / 현장명</label>
-                      <input id="aiStudioTopic" type="text" placeholder="예: 엄궁 더샵 리오몬트 34평 신축 입주 맞춤 시공" />
+                      <input id="aiStudioTopic" type="text" placeholder="예: 엄궁 더샵 리오몬트 34평 신축 입주 맞춤 시공" onchange="onAiFreeTopicChanged()" />
                     </div>
                     <div style="display:grid; grid-template-columns:1fr 1fr 90px; gap:8px;" class="mb-12">
                       <div>
                         <label class="field-label">지역</label>
-                        <input id="aiStudioRegion" type="text" placeholder="부산 사상구" />
+                        <input id="aiStudioRegion" type="text" placeholder="부산 사상구" onchange="onAiFreeTopicChanged()" />
                       </div>
                       <div>
                         <label class="field-label">평형</label>
-                        <input id="aiStudioPyeong" type="text" placeholder="34평형" />
+                        <input id="aiStudioPyeong" type="text" placeholder="34평형" onchange="onAiFreeTopicChanged()" />
                       </div>
                       <div>
                         <label class="field-label">사진 수</label>
@@ -503,8 +517,12 @@
                       </div>
                     </div>
                     <div class="mb-12">
-                      <label class="field-label">핵심 키워드 (쉼표 구분)</label>
+                      <div class="flex-between" style="margin-bottom:4px;">
+                        <label class="field-label" style="margin:0;">핵심 키워드 (쉼표 구분 · 자동 추천 지원)</label>
+                        <button type="button" class="btn btn-sm" onclick="fetchAiGoldenKeywords(true)">🔍 황금키워드 추천</button>
+                      </div>
                       <input id="aiStudioKeywords" type="text" placeholder="예: 부산 사상구 인테리어, 34평 리모델링, 보닥필름" />
+                      <div id="aiStudioKwMeta" class="text-muted" style="font-size:11px; margin-top:4px;">주제·지역·평형을 입력하거나 현장을 선택하면 네이버 키워드 시스템에서 황금키워드를 자동 추천합니다.</div>
                     </div>
                     <div class="mb-12">
                       <label class="field-label">현장 메모 (특이사항 · 자재 · 예산 포인트)</label>
@@ -520,6 +538,29 @@
                         <label><input type="checkbox" name="aiStudioChannel" value="gbp" /> 구글 비즈니스 소식</label>
                         <label><input type="checkbox" name="aiStudioChannel" value="geo" /> AI 검색(GEO) 요약·FAQ</label>
                       </div>
+                    </div>
+                    <div class="mb-12" style="padding:10px 12px; border:1px solid #e5e3dd; background:#faf9f6;">
+                      <div class="flex-between" style="margin-bottom:6px;">
+                        <label style="font-size:13px; font-weight:600; cursor:pointer;">
+                          <input type="checkbox" id="aiStudioIncludeAiImages" onchange="toggleAiImageOptions()" />
+                          🖼️ 자유 주제 AI 참고 시안 이미지 함께 생성
+                        </label>
+                        <button type="button" class="btn btn-sm" id="btnAiGenImagesOnly" onclick="runAiGenerateImages()">이미지만 생성</button>
+                      </div>
+                      <div id="aiStudioImageOptionsRow" style="display:none; grid-template-columns:100px 1fr; gap:6px; margin-top:6px;">
+                        <select id="aiStudioAiImageCount" style="font-size:12px;">
+                          <option value="1">1장</option>
+                          <option value="2" selected>2장 (추천)</option>
+                          <option value="3">3장</option>
+                          <option value="4">4장</option>
+                        </select>
+                        <select id="aiStudioAiImageStyle" style="font-size:12px;">
+                          <option value="interior_concept" selected>모던 인테리어 시안</option>
+                          <option value="material_detail">자재·공법 디테일 컷</option>
+                          <option value="before_after_mood">신축·구축 공간 분위기</option>
+                        </select>
+                      </div>
+                      <div class="text-muted" style="font-size:11px; margin-top:4px;">실제 시공 사례는 실사 사진 권장 · 자유 주제/가이드 글에는 'AI 참고 시안' 안내와 함께 활용하세요.</div>
                     </div>
                     <button id="btnAiRunMulti" class="btn btn-primary" style="width:100%; margin-bottom:8px;" onclick="runAiMultiChannelDraft()">✨ 선택 채널 한 번에 Gemini 글작성</button>
                     <div style="display:flex; gap:4px; flex-wrap:wrap;">
@@ -546,6 +587,7 @@
                     <div id="aiStudioResultBody">
                       <div class="alert">좌측에서 현장 또는 주제를 입력하고 <strong>[✨ 선택 채널 한 번에 Gemini 글작성]</strong>을 클릭하면 각 채널별 맞춤 원고와 품질 게이트 신호등이 표시됩니다.</div>
                     </div>
+                    <div id="aiStudioGeneratedImagesBox" style="margin-top:14px;"></div>
                   </div>
                 </div>
 
@@ -2118,7 +2160,7 @@
   <script src="/static/ai_writing_studio.js?v=5.0.0"></script>
   <script src="/static/control_center.js?v=5.0.0"></script>
   <script src="/static/wizard_panel.js?v=5.0.0"></script>
-  <script src="/static/oneclick_hub.js?v=5.0.0"></script>
+  <script src="/static/oneclick_hub.js?v=5.0.1"></script>
   <script src="/static/v5_simple_mode.js?v=5.0.0"></script>
 </body>
 </html>

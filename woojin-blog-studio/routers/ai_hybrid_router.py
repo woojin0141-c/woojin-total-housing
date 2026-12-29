@@ -279,3 +279,35 @@ def ai_delete_draft_endpoint(draft_id: int):
     if not res.get("deleted"):
         raise HTTPException(status_code=404, detail="삭제할 초안을 찾을 수 없습니다.")
     return res
+
+
+class AiImageGenRequest(BaseModel):
+    topic: str
+    region: str = ""
+    pyeong: str = ""
+    style: str = "interior_concept"
+    count: int = 2
+    field_notes: str = ""
+
+
+@router.post("/generate-images")
+def ai_generate_images_endpoint(req: AiImageGenRequest):
+    from services.ai_image_gen import generate_free_topic_images
+    return generate_free_topic_images(
+        topic=req.topic,
+        region=req.region,
+        pyeong=req.pyeong,
+        style=req.style,
+        count=req.count,
+        field_notes=req.field_notes,
+    )
+
+
+@router.get("/generated-image/{filename}")
+def ai_get_generated_image_endpoint(filename: str):
+    from fastapi.responses import FileResponse
+    from services.ai_image_gen import resolve_safe_ai_image_path
+    path = resolve_safe_ai_image_path(filename)
+    if not path:
+        raise HTTPException(status_code=404, detail="생성된 이미지를 찾을 수 없습니다.")
+    return FileResponse(path, media_type="image/webp", filename=path.name)

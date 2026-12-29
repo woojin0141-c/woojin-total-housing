@@ -162,3 +162,40 @@ def test_quality_gate_failure_blocks_auto_publish():
     r = client.get("/health")
     assert r.status_code == 200
     assert r.json()["version"] == "v5.0.0"
+
+
+# ---------------------------------------------------------------------------
+# 6. YouTube longform routing & already-scheduled detection (never misclassify as shorts!)
+# ---------------------------------------------------------------------------
+def test_youtube_longform_preserved_and_already_scheduled_detected():
+    res = run_auto_generate_and_publish(
+        project_slug_or_memo="jangrim-28py-longform-ep01",
+        project_title="롱폼 EP01 (장림 28평) — 화요일 오후 롱폼 발행 규칙 적용",
+        channels=["youtube"],
+        content_type="longform",
+        auto_publish=True,
+        drafts_override={
+            "youtube_longform": {
+                "title": "부산 사하구 28평 구축 아파트, 1등급 창호 포함 올리모델링 실제 견적 공개",
+                "body": "부산 사하구 장림윌더하임 28평 올수리 실제 견적 4,550만 원대 공개",
+                "tags": ["우진토탈하우징", "부산인테리어"],
+            }
+        },
+        youtube_lookup_fn=lambda slug, is_longform: {
+            "videoId": "0J0ZCv_zkAk",
+            "url": "https://www.youtube.com/watch?v=0J0ZCv_zkAk",
+            "studioUrl": "https://studio.youtube.com/video/0J0ZCv_zkAk/edit",
+            "title": "장림윌더하임 28평",
+            "publishAtUtc": "2026-12-29T05:17:00Z",
+            "uploadedAtUtc": "2026-12-28T03:33:00Z",
+            "isLongform": is_longform,
+        },
+    )
+    assert res["ok"] is True
+    assert "youtube_shorts" not in res["savedDraftIds"]
+    assert "youtube_longform" in res["savedDraftIds"]
+    assert "youtube_longform" in res["scheduled"]
+    assert res["scheduled"]["youtube_longform"]["status"] == "ALREADY_SCHEDULED"
+    assert res["scheduled"]["youtube_longform"]["videoId"] == "0J0ZCv_zkAk"
+    assert res["scheduled"]["youtube_longform"]["contentType"] == "longform"
+    assert "youtube_shorts" not in res["readyFor1Click"]

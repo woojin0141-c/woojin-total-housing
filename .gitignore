@@ -52,6 +52,8 @@ woojin-blog-studio/data/*.bak
 woojin-blog-studio/data/*.log
 woojin-blog-studio/data/stats_uploads/
 woojin-blog-studio/backups/
+woojin-blog-studio/cache/
+woojin-blog-studio/exports/
 backups/
 reports/naver-blog-*
 reports/woojin0141-style-dna-and-targets.md

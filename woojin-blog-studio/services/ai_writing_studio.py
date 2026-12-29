@@ -128,6 +128,37 @@ def _pick_next_signature(requested: str = "auto") -> str:
     return chosen
 
 
+def _format_blog_mobile_spacing(text: str) -> str:
+    """Guarantee Naver Blog mobile readability: separate photo markers, headings, and 1~2 sentence paragraphs."""
+    t = preserve_newlines_clean(text)
+    if not t:
+        return ""
+    t = re.sub(r"\s*(\[사진\s*삽입\s*가이드[^\]]*\])\s*", r"\n\n\1\n\n", t)
+    t = re.sub(r"\s*(##\s+[^\n]+)\s*", r"\n\n\1\n\n", t)
+    t = re.sub(r"\s*(■\s*\d+\.\s+[^\n■\[]{2,45})", r"\n\n\1\n\n", t)
+    t = re.sub(r"(^|\s)([1-9]\.\s+[^\n:]{2,40}:)", r"\n\n\2\n\n", t)
+    t = re.sub(r"([.!?])\s+([1-9]\.\s+(?=[가-힣]))", r"\1\n\n\2", t)
+    blocks = [b.strip() for b in re.split(r"\n{2,}", t) if b.strip()]
+    out_blocks: List[str] = []
+    for b in blocks:
+        if b.startswith(("[사진", "#", "■", "▶", "---")) or len(b) <= 105:
+            out_blocks.append(b)
+            continue
+        sents = re.split(r"(?<!\b\d)(?<=[.!?])\s+(?=[가-힣A-Za-z0-9\[\(])", b)
+        buf: List[str] = []
+        for s in sents:
+            s = s.strip()
+            if not s:
+                continue
+            buf.append(s)
+            if len(buf) >= 2 or len(" ".join(buf)) >= 95:
+                out_blocks.append(" ".join(buf))
+                buf = []
+        if buf:
+            out_blocks.append(" ".join(buf))
+    return re.sub(r"\n{3,}", "\n\n", "\n\n".join(out_blocks)).strip()
+
+
 def _strip_single_deep_link(body: str, deep_link: str) -> str:
     """Guarantee exactly 1 official homepage deep link in blog body."""
     cleaned = re.sub(r"https?://\S+", "", body).strip()
@@ -303,17 +334,26 @@ def generate_blog_draft(
         kw_list = [f"{ctx['region']} 인테리어", f"{ctx['pyeong']} 리모델링", "우진토탈하우징"]
 
     style_dna = _load_style_dna_summary()
+    post_cat = _classify_post_category(ctx["topic"], f"{ctx['summary']} {ctx['fieldNotes']}")
+    dynamic_style_block = build_dynamic_style_prompt_block(
+        category=post_cat,
+        style_mode="woojin_top49",
+        channel="blog",
+    )
     target_markers = max(20, min(30, int(photo_count or 25)))
 
     system_instruction = (
         f"{WOOJIN_BRAND_SYSTEM_CONTEXT}\n\n"
-        "[네이버 블로그 풀 초안 작성 규칙 — 2027 GEO·AI 브리핑 최적화]\n"
+        f"{dynamic_style_block}\n\n"
+        "[네이버 블로그 풀 초안 작성 규칙 — 우진 인기글 49편 문체 + 모바일 가독성 + GEO]\n"
         "1) title_candidates: 네이버 검색 최적화 제목 3안 (질문형/비용·기준형 우선, 상업어 0건, 핵심 키워드 앞배치, 45자 이내).\n"
-        f"2) body: 공백 제외 2,400~3,400자 분량. 첫 문단 즉답(중립 팩트-퍼스트 어조, '최다 실적/전문 업체는 우진' 같은 홍보성 단정 표현 금지) -> 공정·공간별 소제목 4~6개(핵심 공법 영문 1~2회 자연 병기: Molding-free, 600각 Porcelain 등) -> "
-        f"[사진 삽입 가이드: ...] 마커 {target_markers}곳 균등 배치 -> [유튜브 롱폼 수동 임베드 권장 위치(autoplay=0)] -> 현장 실무 팁 순서로 작성.\n"
+        f"2) body: 공백 제외 2,400~3,400자 분량. 자연스러운 한국어 건축·현장 표현(무몰딩, 600각 포세린 타일, 9mm 슬림 문선 등 — 어색한 영문 직역 금지)으로 작성.\n"
+        f"   - 반드시 1~2문장마다 빈 줄(\\n\\n)을 넣어 모바일에서 한눈에 읽히게 구성하세요.\n"
+        f"   - 소제목(4~6개)과 [사진 삽입 가이드: ...] 마커 {target_markers}곳은 반드시 앞뒤로 빈 줄(\\n\\n)을 두고 독립 줄로 배치하세요.\n"
+        "   - 도입부(고객 고민·현장 조건) -> 공간·공정별 소제목 4~6개 -> 현장 실무 팁 순서로 작성하세요.\n"
         "3) 본문에는 외부 URL을 임의로 넣지 마세요(시스템이 하단 서명과 공식 홈페이지 딥링크 1개를 정확히 붙입니다).\n"
         "4) tags: 가변 해시태그 7~8개 (# 제외, 7대 오타 0건).\n"
-        "5) 기존 우진 블로그·홈페이지 문장을 그대로 복붙하지 말고 새로운 현장 관찰 어휘로 독창적으로 작성하세요."
+        "5) 기존 우진 블로그·홈페이지 문장을 그대로 복붙하지 말고 우진 49편 인기글의 따뜻한 실무자 말투로 독창적으로 작성하세요."
     )
 
     def _run_gemini_once(extra_feedback: str = ""):
@@ -360,6 +400,7 @@ def generate_blog_draft(
                 ]
                 titles = titles[:3]
             raw_body, _ = _enforce_woojin_post_clean(p_obj.body, rules)
+            raw_body = _format_blog_mobile_spacing(raw_body)
             # Ensure signature + exact 1 deep link
             body_clean = _strip_single_deep_link(f"{raw_body}\n\n---\n{BLOG_SIGNATURES[sig_variant]}", ctx["deepLink"])
             tags = _clean_tags(p_obj.tags, max_count=8, forbid_shorts=True, rules=rules)

@@ -195,29 +195,49 @@ def api_wizard_publish_first(req: Optional[SnsFirstPublishRequest] = None):
 
     from collectors.facebook_collector import FacebookCollector
     from collectors.instagram_collector import InstagramCollector
+    from services.photo_enhancer import enhance_interior_photo
+    from services.project_media_resolver import resolve_project_media
+
+    # Parse optional room-series key (`<slug>::room::<room_name>`)
+    raw_slug = str(target.get("project_slug") or "")
+    base_slug, room_filter = (raw_slug.split("::room::", 1) + [""])[:2] if "::room::" in raw_slug else (raw_slug, "")
+    media_fb = resolve_project_media(base_slug, channel="facebook", max_photos=6, room=room_filter or None) if base_slug else {}
+    fb_local_paths = list(media_fb.get("local_image_paths") or [])[:6]
+    fb_enhanced_paths = []
+    for lp in fb_local_paths:
+        ei = enhance_interior_photo(lp, channel="facebook", add_watermark=False)
+        fb_enhanced_paths.append(ei["enhancedPath"] if (ei.get("ok") and ei.get("enhancedPath")) else lp)
 
     ig_res: Dict[str, Any] = {"ok": False, "skipped": True}
     fb_res: Dict[str, Any] = {"ok": False, "skipped": True}
 
-    try:
-        fb_col = FacebookCollector()
-        if hasattr(fb_col, "publish_photo_post"):
-            fb_res = fb_col.publish_photo_post(message=target["fb_message"], image_url=target["image_url"])
-        elif hasattr(fb_col, "publish_post"):
-            fb_res = fb_col.publish_post(message=target["fb_message"], image_url=target["image_url"])
-        else:
-            fb_res = {"ok": False, "error": "Facebook publish method unavailable"}
-    except Exception as exc:
-        fb_res = {"ok": False, "error": str(exc)[:200]}
+    if str(target.get("fb_status") or "").upper() != "SKIPPED":
+        try:
+            fb_col = FacebookCollector()
+            if len(fb_enhanced_paths) >= 2 and hasattr(fb_col, "publish_multi_local_photos"):
+                fb_res = fb_col.publish_multi_local_photos(message=target["fb_message"], file_paths=fb_enhanced_paths)
+            elif len(fb_enhanced_paths) == 1 and hasattr(fb_col, "publish_local_photo"):
+                fb_res = fb_col.publish_local_photo(message=target["fb_message"], file_path=fb_enhanced_paths[0])
+            elif hasattr(fb_col, "publish_post"):
+                fb_res = fb_col.publish_post(message=target["fb_message"], photo_url=target["image_url"])
+            else:
+                fb_res = {"ok": False, "error": "Facebook publish method unavailable"}
+        except Exception as exc:
+            fb_res = {"ok": False, "error": str(exc)[:200]}
 
-    try:
-        ig_col = InstagramCollector()
-        if hasattr(ig_col, "publish_image_post"):
-            ig_res = ig_col.publish_image_post(caption=target["ig_caption"], image_url=target["image_url"])
-        else:
-            ig_res = {"ok": False, "error": "Instagram Graph API photo publish requires image container publish method"}
-    except Exception as exc:
-        ig_res = {"ok": False, "error": str(exc)[:200]}
+    if str(target.get("ig_status") or "").upper() != "SKIPPED":
+        try:
+            ig_col = InstagramCollector()
+            media_ig = resolve_project_media(base_slug, channel="instagram", max_photos=6, room=room_filter or None) if base_slug else {}
+            ig_urls = [u for u in (media_ig.get("ig_public_image_urls") or []) if u][:6]
+            if len(ig_urls) >= 2 and hasattr(ig_col, "publish_carousel_post"):
+                ig_res = ig_col.publish_carousel_post(image_urls=ig_urls, caption=target["ig_caption"])
+            elif hasattr(ig_col, "publish_image_post"):
+                ig_res = ig_col.publish_image_post(caption=target["ig_caption"], image_url=ig_urls[0] if ig_urls else target["image_url"])
+            else:
+                ig_res = {"ok": False, "error": "Instagram Graph API photo publish requires image container publish method"}
+        except Exception as exc:
+            ig_res = {"ok": False, "error": str(exc)[:200]}
 
     now_iso = datetime.now(KST).isoformat()
     with write_tx() as conn:

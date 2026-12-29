@@ -40,6 +40,9 @@ STYLE_ORDER = [
     ("7", "kinetic_whip_cinema", "키네틱 휩팬 시네마"),
     ("8", "hiroom_empathy_story", "히로움형 소비자 공감 스토리"),
     ("9", "formatB_3d_hybrid", "3D 시공 단면 하이브리드"),
+    ("12", "luxury_detail_macro_16s", "16초 디테일 매크로 루프"),
+    ("13", "regret_top2_hook", "구축 후회 인테리어 TOP 2"),
+    ("14", "pro_trade_step_breakdown", "현장 실무 공정·치수 해부"),
 ]
 
 STYLE_ALIASES: dict[str, str] = {}
