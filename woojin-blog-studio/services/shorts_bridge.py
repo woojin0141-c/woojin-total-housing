@@ -422,6 +422,17 @@ SHORTS_FORMATS: List[Dict[str, Any]] = [
         "bestFor": "30년 건자재·시공 전문성 각인, 설명란 저장·구독 전환",
         "defaultVoice": "qwen:ceo_main", "defaultEmotion": "calm_expert", "defaultPace": "standard", "defaultEngine": "site_zero_jitter", "defaultSource": "site",
     },
+    {
+        "rank": 16, "id": "physics_ab_3d_loop", "num": "15번 ★NEW", "name": "3D 하자·물리 원리 A/B 실험 루프 (45.8만뷰 · BuildPedia형)",
+        "platformFit": "both", "platformLabel": "🔥 유튜브+인스타 모두 적합",
+        "platformReason": "API 비용 0원 순수 Blender 3D + 단일 변수 A/B 실험 + 상하 2분할 비교 + 이중 무한루프 — 유튜브·인스타 완시청률 150%+ 폭발",
+        "badge": "🔥 둘 다 적합", "igOk": True, "autopilot": False, "duration": "24~27초",
+        "benchmarkViews": 457966, "benchmarkLabel": "45.8만회 (구독자 238명 · 4일 1,924배)", "woojinViews": 0,
+        "upgradeNote": "2026-12-29 BuildPedia(9Xmz2DzAxqk) 심층 학습 — 고대비 유체·냉기 시각화 + 1.9초 상하 2분할 동시 비교 + 이중 무한루프 + 1단어 골드 자막 + BGM 0% 물리 SFX",
+        "summary": "보이지 않는 물·냉기·냄새·응력을 형광 3D로 시각화하고, 작은 시공 디테일 1개 차이를 상하 분할 비교·이중 루프로 증명",
+        "bestFor": "싱크대 물끊기 홈·모서리 열교 단열·샤시 배수홀·욕실 트랩 등 비용 0원 고조회수 3D 시리즈",
+        "defaultVoice": "gemini:Charon", "defaultEmotion": "calm_expert", "defaultPace": "standard", "defaultEngine": "blender_cycles_only", "defaultSource": "detail3d",
+    },
 ]
 
 SHORTS_VOICES: List[Dict[str, str]] = [
@@ -1336,6 +1347,182 @@ def list_shorts_outputs() -> Dict[str, Any]:
     return {"ok": True, "total": len(items), "items": items}
 
 
+STUDIO_3D_FORMAT_IDS = (
+    "physics_ab_3d_loop",
+    "formatB_3d_hybrid",
+    "volka_15s_3d_asmr",
+    "blueprint_3d_loop",
+)
+
+STUDIO_3D_TOPIC_PRESETS: List[Dict[str, str]] = [
+    {
+        "id": "sink_drip_groove",
+        "title": "싱크대 상판 물이 하부장 문짝으로 기어 들어가는 진짜 이유 (물끊기 홈 1개 차이)",
+        "formatId": "physics_ab_3d_loop",
+        "tag": "물리 A/B 루프 · 1순위",
+        "desc": "인조대리석 상판 하부 3mm 물끊기 홈 유무에 따른 물방울 U턴 vs 수직 낙하 상하 분할 비교",
+    },
+    {
+        "id": "corner_thermal_bridge",
+        "title": "단열재 붙였는데 아파트 모서리만 곰팡이 피는 진짜 이유 (열교 꺾임 단열)",
+        "formatId": "physics_ab_3d_loop",
+        "tag": "물리 A/B 루프 · 2순위",
+        "desc": "외벽 코너 열교 냉기 침투·결로 vs 30cm 꺾임 단열 연속 시공 상하 분할 비교",
+    },
+    {
+        "id": "sash_drain_hole",
+        "title": "비 오는 날 샤시 창틀 안으로 물이 넘치는 진짜 이유 (하부 배수홀 원리)",
+        "formatId": "physics_ab_3d_loop",
+        "tag": "물리 A/B 루프",
+        "desc": "창호 레일 빗물 수위 상승 vs 외부 배수홀 수압 배출 3D 유체 단면 실험",
+    },
+    {
+        "id": "bathroom_trap_odor",
+        "title": "청소해도 욕실 하수구 냄새가 올라오는 진짜 이유 (봉수 트랩 단면)",
+        "formatId": "physics_ab_3d_loop",
+        "tag": "물리 A/B 루프",
+        "desc": "직결관 악취 역류(형광 연기) vs 정상 봉수 트랩 완벽 차단 상하 분할 비교",
+    },
+    {
+        "id": "hiddendoor_mesh_putty",
+        "title": "히든도어 무문선 매립 프레임 + 유리섬유 메쉬 퍼티 + 3D 히든 경첩",
+        "formatId": "formatB_3d_hybrid",
+        "tag": "하이브리드 3D+Omni",
+        "desc": "Blender 3D 물리 뼈대 + Omni V2V 초실사 하이엔드 시공 시연",
+    },
+    {
+        "id": "volka_curtainbox_led",
+        "title": "무몰딩 천장 매립 라인조명 15초 원테이크 3D ASMR + 점등 비트드롭",
+        "formatId": "volka_15s_3d_asmr",
+        "tag": "Volka 15초 ASMR",
+        "desc": "무언어·무자막 물리 시공음 후 점등 비트드롭과 함께 거실 원테이크 줌아웃",
+    },
+    {
+        "id": "slim_9mm_jamb_blueprint",
+        "title": "9mm 슬림 문선이 구축 아파트에서 왜 5배 넓어 보일까 (치수 지시선 3D)",
+        "formatId": "blueprint_3d_loop",
+        "tag": "순수 3D 도면 루프",
+        "desc": "일반 60mm 문선 vs 9mm 슬림 문선 치수 지시선·각도기 비교 무한루프",
+    },
+]
+
+
+def _classify_3d_format(file_name: str, folder_name: str) -> str:
+    low = f"{folder_name}/{file_name}".lower()
+    if any(k in low for k in ("physics", "drip", "thermal", "buildpedia", "ab_3d")):
+        return "physics_ab_3d_loop"
+    if "volka" in low:
+        return "volka_15s_3d_asmr"
+    if "blueprint" in low:
+        return "blueprint_3d_loop"
+    return "formatB_3d_hybrid"
+
+
+def list_3d_studio_catalog() -> Dict[str, Any]:
+    """Return dedicated 3D Video Studio catalog: 4 3D formats, rendered 3D MP4 videos, presets, and rules."""
+    all_outputs = _scan_output_directories()
+    videos_3d: List[Dict[str, Any]] = []
+    seen_paths: set[str] = set()
+
+    # 1) Include matching 3D items already indexed by _scan_output_directories
+    keywords_3d = ("3d", "formatb", "volka", "hiddendoor", "shadowgap", "physics", "drip", "thermal", "blueprint")
+    scratch_tokens = ("/_work/", "\\_work\\", "raw_true3d", "stitched_3d", "blender_spine_", "hybrid_omni_12s_part")
+    seen_names: set[str] = set()
+    for it in all_outputs:
+        raw_path = (it.get("_mp4Path") or "")
+        fname = (it.get("fileName") or "").strip()
+        low = f"{fname} {it.get('title', '')} {raw_path} {it.get('relPath', '')}".lower().replace("\\", "/")
+        if any(st in low for st in scratch_tokens):
+            continue
+        if any(k in low for k in keywords_3d):
+            if fname.lower() in seen_names:
+                continue
+            fmt_id = _classify_3d_format(fname, Path(raw_path).parent.name if raw_path else "")
+            videos_3d.append({
+                "outputId": it.get("outputId"),
+                "fileName": fname,
+                "title": it.get("title") or fname,
+                "formatId": fmt_id,
+                "sizeMb": it.get("sizeMb", 0),
+                "modifiedAt": it.get("modifiedAt", ""),
+                "videoUrl": f"/api/shorts/media/{it.get('outputId')}/video",
+                "thumbUrl": f"/api/shorts/media/{it.get('outputId')}/thumb" if it.get("hasThumb") else "",
+                "hasMeta": bool(it.get("hasMeta")),
+                "relPath": it.get("relPath", ""),
+            })
+            seen_names.add(fname.lower())
+            if raw_path:
+                seen_paths.add(os.path.realpath(raw_path))
+
+    # 2) Also directly scan shorts-pipeline/output for nested 3D MP4s (e.g. physics_ab_3d_samples/*)
+    if SHORTS_OUTPUT_DIR.exists():
+        for mp4 in sorted(SHORTS_OUTPUT_DIR.rglob("*.mp4"), key=lambda p: p.stat().st_mtime, reverse=True):
+            real_p = os.path.realpath(str(mp4))
+            if real_p in seen_paths or mp4.name.lower() in seen_names:
+                continue
+            rel_posix = mp4.relative_to(SHORTS_OUTPUT_DIR).as_posix()
+            low = f"/{rel_posix.lower()}"
+            if any(st in low for st in scratch_tokens):
+                continue
+            if not any(k in low for k in keywords_3d):
+                continue
+            oid = hashlib.sha1(real_p.encode("utf-8")).hexdigest()[:16]
+            stat = mp4.stat()
+            with OUTPUTS_LOCK:
+                OUTPUT_INDEX[oid] = {
+                    "outputId": oid,
+                    "_mp4Path": real_p,
+                    "_thumbPath": "",
+                    "_metaPath": "",
+                }
+            fmt_id = _classify_3d_format(mp4.name, mp4.parent.name)
+            videos_3d.append({
+                "outputId": oid,
+                "fileName": mp4.name,
+                "title": mp4.stem.replace("_", " "),
+                "formatId": fmt_id,
+                "sizeMb": round(stat.st_size / (1024 * 1024), 2),
+                "modifiedAt": dt.datetime.fromtimestamp(stat.st_mtime, KST).strftime("%Y-%m-%d %H:%M"),
+                "videoUrl": f"/api/shorts/media/{oid}/video",
+                "thumbUrl": "",
+                "hasMeta": False,
+                "relPath": rel_posix,
+            })
+            seen_paths.add(real_p)
+            seen_names.add(mp4.name.lower())
+
+    videos_3d.sort(key=lambda x: x.get("modifiedAt", ""), reverse=True)
+
+    formats_3d = [
+        {
+            **f,
+            "previewUrl": f"/api/shorts/style-preview/{f['id']}",
+            "hasPreview": (SHORTS_PREVIEWS_DIR / f"{f['id']}.mp4").is_file(),
+            "costLabel": "API 비용 0원 (순수 Blender)" if f.get("defaultEngine") == "blender_cycles_only" else "Blender + Gemini Omni V2V",
+        }
+        for f in SHORTS_FORMATS
+        if f["id"] in STUDIO_3D_FORMAT_IDS
+    ]
+    formats_3d.sort(key=lambda x: x.get("benchmarkViews", 0), reverse=True)
+
+    blender_exe = Path(os.environ.get("LOCALAPPDATA", "")) / "Programs" / "Blender" / "blender-5.3.1-windows-x64" / "blender.exe"
+
+    return {
+        "ok": True,
+        "blenderInstalled": blender_exe.is_file(),
+        "blenderPath": str(blender_exe),
+        "formats": formats_3d,
+        "videos": videos_3d,
+        "videoCount": len(videos_3d),
+        "topicPresets": STUDIO_3D_TOPIC_PRESETS,
+        "brandRules": [
+            "① 3D 물리 뼈대 100% Blender 렌더링 (진짜 회전 피스·연속 단면·유체/열기 고대비 시각화)",
+            "② 15번 BuildPedia형: 단일 변수 A/B 재실험 + 1.9초 상하 2분할 비교 + 프레임·문장 이중 무한루프",
+            "③ 1단어 팝업 골드강조 자막 + BGM 0% 물리 SFX (또는 Format B 무박스 손글씨·투명 로고·상호 비공개)",
+        ],
+    }
+
+
 def resolve_safe_media_path(output_id: str, kind: str) -> Optional[Path]:
     """Resolve an approved output media path by opaque output_id with strict root confinement."""
     if kind not in ("video", "thumb", "meta"):
@@ -1562,6 +1749,131 @@ def start_shorts_render_job(
                     ACTIVE_SHORTS_JOBS[job_id]["progressPct"] = _estimate_job_progress(
                         ACTIVE_SHORTS_JOBS[job_id]["logs"], "running"
                     )
+            rc = proc.wait()
+            with JOBS_LOCK:
+                ACTIVE_SHORTS_JOBS[job_id]["status"] = "done" if rc == 0 else "failed"
+                ACTIVE_SHORTS_JOBS[job_id]["progressPct"] = 100
+                ACTIVE_SHORTS_JOBS[job_id]["finishedAt"] = dt.datetime.now(KST).strftime("%Y-%m-%d %H:%M:%S")
+                ACTIVE_SHORTS_JOBS[job_id]["logs"].append(f"[종료] exit_code={rc}")
+                _persist_job(ACTIVE_SHORTS_JOBS[job_id])
+            _scan_output_directories()
+        except Exception as exc:
+            with JOBS_LOCK:
+                ACTIVE_SHORTS_JOBS[job_id]["status"] = "failed"
+                ACTIVE_SHORTS_JOBS[job_id]["progressPct"] = 100
+                ACTIVE_SHORTS_JOBS[job_id]["finishedAt"] = dt.datetime.now(KST).strftime("%Y-%m-%d %H:%M:%S")
+                ACTIVE_SHORTS_JOBS[job_id]["logs"].append(f"[예외] {exc}")
+                _persist_job(ACTIVE_SHORTS_JOBS[job_id])
+
+    threading.Thread(target=_runner, daemon=True).start()
+    return dict(job)
+
+
+def start_3d_physics_render_job(
+    *,
+    template_key: str = "sample1",
+    voice_name: str = "Charon",
+    fast_2x: bool = True,
+    out_name: str = "",
+    custom_lines: Optional[List[str]] = None,
+    split_top_label: str = "",
+    split_bot_label: str = "",
+    dry_run: bool = False,
+) -> Dict[str, Any]:
+    """Launch Zero-Token local Blender 3D BuildPedia A/B loop render in a background thread."""
+    tpl = (template_key or "sample1").strip().lower()
+    if tpl not in ("sample1", "sample2"):
+        raise ValueError("지원하지 않는 3D 물리 템플릿입니다. (sample1 | sample2)")
+    voice = (voice_name or "Charon").strip()
+    if voice not in ("Charon", "Kore", "Aoede"):
+        voice = "Charon"
+
+    builder = SHORTS_PIPELINE_DIR / "render3d" / "build_physics_ab_3d_loop.py"
+    if not builder.is_file():
+        raise FileNotFoundError(f"3D 빌더 스크립트를 찾을 수 없습니다: {builder}")
+
+    py_exe = str(SHORTS_VENV_PYTHON) if SHORTS_VENV_PYTHON.is_file() else sys.executable
+    now_str = dt.datetime.now(KST).strftime("%Y-%m-%d %H:%M:%S")
+    job_id = f"3d_{dt.datetime.now(KST).strftime('%Y%m%d_%H%M%S')}_{hashlib.sha1(f'{tpl}:{now_str}:{out_name}'.encode()).hexdigest()[:6]}"
+
+    safe_out = re.sub(r"[^0-9A-Za-z가-힣_\-]", "_", (out_name or "").strip()).strip("_")[:60]
+    cmd = [py_exe, str(builder), "--sample", tpl, "--voice", voice]
+    if not fast_2x:
+        cmd.append("--full-1080p")
+    if safe_out:
+        cmd += ["--out-name", f"{safe_out}.mp4"]
+
+    cleaned_lines = [str(x).strip() for x in (custom_lines or []) if str(x).strip()]
+    if len(cleaned_lines) == 7 or (split_top_label.strip() and split_bot_label.strip()):
+        SHORTS_JOBS_DIR.mkdir(parents=True, exist_ok=True)
+        cfg_path = SHORTS_JOBS_DIR / f"{job_id}_custom.json"
+        payload: Dict[str, Any] = {}
+        if len(cleaned_lines) == 7:
+            payload["lines"] = cleaned_lines
+        if split_top_label.strip() and split_bot_label.strip():
+            payload["split_top_label"] = split_top_label.strip()
+            payload["split_bot_label"] = split_bot_label.strip()
+        cfg_path.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+        cmd += ["--custom-lines-json", str(cfg_path)]
+
+    job: Dict[str, Any] = {
+        "jobId": job_id,
+        "kind": "3d_physics_render",
+        "templateKey": tpl,
+        "fast2x": bool(fast_2x),
+        "voice": voice,
+        "outName": safe_out or f"default_{tpl}",
+        "status": "done" if dry_run else "queued",
+        "progressPct": 100 if dry_run else 5,
+        "createdAt": now_str,
+        "finishedAt": now_str if dry_run else "",
+        "cmdPreview": " ".join(cmd),
+        "logs": [f"[토큰 0원 로컬 3D] 준비 완료 ({'5배 고속 2x' if fast_2x else '네이티브 1080p'} · {tpl})"],
+    }
+    if dry_run:
+        job["logs"].append("[DRY-RUN] 실제 Blender 렌더링은 실행하지 않았습니다.")
+
+    with JOBS_LOCK:
+        ACTIVE_SHORTS_JOBS[job_id] = job
+        _persist_job(job)
+
+    if dry_run:
+        return dict(job)
+
+    def _runner() -> None:
+        with JOBS_LOCK:
+            ACTIVE_SHORTS_JOBS[job_id]["status"] = "running"
+            ACTIVE_SHORTS_JOBS[job_id]["progressPct"] = 12
+        env = os.environ.copy()
+        env["PYTHONUTF8"] = "1"
+        env["PYTHONIOENCODING"] = "utf-8"
+        try:
+            proc = subprocess.Popen(
+                cmd,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.STDOUT,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+                cwd=str(REPO_DIR),
+                env=env,
+                creationflags=0x08000000 if os.name == "nt" else 0,
+            )
+            assert proc.stdout is not None
+            for line in proc.stdout:
+                txt = line.rstrip()
+                with JOBS_LOCK:
+                    ACTIVE_SHORTS_JOBS[job_id]["logs"].append(txt)
+                    ACTIVE_SHORTS_JOBS[job_id]["logs"] = ACTIVE_SHORTS_JOBS[job_id]["logs"][-200:]
+                    low = txt.lower()
+                    if "[done]" in low:
+                        ACTIVE_SHORTS_JOBS[job_id]["progressPct"] = 96
+                    elif "mux_final" in low:
+                        ACTIVE_SHORTS_JOBS[job_id]["progressPct"] = 85
+                    elif "mix_audio" in low or "shot6_vstack" in low:
+                        ACTIVE_SHORTS_JOBS[job_id]["progressPct"] = 72
+                    elif "blender_render" in low:
+                        ACTIVE_SHORTS_JOBS[job_id]["progressPct"] = 30
             rc = proc.wait()
             with JOBS_LOCK:
                 ACTIVE_SHORTS_JOBS[job_id]["status"] = "done" if rc == 0 else "failed"

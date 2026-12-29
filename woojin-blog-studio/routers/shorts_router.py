@@ -18,6 +18,7 @@ from services.shorts_bridge import (
     get_shorts_job,
     get_shorts_status,
     get_viewer_reactions_report,
+    list_3d_studio_catalog,
     list_shorts_jobs,
     list_shorts_outputs,
     list_shorts_projects,
@@ -26,6 +27,7 @@ from services.shorts_bridge import (
     process_pending_upload_queues,
     resolve_safe_media_path,
     resolve_safe_style_preview_path,
+    start_3d_physics_render_job,
     start_longform_render_job,
     start_shorts_render_job,
     start_single_upload_job,
@@ -83,6 +85,17 @@ class LongformRenderRequest(BaseModel):
     target_duration_sec: int = 300
     style: Optional[str] = "videomug"
     speed_factor: float = 1.22
+    dry_run: bool = False
+
+
+class Studio3dRenderRequest(BaseModel):
+    template_key: str = "sample1"  # "sample1" | "sample2"
+    voice_name: str = "Charon"
+    fast_2x: bool = True
+    out_name: Optional[str] = ""
+    custom_lines: Optional[list[str]] = None
+    split_top_label: Optional[str] = ""
+    split_bot_label: Optional[str] = ""
     dry_run: bool = False
 
 
@@ -259,6 +272,31 @@ def shorts_reactions_sync_endpoint(req: Optional[ShortsReactionSyncRequest] = No
 @router.post("/queues/process")
 def shorts_process_queues_endpoint():
     return process_pending_upload_queues()
+
+
+@router.get("/3d-studio")
+def shorts_3d_studio_endpoint():
+    return list_3d_studio_catalog()
+
+
+@router.post("/3d-studio/render")
+def shorts_3d_studio_render_endpoint(req: Studio3dRenderRequest):
+    try:
+        job = start_3d_physics_render_job(
+            template_key=req.template_key,
+            voice_name=req.voice_name,
+            fast_2x=req.fast_2x,
+            out_name=req.out_name or "",
+            custom_lines=req.custom_lines,
+            split_top_label=req.split_top_label or "",
+            split_bot_label=req.split_bot_label or "",
+            dry_run=req.dry_run,
+        )
+        return {"ok": True, "job": job}
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
 
 
 @router.post("/longform/render")

@@ -147,7 +147,7 @@ def test_shorts_studio_router_endpoints_and_ui_integration(monkeypatch):
         sd = r_st.json()
         assert sd["ok"] is True
         assert sd["quota"]["videosInsertCap"] == 100
-        assert len(sd["catalogs"]["formats"]) == 15
+        assert len(sd["catalogs"]["formats"]) == 16
         assert sd["catalogs"]["formats"][0]["benchmarkViews"] >= sd["catalogs"]["formats"][-1]["benchmarkViews"]
         assert len(sd["catalogs"]["emotions"]) == 7
         assert len(sd["catalogs"]["engines"]) == 4
@@ -297,7 +297,7 @@ def test_3way_platform_classification_ssot_and_autopilot_balanced_slots(monkeypa
         assert f["igOk"] is (pf in ("instagram", "both"))
         counts[pf] += 1
         bridge_map[f["id"]] = pf
-    assert counts == {"instagram": 3, "youtube": 6, "both": 6}
+    assert counts == {"instagram": 3, "youtube": 6, "both": 7}
 
     # 2) Verify zero drift with shorts-pipeline/daily_shorts_autopilot.py & shorts_studio_app.py
     repo_root = os.path.dirname(STUDIO_DIR)
@@ -363,10 +363,10 @@ def test_3way_platform_classification_ssot_and_autopilot_balanced_slots(monkeypa
     with TestClient(test_app) as client:
         st = client.get("/api/shorts/status").json()
         ps = st["catalogs"]["platformSummary"]
-        assert ps["all"] == 15
+        assert ps["all"] == 16
         assert ps["instagram"] == 3
         assert ps["youtube"] == 6
-        assert ps["both"] == 6
+        assert ps["both"] == 7
 
         r_ok = client.post(
             "/api/shorts/render",
@@ -646,6 +646,48 @@ def test_unified_duplicate_guard_control_center_auto_and_manual(monkeypatch, tmp
         assert "loadShortsUploadQueues" in js
         assert "cancelShortsQueueItem" in js
         assert "/api/shorts/duplicate-check" in js
+
+
+def test_physics_ab_3d_loop_and_3d_studio_tab():
+    from app import app
+    client = TestClient(app)
+
+    r_status = client.get("/api/shorts/status")
+    assert r_status.status_code == 200
+    fmt_ids = [f["id"] for f in r_status.json().get("catalogs", {}).get("formats", [])]
+    assert "physics_ab_3d_loop" in fmt_ids
+
+    r_3d = client.get("/api/shorts/3d-studio")
+    assert r_3d.status_code == 200
+    d3 = r_3d.json()
+    assert d3["ok"] is True
+    f3_ids = [f["id"] for f in d3["formats"]]
+    for expected in ("physics_ab_3d_loop", "formatB_3d_hybrid", "volka_15s_3d_asmr", "blueprint_3d_loop"):
+        assert expected in f3_ids
+    assert len(d3["topicPresets"]) >= 5
+
+    html = client.get("/").text
+    assert 'data-tab="tab13"' in html
+    assert 'id="tab13"' in html
+    assert "studio_3d_tab.js" in html
+
+    js_3d = client.get("/static/studio_3d_tab.js").text
+    assert "load3dStudioTab" in js_3d
+    assert "/api/shorts/3d-studio" in js_3d
+    assert "startLocal3dRender" in js_3d
+    assert "/api/shorts/3d-studio/render" in js_3d
+
+    # Zero-Token local 3D render endpoint dry-run test
+    r_3d_run = client.post(
+        "/api/shorts/3d-studio/render",
+        json={"template_key": "sample1", "voice_name": "Charon", "fast_2x": True, "out_name": "test_sink_v3", "dry_run": True},
+    )
+    assert r_3d_run.status_code == 200
+    j3 = r_3d_run.json()["job"]
+    assert j3["kind"] == "3d_physics_render"
+    assert j3["fast2x"] is True
+    assert "build_physics_ab_3d_loop.py" in j3["cmdPreview"]
+
 
 
 

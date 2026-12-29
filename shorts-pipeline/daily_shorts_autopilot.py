@@ -499,6 +499,7 @@ FORMAT_PLATFORM_FIT: dict[str, str] = {
     "formatB_3d_hybrid": "both",
     "volka_15s_3d_asmr": "both",
     "blueprint_3d_loop": "both",
+    "physics_ab_3d_loop": "both",
     "material_lookbook": "both",
     "kinetic_whip_cinema": "both",
     "luxury_detail_macro_16s": "both",

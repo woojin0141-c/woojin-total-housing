@@ -1,0 +1,45 @@
+{
+  "id": "physics_ab_3d_loop",
+  "number": 15,
+  "name": "3D 하자·물리 원리 A/B 실험 루프 (BuildPedia 45.8만뷰)",
+  "short_label": "15번. 3D 물리 A/B 실험 루프",
+  "description": "구독자 238명 채널이 4일 만에 45.8만뷰(1,924배)를 터뜨린 BuildPedia(9Xmz2DzAxqk) 포맷 — API 비용 0원 순수 스타일라이즈드 Blender 3D로 보이지 않는 물·열기·냄새·응력을 고대비 형광 컬러로 시각화하고, 단일 변수 A/B 재실험 + 1.9초 상하 2분할 동시 비교 + 프레임·대본 이중 무한루프 + 1단어 골드강조 자막 + BGM 0% 물리 SFX로 완시청률 150%+ 극대화",
+  "category": "3D 물리 실험·하자 원리 무한루프 (유튜브+인스타 동시 최적화)",
+  "channels": ["youtube", "instagram"],
+  "video_engine": "blender_cycles_only",
+  "aspect_ratio": "9:16",
+  "duration_target_sec": "24~27초",
+  "structure": [
+    "1. 즉시 비주얼 훅 (0~2.7초): 기이한 물리·하자 현상 초근접 매크로 노출 (예: 물방울 U턴 / 코너 결로 침투)",
+    "2. 상식 반전 질문 & 원인 시각화 (2.7~13.5초): 고대비 형광 시안/블루 유체·냉기로 하자 메커니즘 트래킹 시각화",
+    "3. 단일 솔루션 시공 (13.5~16.2초): 2.5초 핵심 디테일 시공(물끊기 홈 절삭 / 30cm 꺾임 단열) + 절삭음 & Ding!",
+    "4. 단일 변수 A/B 재실험 (16.2~22.5초): 동일 조건·동일 구도에서 단 1개 디테일 차이로 하자가 완벽 차단되는 쾌감",
+    "5. 상하 2분할 동시 비교 (22.5~24.4초): 1.9초 Before(상) vs After(하) 동시 재생 + 핵심 시공 용어 각인",
+    "6. 이중 무한루프 엔딩 (24.4~26.0초): 0초 첫 프레임과 100% 동일한 구도 + 미완결 문장으로 0초와 자연 연결"
+  ],
+  "voice": {
+    "engine": "gemini_tts",
+    "gemini_voice": "gemini:Charon",
+    "single_pass": true,
+    "speed": 1.05,
+    "tone_guide": "차분하고 명료한 전문가 해설 (-20 LUFS, 과장 없는 다큐멘터리 톤)"
+  },
+  "fonts": {
+    "subtitle": "fonts/Cafe24Ssurround.ttf",
+    "cover_title": "fonts/BlackHanSans-Regular.ttf"
+  },
+  "subtitle_style": {
+    "mode": "word_by_word_center_bottom",
+    "box": false,
+    "y_ratio": 0.72,
+    "color": "#FFFFFF",
+    "highlight_color": "#FFD54F",
+    "stroke_color": "#000000"
+  },
+  "audio": {
+    "bgm_style": "none_pure_sfx",
+    "sfx_style": "water_droplet_grinder_ding_plop"
+  },
+  "builder_script": "render3d/build_physics_ab_3d_loop.py",
+  "reference_source": "https://youtube.com/shorts/9Xmz2DzAxqk"
+}

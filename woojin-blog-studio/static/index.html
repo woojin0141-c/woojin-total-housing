@@ -329,6 +329,7 @@
                 <button class="nav-tab" data-tab="tab10" onclick="switchTab('tab10')">페이스북 인테리어실무반</button>
                 <button class="nav-tab" data-tab="tab8" onclick="switchTab('tab8')">3채널 현장 ROI</button>
                 <button class="nav-tab" data-tab="tab9" onclick="switchTab('tab9')">🎬 숏츠 제작·오토파일럿</button>
+                <button class="nav-tab" data-tab="tab13" onclick="switchTab('tab13')">🧊 3D 영상 스튜디오</button>
               </div>
 
               <!-- Sub-switch shown when viewing Blog Health (tab1) or All Posts (tab2) -->
@@ -1885,6 +1886,110 @@
                   </div>
                 </div>
               </section>
+
+              <!-- ==================== TAB 13: 🧊 3D VIDEO STUDIO (v5.0.1) ==================== -->
+              <section id="tab13" class="tab-panel">
+                <div class="section-header">
+                  <div>
+                    <h1 class="section-title">🧊 3D 시공·물리 영상 전용 스튜디오</h1>
+                    <p class="section-desc">9번 하이브리드(1,270만뷰) · 10번 Volka ASMR(206만뷰) · 11번 도면 루프 · <strong>15번 BuildPedia 물리 A/B 루프(45.8만뷰 · API 0원)</strong>까지 3D 관련 영상 기법과 완성 샘플을 한곳에서 관리합니다.</p>
+                  </div>
+                  <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                    <button class="btn btn-primary btn-sm" onclick="load3dStudioTab(true)">🔄 3D 목록 새로고침</button>
+                    <button class="btn btn-sm" onclick="switchTab('tab9')">🎬 전체 숏츠 스튜디오로</button>
+                  </div>
+                </div>
+
+                <div id="studio3dStatusBar" class="alert mb-12">🧊 3D 영상 스튜디오 상태를 확인 중입니다...</div>
+
+                <div class="card mb-12">
+                  <div class="card-title">
+                    <span>① 우진토탈하우징 4대 3D 영상 기법 (2.8초 실시간 미리보기)</span>
+                    <span class="badge badge-green">15번 ★NEW BuildPedia 45.8만뷰 추가됨</span>
+                  </div>
+                  <div id="studio3dFormatsGrid" style="display:grid; grid-template-columns:repeat(auto-fill, minmax(250px, 1fr)); gap:12px;"></div>
+                </div>
+
+                <div class="grid grid-2 mb-12">
+                  <div class="card">
+                    <div class="card-title">② 3D 영상 소재 선택 &amp; 1클릭 제작 요청서</div>
+                    <div class="text-muted" style="font-size:12px; margin-bottom:8px;">아래 추천 인테리어 물리·시공 소재를 클릭하거나 직접 입력하면 제작 명령서가 자동 완성됩니다.</div>
+                    <div id="studio3dTopicPresets" style="display:flex; flex-direction:column; gap:6px; margin-bottom:10px; max-height:220px; overflow-y:auto;"></div>
+                    <div style="display:flex; gap:8px; margin-bottom:8px; flex-wrap:wrap;">
+                      <input id="studio3dCustomTopic" type="text" placeholder="직접 3D 주제 입력 (예: 욕실 조적욕조 방수 단면)" style="flex:1; min-width:180px;" oninput="update3dPromptOutput()" />
+                      <select id="studio3dVoiceSelect" onchange="update3dPromptOutput()" style="min-width:170px;">
+                        <option value="gemini:Charon">Gemini 건축가 남성 (Charon · 3D 표준)</option>
+                        <option value="gemini:Kore">Gemini 여성 실장 (Kore)</option>
+                        <option value="qwen:ceo_main">대표님 실제 목소리 (ceo_main)</option>
+                        <option value="none:bgm">무음성 (물리 ASMR 전용)</option>
+                      </select>
+                    </div>
+                    <textarea id="studio3dPromptOutput" rows="5" readonly style="width:100%; font-size:12px; background:#f8fafc; margin-bottom:8px;"></textarea>
+                    <button id="studio3dCopyBtn" class="btn btn-primary btn-sm" onclick="copy3dPrompt()">📋 제작 요청서 복사</button>
+                  </div>
+
+                  <div class="card card-surface">
+                    <div class="card-title">
+                      <span>③ ⚡ 토큰 0원 로컬 3D 즉시 제작기 (5배 고속 · 약 2~3분)</span>
+                      <span class="badge badge-green">에이전트 토큰 0</span>
+                    </div>
+                    <div class="text-muted" style="font-size:12px; margin-bottom:8px;">
+                      AI 채팅 토큰 없이 로컬 Blender 5.3.1로 15번 BuildPedia형 3D 영상을 바로 렌더링합니다. (기본 대본 유지 시 TTS API 호출도 0회!)
+                    </div>
+                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:8px;">
+                      <div>
+                        <label style="font-size:11px; font-weight:700; display:block; margin-bottom:3px;">물리 3D 템플릿</label>
+                        <select id="local3dTemplate" style="width:100%;">
+                          <option value="sample1">💧 유체·물끊기 홈형 (싱크대·창대석·샤시)</option>
+                          <option value="sample2">❄️ 열교·냉기·곰팡이 차단형 (모서리·단열)</option>
+                        </select>
+                      </div>
+                      <div>
+                        <label style="font-size:11px; font-weight:700; display:block; margin-bottom:3px;">속도·화질 모드</label>
+                        <select id="local3dSpeedMode" style="width:100%;">
+                          <option value="fast">⚡ 5배 고속 2× 화질 (720p→1080p · ~2.5분 · 추천)</option>
+                          <option value="full">🎬 네이티브 1080p 풀렌더 (24샘플)</option>
+                        </select>
+                      </div>
+                    </div>
+                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:8px;">
+                      <div>
+                        <label style="font-size:11px; font-weight:700; display:block; margin-bottom:3px;">목소리 (Gemini 3.8 TTS)</label>
+                        <select id="local3dVoice" style="width:100%;">
+                          <option value="Charon">Charon (차분한 건축가 남성 · 표준)</option>
+                          <option value="Kore">Kore (또렷한 여성 실장)</option>
+                          <option value="Aoede">Aoede (친근한 여성)</option>
+                        </select>
+                      </div>
+                      <div>
+                        <label style="font-size:11px; font-weight:700; display:block; margin-bottom:3px;">출력 파일명 (선택)</label>
+                        <input id="local3dOutName" type="text" placeholder="비워두면 기본 파일명 덮어쓰기" style="width:100%;" />
+                      </div>
+                    </div>
+                    <textarea id="local3dCustomLines" rows="3" placeholder="(선택) 7줄 커스텀 대본을 줄바꿈으로 입력 — 비워두면 기본 검증 대본 자동 사용" style="width:100%; font-size:12px; margin-bottom:8px;"></textarea>
+                    <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-bottom:8px;">
+                      <button id="local3dRenderBtn" class="btn btn-primary btn-sm" onclick="startLocal3dRender()">🚀 토큰 0원 로컬 3D 렌더링 시작</button>
+                      <span id="local3dJobBadge" class="badge">대기 중</span>
+                    </div>
+                    <div id="local3dJobLog" class="alert" style="font-size:11px; max-height:110px; overflow-y:auto; white-space:pre-wrap;">버튼을 누르면 로컬 PC에서 바로 3D 렌더링을 실행하고 완료 시 아래 보관함에 자동 추가됩니다.</div>
+                    <div id="studio3dRulesBox" style="margin-top:8px;"></div>
+                  </div>
+                </div>
+
+                <div class="card">
+                  <div class="card-title" style="flex-wrap:wrap; gap:8px;">
+                    <span>④ 제작된 3D 영상 보관함 (바로 재생 · 검수)</span>
+                    <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                      <button class="pill-btn active" data-3d-filter="all" onclick="filter3dVideos('all')">전체</button>
+                      <button class="pill-btn" data-3d-filter="physics_ab_3d_loop" onclick="filter3dVideos('physics_ab_3d_loop')">15번 물리 A/B</button>
+                      <button class="pill-btn" data-3d-filter="formatB_3d_hybrid" onclick="filter3dVideos('formatB_3d_hybrid')">9번 하이브리드</button>
+                      <button class="pill-btn" data-3d-filter="volka_15s_3d_asmr" onclick="filter3dVideos('volka_15s_3d_asmr')">10번 Volka</button>
+                      <button class="pill-btn" data-3d-filter="blueprint_3d_loop" onclick="filter3dVideos('blueprint_3d_loop')">11번 도면</button>
+                    </div>
+                  </div>
+                  <div id="studio3dVideosGrid" style="display:grid; grid-template-columns:repeat(auto-fill, minmax(260px, 1fr)); gap:14px;"></div>
+                </div>
+              </section>
             </section>
 
             <!-- ================================================================ -->
@@ -2157,6 +2262,7 @@
   <script src="/static/app.js?v=5.0.0"></script>
   <script src="/static/sns_tabs.js?v=5.0.0"></script>
   <script src="/static/shorts_tab.js?v=5.0.0"></script>
+  <script src="/static/studio_3d_tab.js?v=5.0.1"></script>
   <script src="/static/ai_writing_studio.js?v=5.0.0"></script>
   <script src="/static/control_center.js?v=5.0.0"></script>
   <script src="/static/wizard_panel.js?v=5.0.0"></script>

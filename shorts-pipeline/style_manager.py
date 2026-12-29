@@ -43,6 +43,7 @@ STYLE_ORDER = [
     ("12", "luxury_detail_macro_16s", "16초 디테일 매크로 루프"),
     ("13", "regret_top2_hook", "구축 후회 인테리어 TOP 2"),
     ("14", "pro_trade_step_breakdown", "현장 실무 공정·치수 해부"),
+    ("15", "physics_ab_3d_loop", "3D 하자·물리 원리 A/B 실험 루프"),
 ]
 
 STYLE_ALIASES: dict[str, str] = {}
