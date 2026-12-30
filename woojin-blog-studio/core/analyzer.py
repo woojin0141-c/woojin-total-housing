@@ -552,6 +552,36 @@ class BlogStudioAnalyzer:
         if len(ext_non_self) >= 3:
             penalties.append({"category": "⑤ 외부링크 과다", "severity": "HIGH", "detail": f"외부 URL {len(ext_non_self)}개 감지 (권장 1~2개 이하)"})
 
+        # 5-6 Duplicate / repeated business-card banner image check (C-Rank / D.I.A.+ image hygiene)
+        embedded_img_urls = re.findall(r"!\[[^\]]*\]\(([^)\s]+)\)", body)
+        if embedded_img_urls:
+            banner_hits = [
+                u for u in embedded_img_urls
+                if any(tok in u.lower() for tok in ("banner", "명함", "namecard", "business_card", "event_promo"))
+            ]
+            if banner_hits:
+                penalties.append({
+                    "category": "⑥ 반복 명함·배너 이미지 주의",
+                    "severity": "MEDIUM",
+                    "detail": "하단 고정 명함/이벤트 배너 이미지는 중복 감점 원인이 됩니다. 텍스트 안내로 교체하세요.",
+                })
+            try:
+                c_img = get_conn()
+                used_set = {
+                    str(r["photo_url"]).strip()
+                    for r in c_img.execute("SELECT photo_url FROM blog_used_photos").fetchall()
+                }
+                c_img.close()
+                reused = [u for u in embedded_img_urls if u.strip() in used_set]
+                if reused:
+                    penalties.append({
+                        "category": "⑥ 기존 블로그 중복 사진 감지",
+                        "severity": "MEDIUM",
+                        "detail": f"다른 블로그 글에 이미 사용한 사진 {len(reused)}장 포함 — 미사용 실사 컷으로 교체를 권장합니다.",
+                    })
+            except Exception:
+                pass
+
         penalty_score = max(0, 100 - sum(25 if x["severity"] == "HIGH" else 12 for x in penalties))
 
         # 6. Safe A/B/C CTA Rotation & 3+3+2 Tags

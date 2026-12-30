@@ -250,7 +250,7 @@ def ai_list_drafts_endpoint(
 def ai_save_draft_endpoint(req: AiDraftSaveRequest):
     if not (req.body or "").strip():
         raise HTTPException(status_code=400, detail="저장할 초안 본문이 비어 있습니다.")
-    return save_ai_draft(
+    saved = save_ai_draft(
         channel=req.channel,
         project_slug=req.project_slug or "",
         topic=req.topic or "",
@@ -263,6 +263,14 @@ def ai_save_draft_endpoint(req: AiDraftSaveRequest):
         quality=req.quality,
         meta=req.meta,
     )
+    if (req.channel or "").strip().lower() == "blog" and req.body:
+        _record_used_blog_photos_from_body(
+            body=req.body,
+            project_slug=req.project_slug or "",
+            draft_id=int(saved.get("id") or 0),
+            title=req.title or req.topic or "",
+        )
+    return saved
 
 
 @router.get("/drafts/{draft_id}")
@@ -320,6 +328,92 @@ class AiDrivePhotoMatchRequest(BaseModel):
     project_slug: str = ""
     field_notes: str = ""
     max_photos: int = 6
+    exclude_used: bool = True
+
+
+class MarkPhotosUsedRequest(BaseModel):
+    urls: Optional[List[str]] = None
+    project_slug: str = ""
+    draft_id: int = 0
+    title: str = ""
+
+
+def _ensure_blog_used_photos_table() -> None:
+    from core.db import write_tx
+
+    with write_tx() as conn:
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS blog_used_photos (
+                photo_url TEXT PRIMARY KEY,
+                project_slug TEXT DEFAULT '',
+                draft_id INTEGER DEFAULT 0,
+                title TEXT DEFAULT '',
+                used_at TEXT NOT NULL
+            );
+            """
+        )
+
+
+def _load_used_blog_photo_urls() -> set:
+    import re as _re
+    from core.db import get_conn
+
+    _ensure_blog_used_photos_table()
+    used = set()
+    conn = get_conn()
+    try:
+        for r in conn.execute("SELECT photo_url FROM blog_used_photos").fetchall():
+            if r["photo_url"]:
+                used.add(str(r["photo_url"]).strip())
+        for r in conn.execute("SELECT body FROM ai_writing_drafts WHERE channel = 'blog'").fetchall():
+            body = str(r["body"] or "")
+            for m in _re.findall(r"!\[[^\]]*\]\(([^)\s]+)\)", body):
+                used.add(m.strip())
+    except Exception:
+        pass
+    finally:
+        conn.close()
+    return used
+
+
+def _record_used_blog_photos(urls: List[str], project_slug: str = "", draft_id: int = 0, title: str = "") -> int:
+    from datetime import datetime, timedelta, timezone
+    from core.db import write_tx
+
+    clean_urls = [str(u).strip() for u in (urls or []) if str(u).strip().startswith("http")]
+    if not clean_urls:
+        return 0
+    _ensure_blog_used_photos_table()
+    now_iso = datetime.now(timezone(timedelta(hours=9))).isoformat()
+    with write_tx() as conn:
+        for u in clean_urls:
+            conn.execute(
+                """
+                INSERT OR IGNORE INTO blog_used_photos (photo_url, project_slug, draft_id, title, used_at)
+                VALUES (?, ?, ?, ?, ?)
+                """,
+                (u, project_slug or "", int(draft_id or 0), title or "", now_iso),
+            )
+    return len(clean_urls)
+
+
+def _record_used_blog_photos_from_body(body: str, project_slug: str = "", draft_id: int = 0, title: str = "") -> int:
+    import re as _re
+
+    urls = _re.findall(r"!\[[^\]]*\]\(([^)\s]+)\)", str(body or ""))
+    return _record_used_blog_photos(urls, project_slug=project_slug, draft_id=draft_id, title=title)
+
+
+@router.post("/mark-photos-used")
+def ai_mark_photos_used_endpoint(req: MarkPhotosUsedRequest):
+    count = _record_used_blog_photos(
+        urls=req.urls,
+        project_slug=req.project_slug,
+        draft_id=req.draft_id,
+        title=req.title,
+    )
+    return {"ok": True, "recorded": count}
 
 
 # Strict category allowlists so e.g. a "신축아파트" post NEVER gets a "구축아파트" photo
@@ -359,78 +453,91 @@ _INTENT_ROOM_FILTER: Dict[str, str] = {
 
 @router.post("/match-drive-photos")
 def ai_match_drive_photos_endpoint(req: AiDrivePhotoMatchRequest):
-    """Match Google-Drive-uploaded real site photos with STRICT title-intent constraints (no old-apt photos for new-apt titles!)."""
+    """Match Google-Drive-uploaded real site photos with STRICT title-intent constraints AND unused-photo deduplication."""
     from services.ai_image_gen import classify_topic_intent
     from services.project_media_resolver import resolve_project_media
 
     max_p = max(1, min(int(req.max_photos or 6), 12))
     intent = classify_topic_intent(req.topic, req.region, req.pyeong, req.field_notes)
+    used_urls = _load_used_blog_photo_urls() if req.exclude_used else set()
 
-    # 1) If user explicitly picked a project_slug, honor it first
     explicit_slug = (req.project_slug or "").strip()
+    candidate_slugs: List[str] = []
     if explicit_slug:
-        res = resolve_project_media(explicit_slug, max_photos=max_p, run_preflight=False)
+        candidate_slugs = [explicit_slug]
     elif intent in _STRICT_INTENT_SLUGS:
-        # 2) STRICT INTENT LOCK: never fall back to unrelated 구축아파트 when title is 신축/욕실/아이방/관공서!
-        allowed = _STRICT_INTENT_SLUGS[intent]
-        # Prefer a regional match inside the allowed pool (e.g., 남구/대연 -> daeyeon-hillstate-prugio or umirin)
+        allowed = list(_STRICT_INTENT_SLUGS[intent])
         combined = f"{req.topic} {req.region} {req.pyeong}".lower()
-        chosen_slug = allowed[0]
-        if intent == "new_apt":
-            if any(k in combined for k in ("명지", "강서", "에코델타")):
-                chosen_slug = "myeongji-hobanjium-34py-remodeling"
-            elif any(k in combined for k in ("대연", "남구")):
-                chosen_slug = "ulsan-daun2-umirin-34py-interior"
-            else:
-                chosen_slug = "ulsan-daun2-umirin-34py-interior"
+        preferred = allowed[0]
+        if intent == "new_apt" and any(k in combined for k in ("명지", "강서", "에코델타")):
+            preferred = "myeongji-hobanjium-34py-remodeling"
         elif intent == "bathroom":
             if any(k in combined for k in ("해운대", "센텀")):
-                chosen_slug = "busan-haeundae-centum-sk-bathroom-remodeling"
+                preferred = "busan-haeundae-centum-sk-bathroom-remodeling"
             elif any(k in combined for k in ("기장", "정관")):
-                chosen_slug = "gijang-jeonggwan-pastella-bathroom-remodeling"
-            elif any(k in combined for k in ("퀸덤",)):
-                chosen_slug = "busan-gangseo-myeongji-qeendem-bathroom-remodeling"
-        res = resolve_project_media(chosen_slug, max_photos=max_p, run_preflight=False)
-    else:
-        query = " ".join(
-            x.strip()
-            for x in (req.topic, req.region, req.pyeong)
-            if x and x.strip()
-        )
-        res = resolve_project_media(query, max_photos=max_p, run_preflight=False)
+                preferred = "gijang-jeonggwan-pastella-bathroom-remodeling"
+            elif "퀸덤" in combined:
+                preferred = "busan-gangseo-myeongji-qeendem-bathroom-remodeling"
+        candidate_slugs = [preferred] + [s for s in allowed if s != preferred]
 
-    photos = res.get("photos") or []
-    # Apply room filter for single-room specialty topics (bathroom / kitchen / kids_room)
+    images: List[Dict[str, Any]] = []
+    excluded_used_count = 0
+    matched_title = req.topic or "우진토탈하우징 실사"
+    matched_slug = ""
     target_room = _INTENT_ROOM_FILTER.get(intent)
-    if target_room and not explicit_slug:
-        room_matched = [p for p in photos if str(p.get("room") or "") == target_room]
-        if room_matched:
-            photos = room_matched
 
-    matched_title = res.get("matchedTitle") or req.topic or "우진토탈하우징 실사"
-    matched_slug = res.get("matchedSlug") or ""
+    def _collect_from_res(res_obj: Dict[str, Any]) -> None:
+        nonlocal excluded_used_count, matched_title, matched_slug
+        ph_list = res_obj.get("photos") or []
+        if target_room and not explicit_slug:
+            room_matched = [p for p in ph_list if str(p.get("room") or "") == target_room]
+            if room_matched:
+                ph_list = room_matched
+        m_title = res_obj.get("matchedTitle") or matched_title
+        m_slug = res_obj.get("matchedSlug") or ""
+        if not matched_slug and m_slug:
+            matched_slug = m_slug
+            matched_title = m_title
+        for ph in ph_list:
+            if len(images) >= max_p:
+                break
+            pub_url = str(ph.get("public_image_url") or ph.get("public_url") or "").strip()
+            if not pub_url:
+                continue
+            if req.exclude_used and pub_url in used_urls:
+                excluded_used_count += 1
+                continue
+            if any(x["url"] == pub_url for x in images):
+                continue
+            room = str(ph.get("room") or "시공")
+            alt = str(ph.get("alt") or f"{m_title} {room} 실사").strip()
+            idx = len(images) + 1
+            label = f"{room} 실사 ({m_title})"
+            caption = f"※ 우진토탈하우징 실제 시공 사진 ({alt})"
+            images.append(
+                {
+                    "index": idx,
+                    "label": label,
+                    "room": room,
+                    "caption": caption,
+                    "url": pub_url,
+                    "localPath": str(ph.get("local_image_path") or ph.get("local_path") or ""),
+                    "placementMarker": f"[구글드라이브 실사 {idx}: {label}]",
+                    "source": "google_drive_synced",
+                    "unused": True,
+                }
+            )
 
-    images = []
-    for idx, ph in enumerate(photos, start=1):
-        room = str(ph.get("room") or "시공")
-        alt = str(ph.get("alt") or f"{matched_title} {room} 실사").strip()
-        pub_url = str(ph.get("public_image_url") or ph.get("public_url") or "").strip()
-        if not pub_url:
-            continue
-        label = f"{room} 실사 ({matched_title})"
-        caption = f"※ 우진토탈하우징 실제 시공 사진 ({alt})"
-        images.append(
-            {
-                "index": idx,
-                "label": label,
-                "room": room,
-                "caption": caption,
-                "url": pub_url,
-                "localPath": str(ph.get("local_image_path") or ph.get("local_path") or ""),
-                "placementMarker": f"[구글드라이브 실사 {idx}: {label}]",
-                "source": "google_drive_synced",
-            }
-        )
+    if candidate_slugs:
+        for sl in candidate_slugs:
+            if len(images) >= max_p:
+                break
+            res = resolve_project_media(sl, max_photos=12, run_preflight=False)
+            _collect_from_res(res)
+    else:
+        query = " ".join(x.strip() for x in (req.topic, req.region, req.pyeong) if x and x.strip())
+        res = resolve_project_media(query, max_photos=12, run_preflight=False)
+        _collect_from_res(res)
 
     intent_names = {
         "new_apt": "신축 입주 아파트 전용 제약 적용",
@@ -441,6 +548,7 @@ def ai_match_drive_photos_endpoint(req: AiDrivePhotoMatchRequest):
         "old_remodel": "구축 올수리·창호 전용 제약 적용",
         "general": "연관 현장 자동 매칭",
     }
+    dedup_note = f" · 기존 사용 사진 {excluded_used_count}장 자동 제외" if excluded_used_count > 0 else " · 100% 미사용 원본 컷"
 
     return {
         "ok": True,
@@ -448,11 +556,13 @@ def ai_match_drive_photos_endpoint(req: AiDrivePhotoMatchRequest):
         "intentLabel": intent_names.get(intent, "연관 현장 자동 매칭"),
         "matchedSlug": matched_slug,
         "matchedTitle": matched_title,
+        "unusedOnly": bool(req.exclude_used),
+        "excludedUsedCount": excluded_used_count,
         "count": len(images),
         "images": images,
         "notice": (
-            f"[{intent_names.get(intent, '매칭')}] 구글드라이브 실사 {len(images)}장 ({matched_title})"
+            f"[{intent_names.get(intent, '매칭')}] 미사용 구글드라이브 실사 {len(images)}장 ({matched_title}{dedup_note})"
             if images
-            else "제목 조건에 부합하는 구글드라이브 실사 사진이 없습니다."
+            else "조건에 맞는 미사용 구글드라이브 실사 사진이 모두 소진되었습니다. 새 현장 컷 또는 시공 기준표 이미지 카드를 활용해 주세요."
         ),
     }

@@ -1137,8 +1137,25 @@ async function copyAiStudioCurrent(ch, openNaver = false) {
       ok ? "green" : "red"
     );
   }
-  if (ok && ch === "blog" && openNaver) {
-    window.open("https://blog.naver.com/GoBlogWrite.naver?blogId=woojin0141", "_blank", "noopener");
+  if (ok && ch === "blog") {
+    // Record used photo URLs so they are automatically excluded from future blog recommendations (1-cut 1-use)
+    const bodyNow = document.getElementById("aiBlogBodyEditor")?.value || "";
+    const usedUrls = Array.from(bodyNow.matchAll(/^!\[[^\]]*\]\(([^)\s]+)\)$/gm)).map((m) => m[1]);
+    if (usedUrls.length) {
+      const inp = _getAiStudioInputs();
+      fetch("/api/ai/mark-photos-used", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          urls: usedUrls,
+          project_slug: inp.project_slug || "",
+          title: document.querySelector('input[name="aiBlogTitleChoice"]:checked')?.value || inp.topic || "",
+        }),
+      }).catch(() => {});
+    }
+    if (openNaver) {
+      window.open("https://blog.naver.com/GoBlogWrite.naver?blogId=woojin0141", "_blank", "noopener");
+    }
   }
 }
 
@@ -1619,14 +1636,80 @@ function renderAiDrivePhotos(data) {
   box.innerHTML = `
     <div style="border:1px solid #93c5fd; padding:12px; background:#f0f7ff;">
       <div class="flex-between" style="margin-bottom:8px; gap:8px; flex-wrap:wrap;">
-        <strong>📂 구글드라이브 업로드 관련 실사 (${imgs.length}장 · ${escapeHtml(data?.matchedTitle || "연관 현장")})</strong>
-        <button type="button" class="btn btn-primary btn-sm" onclick="insertAllDrivePhotosToBlog()">📌 실사 전체 본문 자동 삽입</button>
+        <div>
+          <strong>📂 구글드라이브 미사용 실사 (${imgs.length}장 · ${escapeHtml(data?.matchedTitle || "연관 현장")})</strong>
+          <div class="text-muted" style="font-size:11px; margin-top:2px;">${escapeHtml(data?.notice || "기존 사용 사진 자동 제외 · 1컷 1사용 원칙 적용")}</div>
+        </div>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <button type="button" class="btn btn-sm" onclick="generateAndInsertInfoTableCard()">📊 시공 기준표 카드 생성·삽입</button>
+          <button type="button" class="btn btn-primary btn-sm" onclick="insertAllDrivePhotosToBlog()">📌 미사용 실사 일괄 삽입</button>
+        </div>
       </div>
       <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(200px, 1fr)); gap:10px;">
         ${cards}
       </div>
     </div>
   `;
+}
+
+async function generateAndInsertInfoTableCard() {
+  const inp = _getAiStudioInputs();
+  const topic = inp.topic || "우진토탈하우징 시공 기준표";
+  const low = `${topic} ${inp.region || ""} ${inp.field_notes || ""}`.toLowerCase();
+
+  let headers = ["공정 항목", "우진 직영 표준 스펙", "핵심 체크포인트"];
+  let rows = [
+    ["상담·실측", "2층 예약제 쇼룸 실물 비교", "1층 건자재 직영 단가 확정 견적"],
+    ["마감 자재", "LX하우시스 · 현대L&C · 현대리바트", "정품 자재 시험성적서·A/S 보증"],
+    ["시공 관리", "전담 소장 직접 감리", "공정별 사진 공유 및 하자 즉시 대응"],
+    ["매장·문의", "부산 사상구 강변대로 570 D동 7호", "051-311-0141 (평일 08:30~18:00)"],
+  ];
+  let cardTitle = `${topic} — 우진토탈하우징 시공 기준표`;
+
+  if (/신축|입주|디아이엘|리오몬트|에코델타|우미린|무옵션/.test(low)) {
+    headers = ["신축 입주 공정", "추천 자재 · 스펙", "시공 기간 · 포인트"];
+    rows = [
+      ["현관 중문", "초슬림 3연동 / 원슬라이딩", "반나절 · 방풍·방음·프라이버시"],
+      ["조명 · 실링팬", "우물천장 3000K 간접등 + COB + 실링팬", "1일 · 천장 보강 및 눈부심 최소화"],
+      ["냉장고장 · 필름", "키친핏 리폼 + 현대L&C 보닥필름", "1일 · 1층 경남 총판 직공급 단가"],
+      ["탄성 · 줄눈", "바이오 탄성코트 + 에폭시 줄눈", "1일 · 결로·곰팡이·오염 사전 차단"],
+    ];
+  } else if (/욕실|화장실|휴젠뜨|포세린/.test(low)) {
+    headers = ["욕실 공정", "우진 호텔식 표준 스펙", "핵심 체크포인트"];
+    rows = [
+      ["타일 · 코너", "600×600 포세린 + 45도 졸리컷", "독일 아덱스 방수·줄눈재 정석 시공"],
+      ["도기 · 수전", "아메리칸스탠다드 / 대림바스", "무광 니켈·매립 수전 맞춤 선택"],
+      ["환기 · 보온", "힘펠 휴젠뜨 복합환풍기", "제습·온풍·환기 사계절 쾌적 유지"],
+      ["거주 중 시공", "이중 보양 + 압축 공정 (2~5일)", "안방·공용 욕실 1곳씩 순차 시공 가능"],
+    ];
+  }
+
+  try {
+    const res = await fetch("/api/v5/blog/table-webp", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        headers,
+        rows,
+        title: cardTitle,
+        subtitle: "우진토탈하우징 (우진인테리어디자인) · 부산건축자재판매단지 D동 7호 · 051-311-0141",
+        width: 1080,
+      }),
+    });
+    const data = await res.json();
+    if (!res.ok || !data.downloadUrl) {
+      throw new Error(data.detail || "기준표 이미지 카드 생성 실패");
+    }
+    _insertPhotoIntoBlogEditor({
+      label: `${topic} 우진 시공 기준표`,
+      caption: `※ 우진토탈하우징 자체 제작 시공·자재 기준표 (${topic})`,
+      url: data.downloadUrl,
+    });
+  } catch (err) {
+    if (typeof showGlobalBanner === "function") {
+      showGlobalBanner(`✖ 기준표 카드 생성 오류: ${err.message || err}`, "red");
+    }
+  }
 }
 
 function insertDrivePhotoToBlog(idx) {
