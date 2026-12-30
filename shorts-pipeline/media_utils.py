@@ -1224,3 +1224,75 @@ def finalize_shorts_video(
     ]
     run_ffmpeg(args, desc="finalize_shorts_video")
     return out_mp4
+
+
+def render_subpixel_smooth_cut(
+    src_image: Path,
+    out_mp4: Path,
+    dur_sec: float,
+    *,
+    width: int = WIDTH,
+    height: int = HEIGHT,
+    fps: int = FPS,
+    zoom_start: float = 1.0,
+    zoom_end: float = 1.07,
+    pan_x_start: float = 0.0,
+    pan_x_end: float = 0.03,
+    pan_y_start: float = 0.0,
+    pan_y_end: float = 0.0,
+    overlay_png: Path | None = None,
+) -> Path:
+    """
+    Zero-jitter (0.000px shake) floating-point bicubic affine motion renderer.
+    Permanently replaces FFmpeg `zoompan` (which rounds x/y to integer pixels and shakes vertical/tile lines).
+    """
+    src = Image.open(src_image).convert("RGB")
+    base = ImageOps.fit(src, (int(width * 1.35), int(height * 1.35)), method=Image.Resampling.LANCZOS)
+    bw, bh = base.size
+    ov = Image.open(overlay_png).convert("RGBA").resize((width, height), Image.Resampling.LANCZOS) if overlay_png else None
+
+    n_frames = max(2, int(round(dur_sec * fps)))
+    ff = get_ffmpeg_exe()
+    cmd = [
+        ff, "-y", "-hide_banner", "-loglevel", "error",
+        "-f", "rawvideo", "-vcodec", "rawvideo",
+        "-s", f"{width}x{height}", "-pix_fmt", "rgb24", "-r", str(fps),
+        "-i", "-",
+        "-c:v", "libx264", "-profile:v", "high", "-level", "4.1",
+        "-preset", "medium", "-crf", "17",
+        "-pix_fmt", "yuv420p", "-r", str(fps),
+        "-color_range", "tv", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709",
+        "-an", str(out_mp4),
+    ]
+    out_mp4.parent.mkdir(parents=True, exist_ok=True)
+    proc = subprocess.Popen(cmd, stdin=subprocess.PIPE)
+    assert proc.stdin is not None
+    try:
+        for i in range(n_frames):
+            t = i / float(max(1, n_frames - 1))
+            # Smooth cubic ease-in-out
+            u = t * t * (3.0 - 2.0 * t)
+            z = zoom_start + (zoom_end - zoom_start) * u
+            px = pan_x_start + (pan_x_end - pan_x_start) * u
+            py = pan_y_start + (pan_y_end - pan_y_start) * u
+            # Map output pixel (x, y) -> floating-point source coordinate
+            scale = (bw / float(width)) / z
+            cx = bw * (0.5 + px)
+            cy = bh * (0.5 + py)
+            ox = cx - (width * 0.5) * scale
+            oy = cy - (height * 0.5) * scale
+            frame = base.transform(
+                (width, height),
+                Image.Transform.AFFINE,
+                (scale, 0.0, ox, 0.0, scale, oy),
+                resample=Image.Resampling.BICUBIC,
+            )
+            if ov is not None:
+                frame = Image.alpha_composite(frame.convert("RGBA"), ov).convert("RGB")
+            proc.stdin.write(frame.tobytes())
+    finally:
+        proc.stdin.close()
+        rc = proc.wait()
+        if rc != 0:
+            raise RuntimeError(f"render_subpixel_smooth_cut ffmpeg failed (rc={rc})")
+    return out_mp4

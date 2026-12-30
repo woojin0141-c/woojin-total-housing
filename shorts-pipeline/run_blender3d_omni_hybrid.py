@@ -1,0 +1,151 @@
+r"""
+우진토탈하우징 공식 표준 CLI 실행기 — Blender 5.3.1 강체 3D + Gemini Omni V2V + 실물 100% 일치 (정상속도 1.00x)
+=================================================================================================================
+통합관리센터(`blender3d_real_100x`) 및 CLI에서 1회 호출로 동일한 검증 파이프라인을 재실행합니다.
+
+영구 준수 원칙:
+  1) Blender 5.3.1 OPTIX GPU 강체 3D -> Gemini Omni 1.2 Flash 1080p V2V 초실사화 (형태 왜곡·AI 손 0%)
+  2) FFmpeg `zoompan` 영구 금지 -> `render_subpixel_smooth_cut` (0.000px 무흔들림) + 동일 현장·동일 공법 실물 100% 일치
+  3) `Charon` 1.00x 정상 속도(가속 없음) + 음성/자막 무겹침·무잘림 하드 게이트 + 신규 화이트 로고(+50% 110px)
+  4) 대표님 육안 검토·명시적 승인 전 유튜브/인스타 업로드·예약 큐 등록 절대 금지 (`REVIEW READY — NOT UPLOADED`)
+"""
+from __future__ import annotations
+
+import argparse
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+from dotenv import load_dotenv
+
+HERE = Path(__file__).resolve().parent
+RENDER3D_DIR = HERE / "render3d"
+BLENDER_EXE = Path(os.environ.get("LOCALAPPDATA", "")) / "Programs" / "Blender" / "blender-5.3.1-windows-x64" / "blender.exe"
+OMNI_GEN_PY = Path(r"C:\Users\user\.gemini\config\plugins\gemini-api\skills\gemini-omni-flash-api\scripts\video\generate_video.py")
+
+PRESETS = {
+    "ep03_pa38_hwamyeong": {
+        "name": "화명코오롱 45평 매립 블랙 라인조명 (PA-38)",
+        "slug": "busan-bukgu-hwamyeong-kolon-45py",
+        "blender_script": RENDER3D_DIR / "blender_ep03_pa38_line_led.py",
+        "frames_dir": Path(r"D:\숏츠\_pa38_hwamyeong_3d_20261229\_blender_frames"),
+        "raw_mp4": Path(r"D:\숏츠\_pa38_hwamyeong_3d_20261229\_work\blender_pa38_raw.mp4"),
+        "omni_mp4": Path(r"D:\숏츠\_pa38_hwamyeong_3d_20261229\_work\stage1_pa38_omni_v2v.mp4"),
+        "master_script": HERE / "build_pa38_hwamyeong_blender_master.py",
+        "omni_prompt": (
+            "Enhance this architectural 3D construction cutaway video into ultra-photorealistic luxury interior cinema footage "
+            "while keeping EVERY rigid object trajectory, camera path, timing, and geometry 100% identical to the input video. "
+            "Upgrade materials realistically: natural straight-grain European spruce timber battens, raw concrete ceiling slab, "
+            "realistic dual-layer gypsum plasterboard with crisp chalk cut edges, fine satin anodized matte-black extruded aluminum "
+            "recessed linear LED track channel, realistic metallic black drywall screws rotating cleanly into the aluminum flange, "
+            "authentic woven fiberglass crack-prevention mesh tape, and smooth matte architectural eggshell white interior paint "
+            "(ultra-even uniform warm-white tone, ZERO blotches, ZERO mottled concrete or stucco). "
+            "Keep all 16 circular warm 3000K optical LED lenses razor-distinct. "
+            "Pure disembodied 3D architectural CGI visualization: strictly ZERO human hands, ZERO fingers, ZERO tools, ZERO text, ZERO watermarks. "
+            "Sound design: crisp mechanical architectural ASMR only. No dialogue, no background music."
+        ),
+    },
+    "ep04_hiddendoor_hakjang": {
+        "name": "학장 무학 32평 무문선 히든도어 (5단계 정밀 시공)",
+        "slug": "busan-sasang-hakjang-muhak-32py-remodeling",
+        "blender_script": RENDER3D_DIR / "blender_ep04_hiddendoor_hakjang.py",
+        "blender_duration": "14.5",
+        "frames_dir": Path(r"D:\숏츠\_hiddendoor_hakjang_3d_20261229\_blender_frames_v2"),
+        "raw_mp4": Path(r"D:\숏츠\_hiddendoor_hakjang_3d_20261229\_work\blender_hiddendoor_v2_raw.mp4"),
+        "omni_mp4": Path(r"D:\숏츠\_hiddendoor_hakjang_3d_20261229\_work\stage1_hiddendoor_v2_omni_v2v.mp4"),
+        "master_script": HERE / "build_hiddendoor_hakjang_blender_master.py",
+        "omni_prompt": (
+            "Enhance this architectural 3D frameless hidden door construction cutaway video into ultra-photorealistic luxury interior cinema footage "
+            "while keeping EVERY rigid object trajectory, camera path, timing, and geometry 100% identical to the input video. "
+            "Upgrade materials realistically: natural straight-grain European spruce timber studs, dual-layer gypsum plasterboard with crisp chalk cut edges, "
+            "fine satin anodized extruded aluminum concealed door jamb frame with black EPDM acoustic gasket, realistic metallic black drywall screws rotating cleanly into the aluminum flange, "
+            "authentic crisp woven white fiberglass crack-prevention mesh tape, and smooth matte architectural eggshell light warm-greige interior wall paint "
+            "(ultra-even uniform calm light warm-greige tone, ZERO blotches, ZERO mottled stucco or concrete). "
+            "Pure disembodied 3D architectural CGI visualization: strictly ZERO human hands, ZERO fingers, ZERO tools, ZERO text, ZERO watermarks. "
+            "Sound design: crisp mechanical architectural ASMR only. No dialogue, no background music."
+        ),
+    },
+}
+
+
+def resolve_preset(preset: str = "", slug: str = "") -> str:
+    p = (preset or "").strip().lower()
+    if p in PRESETS:
+        return p
+    s = (slug or "").strip().lower()
+    if any(k in s for k in ("hakjang", "muhak", "hiddendoor", "hidden", "elcru")):
+        return "ep04_hiddendoor_hakjang"
+    return "ep03_pa38_hwamyeong"
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="우진토탈하우징 Blender 5.3.1 + Omni V2V + 실물 100% 일치 (1.00x 표준)")
+    parser.add_argument("--preset", default="", help="ep03_pa38_hwamyeong | ep04_hiddendoor_hakjang")
+    parser.add_argument("--slug", default="", help="홈페이지 시공 현장 slug (자동 프리셋 매칭)")
+    parser.add_argument("--force-blender", action="store_true", help="캐시된 Blender 3D MP4가 있어도 강제 재렌더링")
+    parser.add_argument("--force-omni", action="store_true", help="캐시된 Omni V2V MP4가 있어도 강제 재생성")
+    parser.add_argument("--video-pace", default="standard", help="속도 (표준: standard 1.00x)")
+    parser.add_argument("--voice-emotion", default="luxury_architect")
+    parser.add_argument("--voice-engine", default="gemini")
+    parser.add_argument("--gemini-voice", default="Charon")
+    args = parser.parse_args()
+
+    for env_p in (HERE / ".env", HERE.parent / ".env"):
+        if env_p.exists():
+            load_dotenv(env_p, override=False)
+    if not os.getenv("GEMINI_API_KEY") and os.getenv("GOOGLE_API_KEY"):
+        os.environ["GEMINI_API_KEY"] = os.environ["GOOGLE_API_KEY"]
+
+    preset_key = resolve_preset(args.preset, args.slug)
+    cfg = PRESETS[preset_key]
+    print(f"[BLENDER3D_REAL_100X] preset={preset_key} | {cfg['name']} | pace={args.video_pace} | voice={args.gemini_voice}")
+
+    # 1) Blender 5.3.1 OPTIX rigid 3D render (reuses cached raw MP4 unless --force-blender)
+    raw_mp4: Path = cfg["raw_mp4"]
+    if args.force_blender or not raw_mp4.exists() or raw_mp4.stat().st_size < 100_000:
+        assert BLENDER_EXE.exists(), f"Blender 5.3.1 미설치: {BLENDER_EXE}"
+        frames_dir: Path = cfg["frames_dir"]
+        frames_dir.mkdir(parents=True, exist_ok=True)
+        print(f"[1/3] Rendering rigid Blender 5.3.1 OPTIX 3D -> {frames_dir}")
+        subprocess.run([
+            str(BLENDER_EXE), "--background", "--python", str(cfg["blender_script"]),
+            "--", "--mode", "full", "--fps", "24", "--duration", "10.0",
+            "--width", "720", "--height", "1280", "--samples", "20", "--out-dir", str(frames_dir),
+        ], check=True)
+        import imageio_ffmpeg
+        raw_mp4.parent.mkdir(parents=True, exist_ok=True)
+        subprocess.run([
+            imageio_ffmpeg.get_ffmpeg_exe(), "-y", "-hide_banner", "-loglevel", "error",
+            "-framerate", "24", "-i", str(frames_dir / "frame_%04d.jpg"),
+            "-c:v", "libx264", "-preset", "medium", "-crf", "16", "-pix_fmt", "yuv420p", "-movflags", "+faststart",
+            str(raw_mp4),
+        ], check=True)
+    else:
+        print(f"[1/3] Reusing cached Blender 3D MP4: {raw_mp4}")
+
+    # 2) Gemini Omni 1.2 Flash 1080p V2V photoreal re-skin (reuses cached V2V unless --force-omni)
+    omni_mp4: Path = cfg["omni_mp4"]
+    if args.force_omni or not omni_mp4.exists() or omni_mp4.stat().st_size < 100_000:
+        assert OMNI_GEN_PY.exists(), f"Omni script missing: {OMNI_GEN_PY}"
+        print(f"[2/3] Running Gemini Omni 1.2 Flash 1080p V2V -> {omni_mp4}")
+        subprocess.run([
+            sys.executable, str(OMNI_GEN_PY), cfg["omni_prompt"],
+            "--video", str(raw_mp4),
+            "--aspect-ratio", "9:16",
+            "--resolution", "1080p",
+            "--timeout", "600",
+            "--output", str(omni_mp4),
+        ], check=True)
+    else:
+        print(f"[2/3] Reusing cached Omni V2V MP4: {omni_mp4}")
+
+    # 3) Master at 1.00x calm normal speed + 0.000px subpixel real-site photos + 6-frame QA (NEVER auto-uploads!)
+    print(f"[3/3] Mastering 1.00x normal speed & 6-frame QA -> {cfg['master_script'].name}")
+    subprocess.run([sys.executable, str(cfg["master_script"])], check=True)
+    print("[COMPLETE — REVIEW FIRST] 대표님 육안 검토 및 명시적 승인 후에만 업로드하세요.")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

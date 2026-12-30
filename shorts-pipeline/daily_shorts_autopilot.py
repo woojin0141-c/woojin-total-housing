@@ -495,7 +495,8 @@ FORMAT_PLATFORM_FIT: dict[str, str] = {
     "magazine_editorial": "youtube",
     "regret_top2_hook": "youtube",
     "pro_trade_step_breakdown": "youtube",
-    # 🔥 유튜브+인스타 모두 적합 (6종)
+    # 🔥 유튜브+인스타 모두 적합 (7종)
+    "blender3d_real_100x": "both",
     "formatB_3d_hybrid": "both",
     "volka_15s_3d_asmr": "both",
     "blueprint_3d_loop": "both",

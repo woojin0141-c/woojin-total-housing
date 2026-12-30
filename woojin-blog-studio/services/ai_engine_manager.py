@@ -27,6 +27,7 @@ DEFAULT_GEMINI_MODEL = "gemini-helium"
 DEFAULT_CLAUDE_MODEL = "claude-sonnet-5-6"
 DEFAULT_OPENAI_MODEL = "gpt-4o"
 DEPRECATED_GEMINI_PREFIXES = ("gemini-1.5", "gemini-2.0", "gemini-2.5", "gemini-4-argon")
+DEPRECATED_CLAUDE_PREFIXES = ("claude-3", "claude-sonnet-4", "claude-opus-4", "claude-haiku-4")
 
 PLACEHOLDER_PATTERNS = (
     "your_key",
@@ -118,7 +119,10 @@ def resolve_engine_model(engine: str) -> str:
             return DEFAULT_GEMINI_MODEL
         return raw
     if eng == "claude":
-        return _read_env_value("CLAUDE_MODEL") or DEFAULT_CLAUDE_MODEL
+        raw = _read_env_value("CLAUDE_MODEL") or DEFAULT_CLAUDE_MODEL
+        if any(raw.lower().startswith(p) for p in DEPRECATED_CLAUDE_PREFIXES):
+            return DEFAULT_CLAUDE_MODEL
+        return raw
     if eng == "openai":
         return _read_env_value("OPENAI_MODEL") or DEFAULT_OPENAI_MODEL
     return "local_fallback"

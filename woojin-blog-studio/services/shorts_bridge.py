@@ -258,7 +258,18 @@ PLATFORM_FIT_META: Dict[str, Dict[str, str]] = {
 
 SHORTS_FORMATS: List[Dict[str, Any]] = [
     {
-        "rank": 1, "id": "formatB_3d_hybrid", "num": "9번 ★업그레이드", "name": "3D 시공 단면 하이브리드 (Volka 기법 통합)",
+        "rank": 1, "id": "blender3d_real_100x", "num": "15번 ★표준", "name": "Blender 3D 강체 단면 → 실물 100% 일치 (정상속도 1.00×)",
+        "platformFit": "both", "platformLabel": "🔥 유튜브+인스타 모두 적합",
+        "platformReason": "Blender 5.3.1 강체 3D(피스·메쉬·퍼티)→Omni V2V→무흔들림 실물 100% 일치 · 정상속도 1.00× 확정 표준",
+        "badge": "🔥 둘 다 적합", "igOk": True, "autopilot": False, "duration": "24초 (1.00×)",
+        "benchmarkViews": 13500000, "benchmarkLabel": "1,350만회 (우진 3D 표준 1위)", "woojinViews": 1823,
+        "upgradeNote": "2026-12-29 대표님 확정 표준 — Blender 5.3.1 강체 3D + Omni V2V + 0.000px 서브픽셀 실물 일치 + 정상속도 1.00× (사전검토 후 업로드)",
+        "summary": "Blender 5.3.1 OPTIX 강체 3D(720° 나사 체결·메쉬·퍼티) → Omni 1080p V2V → 동일 현장 실물 무흔들림 결합 (Charon 1.00×)",
+        "bestFor": "매립 블랙 라인조명(화명코오롱)·무문선 히든도어(학장 무학)·조적욕조 3D 하이브리드 대표작",
+        "defaultVoice": "gemini:Charon", "defaultEmotion": "luxury_architect", "defaultPace": "standard", "defaultEngine": "blender_omni_hybrid", "defaultSource": "detail3d",
+    },
+    {
+        "rank": 2, "id": "formatB_3d_hybrid", "num": "9번 ★업그레이드", "name": "3D 시공 단면 하이브리드 (Volka 기법 통합)",
         "platformFit": "both", "platformLabel": "🔥 유튜브+인스타 모두 적합",
         "platformReason": "3D 물리 단면+초실사 반전으로 유튜브 검색·인스타 리워치 양쪽 모두 1위",
         "badge": "🔥 둘 다 적합", "igOk": True, "autopilot": False, "duration": "24초 (12초×2)",
@@ -479,6 +490,8 @@ SHORTS_HIROOM_TOPICS: List[Dict[str, str]] = [
 ]
 
 SHORTS_DETAIL_3D_TOPICS: List[Dict[str, str]] = [
+    {"id": "ep03_pa38_hwamyeong", "title": "[★표준 1.00× 저장완료] 화명코오롱 45평 매립 블랙 라인조명 (Blender 3D + 실물 일치)"},
+    {"id": "ep04_hiddendoor_hakjang", "title": "[★표준 1.00× 저장완료] 학장 무학 32평 무문선 히든도어 (Blender 3D + 실물 일치)"},
     {"id": "ep03_volka_led", "title": "[Volka형 15초 추천] 무몰딩 천장 매립 라인 LED(PA-38) + 거실 원테이크 줌아웃"},
     {"id": "ep04_9mm_loop", "title": "[순수 3D 루프 추천] 9mm 슬림 문선 + 걸레받이 직각 조인 치수 원리 (비용 0원)"},
     {"id": "ep05_jollycut_niche", "title": "[3D 하이브리드] 욕실 45도 졸리컷 타일 코너 + 방수 매립 샴푸 선반 + 간접등"},
@@ -1659,6 +1672,21 @@ def start_shorts_render_job(
         ]
         if auto_upload:
             cmd.append("--auto-upload")
+    elif format_id == "blender3d_real_100x":
+        # 2026-12-29 Golden Standard: Blender 5.3.1 OPTIX rigid 3D + Omni 1080p V2V + 0.000px real-site 1.00x
+        # Strictly review-first (NEVER auto-uploads without explicit user approval!)
+        script_path = SHORTS_PIPELINE_DIR / "run_blender3d_omni_hybrid.py"
+        v_engine, _, v_name = (voice_id or "gemini:Charon").partition(":")
+        cmd = [
+            py_exe,
+            "-u",
+            str(script_path),
+            "--slug", project_slug or "busan-bukgu-hwamyeong-kolon-45py",
+            "--video-pace", pace_id or "standard",
+            "--voice-emotion", emotion_id or "luxury_architect",
+            "--voice-engine", v_engine or "gemini",
+            "--gemini-voice", v_name or "Charon",
+        ]
     else:
         if not project_slug:
             raise ValueError("렌더링할 홈페이지 시공 사례(project_slug)를 선택해 주세요.")

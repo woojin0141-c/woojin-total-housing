@@ -170,30 +170,21 @@ def _render_reel_cut(
     dur_sec: float,
     pan_dir: int = 1,
 ) -> Path:
-    """Render 1080x1920 30fps zero-jitter smooth zoom/pan cut with transparent brand overlay."""
-    n_frames = max(30, int(round(dur_sec * FPS)))
-    if pan_dir > 0:
-        z_expr = f"1.0+0.08*(on/{n_frames})"
-        x_expr = f"(iw-iw/zoom)*0.5+(iw-iw/zoom)*0.12*(on/{n_frames})"
-    else:
-        z_expr = f"1.08-0.07*(on/{n_frames})"
-        x_expr = f"(iw-iw/zoom)*0.5-(iw-iw/zoom)*0.12*(on/{n_frames})"
-    y_expr = "(ih-ih/zoom)*0.5"
-    fc = (
-        f"[0:v]zoompan=z='{z_expr}':x='{x_expr}':y='{y_expr}':d={n_frames}:s={W}x{H}:fps={FPS},setsar=1[bg];"
-        f"[bg][1:v]overlay=0:0:format=auto,format=yuv420p[v]"
+    """Render 1080x1920 30fps ZERO-JITTER subpixel bicubic smooth cut (FFmpeg zoompan permanently banned)."""
+    from media_utils import render_subpixel_smooth_cut
+    return render_subpixel_smooth_cut(
+        photo_1440,
+        out_mp4,
+        dur_sec,
+        width=W,
+        height=H,
+        fps=FPS,
+        zoom_start=1.02 if pan_dir > 0 else 1.09,
+        zoom_end=1.09 if pan_dir > 0 else 1.02,
+        pan_x_start=-0.02 if pan_dir > 0 else 0.02,
+        pan_x_end=0.02 if pan_dir > 0 else -0.02,
+        overlay_png=overlay_png,
     )
-    run_ffmpeg([
-        "-y", "-loop", "1", "-i", str(photo_1440),
-        "-loop", "1", "-i", str(overlay_png),
-        "-filter_complex", fc,
-        "-map", "[v]", "-t", f"{dur_sec:.2f}",
-        "-c:v", "libx264", "-preset", "fast", "-crf", "17",
-        "-pix_fmt", "yuv420p", "-r", str(FPS),
-        "-color_range", "tv", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709",
-        "-an", str(out_mp4),
-    ], desc=f"cut_{out_mp4.stem}")
-    return out_mp4
 
 
 def build_single_reel(spec: dict[str, Any]) -> dict[str, Any]:

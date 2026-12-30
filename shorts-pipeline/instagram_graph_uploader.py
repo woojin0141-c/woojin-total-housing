@@ -237,7 +237,7 @@ def publish_reel_via_graph_api(
                 "Authorization": f"OAuth {tok}",
                 "offset": "0",
                 "file_size": str(len(video_bytes)),
-                "Content-Type": "application/octet-stream",
+                "Content-Type": "video/mp4",
             },
             data=video_bytes,
             timeout=180,
@@ -386,18 +386,26 @@ def process_instagram_queue(
     items: list[dict[str, Any]] = json.loads(queue_path.read_text(encoding="utf-8"))
     results: list[dict[str, Any]] = []
     for item in items:
-        if item.get("status") != "queued":
+        if item.get("status") not in ("queued", "pending"):
             continue
-        due = dt.datetime.fromisoformat(item["scheduled_ig_utc"].replace("Z", "+00:00"))
+        due_raw = item.get("scheduled_ig_utc") or item.get("scheduled_ig_kst")
+        if not due_raw:
+            continue
+        due = dt.datetime.fromisoformat(str(due_raw).replace("Z", "+00:00")).astimezone(dt.timezone.utc)
         if now < due:
+            continue
+        vf_raw = item.get("video_file") or item.get("video") or ""
+        if not vf_raw:
             continue
         try:
             res = publish_reel_via_graph_api(
-                video_file=Path(item["video_file"]),
+                video_file=Path(vf_raw),
                 caption_text=item["caption"],
+                video_public_url=item.get("video_url") or None,
                 slug=item["slug"],
                 is_ai_generated=bool(item.get("is_ai_generated", True)),
                 state_path=state_path,
+                exclude_queue_id=str(item.get("id") or ""),
             )
             item["status"] = "published"
             item["published_at_utc"] = now.strftime("%Y-%m-%dT%H:%M:%SZ")

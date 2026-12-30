@@ -147,18 +147,41 @@ def test_shorts_studio_router_endpoints_and_ui_integration(monkeypatch):
         sd = r_st.json()
         assert sd["ok"] is True
         assert sd["quota"]["videosInsertCap"] == 100
-        assert len(sd["catalogs"]["formats"]) == 16
+        assert len(sd["catalogs"]["formats"]) == 17
+        assert sd["catalogs"]["formats"][0]["id"] == "blender3d_real_100x"
+        assert sd["catalogs"]["formats"][0]["defaultPace"] == "standard"
+        assert sd["catalogs"]["formats"][0]["previewUrl"] == "/api/shorts/style-preview/blender3d_real_100x"
         assert sd["catalogs"]["formats"][0]["benchmarkViews"] >= sd["catalogs"]["formats"][-1]["benchmarkViews"]
         assert len(sd["catalogs"]["emotions"]) == 7
         assert len(sd["catalogs"]["engines"]) == 4
 
-        # 1b. Style 2.8s looping MP4 preview streaming + traversal block
+        # 1b. Style 2.7s/2.8s looping MP4 preview streaming + traversal block
         r_prev = client.get("/api/shorts/style-preview/formatB_3d_hybrid")
         assert r_prev.status_code == 200
         assert r_prev.headers.get("content-type", "").startswith("video/mp4")
         assert len(r_prev.content) > 20000
+        r_prev_b3d = client.get("/api/shorts/style-preview/blender3d_real_100x")
+        assert r_prev_b3d.status_code == 200
+        assert r_prev_b3d.headers.get("content-type", "").startswith("video/mp4")
+        assert len(r_prev_b3d.content) > 20000
         r_prev_bad = client.get("/api/shorts/style-preview/not_a_real_style")
         assert r_prev_bad.status_code == 404
+
+        # 1c. Verify blender3d_real_100x routes directly to run_blender3d_omni_hybrid.py (dry_run, review-first!)
+        r_b3d = client.post(
+            "/api/shorts/render",
+            json={
+                "format_id": "blender3d_real_100x",
+                "project_slug": "busan-bukgu-hwamyeong-kolon-45py",
+                "voice_id": "gemini:Charon",
+                "pace_id": "standard",
+                "dry_run": True,
+            },
+        )
+        assert r_b3d.status_code == 200
+        b3d_job = r_b3d.json()["job"]
+        assert "run_blender3d_omni_hybrid.py" in b3d_job["command"]
+        assert "--auto-upload" not in b3d_job["command"]
 
         # 2. Projects (39+ with Blog GREEN + 0 YouTube prioritized)
         r_pr = client.get("/api/shorts/projects")
@@ -285,7 +308,7 @@ def test_3way_platform_classification_ssot_and_autopilot_balanced_slots(monkeypa
     import app as studio_app
     from services.shorts_bridge import SHORTS_FORMATS
 
-    # 1) Verify all 15 formats have exact 3-way platformFit (instagram=3, youtube=6, both=6)
+    # 1) Verify all 17 formats have exact 3-way platformFit (instagram=3, youtube=6, both=8)
     valid_fits = {"instagram", "youtube", "both"}
     counts = {"instagram": 0, "youtube": 0, "both": 0}
     bridge_map = {}
@@ -297,7 +320,7 @@ def test_3way_platform_classification_ssot_and_autopilot_balanced_slots(monkeypa
         assert f["igOk"] is (pf in ("instagram", "both"))
         counts[pf] += 1
         bridge_map[f["id"]] = pf
-    assert counts == {"instagram": 3, "youtube": 6, "both": 7}
+    assert counts == {"instagram": 3, "youtube": 6, "both": 8}
 
     # 2) Verify zero drift with shorts-pipeline/daily_shorts_autopilot.py & shorts_studio_app.py
     repo_root = os.path.dirname(STUDIO_DIR)
@@ -363,10 +386,10 @@ def test_3way_platform_classification_ssot_and_autopilot_balanced_slots(monkeypa
     with TestClient(test_app) as client:
         st = client.get("/api/shorts/status").json()
         ps = st["catalogs"]["platformSummary"]
-        assert ps["all"] == 16
+        assert ps["all"] == 17
         assert ps["instagram"] == 3
         assert ps["youtube"] == 6
-        assert ps["both"] == 7
+        assert ps["both"] == 8
 
         r_ok = client.post(
             "/api/shorts/render",

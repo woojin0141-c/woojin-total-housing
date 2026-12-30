@@ -163,6 +163,23 @@ async function main() {
         .join("\n")
     : "- 가이드 색인 없음";
 
+  const adOpsDir = "G:\\내 드라이브\\woojinhome\\_shorts_handoff\\ad_ops";
+  let adOpsSection = "- 로컬 Google Drive 광고 원장 미연결 (사무실 PC 실행 시 자동 반영)";
+  try {
+    const logFile = path.join(adOpsDir, "optimization_log.md");
+    const rulesFile = path.join(adOpsDir, "C2_OPTIMIZATION_RULES.md");
+    const parts = [];
+    if (fs.existsSync(logFile)) {
+      parts.push("### 6-1. C-2 광고 자율 최적화 실행 일지 (최신 실측)\n" + fs.readFileSync(logFile, "utf-8").trim());
+    }
+    if (fs.existsSync(rulesFile)) {
+      parts.push("### 6-2. C-2 광고 운영 규칙 및 안전 가드레일\n" + fs.readFileSync(rulesFile, "utf-8").trim());
+    }
+    if (parts.length) adOpsSection = parts.join("\n\n---\n\n");
+  } catch {
+    // ignore when G: drive is unavailable
+  }
+
   const md = `# 우진토탈하우징 실시간 통합 마스터 (안티그래비티 ↔ NotebookLM 자동 연동)
 
 > **최종 자동 갱신 시각**: ${nowKst} KST  
@@ -203,6 +220,11 @@ ${latestDigest || "- 최신 다이제스트 없음"}
 - **1분 비주얼 셀프 견적기 & 정적 가격표**: ${baseUrl}/estimate/ (JSON: ${baseUrl}/api/estimate-matrix.json)
 
 ${guidesIndexMd}
+
+---
+
+## 6. C-2 광고 (네이버 검색광고 · 당근 광고) 실측 성과 및 운영 규칙
+${adOpsSection}
 `;
 
   fs.writeFileSync(OUT_PATH, md, "utf-8");
