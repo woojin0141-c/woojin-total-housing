@@ -16,7 +16,13 @@ cd "$STUDIO_DIR"
 
 echo "[3/3] Restarting ${SERVICE_NAME} & verifying /health..."
 sudo systemctl restart "${SERVICE_NAME}"
-sleep 3
-curl -fsS http://127.0.0.1:8766/health
-echo ""
-echo "[OK] Sync & restart complete."
+for i in $(seq 1 15); do
+  if curl -fsS http://127.0.0.1:8766/health; then
+    echo ""
+    echo "[OK] Sync & restart complete (${i}s)."
+    exit 0
+  fi
+  sleep 1
+done
+echo "[ERR] Health check timed out after 15s" >&2
+exit 1
