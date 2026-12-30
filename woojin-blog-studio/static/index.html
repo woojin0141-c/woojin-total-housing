@@ -2234,25 +2234,45 @@
     </div>
   </div>
 
-  <aside id="geminiControlDrawer" class="no-print" style="display:none; position:fixed; top:0; right:0; width:380px; max-width:94vw; height:100vh; background:#ffffff; border-left:1px solid #181818; z-index:9999; flex-direction:column; padding:16px; box-sizing:border-box; overflow-y:auto;">
-    <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #e5e3dd; padding-bottom:10px; margin-bottom:12px;">
-      <strong>🤖 Gemini 직접 제어 (v5.0.0)</strong>
-      <button class="btn btn-sm" onclick="toggleGeminiControlDrawer(false)">닫기</button>
+  <aside id="geminiControlDrawer" class="no-print" style="display:none; position:fixed; top:0; right:0; width:460px; max-width:96vw; height:100vh; background:#ffffff; border-left:1px solid #181818; z-index:9999; flex-direction:column; padding:16px; box-sizing:border-box; overflow-y:auto;">
+    <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #e5e3dd; padding-bottom:10px; margin-bottom:10px;">
+      <strong>🤖 Gemini 직접 제어 · 발행 관제판 (v5.1)</strong>
+      <div style="display:flex; gap:4px;">
+        <button class="btn btn-sm" onclick="loadControlPublishBoard(true)">🔄 새로고침</button>
+        <button class="btn btn-sm" onclick="toggleGeminiControlDrawer(false)">닫기</button>
+      </div>
     </div>
     <div class="text-muted" style="font-size:12px; margin-bottom:10px;">
-      조회·점검·초안 생성은 즉시 실행(AUTO), 발행·답글·메타데이터 수정은 2단계 승인 후 실행됩니다. LOCKED 49편·삭제·셸 명령은 자동 차단됩니다.
+      오늘 발행할 게시물·현재 발행 중·자동 예약 상태를 한눈에 확인하고 즉시 발행(페이스북·인스타 공식 API / 블로그 안전 복사)할 수 있습니다.
     </div>
     <div style="display:flex; gap:4px; flex-wrap:wrap; margin-bottom:10px;">
+      <button class="btn btn-sm" onclick="sendGeminiControlCommand('오늘 발행 현황')">📅 오늘 발행 현황</button>
       <button class="btn btn-sm" onclick="sendGeminiControlCommand('전체 상태 요약해줘')">상태 요약</button>
       <button class="btn btn-sm" onclick="sendGeminiControlCommand('AI 봇 8종 접속 재측정')">봇 8종 점검</button>
       <button class="btn btn-sm" onclick="sendGeminiControlCommand('실시간 마스터 갱신')">마스터 갱신</button>
-      <button class="btn btn-sm" onclick="sendGeminiControlCommand('인스타 페북 1호 발행 승인 요청')">발행 2단계 승인</button>
     </div>
     <div style="display:flex; gap:6px; margin-bottom:10px;">
-      <input id="controlChatInput" type="text" placeholder="자연어 제어 명령 입력..." style="flex:1;" onkeydown="if(event.key==='Enter') sendGeminiControlCommand()" />
+      <input id="controlChatInput" type="text" placeholder="자연어 제어 명령 입력 (예: 오늘 발행 현황)..." style="flex:1;" onkeydown="if(event.key==='Enter') sendGeminiControlCommand()" />
       <button class="btn btn-primary btn-sm" onclick="sendGeminiControlCommand()">실행</button>
     </div>
-    <div id="controlLastReply" class="alert mb-12" style="font-size:12px;">명령을 입력하거나 위 빠른 버튼을 눌러 실행하세요.</div>
+    <div id="controlLastReply" class="alert mb-12" style="font-size:12px;">명령을 입력하거나 아래 발행 관제판에서 바로 발행·예약을 관리하세요.</div>
+
+    <!-- Live Publishing Board (Today / In-Progress / Scheduled Auto-Publish / Direct Publish) -->
+    <div style="border:1px solid #181818; background:#f8f7f4; padding:10px; margin-bottom:12px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+        <strong style="font-size:13px;">📡 실시간 발행 관제판 (오늘 · 발행 중 · 자동 예약)</strong>
+        <span id="controlBoardClock" class="text-muted" style="font-size:11px;">로딩 중...</span>
+      </div>
+      <div id="controlPlatformLimitsBar" style="display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-bottom:8px; font-size:11px;"></div>
+      <div id="controlInProgressBox" style="margin-bottom:8px;"></div>
+      <div style="font-weight:700; font-size:12px; margin-bottom:4px;">📌 오늘 발행 대상 &amp; 즉시 실행</div>
+      <div id="controlTodayQueueBox" style="margin-bottom:10px;"></div>
+      <div style="font-weight:700; font-size:12px; margin-bottom:4px;">🗓️ 예정 자동발행 큐 (다음 일정)</div>
+      <div id="controlUpcomingQueueBox" style="margin-bottom:10px;"></div>
+      <div style="font-weight:700; font-size:12px; margin-bottom:4px;">✅ 오늘 실발행 완료 내역</div>
+      <div id="controlTodayPublishedBox"></div>
+    </div>
+
     <div style="font-weight:700; font-size:13px; margin-bottom:6px;">⏳ 2단계 승인 대기열</div>
     <div id="controlPendingBox" class="mb-12"></div>
     <div style="font-weight:700; font-size:13px; margin-bottom:6px;">📜 최근 제어 감사 로그</div>
@@ -2266,7 +2286,7 @@
   <script src="/static/ai_writing_studio.js?v=5.0.0"></script>
   <script src="/static/control_center.js?v=5.0.0"></script>
   <script src="/static/wizard_panel.js?v=5.0.0"></script>
-  <script src="/static/oneclick_hub.js?v=5.0.1"></script>
+  <script src="/static/oneclick_hub.js?v=5.1.0"></script>
   <script src="/static/v5_simple_mode.js?v=5.0.0"></script>
 </body>
 </html>

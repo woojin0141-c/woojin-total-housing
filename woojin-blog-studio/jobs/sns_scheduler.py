@@ -410,7 +410,32 @@ def create_sns_scheduler(db_path: Optional[str] = None) -> BackgroundScheduler:
         max_instances=1,
         coalesce=True,
     )
+    sched.add_job(
+        job_facebook_scheduled_auto_publisher,
+        trigger="cron",
+        hour="10,14,17",
+        minute=13,
+        kwargs={"db_path": db_path},
+        id="fb_scheduled_drafts_publisher",
+        name="Daytime (10:13/14:13/17:13 KST) Facebook Scheduled Auto-Publisher",
+        replace_existing=True,
+        max_instances=1,
+        coalesce=True,
+    )
     return sched
+
+
+def job_facebook_scheduled_auto_publisher(db_path: Optional[str] = None) -> Dict[str, Any]:
+    """Publish at most 1 due Facebook draft marked auto_publish=True via official Graph API."""
+    try:
+        from services.publish_board_service import run_scheduled_fb_auto_publish_tick
+
+        res = run_scheduled_fb_auto_publish_tick(db_path=db_path)
+        logger.info("[SNS Scheduler] fb scheduled auto-publisher tick: %s", res)
+        return res
+    except Exception as exc:
+        logger.warning("[SNS Scheduler] fb scheduled auto-publisher failed: %s", exc)
+        return {"ok": False, "error": str(exc)}
 
 
 def start_sns_scheduler(db_path: Optional[str] = None) -> Optional[BackgroundScheduler]:

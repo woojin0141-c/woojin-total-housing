@@ -65,7 +65,9 @@ class PublishExecuteRequest(BaseModel):
     title: str = ""
     body: str = ""
     image_url: str = ""
+    image_urls: Optional[List[str]] = None
     local_image_path: str = ""
+    local_image_paths: Optional[List[str]] = None
     hashtags: Optional[List[str]] = None
     project_slug: str = ""
     dry_run: bool = False
@@ -361,15 +363,17 @@ def api_publish_batch_drafts(req: BatchDraftsRequest):
         g["body"] = sanitized["cleanedText"]
         g["gbpSanitization"] = sanitized
 
-    # Pre-resolve project real photos
-    media = resolve_project_media(req.project_slug or req.topic or "", max_photos=3, run_preflight=False)
+    # Pre-resolve project real photos (2~6 photos for FB album + JPEG cover/gallery for IG)
+    media = resolve_project_media(req.project_slug or req.topic or "", max_photos=6, run_preflight=False)
     pub_img = media.get("public_image_url") or ""
+    ig_pub_img = media.get("ig_public_image_url") or pub_img
     loc_img = media.get("local_image_path") or ""
 
     saved_ids: Dict[str, int] = {}
     for ch_name, d_item in items.items():
         if isinstance(d_item, dict) and d_item.get("body"):
-            d_item["imageUrl"] = pub_img
+            ch_img = ig_pub_img if ch_name == "instagram" else pub_img
+            d_item["imageUrl"] = ch_img
             d_item["localImagePath"] = loc_img
             try:
                 sv = save_ai_draft(
@@ -381,7 +385,7 @@ def api_publish_batch_drafts(req: BatchDraftsRequest):
                     tags=d_item.get("tags") or [],
                     mode=str(res.get("used_engine") or req.engine or "auto"),
                     quality=d_item.get("quality") or {},
-                    image_url=pub_img,
+                    image_url=ch_img,
                     local_image_path=loc_img,
                 )
                 saved_ids[ch_name] = int(sv.get("id") or (sv.get("item") or {}).get("id") or 0)
@@ -509,16 +513,25 @@ def api_publish_draft_now(draft_id: int, dry_run: bool = False):
     local_paths = []
     if item.get("local_image_path"):
         local_paths.append(str(item["local_image_path"]))
+    ig_image_url = str(item.get("image_url") or "")
+    ig_image_urls: Optional[List[str]] = None
     if proj_slug and ch.lower() in ("facebook", "instagram"):
         media = resolve_project_media(proj_slug, channel=ch, max_photos=6)
         resolved_locals = [str(p.get("local_image_path") or "") for p in (media.get("photos") or []) if p.get("local_image_path")]
         if len(resolved_locals) >= 2:
             local_paths = resolved_locals[:6]
+        if ch.lower() == "instagram":
+            if (not ig_image_url) or ig_image_url.lower().endswith(".webp"):
+                ig_image_url = str(media.get("ig_public_image_url") or ig_image_url)
+            resolved_ig_urls = [u for u in (media.get("ig_public_image_urls") or []) if u and not u.lower().endswith(".webp")]
+            if resolved_ig_urls:
+                ig_image_urls = resolved_ig_urls[:6]
     return execute_channel_publish(
         channel=ch,
         title=str(item.get("title") or ""),
         body=str(item.get("body") or ""),
-        image_url=str(item.get("image_url") or ""),
+        image_url=ig_image_url,
+        image_urls=ig_image_urls,
         local_image_path=str(item.get("local_image_path") or ""),
         local_image_paths=local_paths,
         hashtags=item.get("tags") or [],
@@ -530,14 +543,50 @@ def api_publish_draft_now(draft_id: int, dry_run: bool = False):
 
 @router.post("/api/publish/execute")
 def api_publish_execute(req: PublishExecuteRequest):
+    ch_norm = (req.channel or "").strip().lower()
+    eff_image_url = (req.image_url or "").strip()
+    eff_image_urls = [u for u in (req.image_urls or []) if u]
+    eff_local_path = (req.local_image_path or "").strip()
+    eff_local_paths = [p for p in (req.local_image_paths or []) if p]
+
+    # Infer project slug from webp URL if project_slug was omitted
+    inferred_slug = (req.project_slug or "").strip()
+    if not inferred_slug and "/images/projects/" in eff_image_url:
+        try:
+            inferred_slug = eff_image_url.split("/images/projects/", 1)[1].split("/", 1)[0].strip()
+        except Exception:
+            inferred_slug = ""
+
+    if inferred_slug and ch_norm in ("facebook", "instagram"):
+        media = resolve_project_media(inferred_slug, channel=ch_norm, max_photos=6)
+        if ch_norm == "facebook" and len(eff_local_paths) < 2:
+            resolved_locals = list(media.get("local_image_paths") or [])
+            if resolved_locals:
+                eff_local_paths = resolved_locals[:6]
+                if not eff_local_path:
+                    eff_local_path = eff_local_paths[0]
+        elif ch_norm == "instagram":
+            if (not eff_image_url) or eff_image_url.lower().endswith(".webp"):
+                ig_jpg = str(media.get("ig_public_image_url") or "")
+                if ig_jpg and not ig_jpg.lower().endswith(".webp"):
+                    eff_image_url = ig_jpg
+            if not eff_image_urls:
+                resolved_ig_urls = [u for u in (media.get("ig_public_image_urls") or []) if u and not u.lower().endswith(".webp")]
+                if resolved_ig_urls:
+                    eff_image_urls = resolved_ig_urls[:6]
+                elif eff_image_url:
+                    eff_image_urls = [eff_image_url]
+
     return execute_channel_publish(
         channel=req.channel,
         title=req.title,
         body=req.body,
-        image_url=req.image_url,
-        local_image_path=req.local_image_path,
+        image_url=eff_image_url,
+        image_urls=eff_image_urls or None,
+        local_image_path=eff_local_path,
+        local_image_paths=eff_local_paths or None,
         hashtags=req.hashtags,
-        project_slug=req.project_slug,
+        project_slug=inferred_slug or req.project_slug,
         dry_run=req.dry_run,
         enhance_photo=req.enhance_photo,
         add_watermark=req.add_watermark,
@@ -605,3 +654,33 @@ def api_drive_queue_status():
 @router.post("/api/control/drive-queue/poll")
 def api_drive_queue_poll(doc_id: Optional[str] = None):
     return poll_google_drive_queue_once(doc_id=doc_id)
+
+
+class ToggleAutoPublishRequest(BaseModel):
+    enabled: Optional[bool] = None
+    scheduled_date: Optional[str] = None
+
+
+@router.get("/api/control/publish-board")
+def api_control_publish_board(limit: int = 30):
+    from services.publish_board_service import get_publish_board_snapshot
+
+    return get_publish_board_snapshot(limit=max(5, min(limit, 80)))
+
+
+@router.post("/api/control/publish-board/publish/{draft_id}")
+def api_control_publish_board_execute(draft_id: int, dry_run: bool = False):
+    from services.publish_board_service import publish_draft_from_board
+
+    return publish_draft_from_board(draft_id, dry_run=dry_run)
+
+
+@router.post("/api/control/publish-board/toggle-auto/{draft_id}")
+def api_control_publish_board_toggle_auto(draft_id: int, req: Optional[ToggleAutoPublishRequest] = None):
+    from services.publish_board_service import toggle_draft_auto_publish
+
+    return toggle_draft_auto_publish(
+        draft_id,
+        enabled=(req.enabled if req else None),
+        scheduled_date=(req.scheduled_date if req else None),
+    )

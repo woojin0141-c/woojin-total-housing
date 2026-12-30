@@ -23,6 +23,7 @@ KST = timezone(timedelta(hours=9))
 
 AUTO_ACTIONS = frozenset({
     "get_full_status",
+    "get_publish_board",
     "sync_channels",
     "run_health_and_bot_check",
     "generate_all_channel_drafts",
@@ -111,6 +112,8 @@ def parse_korean_control_intent(command_text: str) -> Dict[str, Any]:
         return {"action": "stage_youtube_inquiry_replies", "params": {}}
     if any(k in low for k in ("오타", "메타데이터", "정화", "링크 수정")):
         return {"action": "stage_youtube_metadata_cleanup", "params": {}}
+    if any(k in low for k in ("오늘 발행", "발행 현황", "발행 중", "발행중", "예약 현황", "자동발행 현황", "자동 발행 현황")):
+        return {"action": "get_publish_board", "params": {}}
     if any(k in low for k in ("발행", "업로드", "게시", "publish")):
         return {"action": "stage_oneclick_publish", "params": {"command": txt}}
     if any(k in low for k in ("상태", "현황", "요약", "status", "브리핑")):
@@ -446,6 +449,22 @@ def dispatch_control_action(
                     "totalChecks": bp.get("totalChecks"),
                     "blockedCount": bp.get("blockedCount"),
                 }
+        elif resolved_action == "get_publish_board":
+            from services.publish_board_service import get_publish_board_snapshot
+
+            snap = get_publish_board_snapshot()
+            c = snap.get("counts") or {}
+            result = {
+                "ok": True,
+                "action": resolved_action,
+                "message": (
+                    f"오늘({snap.get('todayKst')}) 발행 현황: 진행 중 {c.get('inProgress', 0)}건 · "
+                    f"발행 완료 {c.get('todayPublished', 0)}건 · 오늘 남은 대상 {c.get('todayRemaining', 0)}건 · "
+                    f"예약 자동발행 ON {c.get('upcomingAuto', 0)}건"
+                ),
+                "counts": c,
+                "board": snap,
+            }
         elif resolved_action == "run_health_and_bot_check":
             probe = probe_ai_bots()
             result = {"ok": True, "action": resolved_action, "botProbe": probe}

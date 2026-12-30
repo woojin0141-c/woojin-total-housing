@@ -180,7 +180,7 @@
       topicEl.value = found.siteName || found.title || found.slug || "";
     }
     if (sel.value) {
-      const mRes = await hubApi(`/api/publish/resolve-media?query=${encodeURIComponent(sel.value)}&max_photos=5`, "GET");
+      const mRes = await hubApi(`/api/publish/resolve-media?query=${encodeURIComponent(sel.value)}&max_photos=6`, "GET");
       if (mRes.ok && mRes.data && mRes.data.ok) {
         hubState.matchedMedia = mRes.data;
         hubState.matchedPhotoIdx = 0;
@@ -205,17 +205,18 @@
     }
     const total = (hubState.matchedMedia && hubState.matchedMedia.photos ? hubState.matchedMedia.photos.length : 1);
     const idx = (hubState.matchedPhotoIdx % total) + 1;
+    const igJpgUrl = (hubState.matchedMedia && hubState.matchedMedia.ig_public_image_url) || p.public_image_url;
     box.style.display = "flex";
     box.innerHTML = `
       <img src="${safeUrl(p.public_image_url)}" alt="${hubEsc(p.alt || "현장 사진")}" style="width:64px; height:64px; object-fit:cover; border:1px solid #181818;" />
       <div style="font-size:12px; flex:1;">
-        <div><strong>자동 매칭 실사 사진 (${idx}/${total})</strong> — ${hubEsc(p.alt || "")}</div>
-        <div class="text-muted" style="font-size:11px; word-break:break-all;">${hubEsc(p.public_image_url)}</div>
+        <div><strong>자동 매칭 실사 사진 (${idx}/${total} · 페북 ${Math.min(total, 6)}장 일괄 첨부)</strong> — ${hubEsc(p.alt || "")}</div>
+        <div class="text-muted" style="font-size:11px; word-break:break-all;">IG JPEG: ${hubEsc(igJpgUrl)}</div>
       </div>
       <button class="btn btn-sm" onclick="hubCycleMatchedPhoto()">🖼️ 다음 사진으로 교체</button>
     `;
     const igInput = document.getElementById("hubIgImageUrl");
-    if (igInput && p.public_image_url) igInput.value = p.public_image_url;
+    if (igInput && igJpgUrl) igInput.value = igJpgUrl;
   }
 
   async function hubOpenEnhancePreview() {
@@ -663,8 +664,17 @@
     const bodyEl = document.getElementById("hubBody_" + channel);
     const msgEl = document.getElementById("hubCardMsg_" + channel);
     const item = hubState.channels[channel] || {};
-    const imageUrl = channel === "instagram" ? ((document.getElementById("hubIgImageUrl") || {}).value || "").trim() : "";
-    const slug = (document.getElementById("hubProjectSelect") || {}).value || "";
+    const m = hubState.matchedMedia || {};
+    const rawIgInput = channel === "instagram" ? ((document.getElementById("hubIgImageUrl") || {}).value || "").trim() : "";
+    const imageUrl = channel === "instagram" ? (rawIgInput || m.ig_public_image_url || "") : "";
+    const igUrls = channel === "instagram" && Array.isArray(m.ig_public_image_urls)
+      ? m.ig_public_image_urls.filter((u) => u && !String(u).toLowerCase().endsWith(".webp")).slice(0, 6)
+      : [];
+    const localPaths = Array.isArray(m.local_image_paths) ? m.local_image_paths.slice(0, 6) : [];
+    const localPath = localPaths[0] || m.local_image_path || "";
+    const slug = (document.getElementById("hubProjectSelect") || {}).value || m.matchedSlug || "";
+    const enhOn = Boolean((document.getElementById("hubEnhancePhotoToggle") || { checked: true }).checked);
+    const wmOn = Boolean((document.getElementById("hubWatermarkToggle") || {}).checked);
 
     if (msgEl) msgEl.textContent = dryRun ? "⏳ 사전 검증 중..." : "⏳ 발행 요청 중...";
     const res = await hubApi("/api/publish/execute", "POST", {
@@ -672,9 +682,14 @@
       title: item.title || "",
       body: bodyEl ? bodyEl.value : item.body || "",
       image_url: imageUrl,
+      image_urls: igUrls.length ? igUrls : undefined,
+      local_image_path: localPath,
+      local_image_paths: localPaths.length ? localPaths : undefined,
       hashtags: item.tags || [],
       project_slug: slug,
       dry_run: Boolean(dryRun),
+      enhance_photo: enhOn,
+      add_watermark: wmOn,
     });
 
     const d = res.data || {};
@@ -714,17 +729,212 @@
   }
 
   // --------------------------------------------------------------------------
-  // [🤖 Gemini 직접 제어] Chat Drawer (Channel A)
+  // [🤖 Gemini 직접 제어] Chat Drawer + Live Publishing Board (v5.1)
   // --------------------------------------------------------------------------
+  let _controlBoardTimer = null;
+
   function toggleGeminiControlDrawer(forceState) {
     const drawer = document.getElementById("geminiControlDrawer");
     if (!drawer) return;
     hubState.drawerOpen = typeof forceState === "boolean" ? forceState : !hubState.drawerOpen;
     drawer.style.display = hubState.drawerOpen ? "flex" : "none";
+    if (_controlBoardTimer) {
+      clearInterval(_controlBoardTimer);
+      _controlBoardTimer = null;
+    }
     if (hubState.drawerOpen) {
       loadControlLogs();
+      loadControlPublishBoard(false);
+      _controlBoardTimer = setInterval(() => {
+        if (hubState.drawerOpen) loadControlPublishBoard(false);
+      }, 15000);
     }
   }
+
+  function _chBadge(ch) {
+    const c = String(ch || "").toLowerCase();
+    if (c === "facebook") return '<span style="display:inline-block;padding:1px 5px;background:#181818;color:#fff;font-size:10px;">📘 FB</span>';
+    if (c === "instagram") return '<span style="display:inline-block;padding:1px 5px;background:#374151;color:#fff;font-size:10px;">📸 IG</span>';
+    if (c === "youtube" || c === "youtube_shorts") return '<span style="display:inline-block;padding:1px 5px;background:#991b1b;color:#fff;font-size:10px;">▶ YT</span>';
+    return '<span style="display:inline-block;padding:1px 5px;background:#166534;color:#fff;font-size:10px;">🟢 블로그</span>';
+  }
+
+  function _renderBoardCard(it) {
+    const isPub = it.status === "PUBLISHED";
+    const isRunning = it.status === "PUBLISHING";
+    const borderColor = isRunning ? "#2563eb" : isPub ? "#16a34a" : "#d4d1c9";
+    const bgColor = isRunning ? "#eff6ff" : isPub ? "#f0fdf4" : "#ffffff";
+
+    let actionBtns = "";
+    if (isPub && it.permalink) {
+      actionBtns += `<a href="${safeUrl(it.permalink)}" target="_blank" rel="noopener noreferrer" class="btn btn-sm" style="text-decoration:none;">🔗 게시물 열기</a>`;
+    } else if (it.isManualCopyOnly) {
+      actionBtns += `<button class="btn btn-primary btn-sm" onclick="executeBoardPublish(${Number(it.id)}, true)">📋 서식 복사 + 글쓰기</button>`;
+    } else if (!isRunning) {
+      const dis = it.canPublishNow ? "" : "disabled";
+      const btnTitle = it.canPublishNow ? "공식 API 즉시 발행" : (it.blockReason || "한도/쿨다운 대기");
+      actionBtns += `<button class="btn btn-primary btn-sm" ${dis} title="${hubEsc(btnTitle)}" onclick="executeBoardPublish(${Number(it.id)}, false)">🚀 지금 발행</button>`;
+    }
+
+    if (it.canToggleAuto && !isPub) {
+      const autoLabel = it.autoPublish ? "⏰ 자동발행 ON" : "⏸ 자동발행 OFF";
+      const autoCls = it.autoPublish ? "btn btn-sm" : "btn btn-sm";
+      actionBtns += ` <button class="${autoCls}" onclick="toggleBoardAutoPublish(${Number(it.id)}, ${it.autoPublish ? "false" : "true"})">${autoLabel}</button>`;
+    }
+
+    const reasonHtml = (!isPub && !it.canPublishNow && !it.isManualCopyOnly && it.blockReason)
+      ? `<div class="text-muted" style="font-size:10px;margin-top:3px;">⏳ ${hubEsc(it.blockReason)}</div>`
+      : "";
+
+    return `
+      <div style="border:1px solid ${borderColor}; background:${bgColor}; padding:8px; margin-bottom:6px; font-size:11px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:4px; margin-bottom:3px;">
+          <div>${_chBadge(it.channel)} <span class="text-muted">${hubEsc(it.scheduledDate || "")}</span></div>
+          <strong>${hubEsc(it.statusLabel || it.status)}</strong>
+        </div>
+        <div style="font-weight:600; margin-bottom:5px; line-height:1.35;">${hubEsc(it.title)}</div>
+        <div style="display:flex; gap:4px; flex-wrap:wrap; align-items:center;">${actionBtns}</div>
+        ${reasonHtml}
+      </div>
+    `;
+  }
+
+  async function loadControlPublishBoard(showStatusMsg) {
+    const clockEl = document.getElementById("controlBoardClock");
+    if (showStatusMsg && clockEl) clockEl.textContent = "갱신 중...";
+    const res = await hubApi("/api/control/publish-board?limit=35", "GET");
+    if (!res.ok || !res.data || !res.data.ok) {
+      if (clockEl) clockEl.textContent = "불러오기 실패";
+      return;
+    }
+    const b = res.data;
+    hubState.publishBoard = b;
+    if (clockEl) {
+      const schedTag = b.schedulerRunning ? "자동스케줄 ON" : "스케줄 대기";
+      clockEl.textContent = `${(b.nowKst || "").slice(11, 19)} · ${schedTag}`;
+    }
+
+    const limBar = document.getElementById("controlPlatformLimitsBar");
+    if (limBar) {
+      limBar.innerHTML = (b.platforms || [])
+        .map((p) => {
+          const okDot = p.canUploadNow ? "🟢" : "🟡";
+          return `<div style="border:1px solid #e5e3dd; background:#fff; padding:5px 7px;">
+            <div><strong>${okDot} ${hubEsc(p.label || p.platform)}</strong></div>
+            <div class="text-muted">오늘 ${Number(p.todayUsed || 0)}/${Number(p.dailyLimit || 0)} · ${hubEsc(p.nextAllowedAt || "")}</div>
+          </div>`;
+        })
+        .join("");
+    }
+
+    const progBox = document.getElementById("controlInProgressBox");
+    if (progBox) {
+      const prog = b.inProgress || [];
+      if (!prog.length) {
+        progBox.innerHTML = '<div class="text-muted" style="font-size:11px;">🔄 현재 진행 중인 발행 작업 없음</div>';
+      } else {
+        progBox.innerHTML = prog
+          .map(
+            (j) => `<div style="border:1px solid #2563eb; background:#eff6ff; padding:7px; margin-bottom:4px; font-size:11px;">
+              <div><strong>🔄 발행 중:</strong> ${_chBadge(j.channel)} ${hubEsc(j.title)}</div>
+              <div class="text-muted">${hubEsc(j.stage || "")} (${hubEsc(j.startedAt || "")})</div>
+            </div>`
+          )
+          .join("");
+      }
+    }
+
+    const todayBox = document.getElementById("controlTodayQueueBox");
+    if (todayBox) {
+      const todayList = b.todayItems || [];
+      todayBox.innerHTML = todayList.length
+        ? todayList.map(_renderBoardCard).join("")
+        : '<div class="text-muted" style="font-size:11px;">오늘 날짜로 예약된 초안이 없습니다.</div>';
+    }
+
+    const upBox = document.getElementById("controlUpcomingQueueBox");
+    if (upBox) {
+      const upList = b.upcomingItems || [];
+      upBox.innerHTML = upList.length
+        ? upList.map(_renderBoardCard).join("")
+        : '<div class="text-muted" style="font-size:11px;">예정된 다음 일정이 없습니다.</div>';
+    }
+
+    const pubBox = document.getElementById("controlTodayPublishedBox");
+    if (pubBox) {
+      const pubs = b.todayPublished || [];
+      if (!pubs.length) {
+        pubBox.innerHTML = '<div class="text-muted" style="font-size:11px;">오늘 완료된 실발행 기록이 아직 없습니다.</div>';
+      } else {
+        pubBox.innerHTML = pubs
+          .map((lg) => {
+            const linkHtml = lg.permalink
+              ? ` · <a href="${safeUrl(lg.permalink)}" target="_blank" rel="noopener noreferrer">게시물 보기</a>`
+              : "";
+            return `<div style="border-bottom:1px solid #e5e3dd; padding:4px 0; font-size:11px;">
+              ${_chBadge(lg.channel)} <strong>${hubEsc(lg.status)}</strong> · ${hubEsc((lg.created_at || "").slice(11, 16))}${linkHtml}
+            </div>`;
+          })
+          .join("");
+      }
+    }
+  }
+
+  async function executeBoardPublish(draftId, isManualBlog) {
+    const replyEl = document.getElementById("controlLastReply");
+    if (!isManualBlog) {
+      if (!confirm(`초안 #${draftId}을(를) 공식 API로 지금 즉시 발행할까요?`)) return;
+    }
+    if (replyEl) replyEl.textContent = isManualBlog ? "📋 네이버 스마트에디터 서식 준비 중..." : `🔄 초안 #${draftId} 사진 보정 및 공식 API 발행 진행 중...`;
+    loadControlPublishBoard(false);
+
+    const res = await hubApi(`/api/control/publish-board/publish/${Number(draftId)}`, "POST", {});
+    const d = res.data || {};
+    if (d.manualOnly) {
+      try {
+        if (navigator.clipboard && window.ClipboardItem && d.richHtml) {
+          await navigator.clipboard.write([
+            new ClipboardItem({
+              "text/html": new Blob([d.richHtml], { type: "text/html" }),
+              "text/plain": new Blob([d.plainText || ""], { type: "text/plain" }),
+            }),
+          ]);
+        } else if (navigator.clipboard && d.plainText) {
+          await navigator.clipboard.writeText(d.plainText);
+        }
+      } catch (_e) {
+        // fallback ignored
+      }
+      if (d.writeUrl) window.open(d.writeUrl, "_blank", "noopener");
+      if (replyEl) replyEl.textContent = `📋 복사 완료! 네이버 글쓰기 창에서 Ctrl+V 후 사진 첨부하여 직접 [발행]해 주세요.`;
+    } else if (d.blocked) {
+      if (replyEl) replyEl.textContent = `⏳ 발행 보류: ${d.reason || "한도 또는 쿨다운 대기 중"}`;
+    } else if (res.ok && d.ok) {
+      if (replyEl) replyEl.textContent = `✅ ${d.message || "공식 API 발행 완료"} (${d.postId || ""})`;
+    } else {
+      if (replyEl) replyEl.textContent = `⚠️ 발행 실패: ${d.error || d.detail || "오류 확인 필요"}`;
+    }
+    await loadControlPublishBoard(false);
+    await loadControlLogs();
+  }
+
+  async function toggleBoardAutoPublish(draftId, enableBool) {
+    const replyEl = document.getElementById("controlLastReply");
+    const res = await hubApi(`/api/control/publish-board/toggle-auto/${Number(draftId)}`, "POST", { enabled: !!enableBool });
+    const d = res.data || {};
+    if (d.blocked) {
+      if (replyEl) replyEl.textContent = `🛑 ${d.error || "자동 발행 불가 채널"}`;
+    } else if (res.ok && d.ok) {
+      if (replyEl) replyEl.textContent = `✅ 초안 #${draftId} 자동 예약 발행: ${d.autoPublish ? "ON (예약일 자동 실행)" : "OFF"}`;
+    } else {
+      if (replyEl) replyEl.textContent = `⚠️ 설정 변경 실패: ${d.error || d.detail || ""}`;
+    }
+    await loadControlPublishBoard(false);
+  }
+
+  window.loadControlPublishBoard = loadControlPublishBoard;
+  window.executeBoardPublish = executeBoardPublish;
+  window.toggleBoardAutoPublish = toggleBoardAutoPublish;
 
   async function loadControlLogs() {
     const res = await hubApi("/api/control/logs?limit=15", "GET");
@@ -791,12 +1001,14 @@
       } else if (d.requiresApproval) {
         replyEl.textContent = `⏳ 승인 대기 등록 (${d.approvalId}): ${d.message || d.action}`;
       } else if (d.ok) {
-        replyEl.textContent = `✅ [${d.action}] 즉시 실행 완료`;
+        const okMsg = d.message || (d.data && d.data.message) || "";
+        replyEl.textContent = okMsg ? `✅ ${okMsg}` : `✅ [${d.action}] 즉시 실행 완료`;
       } else {
         replyEl.textContent = `⚠️ ${d.detail || d.message || "처리 실패"}`;
       }
     }
     await loadControlLogs();
+    await loadControlPublishBoard(false);
   }
 
   async function approveControlAction(approvalId) {
