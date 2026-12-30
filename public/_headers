@@ -44,3 +44,9 @@
   Cache-Control: public, max-age=3600
   Access-Control-Allow-Origin: *
   X-Robots-Tag: all
+
+/api/meta-catalog-feed.csv
+  Content-Type: text/csv; charset=utf-8
+  Cache-Control: public, max-age=3600
+  Access-Control-Allow-Origin: *
+  X-Robots-Tag: all

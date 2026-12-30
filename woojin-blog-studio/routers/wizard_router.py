@@ -17,8 +17,11 @@ from core.db import get_conn, write_tx
 from services.ai_bot_probe import probe_ai_bots
 from services.gsc_service import get_gsc_status, submit_sitemap_to_gsc
 from services.launch_wizard import (
+    CONNECTOR_XLSX_NAME,
+    CONNECTOR_XLSX_PATH,
     SMARTSTORE_XLSX_NAME,
     SMARTSTORE_XLSX_PATH,
+    generate_connector_excel,
     generate_smartstore_excel,
     get_sns_publish_queue,
     get_wizard_state,
@@ -46,9 +49,12 @@ class SnsFirstPublishRequest(BaseModel):
 
 
 @router.get("/api/geo/bot-probe")
-def api_geo_bot_probe(base_url: str = Query("https://woojin-total-housing.pages.dev")):
-    """Live HTTP GET probe across 8 AI/search User-Agents x 6 key URLs."""
-    return probe_ai_bots(base_url=base_url)
+def api_geo_bot_probe(
+    base_url: str = Query("https://woojin-total-housing.pages.dev"),
+    include_meta_muse: bool = Query(False),
+):
+    """Live HTTP GET probe across 8 (or 11 with Meta Muse) AI/search User-Agents x 6 key URLs."""
+    return probe_ai_bots(base_url=base_url, include_meta_muse=include_meta_muse)
 
 
 @router.get("/api/wizard/state")
@@ -70,6 +76,17 @@ def api_export_smartstore_xlsx():
     return FileResponse(
         path=str(path),
         filename=SMARTSTORE_XLSX_NAME,
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    )
+
+
+@router.get("/api/wizard/export-connector-xlsx")
+def api_export_connector_xlsx():
+    """Download 11번가/G마켓 (Meta Muse official connectors) formula-safe Excel workbook."""
+    path = generate_connector_excel(CONNECTOR_XLSX_PATH)
+    return FileResponse(
+        path=str(path),
+        filename=CONNECTOR_XLSX_NAME,
         media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
     )
 

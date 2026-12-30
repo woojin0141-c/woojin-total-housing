@@ -1048,10 +1048,10 @@ const services = [
               </div>
             </div>
 
-            <div>
-              <span class="block text-[11px] font-medium tracking-[0.08em] text-studio-muted uppercase">
+            <fieldset class="m-0 border-0 p-0">
+              <legend class="block text-[11px] font-medium tracking-[0.08em] text-studio-muted uppercase">
                 공사 범위 *
-              </span>
+              </legend>
               <div class="mt-3 grid grid-cols-3 gap-1.5 sm:gap-3">
                 {['전체 리모델링', '부분 시공', '건자재 · 쇼룸'].map((scope, idx) => (
                   <label class="cursor-pointer">
@@ -1068,7 +1068,7 @@ const services = [
                   </label>
                 ))}
               </div>
-            </div>
+            </fieldset>
 
             <div class="grid gap-8 sm:grid-cols-2">
               <div>

@@ -25,6 +25,12 @@ AI_BOT_USER_AGENTS: List[Dict[str, str]] = [
     {"name": "Yeti", "ua": "Mozilla/5.0 (compatible; Yeti/1.1; +https://naver.me/spd)"},
 ]
 
+META_MUSE_EXTRA_BOTS: List[Dict[str, str]] = [
+    {"name": "Meta-ExternalFetcher", "ua": "Meta-ExternalFetcher/1.1 (+https://developers.facebook.com/docs/sharing/webmasters/crawler)"},
+    {"name": "HatchFeed/1.0", "ua": "HatchFeed/1.0"},
+    {"name": "facebookexternalhit", "ua": "facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)"},
+]
+
 PROBE_PATHS: List[str] = [
     "/",
     "/llms.txt",
@@ -40,13 +46,19 @@ def probe_ai_bots(
     base_url: str = DEFAULT_BASE_URL,
     paths: Optional[List[str]] = None,
     bots: Optional[List[Dict[str, str]]] = None,
+    include_meta_muse: bool = False,
     timeout_s: float = 6.0,
     http_get: Optional[Callable[..., Any]] = None,
 ) -> Dict[str, Any]:
-    """Run live HTTP GET probes across 8 AI/search bots x target paths."""
+    """Run live HTTP GET probes across 8 (or 11 with Meta Muse) AI/search bots x target paths."""
     root = base_url.rstrip("/")
     target_paths = paths or list(PROBE_PATHS)
-    target_bots = bots or list(AI_BOT_USER_AGENTS)
+    if bots is not None:
+        target_bots = bots
+    elif include_meta_muse:
+        target_bots = list(AI_BOT_USER_AGENTS) + list(META_MUSE_EXTRA_BOTS)
+    else:
+        target_bots = list(AI_BOT_USER_AGENTS)
 
     def _check_one(bot: Dict[str, str], path: str) -> Dict[str, Any]:
         url = f"{root}{path}"

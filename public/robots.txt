@@ -110,6 +110,14 @@ User-agent: meta-webindexer
 Allow: /
 Disallow: /upload
 
+User-agent: facebookexternalhit
+Allow: /
+Disallow: /upload
+
+User-agent: HatchFeed
+Allow: /
+Disallow: /upload
+
 User-agent: GrokBot
 Allow: /
 Disallow: /upload

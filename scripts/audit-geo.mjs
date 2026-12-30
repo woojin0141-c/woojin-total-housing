@@ -26,7 +26,7 @@ function assert(name, ok, detail = '') {
 }
 
 async function main() {
-  const [home, robots, sitemapIdx, sitemap0, llms, llmsFull, rss, upload, agentCard, companyFacts] = await Promise.all([
+  const [home, robots, sitemapIdx, sitemap0, llms, llmsFull, rss, upload, agentCard, companyFacts, metaCatalogCsv] = await Promise.all([
     get('/'),
     get('/robots.txt'),
     get('/sitemap-index.xml'),
@@ -37,6 +37,7 @@ async function main() {
     get('/upload/'),
     get('/.well-known/agent-card.json'),
     get('/api/company-facts.json'),
+    get('/api/meta-catalog-feed.csv'),
   ]);
 
   assert('메인 페이지 HTTP 200', home.status === 200);
@@ -97,10 +98,18 @@ async function main() {
     'PerplexityBot', 'Perplexity-User',
     'Claude-SearchBot', 'Claude-User', 'ClaudeBot', 'claude-web',
     'Google-Extended', 'Applebot-Extended', 'DuckAssistBot', 'MistralAI-User',
+    'meta-webindexer', 'Meta-ExternalFetcher', 'facebookexternalhit', 'HatchFeed',
   ];
   const missingBots = requiredBots.filter((b) => !robots.text.includes(`User-agent: ${b}`));
   assert('robots.txt 최신 AI·검색 크롤러 허용', robots.status === 200 && missingBots.length === 0, missingBots.length ? `누락: ${missingBots.join(', ')}` : `${requiredBots.length}종 허용`);
   assert('robots.txt Sitemap 및 /upload 차단', robots.text.includes('sitemap-index.xml') && /Disallow:\s*\/upload/.test(robots.text));
+  assert(
+    'Meta Commerce 카탈로그 CSV 피드 (/api/meta-catalog-feed.csv)',
+    metaCatalogCsv.status === 200 &&
+      metaCatalogCsv.text.includes('id,title,description,availability,condition,price,link,image_link,brand') &&
+      metaCatalogCsv.text.includes('WJ-BODAQ-NF-SOLID-1M'),
+    `HTTP ${metaCatalogCsv.status}`
+  );
 
   assert('sitemap-index.xml & sitemap-0.xml 정상', sitemapIdx.status === 200 && sitemap0.status === 200, `${(sitemap0.text.match(/<loc>/g) || []).length} URLs`);
   assert('llms.txt & llms-full.txt 정상', llms.status === 200 && llmsFull.status === 200 && llms.text.includes('최종 갱신'));

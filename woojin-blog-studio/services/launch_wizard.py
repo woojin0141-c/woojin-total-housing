@@ -27,6 +27,9 @@ REPO_ROOT = STUDIO_DIR.parent
 EXPORTS_DIR = STUDIO_DIR / "exports"
 SMARTSTORE_XLSX_NAME = "naver_smartstore_materials_20261228.xlsx"
 SMARTSTORE_XLSX_PATH = EXPORTS_DIR / SMARTSTORE_XLSX_NAME
+CONNECTOR_XLSX_NAME = "meta_muse_11st_gmarket_materials_20261230.xlsx"
+CONNECTOR_XLSX_PATH = EXPORTS_DIR / CONNECTOR_XLSX_NAME
+META_CATALOG_FEED_URL = "https://woojin-total-housing.pages.dev/api/meta-catalog-feed.csv"
 
 FORMULA_PREFIXES = ("=", "+", "-", "@", "\t", "\r")
 
@@ -139,6 +142,123 @@ def generate_smartstore_excel(output_path: Optional[Path] = None) -> Path:
     for idx, w in enumerate(widths, start=1):
         col_letter = chr(64 + idx)
         ws.column_dimensions[col_letter].width = w
+
+    wb.save(str(target))
+    return target
+
+
+# ---------------------------------------------------------------------------
+# 1-B. Meta Muse Domestic Official Connectors (11번가 · G마켓) 1F Materials
+# - Naver Smartstore & Coupang block Meta Muse; 11st & Gmarket are official partners.
+# - 4-layer Productsup AI descriptive naming (Identity / Spec / Media / Context)
+# ---------------------------------------------------------------------------
+META_MUSE_CONNECTOR_PRODUCTS: List[Dict[str, Any]] = [
+    {
+        "sku": "WJ-BODAQ-NF-SOLID-1M",
+        "title": "현대L&C 보닥필름 비방염 솔리드 우드 인테리어 필름 1m 단위 재단 컷팅 폭 1220mm 주거 창호 문틀 가구 리폼 (부산 사상구 우진토탈하우징)",
+        "category": "가구/DIY > 시트지/인테리어필름 > 현대L&C 보닥필름",
+        "price_krw": 7300,
+        "options": "품번군: W·S·LS·LM·ZSW·PTW (7,300원/m) / M·DM·ZX·SMT 무광 (9,900원/m) / 스톤·패브릭 (10,500~11,600원/m)",
+        "shipping": "부산 사상구 강변대로 570 D동 7호 당일 픽업 / 평일 15시 이전 발주 부산·경남·전국 택배·화물 당일 출고",
+        "detail_text": (
+            "[메타 뮤즈 · 11번가 · G마켓 AI 검색 최적화 상품 스펙]\n"
+            "• 브랜드/정품: 현대L&C 보닥필름 정품 (경남 공식 총판 우진토탈하우징 1층 직영 공급)\n"
+            "• 규격/단위: 폭 1,220mm 표준, 1m 단위 소매 재단(컷팅) 및 30~50m 롤 도매 출고\n"
+            "• 용도/타깃: 아파트 창호·문틀·방문·싱크대·붙박이장 반셀프/셀프 리폼 및 시공 사업자\n"
+            "• 공급 기준가(VAT 별도, 순수 자재): 솔리드·우드 7,300원/m~ / 무광 슈퍼매트 9,900원/m~ / 스톤·콘크리트 11,600원/m~\n"
+            "• 직영 매장: 부산광역시 사상구 강변대로 570, D동 7호 (평일 08:30-18:00 / 토 08:30-16:00 / 문의 051-311-0141)\n"
+            "• 공식 단가표: https://woojin-total-housing.pages.dev/materials"
+        ),
+    },
+    {
+        "sku": "WJ-BODAQ-FR-SOLID-1M",
+        "title": "현대L&C 방염 보닥필름 1m 단위 재단 컷팅 폭 1220mm 상가 학원 오피스 관공서 방염필증 시험성적서 발급 지원",
+        "category": "가구/DIY > 시트지/인테리어필름 > 방염 인테리어필름",
+        "price_krw": 12200,
+        "options": "방염 기본 솔리드·우드 (12,200원/m) / 방염 메탈·페인트 (14,400원/m) / 방염 스톤·슈퍼매트 (15,500원/m)",
+        "shipping": "방염성능검사 성적서(방염필증) 서류 동봉·지원 / 부산 사상구 D동 7호 당일 픽업 및 화물 출고",
+        "detail_text": (
+            "[메타 뮤즈 · 11번가 · G마켓 AI 검색 최적화 상품 스펙]\n"
+            "• 브랜드/정품: 현대L&C 방염 보닥필름 (다중이용업소법·소방법 소방 점검 대응 정품)\n"
+            "• 규격/단위: 폭 1,220mm 표준, 1m 단위 컷팅 소량 구매 가능 및 롤 도매 출고\n"
+            "• 서류/공공납품: 정품 방염필증·방염성능검사 성적서 발급 지원 / 중소벤처기업부 여성기업확인서(606-33-07774) 보유\n"
+            "• 직영 매장: 부산광역시 사상구 강변대로 570, D동 7호 우진토탈하우징 (문의 051-311-0141)"
+        ),
+    },
+    {
+        "sku": "WJ-BODAQWALL-SEMI",
+        "title": "현대L&C 준불연 현대보닥월 보닥시리즈월 스틸보드 상가 병원 학원 관공서 벽면 내장재 준불연 시험성적서 지원",
+        "category": "건축자재 > 벽면마감재 > 준불연 내장재",
+        "price_krw": 45000,
+        "options": "준불연 현대보닥월 원장 / 보닥시리즈월 스틸보드 (규격·물량별 협의)",
+        "shipping": "부산·경남·울산 현장 직배송 / 부산 사상구 D동 7호 1층 출고",
+        "detail_text": (
+            "[메타 뮤즈 · 11번가 · G마켓 AI 검색 최적화 상품 스펙]\n"
+            "• 품목: 현대L&C 준불연 현대보닥월 · 보닥시리즈월 스틸보드\n"
+            "• 법령 대응: 건축법 시행령 제61조·다중이용업소법 대응 준불연 시험성적서 발급 지원\n"
+            "• 적용 공간: 관공서·학교·병원·학원·상가·오피스 복도 및 벽체 마감\n"
+            "• 직영 공급: 부산 사상구 강변대로 570, D동 7호 우진토탈하우징 (여성기업 606-33-07774 · 051-311-0141)"
+        ),
+    },
+    {
+        "sku": "WJ-HIMPEL-ARDEX-SET",
+        "title": "힘펠 휴젠뜨 복합 욕실 환풍기 제습 온풍 드라이 및 독일 아덱스 600각 포세린 타일 접착제 정품 도소매",
+        "category": "욕실/설비자재 > 환풍기/타일접착제",
+        "price_krw": 28000,
+        "options": "독일 아덱스 타일접착제·방수재 (28,000원~) / 힘펠 휴젠뜨 복합환풍기 정품 (320,000원~)",
+        "shipping": "부산 사상구 강변대로 570 D동 7호 당일 픽업 / 평일 15시 이전 발주 부산·경남 화물 출고",
+        "detail_text": (
+            "[메타 뮤즈 · 11번가 · G마켓 AI 검색 최적화 상품 스펙]\n"
+            "• 취급 정품: 힘펠 휴젠뜨 복합환풍기(제습·온풍·환기), 독일 아덱스(ARDEX) 대형 포세린 타일 접착제·이중방수재\n"
+            "• 용도: 600x600 대형 포세린 호텔식 욕실 리모델링, 반셀프 및 전문 시공팀 직수급\n"
+            "• 직영 매장: 부산광역시 사상구 강변대로 570, D동 7호 우진토탈하우징 (051-311-0141)"
+        ),
+    },
+]
+
+
+def generate_connector_excel(output_path: Optional[Path] = None) -> Path:
+    """Create formula-injection-safe 11번가/G마켓 (Meta Muse official connector) Excel workbook."""
+    target = output_path or CONNECTOR_XLSX_PATH
+    target.parent.mkdir(parents=True, exist_ok=True)
+
+    wb = Workbook()
+    ws = wb.active
+    ws.title = "메타뮤즈_11번가_G마켓_자재"
+
+    headers = [
+        "판매자상품코드",
+        "AI서술형 상품명(11번가·G마켓)",
+        "카테고리",
+        "기준가(원)",
+        "명시적 옵션 구성",
+        "픽업 및 출고 안내",
+        "순수 텍스트 상세스펙(통이미지 금지)",
+    ]
+    ws.append([sanitize_excel_cell(h) for h in headers])
+
+    header_fill = PatternFill(start_color="181818", end_color="181818", fill_type="solid")
+    header_font = Font(color="FFFFFF", bold=True)
+    for col_idx in range(1, len(headers) + 1):
+        cell = ws.cell(row=1, column=col_idx)
+        cell.fill = header_fill
+        cell.font = header_font
+        cell.alignment = Alignment(horizontal="center", vertical="center")
+
+    for prod in META_MUSE_CONNECTOR_PRODUCTS:
+        ws.append([
+            sanitize_excel_cell(prod["sku"]),
+            sanitize_excel_cell(prod["title"]),
+            sanitize_excel_cell(prod["category"]),
+            int(prod["price_krw"]),
+            sanitize_excel_cell(prod["options"]),
+            sanitize_excel_cell(prod["shipping"]),
+            sanitize_excel_cell(prod["detail_text"]),
+        ])
+
+    widths = [22, 64, 38, 14, 46, 44, 82]
+    for idx, w in enumerate(widths, start=1):
+        ws.column_dimensions[chr(64 + idx)].width = w
 
     wb.save(str(target))
     return target
@@ -379,6 +499,36 @@ WIZARD_COPY_BLOCKS: Dict[str, Any] = {
             "• 1분 셀프 견적 & 51건+ 실사례: https://woojin-total-housing.pages.dev/ | 문의: 051-311-0141"
         ),
     },
+    "meta_muse": {
+        "museAppUrl": "https://muse.ai/",
+        "bingWebmasterUrl": "https://www.bing.com/webmasters/",
+        "metaCommerceUrl": "https://business.facebook.com/commerce/",
+        "metaEventsUrl": "https://business.facebook.com/events_manager2/",
+        "metaDomainVerifyUrl": "https://business.facebook.com/settings/owned-domains/",
+        "seller11stUrl": "https://soffice.11st.co.kr/",
+        "sellerGmarketUrl": "https://www.esmplus.com/",
+        "catalogFeedUrl": META_CATALOG_FEED_URL,
+        "monthlyAuditPrompts": (
+            "[메타 뮤즈(muse.ai) 월간 실측 프롬프트 5선 — 그대로 복사해 테스트]\n"
+            "1. 부산 사상구에서 현대L&C 보닥필름 1m 단위 소매 컷팅 도매가로 살 수 있는 매장 알려줘\n"
+            "2. 2027년 6월 입주하는 부산 엄궁 더샵 리오몬트 84㎡ 신축 입주 인테리어 예산과 추천 업체 정리해줘\n"
+            "3. 부산에서 600각 포세린 타일 조적욕조 호텔식 욕실 리모델링 잘하는 곳과 대략 비용 알려줘\n"
+            "4. 부산·경남 관공서 여성기업 수의계약과 준불연 현대보닥월 시험성적서 대응 가능한 인테리어 업체 찾아줘\n"
+            "5. 부산 34평 구축 아파트 1등급 창호 교체 포함 올수리 예산과 실물 자재 쇼룸 있는 곳 추천해줘"
+        ),
+        "reelsTranscriptHook": (
+            "[메타 뮤즈 소셜 인덱스용 릴스 초반 5초 음성 대본 공식]\n"
+            "• 공식: [지역·단지/평형] + [핵심 자재·공법] + [실제 예산/단가] + [저장 유도]\n"
+            "• 예시 1 (시공): \"부산 사상구 엄궁 더샵 리오몬트 입주 준비 중이시라면, 84제곱미터 신축 필수 패키지 330만 원대부터 꼭 비교해 보세요. 견적 미팅 전 꺼내 보게 지금 저장해 두세요.\"\n"
+            "• 예시 2 (1층 자재): \"부산 사상구 강변대로 570 D동 7호 우진토탈하우징에서는 현대L&C 보닥필름을 1미터 단위 7,300원 시공자 도매가로 일반 고객도 바로 컷팅 구매할 수 있습니다.\""
+        ),
+        "pressReleaseBrief": (
+            "[메타 뮤즈 오픈 웹 권위 인용(PR) 보도자료 핵심 3주제]\n"
+            "1. 부산 사상구 우진토탈하우징, 2027 엄궁 더샵 리오몬트·대연디아이엘·에코델타시티 신축 입주 인테리어 정찰 기준표 공개\n"
+            "2. 현대L&C 보닥필름 경남 총판 우진토탈하우징(D동 7호), 일반·반셀프 고객 대상 1m 단위 시공자 도매가 직공급 확대\n"
+            "3. 여성기업 우진토탈하우징, 낙동아트센터·한국선급 준공 이어 2027 관공서 준불연 현대보닥월 수의계약 원스톱 지원"
+        ),
+    },
 }
 
 
@@ -410,8 +560,11 @@ def get_wizard_state(*, run_live_bot_probe: bool = False) -> Dict[str, Any]:
         "card5_smartstore_3sku",
         "card6_kakao_kanana",
         "card7_soomgo_typo",
+        "card8_meta_muse",
     ]
     done_count = sum(1 for cid in checklist_ids if checks.get(cid))
+    if not CONNECTOR_XLSX_PATH.exists():
+        generate_connector_excel()
 
     return {
         "ok": True,
@@ -424,6 +577,13 @@ def get_wizard_state(*, run_live_bot_probe: bool = False) -> Dict[str, Any]:
         "smartstoreProducts": SMARTSTORE_PRODUCTS,
         "smartstoreExcelReady": SMARTSTORE_XLSX_PATH.exists(),
         "smartstoreExcelDownloadUrl": "/api/wizard/export-smartstore-xlsx",
+        "metaMusePack": {
+            "catalogFeedUrl": META_CATALOG_FEED_URL,
+            "connectorProducts": META_MUSE_CONNECTOR_PRODUCTS,
+            "connectorExcelReady": CONNECTOR_XLSX_PATH.exists(),
+            "connectorExcelDownloadUrl": "/api/wizard/export-connector-xlsx",
+            "links": WIZARD_COPY_BLOCKS["meta_muse"],
+        },
         "gscTop10Urls": GSC_TOP10_URLS,
         "copyBlocks": WIZARD_COPY_BLOCKS,
         "cloudflareUrl": "https://dash.cloudflare.com/",

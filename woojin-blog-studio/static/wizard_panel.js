@@ -104,9 +104,9 @@
 
   window.__wizardProbeBots = async function () {
     const box = document.getElementById('wizardBotProbeResult');
-    if (box) box.textContent = '🔄 8종 AI 봇 × 6개 실서버 URL 접속 실측 중... (약 5초)';
+    if (box) box.textContent = '🔄 11종 AI 봇(메타 뮤즈 HatchFeed 포함) × 6개 실서버 URL 접속 실측 중... (약 6초)';
     try {
-      const r = await fetch('/api/geo/bot-probe');
+      const r = await fetch('/api/geo/bot-probe?include_meta_muse=true');
       const d = await r.json();
       renderBotProbe(d);
       showWizardToast(`✅ AI 봇 실측 완료: ${d.passedChecks}/${d.totalChecks} HTTP 200 통과`);
@@ -223,14 +223,14 @@
               <div style="max-height:110px;overflow-y:auto;">${gscButtons}</div>
             </div>
 
-            <!-- 카드 3: Cloudflare 8종 AI 봇 관제 -->
+            <!-- 카드 3: Cloudflare 11종 AI 봇 관제 (메타 뮤즈 포함) -->
             <div style="background:#fff;border:1px solid #E5E3DD;padding:12px;">
-              <div style="display:flex;justify-content:space-between;align-items:center;"><strong>카드 3. Cloudflare 8종 AI 크롤러 실측</strong>${chk('card3_cf_bots', '완료')}</div>
+              <div style="display:flex;justify-content:space-between;align-items:center;"><strong>카드 3. Cloudflare 11종 AI 크롤러 실측 (메타 뮤즈 포함)</strong>${chk('card3_cf_bots', '완료')}</div>
               <div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap;">
-                <button type="button" class="btn-primary" style="font-size:12px;padding:5px 10px;" onclick="window.__wizardProbeBots()">🔄 지금 AI 봇 8종 재측정</button>
+                <button type="button" class="btn-primary" style="font-size:12px;padding:5px 10px;" onclick="window.__wizardProbeBots()">🔄 지금 AI 봇 11종 재측정</button>
                 <a href="${safeUrl(data.cloudflareUrl)}" target="_blank" rel="noopener" class="btn-secondary" style="font-size:12px;padding:5px 10px;text-decoration:none;">🔗 Cloudflare AI Crawl Control</a>
               </div>
-              <div id="wizardBotProbeResult" style="font-size:11px;color:#666;margin-top:6px;">[재측정] 버튼을 누르면 8종 봇 × 6개 URL을 즉시 실측합니다.</div>
+              <div id="wizardBotProbeResult" style="font-size:11px;color:#666;margin-top:6px;">[재측정] 버튼을 누르면 11종 봇(meta-webindexer·HatchFeed·Meta-ExternalFetcher 포함) × 6개 URL을 즉시 실측합니다.</div>
             </div>
 
             <!-- 카드 4: 네이버 스마트플레이스 무료 예약 & 버드 -->
@@ -265,6 +265,22 @@
               <div style="display:flex;justify-content:space-between;align-items:center;"><strong>카드 7. 숨고 SAMSUMG 오타 교정 &amp; 엔티티 분리</strong>${chk('card7_soomgo_typo', '완료')}</div>
               <p style="font-size:11px;color:#666;margin:6px 0;">SAMSUMG → 삼성전자 교정 + 목포/서울 동명이인 분리 표준 소개문</p>
               <button type="button" class="btn-primary" style="font-size:12px;padding:6px 10px;" onclick="window.__wizardCopyOpen(${JSON.stringify((cb.soomgo_profile && cb.soomgo_profile.cleanIntro) || '')}, ${JSON.stringify((cb.soomgo_profile && cb.soomgo_profile.editUrl) || '')}, '숨고 표준 소개문')">📋 숨고 표준 소개문 복사 + 숨고 열기</button>
+            </div>
+
+            <!-- 카드 8: 메타 뮤즈(Meta Muse) 노출 개통 원클릭 패키지 -->
+            <div style="background:#fff;border:2px solid #181818;padding:12px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;"><strong>카드 8. 🟣 메타 뮤즈(Meta Muse) 노출 개통 패키지</strong>${chk('card8_meta_muse', '완료')}</div>
+              <p style="font-size:11px;color:#555;margin:6px 0;">Bing 색인 · 메타 카탈로그 CSV 피드 · 11번가/G마켓 공식 커넥터 · Meta Pixel(2027.03.31 대비)</p>
+              <div style="display:flex;flex-wrap:wrap;gap:4px;">
+                <a href="${safeUrl((data.metaMusePack && data.metaMusePack.connectorExcelDownloadUrl) || '/api/wizard/export-connector-xlsx')}" class="btn-primary" style="display:inline-block;font-size:11px;padding:5px 9px;text-decoration:none;">📥 11번가·G마켓 자재 엑셀 다운로드</a>
+                <button type="button" class="btn-secondary" style="font-size:11px;padding:5px 8px;" onclick="window.__wizardCopyOpen(${JSON.stringify((cb.meta_muse && cb.meta_muse.catalogFeedUrl) || '')}, ${JSON.stringify((cb.meta_muse && cb.meta_muse.metaCommerceUrl) || '')}, '메타 카탈로그 피드 URL')">📋 카탈로그 피드 복사 + 커머스 관리자</button>
+                <button type="button" class="btn-secondary" style="font-size:11px;padding:5px 8px;" onclick="window.__wizardCopyOpen('https://woojin-total-housing.pages.dev/sitemap-index.xml', ${JSON.stringify((cb.meta_muse && cb.meta_muse.bingWebmasterUrl) || '')}, 'Bing 사이트맵')">📋 사이트맵 복사 + Bing 웹마스터</button>
+                <a href="${safeUrl((cb.meta_muse && cb.meta_muse.metaEventsUrl) || 'https://business.facebook.com/events_manager2/')}" target="_blank" rel="noopener" class="btn-secondary" style="font-size:11px;padding:5px 8px;text-decoration:none;">🔗 Meta Pixel 발급</a>
+                <a href="${safeUrl((cb.meta_muse && cb.meta_muse.metaDomainVerifyUrl) || 'https://business.facebook.com/settings/owned-domains/')}" target="_blank" rel="noopener" class="btn-secondary" style="font-size:11px;padding:5px 8px;text-decoration:none;">🔗 메타 도메인 인증</a>
+                <button type="button" class="btn-secondary" style="font-size:11px;padding:5px 8px;" onclick="window.__wizardCopyOpen(${JSON.stringify((cb.meta_muse && cb.meta_muse.monthlyAuditPrompts) || '')}, ${JSON.stringify((cb.meta_muse && cb.meta_muse.museAppUrl) || '')}, '메타 뮤즈 월간 실측 5선')">📋 뮤즈 실측 5선 복사 + muse.ai</button>
+                <button type="button" class="btn-secondary" style="font-size:11px;padding:5px 8px;" onclick="window.__wizardCopyOpen(${JSON.stringify((cb.meta_muse && cb.meta_muse.reelsTranscriptHook) || '')}, '', '릴스 5초 음성 대본 공식')">📋 릴스 음성 훅 복사</button>
+                <button type="button" class="btn-secondary" style="font-size:11px;padding:5px 8px;" onclick="window.__wizardCopyOpen(${JSON.stringify((cb.meta_muse && cb.meta_muse.pressReleaseBrief) || '')}, '', '언론 보도자료 3주제')">📋 보도자료 3주제 복사</button>
+              </div>
             </div>
           </div>
         </div>`;
