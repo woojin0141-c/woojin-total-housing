@@ -218,7 +218,11 @@ def run_auto_generate_and_publish(
     5) Mark manual channels (`blog`, `gbp`, `geo`) as `READY_FOR_1CLICK` with attached photo paths.
     """
     from services.ai_writing_studio import generate_multi_channel_draft, save_ai_draft
-    from services.oneclick_publisher import check_channel_cooldown, execute_channel_publish
+    from services.oneclick_publisher import (
+        build_naver_blog_rich_html,
+        check_channel_cooldown,
+        execute_channel_publish,
+    )
     from services.project_media_resolver import resolve_project_media
 
     target_channels = list(channels or ["instagram", "facebook", "blog", "gbp"])
@@ -262,6 +266,7 @@ def run_auto_generate_and_publish(
     ready_for_1click: Dict[str, Dict[str, Any]] = {}
     blocked: Dict[str, Dict[str, Any]] = {}
     scheduled: Dict[str, Dict[str, Any]] = {}
+    channels_payload: Dict[str, Dict[str, Any]] = {}
 
     pub_executor = publish_fn or execute_channel_publish
     cd_checker = cooldown_fn or check_channel_cooldown
@@ -291,6 +296,19 @@ def run_auto_generate_and_publish(
         draft_id = int(sv.get("id") or (sv.get("item") or {}).get("id") or 0)
         if draft_id > 0:
             saved_draft_ids[ch_name] = draft_id
+
+        ch_entry: Dict[str, Any] = {
+            "draftId": draft_id,
+            "title": q_res["title"],
+            "body": q_res["body"],
+            "tags": q_res["tags"],
+            "quality": q_res["gate"],
+        }
+        if ch_name == "blog":
+            ch_entry["richHtml"] = build_naver_blog_rich_html(
+                q_res["title"], q_res["body"], q_res["tags"]
+            )
+        channels_payload[ch_name] = ch_entry
 
         if not q_res["passed"]:
             blocked[ch_name] = {
@@ -385,6 +403,7 @@ def run_auto_generate_and_publish(
         "projectSlug": matched_slug,
         "topic": topic,
         "usedEngine": used_engine,
+        "channels": channels_payload,
         "media": {
             "ok": media.get("ok"),
             "public_image_url": pub_img_url,
