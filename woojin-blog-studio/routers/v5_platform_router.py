@@ -470,3 +470,29 @@ def api_v5_daangn_configure(req: DaangnConfigureRequest):
         "connectionTest": test_res,
         "status": get_daangn_status(),
     }
+
+
+@router.get("/api/v5/cloud/status")
+def api_v5_cloud_status():
+    """Return Option A 24/7 Cloud readiness (Oracle ARM scripts, Cloudflare R2, Drive DB backup)."""
+    from services.drive_media_and_backup import DRIVE_TOKEN_PATH
+    from services.r2_media_uploader import get_r2_status
+
+    repo_root = Path(STUDIO_DIR).parent
+    installer = repo_root / "deploy" / "oracle-arm" / "install_woojin_oracle.sh"
+    return {
+        "ok": True,
+        "plan": "Option A (Oracle Cloud ARM + Google Drive + GitHub + Cloudflare R2/Tunnel)",
+        "installerReady": installer.is_file(),
+        "driveBackupTokenReady": DRIVE_TOKEN_PATH.is_file(),
+        "r2": get_r2_status(),
+        "publicIpv4": _detect_public_ipv4(),
+    }
+
+
+@router.post("/api/v5/cloud/backup-db-drive")
+def api_v5_cloud_backup_db_drive():
+    """Trigger immediate online SQLite backup to Google Drive (`우진_DB_자동백업`)."""
+    from services.drive_media_and_backup import backup_studio_db_to_drive
+
+    return backup_studio_db_to_drive()
