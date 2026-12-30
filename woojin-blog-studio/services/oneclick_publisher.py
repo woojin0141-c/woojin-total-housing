@@ -400,6 +400,16 @@ def execute_channel_publish(
         # Strip unclickable raw URLs from Instagram captions (direct users to profile bio link)
         effective_body = preserve_newlines_clean(_URL_RE.sub("", effective_body))
 
+    # Empty-body hard guard for SNS channels (prevents photo-only blank posts!)
+    if ch in ("instagram", "facebook") and len(effective_body.strip()) < 10:
+        _record_publish_audit(ch, "BLOCKED_EMPTY_BODY", project_slug=project_slug, detail={"length": len(effective_body.strip())})
+        return {
+            "ok": False,
+            "blocked": True,
+            "reason": "BLOCKED_EMPTY_BODY",
+            "message": "게시글 본문이 비어 있어 발행을 차단했습니다. 먼저 [✨ 6채널 원고 1클릭 생성]을 실행하거나 본문(10자 이상)을 입력해 주세요.",
+        }
+
     # Wall-of-text guard for SNS channels (200+ chars with <2 paragraph breaks)
     if ch in ("instagram", "facebook"):
         readability = analyze_ai_smell_and_readability(effective_body, channel=ch)

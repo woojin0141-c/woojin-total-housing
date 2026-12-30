@@ -80,6 +80,8 @@ class FacebookCollector:
                 "message": ".env에 META_FB_PAGE_ACCESS_TOKEN(또는 META_GRAPH_ACCESS_TOKEN)을 설정해 주세요.",
             }
         cleaned, _, legacy_found = _normalize_with_ssot(message)
+        if not (cleaned or "").strip():
+            return {"ok": False, "blocked": True, "reason": "EMPTY_MESSAGE", "message": "페이스북 게시물 본문(message)이 비어 있어 발행을 차단했습니다."}
         if legacy_found:
             return {"ok": False, "blocked": True, "message": f"구 매장 표기({', '.join(legacy_found)}) 차단"}
         try:
@@ -118,6 +120,8 @@ class FacebookCollector:
             return {"ok": False, "needsToken": True, "message": ".env에 META_FB_PAGE_ACCESS_TOKEN을 설정해 주세요."}
 
         cleaned, _, legacy_found = _normalize_with_ssot(message)
+        if not (cleaned or "").strip():
+            return {"ok": False, "blocked": True, "reason": "EMPTY_MESSAGE", "message": "페이스북 게시물 본문(message)이 비어 있어 발행을 차단했습니다."}
         if legacy_found:
             return {"ok": False, "blocked": True, "message": f"구 매장 표기({', '.join(legacy_found)}) 차단"}
 

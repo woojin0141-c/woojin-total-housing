@@ -477,9 +477,13 @@
           ? `<img src="${safeUrl(d.image_url)}" alt="썸네일" style="width:42px; height:42px; object-fit:cover; border:1px solid #e5e3dd;" />`
           : '<span class="text-muted">-</span>';
         const canApiPub = d.channel === "facebook" || d.channel === "instagram";
+        const isBlog = d.channel === "blog";
         const pubBtn = canApiPub
           ? `<button class="btn btn-primary btn-sm" onclick="hubPublishDraftNow(${Number(d.id)})">🚀 사진 포함 즉시 발행</button>`
-          : `<span class="text-muted">수동 복사</span>`;
+          : isBlog
+            ? `<button class="btn btn-primary btn-sm" onclick="hubLoadAndCopyVaultBlog(${Number(d.id)}, false)">📋 바로 서식 복사</button>
+               <button class="btn btn-sm" onclick="hubLoadAndCopyVaultBlog(${Number(d.id)}, true)">⬆️ 편집창 불러오기</button>`
+            : `<button class="btn btn-sm" onclick="hubLoadAndCopyVaultBlog(${Number(d.id)}, true)">⬆️ 불러오기</button>`;
         return `
           <tr>
             <td>#${Number(d.id)}</td>
@@ -564,8 +568,26 @@
         const pubKeys = Object.keys(ad.published || {});
         const schedKeys = Object.keys(ad.scheduled || {});
         const readyKeys = Object.keys(ad.readyFor1Click || {});
+        if (ad.channels && Object.keys(ad.channels).length) {
+          hubState.channels = Object.assign({}, hubState.channels || {}, ad.channels);
+        }
+        renderHubChannelCards();
+        // Annotate auto-published / scheduled status directly on each channel card
+        Object.entries(ad.published || {}).forEach(([chKey, info]) => {
+          const el = document.getElementById("hubCardMsg_" + chKey);
+          if (el) {
+            const link = (info && info.permalink) ? ` (${info.permalink})` : "";
+            el.textContent = `✔ 자동 발행 완료${link}`;
+          }
+        });
+        Object.entries(ad.scheduled || {}).forEach(([chKey, info]) => {
+          const el = document.getElementById("hubCardMsg_" + chKey);
+          if (el) {
+            el.textContent = `⏳ 다음 슬롯 예약 (${(info && info.nextSlotAt) || "내일"})`;
+          }
+        });
         showHubNotice(
-          `✔ 자동발행 완료! 발행=${pubKeys.join(",") || "없음"} · 다음슬롯예약=${schedKeys.join(",") || "없음"} · 1클릭대기=${readyKeys.join(",") || "없음"}`,
+          `✔ 자동 생성·발행 완료! 발행=${pubKeys.join(",") || "없음"} · 예약=${schedKeys.join(",") || "없음"} · 블로그/GBP 복사 준비 완료`,
           "ok"
         );
         loadHubDraftsVault();
@@ -633,8 +655,9 @@
       if (meta.mode === "manual_rich_copy") {
         actionBtns = `
           <div style="display:flex; gap:6px; flex-wrap:wrap;">
-            <button class="btn btn-primary btn-sm" onclick="hubCopyBlogAndOpen(true)">📋 블로그 서식 복사 + 사진폴더·글쓰기 열기</button>
-            <button class="btn btn-sm" onclick="hubCopyBlogAndOpen(false)">📄 서식만 복사</button>
+            <button class="btn btn-primary btn-sm" onclick="hubCopyBlogAndOpen(true)">📋 본문 서식 복사 + 글쓰기 열기</button>
+            <button class="btn btn-sm" onclick="hubCopyBlogTitle()">📌 제목만 복사</button>
+            <button class="btn btn-sm" onclick="hubCopyBlogAndOpen(false)">📄 본문 서식만 복사</button>
           </div>
         `;
       } else if (meta.mode === "api_publish") {
@@ -685,13 +708,71 @@
     }).join("");
   }
 
+  async function hubCopyBlogTitle() {
+    const blog = hubState.channels.blog || {};
+    const msgEl = document.getElementById("hubCardMsg_blog");
+    const title = (blog.title || (document.getElementById("hubTopicInput") || {}).value || "").trim();
+    if (!title) {
+      if (msgEl) msgEl.textContent = "⚠️ 복사할 블로그 제목이 없습니다. 먼저 원고를 생성해 주세요.";
+      return;
+    }
+    const copyRes = await copyRichHtmlAsync("", title);
+    if (msgEl) {
+      msgEl.textContent = copyRes.ok
+        ? `📌 제목 복사 완료! 스마트에디터 [제목] 칸에 Ctrl+V 하세요: "${title}"`
+        : "⚠️ 제목 복사에 실패했습니다.";
+    }
+  }
+
+  async function hubLoadAndCopyVaultBlog(draftId, loadOnly = false) {
+    const found = (hubState.vaultItems || []).find((x) => Number(x.id) === Number(draftId));
+    if (!found) {
+      showHubNotice("보관함에서 해당 초안을 찾지 못했습니다.", "error");
+      return;
+    }
+    const ch = found.channel || "blog";
+    const tags = Array.isArray(found.tags) ? found.tags : [];
+    hubState.channels[ch] = {
+      draftId: found.id,
+      title: found.title || found.topic || "",
+      body: found.body || "",
+      tags,
+      quality: found.quality || { passed: true },
+    };
+    renderHubChannelCards();
+    if (loadOnly) {
+      showHubNotice(`✔ 보관함 #${draftId} (${ch}) 초안을 편집창으로 불러왔습니다.`, "ok");
+      const el = document.getElementById("hubBody_" + ch);
+      if (el) el.scrollIntoView({ behavior: "smooth", block: "center" });
+      return;
+    }
+    await hubCopyBlogAndOpen(false);
+  }
+
   // Naver Blog Rich HTML copy -> (await clipboard BEFORE window.open!) -> local folder -> Naver write page
   async function hubCopyBlogAndOpen(openWriteTab = true) {
     const blog = hubState.channels.blog || {};
     const bodyEl = document.getElementById("hubBody_blog");
     const msgEl = document.getElementById("hubCardMsg_blog");
-    const plainBody = (bodyEl ? bodyEl.value : blog.body || "").trim();
-    const title = (blog.title || (document.getElementById("hubTopicInput") || {}).value || "").trim();
+    let plainBody = (bodyEl ? bodyEl.value : blog.body || "").trim();
+    let title = (blog.title || (document.getElementById("hubTopicInput") || {}).value || "").trim();
+
+    // Smart auto-recovery: if textarea is empty, automatically load the latest saved blog draft from vault!
+    if (!plainBody && Array.isArray(hubState.vaultItems)) {
+      const latestBlog = hubState.vaultItems.find((x) => x.channel === "blog" && String(x.body || "").trim());
+      if (latestBlog) {
+        plainBody = String(latestBlog.body || "").trim();
+        title = title || String(latestBlog.title || latestBlog.topic || "").trim();
+        hubState.channels.blog = {
+          draftId: latestBlog.id,
+          title,
+          body: plainBody,
+          tags: Array.isArray(latestBlog.tags) ? latestBlog.tags : [],
+          quality: latestBlog.quality || { passed: true },
+        };
+        if (bodyEl) bodyEl.value = plainBody;
+      }
+    }
 
     if (!plainBody) {
       if (msgEl) {
@@ -702,15 +783,15 @@
 
     // Use edited textarea content so user edits are always reflected in SmartEditor ONE HTML
     const useServerRich = blog.richHtml && blog.body && plainBody === String(blog.body).trim();
-    const richHtml = useServerRich ? blog.richHtml : buildNaverSmartEditorHtml(title, plainBody);
-    const fullPlain = title ? `${title}\n\n${plainBody}` : plainBody;
+    const richHtml = useServerRich ? blog.richHtml : buildNaverSmartEditorHtml("", plainBody);
+    const fullPlain = plainBody;
 
     // 1) AWAIT clipboard write BEFORE opening any new tab (prevents Chrome NotAllowedError focus loss!)
     const copyRes = await copyRichHtmlAsync(richHtml, fullPlain);
     if (msgEl) {
       if (copyRes.ok) {
-        const modeLabel = copyRes.mode.startsWith("html") ? "스마트에디터 서식(HTML+텍스트)" : "텍스트";
-        msgEl.textContent = `✔ ${modeLabel} 복사 완료! 네이버 글쓰기 본문에서 Ctrl+V 하세요.`;
+        const modeLabel = copyRes.mode.startsWith("html") ? "스마트에디터 본문 서식(HTML+텍스트)" : "텍스트";
+        msgEl.textContent = `✔ ${modeLabel} 복사 완료! 글쓰기 본문에서 Ctrl+V 하세요. (제목은 [📌 제목만 복사] 이용)`;
       } else {
         msgEl.textContent = "⚠️ 클립보드 자동 복사가 차단되었습니다. 위 본문 칸을 클릭해 Ctrl+A → Ctrl+C 해주세요.";
       }
@@ -764,11 +845,19 @@
     const enhOn = Boolean((document.getElementById("hubEnhancePhotoToggle") || { checked: true }).checked);
     const wmOn = Boolean((document.getElementById("hubWatermarkToggle") || {}).checked);
 
+    const bodyText = (bodyEl ? bodyEl.value : item.body || "").trim();
+    if ((channel === "facebook" || channel === "instagram") && bodyText.length < 10) {
+      if (msgEl) {
+        msgEl.textContent = "🔴 본문이 비어 있습니다. 먼저 위에서 [✨ 6채널 원고 1클릭 생성]을 누른 뒤 발행해 주세요.";
+      }
+      return;
+    }
+
     if (msgEl) msgEl.textContent = dryRun ? "⏳ 사전 검증 중..." : "⏳ 발행 요청 중...";
     const res = await hubApi("/api/publish/execute", "POST", {
       channel,
       title: item.title || "",
-      body: bodyEl ? bodyEl.value : item.body || "",
+      body: bodyText,
       image_url: imageUrl,
       image_urls: igUrls.length ? igUrls : undefined,
       local_image_path: localPath,
@@ -1208,6 +1297,8 @@
   window.onHubProjectChange = onHubProjectChange;
   window.runHubBatchDrafts = runHubBatchDrafts;
   window.hubCopyBlogAndOpen = hubCopyBlogAndOpen;
+  window.hubCopyBlogTitle = hubCopyBlogTitle;
+  window.hubLoadAndCopyVaultBlog = hubLoadAndCopyVaultBlog;
   window.hubCopyGbpAndOpen = hubCopyGbpAndOpen;
   window.hubExecuteChannel = hubExecuteChannel;
   window.hubBulkPublishApiChannels = hubBulkPublishApiChannels;
