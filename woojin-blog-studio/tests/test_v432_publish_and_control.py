@@ -65,7 +65,8 @@ def test_live_master_doc_numbering_and_facebook_channel():
     # Verify Section 5 guide numbering 1. .. 17. has zero reset back to 1.
     sec5_idx = master_md.find("## 5. 공식 홈페이지 전체 전문 가이드 색인")
     assert sec5_idx != -1, "Section 5 missing in live master doc"
-    sec5 = master_md[sec5_idx:]
+    sec6_idx = master_md.find("\n## ", sec5_idx + 1)
+    sec5 = master_md[sec5_idx:sec6_idx] if sec6_idx != -1 else master_md[sec5_idx:]
     nums = [int(m.group(1)) for m in re.finditer(r"(?m)^(\d+)\.\s+\*\*", sec5)]
     assert len(nums) >= 17, f"Expected >= 17 guides in Section 5, got {len(nums)}"
     assert nums == list(range(1, len(nums) + 1)), f"Guide numbering broken: {nums}"
