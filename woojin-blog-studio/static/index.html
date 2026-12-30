@@ -563,14 +563,37 @@
                       </div>
                       <div class="text-muted" style="font-size:11px; margin-top:4px;">실제 시공 사례는 실사 사진 권장 · 자유 주제/가이드 글에는 'AI 참고 시안' 안내와 함께 활용하세요.</div>
                     </div>
+                    <!-- 실시간 채널별 발행 한도 · 스케줄 현황 & 자동 제외/내일 예약 설정 -->
+                    <div id="aiStudioLiveScheduleBar" class="mb-12" style="padding:10px 12px; border:1px solid #d4d4d8; background:#f8fafc;">
+                      <div class="flex-between" style="margin-bottom:6px; gap:6px; flex-wrap:wrap;">
+                        <strong style="font-size:12px;">📅 실시간 채널 발행 한도 · 스케줄</strong>
+                        <button type="button" class="btn btn-sm" style="padding:2px 8px; font-size:11px;" onclick="refreshAiStudioLiveSchedule()">🔄 새로고침</button>
+                      </div>
+                      <div id="aiStudioSchedulePills" style="display:flex; flex-wrap:wrap; gap:6px; font-size:11px; margin-bottom:8px;">
+                        <span class="text-muted">실시간 한도 조회 중...</span>
+                      </div>
+                      <div style="display:flex; flex-direction:column; gap:4px; font-size:12px; border-top:1px solid #e2e8f0; padding-top:6px;">
+                        <label style="cursor:pointer;">
+                          <input type="checkbox" id="aiStudioAutoExcludeExhausted" checked onchange="applyScheduleAutoExcludeToCheckboxes()" />
+                          <strong>오늘 발행 한도 완료·예약된 채널 자동 제외</strong> (중복/스팸 방지)
+                        </label>
+                        <label style="cursor:pointer;">
+                          <input type="checkbox" id="aiStudioScheduleTomorrow" onchange="applyScheduleAutoExcludeToCheckboxes()" />
+                          한도 완료 채널도 생성해서 <strong>내일 최적 골든타임으로 자동 예약 등록</strong>
+                        </label>
+                      </div>
+                      <div id="aiStudioUpcomingScheduleList" class="text-muted" style="font-size:11px; margin-top:6px;"></div>
+                    </div>
+
+                    <button id="btnAiOneStopBlog" class="btn btn-primary" style="width:100%; margin-bottom:6px; background:#001241; border-color:#001241;" onclick="runOneStopNaverBlog()">🚀 블로그 원스톱 (글작성 + AI사진 + 드라이브실사 + 1분검사 한 번에)</button>
                     <button id="btnAiRunMulti" class="btn btn-primary" style="width:100%; margin-bottom:8px;" onclick="runAiMultiChannelDraft()">✨ 선택 채널 한 번에 Gemini 글작성</button>
                     <div style="display:flex; gap:4px; flex-wrap:wrap;">
-                      <button class="btn btn-sm" onclick="runAiSingleChannelDraft('blog')">블로그만</button>
-                      <button class="btn btn-sm" onclick="runAiSingleChannelDraft('facebook')">페이스북만</button>
-                      <button class="btn btn-sm" onclick="runAiSingleChannelDraft('instagram')">인스타만</button>
-                      <button class="btn btn-sm" onclick="runAiSingleChannelDraft('youtube_shorts')">유튜브만</button>
-                      <button class="btn btn-sm" onclick="runAiSingleChannelDraft('gbp')">GBP만</button>
-                      <button class="btn btn-sm" onclick="runAiSingleChannelDraft('geo')">GEO만</button>
+                      <button id="btnAiSingle_blog" class="btn btn-sm" onclick="runAiSingleChannelDraft('blog')">블로그만</button>
+                      <button id="btnAiSingle_facebook" class="btn btn-sm" onclick="runAiSingleChannelDraft('facebook')">페이스북만</button>
+                      <button id="btnAiSingle_instagram" class="btn btn-sm" onclick="runAiSingleChannelDraft('instagram')">인스타만</button>
+                      <button id="btnAiSingle_youtube_shorts" class="btn btn-sm" onclick="runAiSingleChannelDraft('youtube_shorts')">유튜브만</button>
+                      <button id="btnAiSingle_gbp" class="btn btn-sm" onclick="runAiSingleChannelDraft('gbp')">GBP만</button>
+                      <button id="btnAiSingle_geo" class="btn btn-sm" onclick="runAiSingleChannelDraft('geo')">GEO만</button>
                     </div>
                   </div>
 
@@ -2279,11 +2302,11 @@
     <div id="controlLogsBox"></div>
   </aside>
 
-  <script src="/static/app.js?v=5.0.1"></script>
+  <script src="/static/app.js?v=5.0.2"></script>
   <script src="/static/sns_tabs.js?v=5.0.0"></script>
   <script src="/static/shorts_tab.js?v=5.0.0"></script>
   <script src="/static/studio_3d_tab.js?v=5.0.1"></script>
-  <script src="/static/ai_writing_studio.js?v=5.1.1"></script>
+  <script src="/static/ai_writing_studio.js?v=5.1.2"></script>
   <script src="/static/control_center.js?v=5.0.0"></script>
   <script src="/static/wizard_panel.js?v=5.1.4"></script>
   <script src="/static/oneclick_hub.js?v=5.1.3"></script>

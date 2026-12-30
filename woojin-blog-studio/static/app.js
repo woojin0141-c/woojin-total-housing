@@ -937,11 +937,14 @@ function updateLiveTitleCounter() {
   el.textContent = `제목 ${t.length}자 (추천 45자 이하) · 기호 ${delims}개`;
   el.style.color = t.length > 45 || delims >= 3 ? "#991b1b" : "#615f5a";
 
-  const body = document.getElementById("draftBody").value || "";
-  const bodyNs = body.replace(/\s+/g, "").length;
+  const rawBody = document.getElementById("draftBody").value || "";
+  const cleanBody = rawBody
+    .replace(/!\[[^\]]*\]\([^)\s]+\)/g, "")
+    .replace(/\[사진\s*삽입\s*가이드[^\]]*\]/g, "");
+  const bodyNs = cleanBody.replace(/\s+/g, "").length;
   const bEl = document.getElementById("liveBodyCounter");
   if (bEl) {
-    bEl.textContent = `본문 ${bodyNs.toLocaleString()}자 (추천 2,200~3,700자)`;
+    bEl.textContent = `본문 ${bodyNs.toLocaleString()}자 (추천 2,200~3,700자 · 사진URL 제외)`;
     bEl.style.color = bodyNs > 0 && (bodyNs < 2200 || bodyNs > 3700) ? "#92400e" : "#615f5a";
   }
 }
@@ -963,9 +966,9 @@ function renderTab3PhotosPreview() {
         ${matches
           .map(
             (m, i) => `
-            <div style="flex:0 0 120px; border:1px solid #e5e3dd; background:#fff; padding:4px; text-align:center;">
-              <img src="${esc(m[2])}" alt="${esc(m[1])}" style="width:100%; height:76px; object-fit:cover; display:block;" />
-              <div style="font-size:10px; color:#555; margin-top:3px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${i + 1}. ${esc(m[1])}</div>
+            <div style="flex:0 0 120px; width:120px; max-width:120px; overflow:hidden; border:1px solid #e5e3dd; background:#fff; padding:4px; text-align:center;">
+              <img src="${esc(m[2])}" alt="${esc(m[1])}" style="width:110px; height:76px; object-fit:cover; display:block; margin:0 auto;" />
+              <div style="font-size:10px; color:#555; margin-top:3px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" title="${esc(m[1])}">${i + 1}. ${esc(m[1])}</div>
             </div>`
           )
           .join("")}
@@ -978,7 +981,8 @@ function renderTab3PhotosPreview() {
         <strong style="font-size:12px;">🖼️ 본문 첨부 사진 (${matches.length}장)</strong>
         <div style="display:flex; gap:6px; flex-wrap:wrap;">
           <button type="button" class="btn btn-sm" onclick="loadDrivePhotosIntoTab3()">📂 구글드라이브 실사 자동 삽입</button>
-          <button type="button" class="btn btn-primary btn-sm" onclick="copyTab3WithPhotos()">📋 사진 포함 스마트에디터 복사</button>
+          <button type="button" class="btn btn-sm" onclick="copyTab3WithPhotos(false)">📋 사진+서식만 복사</button>
+          <button type="button" class="btn btn-primary btn-sm" onclick="copyTab3WithPhotos(true)">🚀 사진+서식 복사 & 네이버 글쓰기 열기</button>
         </div>
       </div>
       ${thumbs}
@@ -1026,20 +1030,29 @@ async function loadDrivePhotosIntoTab3() {
   }
 }
 
-async function copyTab3WithPhotos() {
+async function copyTab3WithPhotos(openNaver = false) {
   const title = (document.getElementById("draftTitle")?.value || "").trim();
   const body = (document.getElementById("draftBody")?.value || "").trim();
   const tags = (document.getElementById("draftTags")?.value || "").trim();
   if (!body) return;
-  const raw = [title, body, tags].filter(Boolean).join("\n\n");
-  if (typeof formatForNaverSmartEditor === "function" && typeof _copyRichOrPlain === "function") {
-    const formatted = formatForNaverSmartEditor(raw);
+  const raw = [body, tags].filter(Boolean).join("\n\n");
+  if (typeof formatForNaverSmartEditorAsync === "function" && typeof _copyRichOrPlain === "function") {
+    const formatted = await formatForNaverSmartEditorAsync(raw);
     const ok = await _copyRichOrPlain(formatted.plain, formatted.html);
     if (typeof showGlobalBanner === "function") {
       showGlobalBanner(
-        ok ? "📋 사진(실제 이미지) + 서식 복사 완료! 네이버 스마트에디터에 Ctrl+V 하세요." : "⚠ 클립보드 복사 실패",
+        ok ? "📋 사진(실제 이미지) + 본문 서식 복사 완료! 네이버 스마트에디터 본문에서 Ctrl+V 하세요." : "⚠ 클립보드 복사 실패",
         ok ? "green" : "red"
       );
+    }
+    if (ok && openNaver) {
+      window.open("https://blog.naver.com/GoBlogWrite.naver?blogId=woojin0141", "_blank", "noopener");
+    }
+  } else if (typeof formatForNaverSmartEditor === "function" && typeof _copyRichOrPlain === "function") {
+    const formatted = formatForNaverSmartEditor(raw);
+    const ok = await _copyRichOrPlain(formatted.plain, formatted.html);
+    if (ok && openNaver) {
+      window.open("https://blog.naver.com/GoBlogWrite.naver?blogId=woojin0141", "_blank", "noopener");
     }
   }
 }

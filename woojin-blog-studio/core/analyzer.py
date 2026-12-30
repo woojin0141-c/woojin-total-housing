@@ -324,16 +324,19 @@ class BlogStudioAnalyzer:
         target_keyword = (target_keyword or "").strip()
         full_text = f"{title}\n{body}"
 
-        # 1. Basic specs & readability (exclude [사진 삽입 가이드: ...] placeholder markers from body text metrics)
+        # 1. Basic specs & readability (exclude [사진 삽입 가이드: ...] and markdown images ![...](...) from body text metrics)
         photo_marker_matches = re.findall(r"\[사진\s*삽입\s*가이드[^\]]*\]", body)
-        clean_body_for_spec = re.sub(r"\[사진\s*삽입\s*가이드[^\]]*\]", "", body)
+        md_image_matches = re.findall(r"!\[[^\]]*\]\([^)\s]+\)", body)
+        clean_body_for_spec = re.sub(r"!\[[^\]]*\]\([^)\s]+\)", "", body)
+        clean_body_for_spec = re.sub(r"\[사진\s*삽입\s*가이드[^\]]*\]", "", clean_body_for_spec)
         clean_body_for_spec = re.sub(r"\n{3,}", "\n\n", clean_body_for_spec).strip()
         chars_with = len(clean_body_for_spec)
         chars_no = len(re.sub(r"\s+", "", clean_body_for_spec))
         words = clean_body_for_spec.split()
         paras = [p.strip() for p in clean_body_for_spec.splitlines() if p.strip()]
         sents = [s.strip() for s in re.split(r"(?<=[.!?])\s+|\n+", clean_body_for_spec) if len(re.sub(r"[^가-힣0-9A-Za-z]", "", s)) >= 4]
-        img_cnt = max(int(image_count or 0), len(photo_marker_matches) if not image_count else 0)
+        detected_imgs = len(photo_marker_matches) + len(md_image_matches)
+        img_cnt = max(int(image_count or 0), detected_imgs if not image_count else 0)
         cpi = round(chars_no / img_cnt, 1) if img_cnt > 0 else float(chars_no)
         avg_para_chars = round(chars_no / max(len(paras), 1), 1)
 
@@ -537,9 +540,15 @@ class BlogStudioAnalyzer:
                 parts.append(f"본문: {', '.join(comm_body[:5])}")
             penalties.append({"category": "④ 상업 상투어", "severity": "HIGH" if comm_title else "MEDIUM", "detail": " | ".join(parts)})
 
-        # 5-5 External links >= 3
-        ext_urls = re.findall(r"https?://[^\s<>\"'()]+", body)
-        ext_non_self = [u for u in ext_urls if "blog.naver.com/woojin0141" not in u.lower()]
+        # 5-5 External links >= 3 (exclude embedded markdown images ![...](url) & localhost image previews)
+        body_without_md_imgs = re.sub(r"!\[[^\]]*\]\([^)\s]+\)", "", body)
+        ext_urls = re.findall(r"https?://[^\s<>\"'()]+", body_without_md_imgs)
+        ext_non_self = [
+            u for u in ext_urls
+            if "blog.naver.com/woojin0141" not in u.lower()
+            and "127.0.0.1:" not in u.lower()
+            and "localhost:" not in u.lower()
+        ]
         if len(ext_non_self) >= 3:
             penalties.append({"category": "⑤ 외부링크 과다", "severity": "HIGH", "detail": f"외부 URL {len(ext_non_self)}개 감지 (권장 1~2개 이하)"})
 

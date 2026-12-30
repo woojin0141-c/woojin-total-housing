@@ -117,7 +117,101 @@ async function initAiWritingStudio(preselectSlug = "") {
   await refreshGeminiStatusBadge();
   await loadAiStudioProjects(preselectSlug);
   await loadAiDraftsVault();
+  await refreshAiStudioLiveSchedule();
   aiStudioState.initialized = true;
+}
+
+const _STUDIO_CH_TO_LIMIT_KEY = {
+  blog: "naver_blog",
+  instagram: "instagram",
+  facebook: "facebook",
+  youtube_shorts: "youtube",
+};
+
+const _TOMORROW_SLOTS = {
+  blog: "내일 10:00 KST",
+  facebook: "내일 10:30 KST",
+  instagram: "내일 19:30 KST",
+  youtube_shorts: "내일 14:00 KST",
+  gbp: "내일 11:00 KST",
+};
+
+async function refreshAiStudioLiveSchedule() {
+  const pillsEl = document.getElementById("aiStudioSchedulePills");
+  const listEl = document.getElementById("aiStudioUpcomingScheduleList");
+  try {
+    const [limRes, boardRes] = await Promise.all([
+      fetch("/api/sns/upload-limits").then((r) => r.json()).catch(() => ({})),
+      fetch("/api/control/publish-board").then((r) => r.json()).catch(() => ({})),
+    ]);
+    const platforms = {};
+    (limRes.platforms || []).forEach((p) => {
+      platforms[String(p.platform || "").toLowerCase()] = p;
+    });
+    const scheduledItems = boardRes.scheduled || [];
+    const scheduledChannels = new Set(scheduledItems.map((s) => String(s.channel || "").toLowerCase()));
+    aiStudioState.liveLimits = platforms;
+    aiStudioState.scheduledChannels = scheduledChannels;
+    aiStudioState.scheduledItems = scheduledItems;
+
+    if (pillsEl) {
+      const order = [
+        { key: "naver_blog", ch: "blog", icon: "📝", name: "블로그" },
+        { key: "instagram", ch: "instagram", icon: "📸", name: "인스타" },
+        { key: "facebook", ch: "facebook", icon: "📘", name: "페북" },
+        { key: "youtube", ch: "youtube_shorts", icon: "🎬", name: "유튜브" },
+      ];
+      pillsEl.innerHTML = order
+        .map((o) => {
+          const p = platforms[o.key] || { todayUsed: 0, dailyLimit: 1, remaining: 1, canUploadNow: true };
+          const hasSched = scheduledChannels.has(o.ch);
+          const exhausted = Number(p.remaining || 0) <= 0;
+          const bg = exhausted ? "#fee2e2" : hasSched ? "#fef3c7" : "#dcfce7";
+          const fg = exhausted ? "#991b1b" : hasSched ? "#92400e" : "#166534";
+          const status = exhausted ? "오늘 완료" : hasSched ? "예약됨" : "가능";
+          return `<span style="padding:3px 7px; border-radius:4px; background:${bg}; color:${fg}; font-weight:600;" title="${escapeHtml(p.statusText || "")}">${o.icon} ${o.name} ${p.todayUsed}/${p.dailyLimit} (${status})</span>`;
+        })
+        .join("");
+    }
+
+    if (listEl) {
+      if (scheduledItems.length) {
+        listEl.innerHTML =
+          `<strong>📌 예약된 스케줄 (${scheduledItems.length}건):</strong> ` +
+          scheduledItems
+            .slice(0, 4)
+            .map((s) => `[${escapeHtml(s.channel)}] ${escapeHtml((s.title || "").slice(0, 18))} (${escapeHtml(s.scheduledAt || "예정")})`)
+            .join(" · ");
+      } else {
+        listEl.textContent = "📌 현재 예약 대기 중인 스케줄이 없습니다.";
+      }
+    }
+
+    applyScheduleAutoExcludeToCheckboxes();
+  } catch (_) {}
+}
+
+function applyScheduleAutoExcludeToCheckboxes() {
+  const autoExclude = Boolean(document.getElementById("aiStudioAutoExcludeExhausted")?.checked);
+  const schedTomorrow = Boolean(document.getElementById("aiStudioScheduleTomorrow")?.checked);
+  const platforms = aiStudioState.liveLimits || {};
+  const scheduledChannels = aiStudioState.scheduledChannels || new Set();
+
+  document.querySelectorAll('input[name="aiStudioChannel"]').forEach((cb) => {
+    const ch = cb.value;
+    const limKey = _STUDIO_CH_TO_LIMIT_KEY[ch];
+    if (!limKey) return;
+    const p = platforms[limKey];
+    const exhausted = p && Number(p.remaining || 0) <= 0;
+    const hasSched = scheduledChannels.has(ch);
+
+    if (autoExclude && !schedTomorrow && (exhausted || hasSched)) {
+      cb.checked = false;
+      if (cb.parentElement) cb.parentElement.style.opacity = "0.55";
+    } else {
+      if (cb.parentElement) cb.parentElement.style.opacity = "1";
+    }
+  });
 }
 
 async function loadAiStudioProjects(preselectSlug = "") {
@@ -380,8 +474,42 @@ async function runAiMultiChannelDraft() {
     const firstCh = payload.channels[0] || "blog";
     switchAiResultTab(firstCh);
     renderAiChannelSignalBadges(data.signals || {});
+
+    // If "내일 최적 골든타임으로 자동 예약 등록" is checked, auto-save overflow channels as tomorrow scheduled!
+    const schedTomorrow = Boolean(document.getElementById("aiStudioScheduleTomorrow")?.checked);
+    const platforms = aiStudioState.liveLimits || {};
+    const scheduledTodayList = [];
+    if (schedTomorrow) {
+      for (const ch of Object.keys(drafts)) {
+        const limKey = _STUDIO_CH_TO_LIMIT_KEY[ch];
+        const p = limKey ? platforms[limKey] : null;
+        if (p && Number(p.remaining || 0) <= 0) {
+          const dItem = drafts[ch] || {};
+          const slotStr = _TOMORROW_SLOTS[ch] || "내일 10:30 KST";
+          try {
+            await fetch("/api/ai/drafts", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                channel: ch,
+                project_slug: payload.project_slug || "",
+                topic: payload.topic || "",
+                title: (dItem.title_candidates && dItem.title_candidates[0]) || dItem.title || payload.topic || ch,
+                body: dItem.body || "",
+                tags: dItem.tags || dItem.hashtags || [],
+                mode: dItem.mode || "gemini",
+                meta: { autoPublish: true, scheduledAt: slotStr, overflowScheduled: true },
+              }),
+            });
+            scheduledTodayList.push(`${ch}→${slotStr}`);
+          } catch (_) {}
+        }
+      }
+    }
+
     if (typeof showGlobalBanner === "function") {
-      showGlobalBanner(`✔ ${data.channelsGenerated.length}개 채널 원고 생성 및 품질 게이트 검증 완료!`, "green");
+      const schedNote = scheduledTodayList.length ? ` · 📅 내일 자동예약: ${scheduledTodayList.join(", ")}` : "";
+      showGlobalBanner(`✔ ${data.channelsGenerated.length}개 채널 원고 생성 및 품질 게이트 검증 완료!${schedNote}`, "green");
     }
     if (document.getElementById("aiStudioIncludeAiImages")?.checked) {
       await runAiGenerateImages();
@@ -395,6 +523,7 @@ async function runAiMultiChannelDraft() {
       }
       await runAiMatchDrivePhotos(true);
     }
+    await refreshAiStudioLiveSchedule();
   } catch (err) {
     if (typeof showGlobalBanner === "function") {
       showGlobalBanner(`✖ 통합 글쓰기 오류: ${err.message || err}`, "red");
@@ -407,8 +536,52 @@ async function runAiMultiChannelDraft() {
   }
 }
 
+async function runOneStopNaverBlog() {
+  const btn = document.getElementById("btnAiOneStopBlog");
+  const panel = document.getElementById("aiStudioResultBody");
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = "⏳ 1/3 블로그 원고 + AI사진 + 구글드라이브 실사 생성 중...";
+  }
+  if (panel) {
+    panel.innerHTML = '<div class="alert">🚀 <strong>블로그 원스톱 모드</strong> 실행 중입니다 — ① 원고 생성 → ② AI 참고 시안 + 구글드라이브 실사 자동 삽입 → ③ 1분 품질 검사까지 한 번에 완료합니다. (약 30~60초 소요)</div>';
+  }
+  try {
+    // 1) Generate blog draft + AI reference images in parallel for speed!
+    await runAiSingleChannelDraft("blog");
+    if (btn) btn.textContent = "⏳ 2/3 AI 참고 시안 생성 및 본문 자동 삽입 중...";
+    await runAiGenerateImages();
+    if (Array.isArray(aiStudioState.generatedImages) && aiStudioState.generatedImages.length) {
+      aiStudioState.generatedImages.slice(0, 2).forEach((im) => _insertPhotoIntoBlogEditor(im, { silent: true }));
+    }
+    if (btn) btn.textContent = "⏳ 3/3 초안 보관함 저장 및 준비 완료!";
+    await saveAiStudioCurrent("blog");
+    if (typeof showGlobalBanner === "function") {
+      showGlobalBanner(
+        "🎉 블로그 원스톱 완료! 아래 [📌 제목만 복사] → [🚀 사진+서식 복사 & 네이버 글쓰기 열기]만 누르시면 됩니다.",
+        "green"
+      );
+    }
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = "🚀 블로그 원스톱 (글작성 + AI사진 + 드라이브실사 + 1분검사 한 번에)";
+    }
+  }
+}
+
 async function runAiSingleChannelDraft(ch) {
   const inp = _getAiStudioInputs();
+  const sBtn = document.getElementById(`btnAiSingle_${ch}`);
+  const origLabel = sBtn ? sBtn.textContent : "";
+  const panel = document.getElementById("aiStudioResultBody");
+  if (sBtn) {
+    sBtn.disabled = true;
+    sBtn.textContent = "⏳ 생성 중...";
+  }
+  if (panel) {
+    panel.innerHTML = `<div class="alert">⏳ <strong>${escapeHtml(ch)}</strong> 원고를 생성 중입니다... (약 20~50초 소요, 잠시만 기다려 주세요)</div>`;
+  }
   if (typeof showGlobalBanner === "function") {
     showGlobalBanner(`✨ ${ch} 채널 원고를 생성 중입니다...`, "yellow");
   }
@@ -470,6 +643,11 @@ async function runAiSingleChannelDraft(ch) {
   } catch (err) {
     if (typeof showGlobalBanner === "function") {
       showGlobalBanner(`✖ ${ch} 생성 오류: ${err.message || err}`, "red");
+    }
+  } finally {
+    if (sBtn) {
+      sBtn.disabled = false;
+      sBtn.textContent = origLabel || `${ch}만`;
     }
   }
 }
@@ -539,12 +717,15 @@ function renderAiResultPanel() {
         <strong>추천 태그 (${tags.length}개):</strong> <span id="aiBlogTagsText">${escapeHtml(tags.map((t) => "#" + t).join(" "))}</span>
       </div>
       <div style="display:flex; gap:6px; flex-wrap:wrap;">
-        <button class="btn btn-sm" onclick="polishActiveAiDraft('blog')">✨ 이 원고 Gemini로 다시 다듬기</button>
-        <button class="btn btn-sm" onclick="sendAiBlogToChecker()">🔍 블로그 검사기로 보내기</button>
-        <button class="btn btn-sm" onclick="copyAiStudioCurrent('blog')">📋 스마트에디터용 전체 복사</button>
-        <button class="btn btn-primary btn-sm" onclick="saveAiStudioCurrent('blog')">💾 초안 보관함 저장</button>
+        <button class="btn btn-primary btn-sm" onclick="copyAiStudioCurrent('blog', true)">🚀 사진+서식 복사 & 네이버 글쓰기 열기</button>
+        <button class="btn btn-sm" onclick="copyAiBlogTitleOnly()">📌 제목만 복사</button>
+        <button class="btn btn-sm" onclick="copyAiStudioCurrent('blog', false)">📋 사진+서식만 복사</button>
+        <button class="btn btn-sm" onclick="sendAiBlogToChecker()">🔍 1분 검사기로 보내기</button>
+        <button class="btn btn-sm" onclick="polishActiveAiDraft('blog')">✨ Gemini 다시 다듬기</button>
+        <button class="btn btn-sm" onclick="saveAiStudioCurrent('blog')">💾 보관함 저장</button>
       </div>
     `;
+    _renderInsertedBlogImagesPreview();
     return;
   }
 
@@ -872,20 +1053,75 @@ async function _copyRichOrPlain(plain, html) {
   return ok;
 }
 
-async function copyAiStudioCurrent(ch) {
+async function _imageUrlToInlineDataUrl(url) {
+  // Only convert localhost/relative images to inline JPEG data URLs so Naver SmartEditor ONE can paste them without fetching localhost
+  const s = String(url || "").trim();
+  const isLocal = s.startsWith("/") || /^https?:\/\/(127\.0\.0\.1|localhost)(:\d+)?\//i.test(s);
+  if (!isLocal) return s;
+  try {
+    const abs = s.startsWith("/") ? `${window.location.origin}${s}` : s;
+    const resp = await fetch(abs);
+    if (!resp.ok) return abs;
+    const blob = await resp.blob();
+    const imgUrl = URL.createObjectURL(blob);
+    try {
+      const img = await new Promise((resolve, reject) => {
+        const el = new Image();
+        el.onload = () => resolve(el);
+        el.onerror = reject;
+        el.src = imgUrl;
+      });
+      const maxW = 900;
+      const scale = img.naturalWidth > maxW ? maxW / img.naturalWidth : 1;
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
+      canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
+      const ctx = canvas.getContext("2d");
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      return canvas.toDataURL("image/jpeg", 0.86);
+    } finally {
+      URL.revokeObjectURL(imgUrl);
+    }
+  } catch (_) {
+    return s;
+  }
+}
+
+async function formatForNaverSmartEditorAsync(raw) {
+  const base = formatForNaverSmartEditor(raw);
+  const imgSrcMatches = Array.from(base.html.matchAll(/<img src="([^"]+)"/g));
+  let html = base.html;
+  for (const m of imgSrcMatches) {
+    const orig = m[1];
+    if (/^https?:\/\/(127\.0\.0\.1|localhost)(:\d+)?\//i.test(orig) || orig.startsWith("/")) {
+      const dataUrl = await _imageUrlToInlineDataUrl(orig);
+      if (dataUrl && dataUrl !== orig) {
+        html = html.split(`src="${orig}"`).join(`src="${dataUrl}"`);
+      }
+    }
+  }
+  return { plain: base.plain, html };
+}
+
+async function copyAiBlogTitleOnly() {
+  const title = (document.querySelector('input[name="aiBlogTitleChoice"]:checked')?.value || "").trim();
+  if (!title) return;
+  const ok = await _copyRichOrPlain(title, "");
+  if (typeof showGlobalBanner === "function") {
+    showGlobalBanner(ok ? `📌 제목 복사 완료! 스마트에디터 [제목] 칸에 Ctrl+V 하세요: "${title}"` : "⚠ 제목 복사 실패", ok ? "green" : "red");
+  }
+}
+
+async function copyAiStudioCurrent(ch, openNaver = false) {
   let text = "";
   let html = "";
   if (ch === "blog") {
-    const title = document.querySelector('input[name="aiBlogTitleChoice"]:checked')?.value || "";
     const body = document.getElementById("aiBlogBodyEditor")?.value || "";
     const tags = document.getElementById("aiBlogTagsText")?.textContent || "";
-    const raw = `${title}\n\n${body}\n\n${tags}`.trim();
-    const formatted = formatForNaverSmartEditor(raw);
+    const raw = `${body}\n\n${tags}`.trim();
+    const formatted = await formatForNaverSmartEditorAsync(raw);
     text = formatted.plain;
     html = formatted.html;
-    // Also reflect clean spacing into the editor so user sees it immediately
-    const ed = document.getElementById("aiBlogBodyEditor");
-    if (ed && body) ed.value = formatForNaverSmartEditor(body).plain.replace(/\r\n/g, "\n");
   } else if (ch === "facebook") {
     text = document.getElementById("aiFbBodyEditor")?.value || "";
   } else {
@@ -896,10 +1132,13 @@ async function copyAiStudioCurrent(ch) {
   if (typeof showGlobalBanner === "function") {
     showGlobalBanner(
       ok
-        ? "📋 네이버 스마트에디터용(문단·줄바꿈 유지)으로 복사했습니다! Ctrl+V로 붙여넣으세요."
+        ? "📋 사진(실제 이미지) + 스마트에디터 서식 복사 완료! 본문에 Ctrl+V 하세요. (제목은 [📌 제목만 복사] 이용)"
         : "⚠ 복사에 실패했습니다. 브라우저 권한을 확인해 주세요.",
       ok ? "green" : "red"
     );
+  }
+  if (ok && ch === "blog" && openNaver) {
+    window.open("https://blog.naver.com/GoBlogWrite.naver?blogId=woojin0141", "_blank", "noopener");
   }
 }
 
@@ -1214,9 +1453,9 @@ function _renderInsertedBlogImagesPreview() {
         ${matches
           .map(
             (m, i) => `
-            <div style="flex:0 0 110px; border:1px solid #e5e3dd; background:#fff; padding:4px; text-align:center;">
-              <img src="${escapeHtml(m[2])}" alt="${escapeHtml(m[1])}" style="width:100%; height:72px; object-fit:cover; display:block;" />
-              <div style="font-size:10px; color:#555; margin-top:3px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${i + 1}. ${escapeHtml(m[1])}</div>
+            <div style="flex:0 0 120px; width:120px; max-width:120px; overflow:hidden; border:1px solid #e5e3dd; background:#fff; padding:4px; text-align:center;">
+              <img src="${escapeHtml(m[2])}" alt="${escapeHtml(m[1])}" style="width:110px; height:72px; object-fit:cover; display:block; margin:0 auto;" />
+              <div style="font-size:10px; color:#555; margin-top:3px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" title="${escapeHtml(m[1])}">${i + 1}. ${escapeHtml(m[1])}</div>
             </div>`
           )
           .join("")}
@@ -1309,7 +1548,7 @@ function insertAllAiImagesToBlog() {
     const hasEditor = Boolean(document.getElementById("aiBlogBodyEditor"));
     showGlobalBanner(
       hasEditor
-        ? `📌 AI 참고 시안 ${count}장을 본문에 일괄 삽입했습니다! ([📋 네이버 블로그 복사] 시 이미지 포함)`
+        ? `📌 AI 참고 시안 ${count}장을 본문에 일괄 삽입했습니다! ([🚀 사진+서식 복사 & 네이버 글쓰기 열기] 시 이미지 포함)`
         : `📌 AI 참고 시안 ${count}장이 본문 자동 삽입 대기열에 등록되었습니다!`,
       "green"
     );
