@@ -318,22 +318,95 @@ class AiDrivePhotoMatchRequest(BaseModel):
     region: str = ""
     pyeong: str = ""
     project_slug: str = ""
+    field_notes: str = ""
     max_photos: int = 6
+
+
+# Strict category allowlists so e.g. a "신축아파트" post NEVER gets a "구축아파트" photo
+_STRICT_INTENT_SLUGS: Dict[str, List[str]] = {
+    "new_apt": [
+        "ulsan-daun2-umirin-34py-interior",
+        "myeongji-hobanjium-34py-remodeling",
+        "busan-namgu-daeyeon-hillstate-prugio-remodeling",
+    ],
+    "bathroom": [
+        "busan-gangseo-myeongji-daebang-34py-bathroom",
+        "busan-gangseo-myeongji-qeendem-bathroom-remodeling",
+        "busan-haeundae-centum-sk-bathroom-remodeling",
+        "gijang-jeonggwan-pastella-bathroom-remodeling",
+    ],
+    "kids_room": [
+        "gimhae-samgye-gusan-ipark-kids-room",
+        "busan-gimhae-livart-theroom-study",
+        "busan-saha-hadan-garaktown-kids-room",
+        "busan-yeonje-thesharp-parkcity-34py-kids-room",
+        "busan-gijang-jeonggwan-haemoro-39py-kids-rooms",
+    ],
+    "public": [
+        "busan-gangseo-nakdong-art-center-public",
+        "busan-nfqs-conference-room-public",
+        "busan-kr-office-conference-lecture-public",
+        "busan-moca-public-counter-film",
+    ],
+}
+
+_INTENT_ROOM_FILTER: Dict[str, str] = {
+    "bathroom": "욕실",
+    "kitchen": "주방",
+    "kids_room": "작은방",
+}
 
 
 @router.post("/match-drive-photos")
 def ai_match_drive_photos_endpoint(req: AiDrivePhotoMatchRequest):
-    """Match Google-Drive-uploaded real site photos (synced to homepage projects) for auto-insertion into blog body."""
+    """Match Google-Drive-uploaded real site photos with STRICT title-intent constraints (no old-apt photos for new-apt titles!)."""
+    from services.ai_image_gen import classify_topic_intent
     from services.project_media_resolver import resolve_project_media
 
-    query = " ".join(
-        x.strip()
-        for x in (req.project_slug, req.topic, req.region, req.pyeong)
-        if x and x.strip()
-    )
     max_p = max(1, min(int(req.max_photos or 6), 12))
-    res = resolve_project_media(query, max_photos=max_p, run_preflight=False)
+    intent = classify_topic_intent(req.topic, req.region, req.pyeong, req.field_notes)
+
+    # 1) If user explicitly picked a project_slug, honor it first
+    explicit_slug = (req.project_slug or "").strip()
+    if explicit_slug:
+        res = resolve_project_media(explicit_slug, max_photos=max_p, run_preflight=False)
+    elif intent in _STRICT_INTENT_SLUGS:
+        # 2) STRICT INTENT LOCK: never fall back to unrelated 구축아파트 when title is 신축/욕실/아이방/관공서!
+        allowed = _STRICT_INTENT_SLUGS[intent]
+        # Prefer a regional match inside the allowed pool (e.g., 남구/대연 -> daeyeon-hillstate-prugio or umirin)
+        combined = f"{req.topic} {req.region} {req.pyeong}".lower()
+        chosen_slug = allowed[0]
+        if intent == "new_apt":
+            if any(k in combined for k in ("명지", "강서", "에코델타")):
+                chosen_slug = "myeongji-hobanjium-34py-remodeling"
+            elif any(k in combined for k in ("대연", "남구")):
+                chosen_slug = "ulsan-daun2-umirin-34py-interior"
+            else:
+                chosen_slug = "ulsan-daun2-umirin-34py-interior"
+        elif intent == "bathroom":
+            if any(k in combined for k in ("해운대", "센텀")):
+                chosen_slug = "busan-haeundae-centum-sk-bathroom-remodeling"
+            elif any(k in combined for k in ("기장", "정관")):
+                chosen_slug = "gijang-jeonggwan-pastella-bathroom-remodeling"
+            elif any(k in combined for k in ("퀸덤",)):
+                chosen_slug = "busan-gangseo-myeongji-qeendem-bathroom-remodeling"
+        res = resolve_project_media(chosen_slug, max_photos=max_p, run_preflight=False)
+    else:
+        query = " ".join(
+            x.strip()
+            for x in (req.topic, req.region, req.pyeong)
+            if x and x.strip()
+        )
+        res = resolve_project_media(query, max_photos=max_p, run_preflight=False)
+
     photos = res.get("photos") or []
+    # Apply room filter for single-room specialty topics (bathroom / kitchen / kids_room)
+    target_room = _INTENT_ROOM_FILTER.get(intent)
+    if target_room and not explicit_slug:
+        room_matched = [p for p in photos if str(p.get("room") or "") == target_room]
+        if room_matched:
+            photos = room_matched
+
     matched_title = res.get("matchedTitle") or req.topic or "우진토탈하우징 실사"
     matched_slug = res.get("matchedSlug") or ""
 
@@ -359,15 +432,27 @@ def ai_match_drive_photos_endpoint(req: AiDrivePhotoMatchRequest):
             }
         )
 
+    intent_names = {
+        "new_apt": "신축 입주 아파트 전용 제약 적용",
+        "bathroom": "욕실 리모델링 전용 제약 적용",
+        "kitchen": "주방 리모델링 전용 제약 적용",
+        "kids_room": "아이방·더룸 전용 제약 적용",
+        "public": "관공서·공공시설 전용 제약 적용",
+        "old_remodel": "구축 올수리·창호 전용 제약 적용",
+        "general": "연관 현장 자동 매칭",
+    }
+
     return {
         "ok": True,
+        "intent": intent,
+        "intentLabel": intent_names.get(intent, "연관 현장 자동 매칭"),
         "matchedSlug": matched_slug,
         "matchedTitle": matched_title,
         "count": len(images),
         "images": images,
         "notice": (
-            f"구글드라이브 업로드 실사 {len(images)}장 매칭 완료 ({matched_title})"
+            f"[{intent_names.get(intent, '매칭')}] 구글드라이브 실사 {len(images)}장 ({matched_title})"
             if images
-            else "매칭된 구글드라이브 실사 사진이 없습니다."
+            else "제목 조건에 부합하는 구글드라이브 실사 사진이 없습니다."
         ),
     }
