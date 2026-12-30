@@ -52,7 +52,7 @@ export const GET: APIRoute = async () => {
       {
         id: 'apartment-full-remodeling',
         name: '아파트 전체 리모델링',
-        summary: '부산·경남·울산 구축 올수리, 1등급 창호·단열·배관·무몰딩·9mm 문선·히든도어 미니멀 마감',
+        summary: '부산·경남·울산 구축 올수리, 1등급 창호·단열·배관·무몰딩·9mm 문선·히든도어·매립/마그네틱 라인조명 미니멀 마감 (화명코오롱 45평·삼한골든뷰 35평·명지 호반 34평 실준공)',
       },
       {
         id: 'bathroom-remodeling',
@@ -77,7 +77,7 @@ export const GET: APIRoute = async () => {
       {
         id: 'public-commercial-contract',
         name: '관공서·상업 수의계약 시공',
-        summary: '중소벤처기업부 여성기업확인서 보유, 준불연 현대보닥월·방염필름·방염 타일카펫 시험성적서 및 준공 서류 일괄 지원',
+        summary: '중소벤처기업부 여성기업확인서(SMPP 606-33-07774) 보유, 낙동아트센터·국립수산물품질관리원·한국선급(KR)·부산현대미술관 4대 공공 실적, 준불연 벽장재·방염필름·방염 타일카펫 시험성적서 및 준공 서류 일괄 지원',
       },
       {
         id: 'materials-wholesale-showroom',

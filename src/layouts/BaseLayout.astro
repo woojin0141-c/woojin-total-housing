@@ -127,7 +127,12 @@ const localBusinessSchema = {
   hasCredential: {
     '@type': 'EducationalOccupationalCredential',
     credentialCategory: '정부인증',
-    name: '여성기업확인서 (중소벤처기업부 발급 · 관공서 및 공공기관 수의계약 가능)',
+    name: '여성기업확인서 (중소벤처기업부 발급 · 공공구매종합정보망 SMPP 조회 · 관공서 및 공공기관 수의계약 가능)',
+    identifier: company.businessNumber,
+    recognizedBy: {
+      '@type': 'GovernmentOrganization',
+      name: '중소벤처기업부',
+    },
   },
   openingHoursSpecification: company.hours.structured.map((slot) => ({
     '@type': 'OpeningHoursSpecification',
@@ -141,9 +146,11 @@ const localBusinessSchema = {
     '이태리 600각 포세린 타일 조적욕조 매립수전 45도 졸리컷 욕실 시공',
     '경남 상가 및 오피스 인테리어',
     '부산·경남 관공서 및 공공기관 여성기업 수의계약 인테리어 시공',
-    '낙동아트센터·해양수산부 국립수산물품질관리원·한국선급(KR) 공공시설 시공',
+    '공공구매종합정보망 SMPP 여성기업 확인서 수의계약 (사업자등록번호 606-33-07774)',
+    '낙동아트센터·해양수산부 국립수산물품질관리원·한국선급(KR)·부산현대미술관 공공시설 시공',
     '여성기업확인서 수의계약',
-    '무몰딩 무걸레받이 9mm 문선 히든도어 미니멀 마감',
+    '부산 아파트 무몰딩 9mm 문선 히든도어 라인조명 미니멀 인테리어',
+    '매립 마그네틱 라인조명 석고 평탄화 목공 미니멀 마감',
     '거주 중 부분 인테리어 리모델링',
     '좁은 아이방 학생방 맞춤가구 현대리바트 더 룸 솔루션',
     '현대L&C 보닥필름 경남 총판 대리점',
@@ -165,8 +172,8 @@ const localBusinessSchema = {
         itemOffered: {
           '@type': 'Service',
           serviceType: '아파트 전체 리모델링',
-          name: '부산·경남·울산 아파트 전체 리모델링 (구축 올수리 · 미니멀 마감)',
-          description: '1등급 창호·단열·설비·목공(무몰딩·무걸레받이·9mm 문선·히든도어)·도배·바닥·가구 일괄 책임 시공',
+          name: '부산·경남·울산 아파트 전체 리모델링 (무몰딩·9mm 문선·히든도어·라인조명 미니멀 마감)',
+          description: '1등급 창호·단열·설비·석고 평탄화 목공(무몰딩·무걸레받이·9mm 문선·히든도어·매립/마그네틱 라인조명)·도배·바닥·가구 일괄 책임 시공 (화명코오롱 45평·삼한골든뷰 35평·명지 호반 34평 실준공)',
         },
       },
       {

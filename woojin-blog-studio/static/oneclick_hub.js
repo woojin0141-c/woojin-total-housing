@@ -79,15 +79,17 @@
     const htmlStr = String(richHtml || "");
     const textStr = String(plainText || "");
 
-    // Fallback helper using hidden contenteditable + execCommand (strictly synchronous)
+    // Fallback helper using hidden contenteditable + execCommand (preserves HTML <p> for Naver SmartEditor ONE)
     const fallbackCopy = () => {
       const div = document.createElement("div");
       div.contentEditable = "true";
       div.style.position = "fixed";
       div.style.left = "-9999px";
       div.style.top = "0";
+      div.style.opacity = "0";
       div.innerHTML = htmlStr || hubEsc(textStr).replace(/\n/g, "<br/>");
       document.body.appendChild(div);
+      div.focus();
       const range = document.createRange();
       range.selectNodeContents(div);
       const sel = window.getSelection();
@@ -101,25 +103,84 @@
       } catch (_) {
         ok = false;
       }
+      if (sel) sel.removeAllRanges();
       document.body.removeChild(div);
       return ok;
     };
 
-    try {
-      if (navigator.clipboard && typeof ClipboardItem !== "undefined" && htmlStr) {
+    return fallbackCopy();
+  }
+
+  async function copyRichHtmlAsync(html, plainText) {
+    const htmlStr = String(html || "");
+    const textStr = String(plainText || "");
+
+    // 1) Modern ClipboardItem (MUST be awaited BEFORE any window.open() so focus isn't stolen!)
+    if (navigator.clipboard && typeof ClipboardItem !== "undefined" && navigator.clipboard.write && htmlStr) {
+      try {
         const item = new ClipboardItem({
           "text/html": new Blob([htmlStr], { type: "text/html" }),
           "text/plain": new Blob([textStr], { type: "text/plain" }),
         });
-        navigator.clipboard.write([item]).catch(() => {
-          fallbackCopy();
-        });
-        return true;
+        await navigator.clipboard.write([item]);
+        return { ok: true, mode: "html" };
+      } catch (_) {
+        // fall through to execCommand fallback
       }
-    } catch (_) {
-      // fall through
     }
-    return fallbackCopy();
+
+    // 2) Synchronous contentEditable selection copy (works on HTTP LAN IPs & preserves HTML <p> tags)
+    if (copyRichHtmlSync(htmlStr, textStr)) {
+      return { ok: true, mode: "html_fallback" };
+    }
+
+    // 3) Plain text clipboard fallback
+    if (navigator.clipboard && navigator.clipboard.writeText && textStr) {
+      try {
+        await navigator.clipboard.writeText(textStr);
+        return { ok: true, mode: "plain" };
+      } catch (_) {}
+    }
+
+    // 4) Final textarea execCommand fallback
+    try {
+      const ta = document.createElement("textarea");
+      ta.value = textStr;
+      ta.style.position = "fixed";
+      ta.style.left = "-9999px";
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      const ok = document.execCommand("copy");
+      document.body.removeChild(ta);
+      if (ok) return { ok: true, mode: "plain_fallback" };
+    } catch (_) {}
+
+    return { ok: false, mode: "failed" };
+  }
+
+  function buildNaverSmartEditorHtml(title, plainBody) {
+    const blocks = String(plainBody || "")
+      .replace(/\r\n/g, "\n")
+      .split(/\n{2,}/)
+      .map((s) => s.trim())
+      .filter(Boolean);
+    const titleHtml = title
+      ? `<p style="font-size:20px;font-weight:700;margin:0 0 16px 0;line-height:1.5;">${hubEsc(title)}</p><p><br></p>`
+      : "";
+    const bodyHtml = blocks
+      .map((b) => {
+        const esc = hubEsc(b).replace(/\n/g, "<br>");
+        if (b.startsWith("[사진")) {
+          return `<p style="color:#888;margin:16px 0;">${esc}</p><p><br></p>`;
+        }
+        if (/^[1-9]\.\s+|^▶|^■/.test(b)) {
+          return `<p style="font-weight:700;font-size:17px;margin:20px 0 8px 0;">${esc}</p><p><br></p>`;
+        }
+        return `<p style="margin:0 0 12px 0;line-height:1.8;">${esc}</p><p><br></p>`;
+      })
+      .join("");
+    return titleHtml + bodyHtml;
   }
 
   // --------------------------------------------------------------------------
@@ -571,7 +632,10 @@
       let actionBtns = "";
       if (meta.mode === "manual_rich_copy") {
         actionBtns = `
-          <button class="btn btn-primary btn-sm" onclick="hubCopyBlogAndOpen()">📋 블로그 서식 복사 + 사진폴더·글쓰기 열기</button>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button class="btn btn-primary btn-sm" onclick="hubCopyBlogAndOpen(true)">📋 블로그 서식 복사 + 사진폴더·글쓰기 열기</button>
+            <button class="btn btn-sm" onclick="hubCopyBlogAndOpen(false)">📄 서식만 복사</button>
+          </div>
         `;
       } else if (meta.mode === "api_publish") {
         const imgInput =
@@ -621,24 +685,40 @@
     }).join("");
   }
 
-  // Synchronous Naver Blog Rich HTML copy -> local folder -> Naver write page
-  async function hubCopyBlogAndOpen() {
+  // Naver Blog Rich HTML copy -> (await clipboard BEFORE window.open!) -> local folder -> Naver write page
+  async function hubCopyBlogAndOpen(openWriteTab = true) {
     const blog = hubState.channels.blog || {};
     const bodyEl = document.getElementById("hubBody_blog");
-    const plainBody = bodyEl ? bodyEl.value : blog.body || "";
-    const title = blog.title || (document.getElementById("hubTopicInput") || {}).value || "우진토탈하우징 시공 사례";
-    const richHtml = blog.richHtml || `<h2>${hubEsc(title)}</h2><p>${hubEsc(plainBody).replace(/\n/g, "<br/>")}</p>`;
-
-    // 1) Synchronously copy BEFORE any await (preserves browser User Activation!)
-    const copied = copyRichHtmlSync(richHtml, `${title}\n\n${plainBody}`);
     const msgEl = document.getElementById("hubCardMsg_blog");
-    if (msgEl) {
-      msgEl.textContent = copied
-        ? "✔ 스마트에디터 서식(HTML+텍스트) 복사 완료! 글쓰기 창에서 Ctrl+V 하세요."
-        : "⚠️ 클립보드 자동 복사가 차단되었습니다. 본문을 직접 복사해 주세요.";
+    const plainBody = (bodyEl ? bodyEl.value : blog.body || "").trim();
+    const title = (blog.title || (document.getElementById("hubTopicInput") || {}).value || "").trim();
+
+    if (!plainBody) {
+      if (msgEl) {
+        msgEl.textContent = "⚠️ 복사할 블로그 본문이 비어 있습니다. 먼저 위에서 [✨ 6채널 원고 1클릭 생성]을 눌러 주세요.";
+      }
+      return;
     }
 
-    // 2) Open Naver Blog write tab
+    // Use edited textarea content so user edits are always reflected in SmartEditor ONE HTML
+    const useServerRich = blog.richHtml && blog.body && plainBody === String(blog.body).trim();
+    const richHtml = useServerRich ? blog.richHtml : buildNaverSmartEditorHtml(title, plainBody);
+    const fullPlain = title ? `${title}\n\n${plainBody}` : plainBody;
+
+    // 1) AWAIT clipboard write BEFORE opening any new tab (prevents Chrome NotAllowedError focus loss!)
+    const copyRes = await copyRichHtmlAsync(richHtml, fullPlain);
+    if (msgEl) {
+      if (copyRes.ok) {
+        const modeLabel = copyRes.mode.startsWith("html") ? "스마트에디터 서식(HTML+텍스트)" : "텍스트";
+        msgEl.textContent = `✔ ${modeLabel} 복사 완료! 네이버 글쓰기 본문에서 Ctrl+V 하세요.`;
+      } else {
+        msgEl.textContent = "⚠️ 클립보드 자동 복사가 차단되었습니다. 위 본문 칸을 클릭해 Ctrl+A → Ctrl+C 해주세요.";
+      }
+    }
+
+    if (!openWriteTab) return;
+
+    // 2) Open Naver Blog write tab AFTER clipboard write has completed
     window.open("https://blog.naver.com/GoBlogWrite.naver?blogId=woojin0141", "_blank", "noopener");
 
     // 3) Optionally open whitelisted local photo folder
@@ -651,12 +731,20 @@
     }
   }
 
-  function hubCopyGbpAndOpen() {
+  async function hubCopyGbpAndOpen() {
     const bodyEl = document.getElementById("hubBody_gbp");
-    const text = bodyEl ? bodyEl.value : "";
-    copyRichHtmlSync("", text);
     const msgEl = document.getElementById("hubCardMsg_gbp");
-    if (msgEl) msgEl.textContent = "✔ GBP 안전 원고(URL·전화번호 자동 제거본) 복사 완료!";
+    const text = (bodyEl ? bodyEl.value : "").trim();
+    if (!text) {
+      if (msgEl) msgEl.textContent = "⚠️ 복사할 GBP 본문이 비어 있습니다. 먼저 원고를 생성해 주세요.";
+      return;
+    }
+    const copyRes = await copyRichHtmlAsync("", text);
+    if (msgEl) {
+      msgEl.textContent = copyRes.ok
+        ? "✔ GBP 안전 원고(URL·전화번호 자동 제거본) 복사 완료!"
+        : "⚠️ 클립보드 복사 실패 — 본문을 직접 Ctrl+C 해주세요.";
+    }
     window.open("https://business.google.com/", "_blank", "noopener");
   }
 
@@ -891,22 +979,13 @@
     const res = await hubApi(`/api/control/publish-board/publish/${Number(draftId)}`, "POST", {});
     const d = res.data || {};
     if (d.manualOnly) {
-      try {
-        if (navigator.clipboard && window.ClipboardItem && d.richHtml) {
-          await navigator.clipboard.write([
-            new ClipboardItem({
-              "text/html": new Blob([d.richHtml], { type: "text/html" }),
-              "text/plain": new Blob([d.plainText || ""], { type: "text/plain" }),
-            }),
-          ]);
-        } else if (navigator.clipboard && d.plainText) {
-          await navigator.clipboard.writeText(d.plainText);
-        }
-      } catch (_e) {
-        // fallback ignored
-      }
+      const copyRes = await copyRichHtmlAsync(d.richHtml || "", d.plainText || "");
       if (d.writeUrl) window.open(d.writeUrl, "_blank", "noopener");
-      if (replyEl) replyEl.textContent = `📋 복사 완료! 네이버 글쓰기 창에서 Ctrl+V 후 사진 첨부하여 직접 [발행]해 주세요.`;
+      if (replyEl) {
+        replyEl.textContent = copyRes.ok
+          ? `📋 복사 완료! 네이버 글쓰기 창에서 Ctrl+V 후 사진 첨부하여 직접 [발행]해 주세요.`
+          : `⚠️ 클립보드 자동 복사가 차단되었습니다. 원고 미리보기에서 직접 복사해 주세요.`;
+      }
     } else if (d.blocked) {
       if (replyEl) replyEl.textContent = `⏳ 발행 보류: ${d.reason || "한도 또는 쿨다운 대기 중"}`;
     } else if (res.ok && d.ok) {
