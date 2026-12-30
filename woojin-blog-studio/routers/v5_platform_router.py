@@ -10,18 +10,27 @@ Control Center v5.0 Router:
 from __future__ import annotations
 
 import json
+import os
 import re
+import socket
+import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
+import httpx
 from fastapi import APIRouter, HTTPException, Query
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
 from collectors.daangn_ad_api import fetch_daangn_campaign_summary, get_daangn_status
-from collectors.smartstore_commerce_api import fetch_customer_qnas, get_smartstore_status
-from core.db import get_conn, write_tx
+from collectors.smartstore_commerce_api import (
+    _TOKEN_CACHE,
+    fetch_access_token,
+    fetch_customer_qnas,
+    get_smartstore_status,
+)
+from core.db import STUDIO_DIR, get_conn, write_tx
 from services.control_dispatcher import (
     approve_staged_action,
     ensure_control_audit_tables,
@@ -68,6 +77,79 @@ class MobileAlertRequest(BaseModel):
 
 class InboxStatusUpdateRequest(BaseModel):
     status: str
+
+
+class SmartstoreConfigureRequest(BaseModel):
+    client_id: str
+    client_secret: str
+    reauth_date: str = ""
+    test_connection: bool = True
+
+
+class DaangnConfigureRequest(BaseModel):
+    api_key: str
+    account_id: str
+    test_connection: bool = True
+
+
+_NET_INFO_CACHE: Dict[str, Any] = {"ts": 0.0, "public_ipv4": ""}
+
+
+def _upsert_env_keys(updates: Dict[str, str], env_path: Optional[Path] = None) -> None:
+    """Safely upsert key=value pairs into woojin-blog-studio/.env and os.environ without echoing secrets."""
+    target = env_path or (Path(STUDIO_DIR) / ".env")
+    clean_updates: Dict[str, str] = {}
+    for k, v in updates.items():
+        if not re.fullmatch(r"[A-Z0-9_]+", k):
+            raise ValueError(f"허용되지 않는 환경변수 키: {k}")
+        val = str(v or "").replace("\r", "").replace("\n", "").strip()
+        clean_updates[k] = val
+
+    existing_lines = target.read_text(encoding="utf-8", errors="ignore").splitlines() if target.exists() else []
+    seen = set()
+    out_lines: List[str] = []
+    for line in existing_lines:
+        m = re.match(r"^\s*([A-Z0-9_]+)\s*=", line)
+        if m and m.group(1) in clean_updates:
+            key = m.group(1)
+            out_lines.append(f"{key}={clean_updates[key]}")
+            seen.add(key)
+        else:
+            out_lines.append(line)
+    for k, v in clean_updates.items():
+        if k not in seen:
+            out_lines.append(f"{k}={v}")
+
+    target.write_text("\n".join(out_lines).rstrip("\n") + "\n", encoding="utf-8")
+    for k, v in clean_updates.items():
+        os.environ[k] = v
+
+
+def _detect_lan_ip() -> str:
+    try:
+        s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        s.connect(("8.8.8.8", 80))
+        ip = s.getsockname()[0]
+        s.close()
+        return ip
+    except Exception:
+        return "127.0.0.1"
+
+
+def _detect_public_ipv4() -> str:
+    now = time.time()
+    if _NET_INFO_CACHE["public_ipv4"] and (now - _NET_INFO_CACHE["ts"]) < 300:
+        return _NET_INFO_CACHE["public_ipv4"]
+    try:
+        r = httpx.get("https://api.ipify.org", timeout=3.0)
+        ip = r.text.strip()
+        if re.fullmatch(r"\d{1,3}(\.\d{1,3}){3}", ip):
+            _NET_INFO_CACHE["public_ipv4"] = ip
+            _NET_INFO_CACHE["ts"] = now
+            return ip
+    except Exception:
+        pass
+    return _NET_INFO_CACHE["public_ipv4"] or ""
 
 
 # ============================================================================
@@ -295,3 +377,96 @@ def api_v5_daangn_status():
 @router.get("/api/v5/daangn/campaigns")
 def api_v5_daangn_campaigns():
     return fetch_daangn_campaign_summary()
+
+
+@router.get("/api/v5/network-info")
+def api_v5_network_info():
+    """Return LAN IP, Public IPv4 (for Naver Commerce IP whitelist), and MacroDroid webhook setup."""
+    lan_ip = _detect_lan_ip()
+    pub_ip = _detect_public_ipv4()
+    port = int(os.getenv("STUDIO_PORT", "8766"))
+    webhook_url = f"http://{lan_ip}:{port}/api/inbox/mobile-alert"
+    sample_payload = {
+        "platform": "daangn",
+        "sender": "{not_title}",
+        "title": "당근 채팅 신규 문의",
+        "body": "{not_text}",
+        "urgency": "HIGH",
+    }
+    return {
+        "ok": True,
+        "lanIp": lan_ip,
+        "publicIpv4": pub_ip,
+        "port": port,
+        "mobileWebhookUrl": webhook_url,
+        "macrodroidJsonPayload": json.dumps(sample_payload, ensure_ascii=False, indent=2),
+        "naverCommerceApiCenterUrl": "https://apicenter.commerce.naver.com/",
+        "daangnBusinessUrl": "https://business.daangn.com/",
+    }
+
+
+@router.post("/api/v5/smartstore/configure")
+def api_v5_smartstore_configure(req: SmartstoreConfigureRequest):
+    cid = (req.client_id or "").strip()
+    csec = (req.client_secret or "").strip()
+    if not cid or not csec:
+        raise HTTPException(status_code=400, detail="Client ID와 Client Secret을 모두 입력해 주세요.")
+    reauth_date = (req.reauth_date or "").strip() or datetime.now(KST).strftime("%Y-%m-%d")
+    _upsert_env_keys({
+        "NAVER_COMMERCE_CLIENT_ID": cid,
+        "NAVER_COMMERCE_CLIENT_SECRET": csec,
+        "NAVER_COMMERCE_REAUTH_DATE": reauth_date,
+    })
+    _TOKEN_CACHE["access_token"] = ""
+    _TOKEN_CACHE["expires_at"] = 0.0
+
+    test_res: Dict[str, Any] = {"skipped": True}
+    if req.test_connection:
+        try:
+            tok = fetch_access_token(force_refresh=True)
+            test_res = {
+                "ok": bool(tok.get("ok")),
+                "detail": "네이버 커머스 공식 OAuth 토큰 발급 성공!" if tok.get("ok") else tok.get("detail", "토큰 발급 실패"),
+            }
+        except Exception as exc:
+            test_res = {"ok": False, "detail": f"연결 테스트 오류: {exc}"}
+
+    return {
+        "ok": True,
+        "saved": True,
+        "reauthDate": reauth_date,
+        "connectionTest": test_res,
+        "status": get_smartstore_status(),
+    }
+
+
+@router.post("/api/v5/daangn/configure")
+def api_v5_daangn_configure(req: DaangnConfigureRequest):
+    api_key = (req.api_key or "").strip()
+    acct_id = (req.account_id or "").strip()
+    if not api_key or not acct_id:
+        raise HTTPException(status_code=400, detail="당근 광고 API 키와 광고계정 ID를 모두 입력해 주세요.")
+    _upsert_env_keys({
+        "DAANGN_AD_API_KEY": api_key,
+        "DAANGN_AD_ACCOUNT_ID": acct_id,
+    })
+
+    test_res: Dict[str, Any] = {"skipped": True}
+    if req.test_connection:
+        camp = fetch_daangn_campaign_summary()
+        test_res = {
+            "ok": bool(camp.get("ok")),
+            "campaignCount": len(camp.get("campaigns") or []),
+            "detail": (
+                f"당근 광고 OpenAPI 연결 성공 ({len(camp.get('campaigns') or [])}개 캠페인 조회)"
+                if camp.get("ok")
+                else camp.get("detail", "캠페인 조회 실패")
+            ),
+        }
+
+    return {
+        "ok": True,
+        "saved": True,
+        "connectionTest": test_res,
+        "status": get_daangn_status(),
+    }

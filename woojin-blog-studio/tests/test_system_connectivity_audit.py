@@ -120,3 +120,25 @@ def test_wizard_panel_auth_header_and_no_double_v_banner():
 
     app_py = (STUDIO_DIR / "app.py").read_text(encoding="utf-8")
     assert "통합관리센터 v{APP_VERSION}" not in app_py
+
+
+def test_naver_smartstore_bcrypt_and_network_info_ready(tmp_path):
+    from collectors.smartstore_commerce_api import compute_commerce_signature, get_smartstore_status
+    from routers.v5_platform_router import _upsert_env_keys
+    import bcrypt
+
+    st = get_smartstore_status()
+    assert st["bcryptReady"] is True
+
+    salt = bcrypt.gensalt(rounds=4).decode("utf-8")
+    sig = compute_commerce_signature("test_client_id", salt, timestamp_ms=1798640000000)
+    assert sig["timestamp"] == 1798640000000
+    assert len(sig["client_secret_sign"]) > 20
+
+    # Verify _upsert_env_keys writes cleanly into isolated temp .env
+    env_file = tmp_path / ".env"
+    env_file.write_text("EXISTING=1\n", encoding="utf-8")
+    _upsert_env_keys({"TEST_TMP_NAVER_KEY": "abc123"}, env_path=env_file)
+    txt = env_file.read_text(encoding="utf-8")
+    assert "EXISTING=1" in txt and "TEST_TMP_NAVER_KEY=abc123" in txt
+

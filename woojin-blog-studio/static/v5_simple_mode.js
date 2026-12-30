@@ -553,14 +553,22 @@
   async function loadInboxTab() {
     const box = document.getElementById("v5TabInbox");
     if (!box) return;
-    const [inboxRes, ssRes, dgRes] = await Promise.all([
+    const [inboxRes, ssRes, dgRes, netRes] = await Promise.all([
       apiJson("/api/inbox/items?status=OPEN&limit=30"),
       apiJson("/api/v5/smartstore/status"),
       apiJson("/api/v5/daangn/status"),
+      apiJson("/api/v5/network-info"),
     ]);
     const items = (inboxRes.ok && inboxRes.data && inboxRes.data.items) || [];
-    const ssOk = ssRes.ok && ssRes.data && ssRes.data.configured;
-    const dgOk = dgRes.ok && dgRes.data && dgRes.data.configured;
+    const ssData = (ssRes.ok && ssRes.data) || {};
+    const dgData = (dgRes.ok && dgRes.data) || {};
+    const net = (netRes.ok && netRes.data) || {};
+    const ssOk = !!ssData.configured;
+    const ssBcrypt = !!ssData.bcryptReady;
+    const dgOk = !!dgData.configured;
+    const pubIp = net.publicIpv4 || "확인 중";
+    const webhookUrl = net.mobileWebhookUrl || "http://127.0.0.1:8766/api/inbox/mobile-alert";
+    const macroJson = net.macrodroidJsonPayload || "";
 
     const listHtml = items.length
       ? items
@@ -601,12 +609,50 @@
         </div>
 
         <div class="card card-surface">
-          <div class="card-title"><span>📲 외부 플랫폼 연동 상태 & 수동 문의 등록</span></div>
-          <div style="font-size:13px; line-height:1.7; margin-bottom:10px;">
-            • <strong>스마트스토어 공식 커머스 API:</strong> ${ssOk ? "🟢 연결됨" : "🟡 API 키 설정 대기 (.env)"}<br/>
-            • <strong>당근 광고 OpenAPI:</strong> ${dgOk ? "🟢 연결됨" : "🟡 API 키 설정 대기 (.env)"}<br/>
-            • <strong>당근 채팅:</strong> PC 웹채팅 종료(2026-12-28) 대응 → 모바일 MacroDroid 알림 수신 대기 중
+          <div class="card-title"><span>📲 네이버 · 당근 오늘 바로 개통하기 (1클릭 연결)</span></div>
+          <div style="font-size:12px; line-height:1.7; margin-bottom:10px; background:#fff; border:1px solid #E5E3DD; padding:10px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
+              <strong>🟢 네이버 스마트스토어 커머스 API: ${ssOk ? "연결됨" : "키 입력 대기"} (bcrypt: ${ssBcrypt ? "준비완료" : "미설치"})</strong>
+              <div style="display:flex; gap:4px; flex-wrap:wrap;">
+                <a class="btn btn-sm" href="${safeUrl(net.naverCommerceApiCenterUrl || "https://apicenter.commerce.naver.com/")}" target="_blank" rel="noopener">🔗 커머스 API 센터</a>
+                <a class="btn btn-sm" href="${safeUrl("/api/wizard/export-smartstore-xlsx")}">📥 1층 자재 3종 엑셀</a>
+              </div>
+            </div>
+            <div class="text-muted" style="font-size:11px; margin:4px 0;">
+              허용 IPv4 등록값: <code id="v5PubIpText">${esc(pubIp)}</code>
+              <button class="btn btn-sm" style="padding:2px 6px; font-size:11px;" onclick="v5CopyTextById('v5PubIpText')">📋 IP 복사</button>
+            </div>
+            <div style="display:grid; grid-template-columns:1fr 1fr auto; gap:4px; margin-top:6px;">
+              <input id="v5SsClientId" type="text" placeholder="애플리케이션 ID (Client ID)" style="font-size:12px;" />
+              <input id="v5SsClientSecret" type="password" placeholder="애플리케이션 시크릿 ($2a$04$...)" style="font-size:12px;" />
+              <button class="btn btn-primary btn-sm" onclick="v5SaveSmartstoreKeys()">💾 저장·테스트</button>
+            </div>
+            <div id="v5SsConfigMsg" style="font-size:11px; margin-top:4px;"></div>
           </div>
+
+          <div style="font-size:12px; line-height:1.7; margin-bottom:10px; background:#fff; border:1px solid #E5E3DD; padding:10px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
+              <strong>🥕 당근 광고 OpenAPI: ${dgOk ? "연결됨" : "키 입력 대기"} · 채팅 웹훅 준비완료</strong>
+              <a class="btn btn-sm" href="${safeUrl(net.daangnBusinessUrl || "https://business.daangn.com/")}" target="_blank" rel="noopener">🔗 당근 비즈니스</a>
+            </div>
+            <div style="display:grid; grid-template-columns:1fr 1fr auto; gap:4px; margin-top:6px;">
+              <input id="v5DgApiKey" type="password" placeholder="당근 광고 API Key" style="font-size:12px;" />
+              <input id="v5DgAcctId" type="text" placeholder="광고계정 ID (예: 44268)" style="font-size:12px;" />
+              <button class="btn btn-primary btn-sm" onclick="v5SaveDaangnKeys()">💾 저장·테스트</button>
+            </div>
+            <div id="v5DgConfigMsg" style="font-size:11px; margin-top:4px;"></div>
+            <div style="margin-top:8px; padding-top:8px; border-top:1px dashed #E5E3DD;">
+              <div style="font-size:11px; color:#555; margin-bottom:4px;">
+                <strong>당근 채팅 MacroDroid 웹훅 URL (PC웹채팅 종료 대응):</strong>
+                <code id="v5WebhookUrlText">${esc(webhookUrl)}</code>
+                <button class="btn btn-sm" style="padding:2px 6px; font-size:11px;" onclick="v5CopyTextById('v5WebhookUrlText')">📋 URL 복사</button>
+                <button class="btn btn-sm" style="padding:2px 6px; font-size:11px;" onclick="v5CopyTextById('v5MacroPayloadText')">📋 JSON 복사</button>
+                <button class="btn btn-sm" style="padding:2px 6px; font-size:11px;" onclick="v5TestDaangnWebhook()">🧪 수신 테스트</button>
+              </div>
+              <textarea id="v5MacroPayloadText" rows="2" readonly style="display:none;">${esc(macroJson)}</textarea>
+            </div>
+          </div>
+
           <div style="display:grid; grid-template-columns:120px 1fr; gap:6px; margin-bottom:6px;">
             <select id="v5NewInqPlat" class="status-select">
               <option value="daangn">당근</option>
@@ -690,6 +736,70 @@
     }
   }
 
+  async function v5SaveSmartstoreKeys() {
+    const cid = ((document.getElementById("v5SsClientId") || {}).value || "").trim();
+    const csec = ((document.getElementById("v5SsClientSecret") || {}).value || "").trim();
+    const msg = document.getElementById("v5SsConfigMsg");
+    if (!cid || !csec) {
+      if (msg) msg.textContent = "Client ID와 Client Secret을 모두 입력해 주세요.";
+      return;
+    }
+    if (msg) msg.textContent = "저장 및 네이버 커머스 OAuth 토큰 발급 테스트 중...";
+    const res = await apiJson("/api/v5/smartstore/configure", {
+      method: "POST",
+      headers: authHeaders(),
+      body: JSON.stringify({ client_id: cid, client_secret: csec, test_connection: true }),
+    });
+    if (res.ok && res.data) {
+      const t = res.data.connectionTest || {};
+      if (msg) msg.textContent = (t.ok ? "✅ " : "⚠️ 저장됨 / 테스트 결과: ") + (t.detail || "완료");
+      loadInboxTab();
+    } else if (msg) {
+      msg.textContent = "저장 오류: " + ((res.data && res.data.detail) || res.status);
+    }
+  }
+
+  async function v5SaveDaangnKeys() {
+    const key = ((document.getElementById("v5DgApiKey") || {}).value || "").trim();
+    const acct = ((document.getElementById("v5DgAcctId") || {}).value || "").trim();
+    const msg = document.getElementById("v5DgConfigMsg");
+    if (!key || !acct) {
+      if (msg) msg.textContent = "당근 광고 API 키와 광고계정 ID를 모두 입력해 주세요.";
+      return;
+    }
+    if (msg) msg.textContent = "저장 및 당근 광고 OpenAPI 연결 테스트 중...";
+    const res = await apiJson("/api/v5/daangn/configure", {
+      method: "POST",
+      headers: authHeaders(),
+      body: JSON.stringify({ api_key: key, account_id: acct, test_connection: true }),
+    });
+    if (res.ok && res.data) {
+      const t = res.data.connectionTest || {};
+      if (msg) msg.textContent = (t.ok ? "✅ " : "⚠️ 저장됨 / 테스트 결과: ") + (t.detail || "완료");
+      loadInboxTab();
+    } else if (msg) {
+      msg.textContent = "저장 오류: " + ((res.data && res.data.detail) || res.status);
+    }
+  }
+
+  async function v5TestDaangnWebhook() {
+    const res = await apiJson("/api/inbox/mobile-alert", {
+      method: "POST",
+      headers: authHeaders(),
+      body: JSON.stringify({
+        platform: "daangn",
+        sender: "연결테스트",
+        title: "[테스트] 당근 채팅 알림 웹훅 정상 수신 확인",
+        body: "스마트폰 MacroDroid에서 이 주소로 보내면 수신함에 자동 등록됩니다.",
+        urgency: "NORMAL",
+      }),
+    });
+    if (res.ok) {
+      alert("✅ 당근 모바일 웹훅 수신 테스트 성공! 아래 통합 수신함을 확인하세요.");
+      loadInboxTab();
+    }
+  }
+
   // Expose globals for inline handlers
   window.v5SetUiMode = v5SetUiMode;
   window.v5SetRoleMode = v5SetRoleMode;
@@ -706,6 +816,9 @@
   window.v5PwaApprove = v5PwaApprove;
   window.v5PwaReject = v5PwaReject;
   window.v5CopyTextById = v5CopyTextById;
+  window.v5SaveSmartstoreKeys = v5SaveSmartstoreKeys;
+  window.v5SaveDaangnKeys = v5SaveDaangnKeys;
+  window.v5TestDaangnWebhook = v5TestDaangnWebhook;
 
   document.addEventListener("DOMContentLoaded", () => {
     registerPwaSw();
