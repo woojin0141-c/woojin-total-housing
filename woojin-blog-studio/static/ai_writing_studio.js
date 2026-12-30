@@ -684,14 +684,39 @@ function sendAiBlogToChecker() {
   rawBody = rawBody.replace(/\n{1,3}---\s*\n[\s\S]*$/m, "").trim();
   rawBody = rawBody.replace(/\n*\s*상호:\s*우진토탈하우징[\s\S]*$/m, "").trim();
   rawBody = rawBody.replace(/\n*\s*▶\s*관련\s*상세\s*안내\s*바로가기:\s*https?:\/\/\S+\s*$/m, "").trim();
+
+  // If no photos are embedded yet, automatically carry over generated AI images + matched Google Drive photos
+  const hasEmbeddedImg = /^!\[[^\]]*\]\([^)\s]+\)$/m.test(rawBody);
+  if (!hasEmbeddedImg) {
+    const carryList = [
+      ...((aiStudioState.drivePhotos || []).slice(0, 4)),
+      ...((aiStudioState.generatedImages || []).slice(0, 4)),
+    ];
+    carryList.forEach((im) => {
+      if (!im || !im.url) return;
+      const absUrl = _resolveAbsoluteImgUrl(im.url);
+      if (rawBody.includes(absUrl)) return;
+      const label = String(im.label || "시공 사진").replace(/[\[\]]/g, "");
+      const cap = String(im.caption || "").trim();
+      const block = cap ? `![${label}](${absUrl})\n${cap}` : `![${label}](${absUrl})`;
+      const phRe = /^\[사진[^\]]*\]$/m;
+      if (phRe.test(rawBody)) {
+        rawBody = rawBody.replace(phRe, block);
+      } else {
+        rawBody = `${block}\n\n${rawBody}`.trim();
+      }
+    });
+  }
+
   const body =
     typeof formatForNaverSmartEditor === "function" && rawBody
       ? formatForNaverSmartEditor(rawBody).plain.replace(/\r\n/g, "\n")
       : rawBody;
+  const embeddedCount = (body.match(/^!\[[^\]]*\]\([^)\s]+\)$/gm) || []).length;
   const tags = document.getElementById("aiBlogTagsText")?.textContent || "";
   const kwRaw = (document.getElementById("aiStudioKeywords")?.value || "").trim();
   const primaryKw = kwRaw ? kwRaw.split(/[,\n]+/).map((s) => s.trim()).filter(Boolean)[0] || "" : "";
-  const photoCnt = Number(document.getElementById("aiStudioPhotoCount")?.value || 25);
+  const photoCnt = Math.max(Number(document.getElementById("aiStudioPhotoCount")?.value || 25), embeddedCount);
   if (typeof switchMenu === "function") switchMenu("menu-marketing", "tab3");
   setTimeout(() => {
     const tEl = document.getElementById("draftTitle");
@@ -705,6 +730,7 @@ function sendAiBlogToChecker() {
     if (bEl) bEl.value = body;
     if (tagEl && tags) tagEl.value = tags;
     if (typeof onDraftInputChanged === "function") onDraftInputChanged();
+    if (typeof renderTab3PhotosPreview === "function") renderTab3PhotosPreview();
     if (typeof runDraftAnalyze === "function") runDraftAnalyze();
   }, 80);
 }

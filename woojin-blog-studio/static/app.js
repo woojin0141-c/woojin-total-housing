@@ -946,8 +946,107 @@ function updateLiveTitleCounter() {
   }
 }
 
+function renderTab3PhotosPreview() {
+  const bEl = document.getElementById("draftBody");
+  if (!bEl) return;
+  let box = document.getElementById("tab3PhotosPreviewBox");
+  if (!box) {
+    box = document.createElement("div");
+    box.id = "tab3PhotosPreviewBox";
+    box.style.marginTop = "10px";
+    bEl.parentNode && bEl.parentNode.insertBefore(box, bEl.nextSibling);
+  }
+  const bodyVal = String(bEl.value || "");
+  const matches = Array.from(bodyVal.matchAll(/^!\[([^\]]*)\]\(([^)\s]+)\)$/gm));
+  const thumbs = matches.length
+    ? `<div style="display:flex; gap:8px; overflow-x:auto; padding:6px 0 2px 0;">
+        ${matches
+          .map(
+            (m, i) => `
+            <div style="flex:0 0 120px; border:1px solid #e5e3dd; background:#fff; padding:4px; text-align:center;">
+              <img src="${esc(m[2])}" alt="${esc(m[1])}" style="width:100%; height:76px; object-fit:cover; display:block;" />
+              <div style="font-size:10px; color:#555; margin-top:3px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${i + 1}. ${esc(m[1])}</div>
+            </div>`
+          )
+          .join("")}
+      </div>`
+    : `<div class="text-muted" style="font-size:12px; padding:4px 0;">현재 본문에 삽입된 사진이 없습니다. 우측 버튼으로 구글드라이브 관련 실사를 자동 삽입할 수 있습니다.</div>`;
+
+  box.innerHTML = `
+    <div style="border:1px solid #d4d4d8; background:#faf9f6; padding:10px;">
+      <div class="flex-between" style="gap:8px; flex-wrap:wrap; margin-bottom:4px;">
+        <strong style="font-size:12px;">🖼️ 본문 첨부 사진 (${matches.length}장)</strong>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <button type="button" class="btn btn-sm" onclick="loadDrivePhotosIntoTab3()">📂 구글드라이브 실사 자동 삽입</button>
+          <button type="button" class="btn btn-primary btn-sm" onclick="copyTab3WithPhotos()">📋 사진 포함 스마트에디터 복사</button>
+        </div>
+      </div>
+      ${thumbs}
+    </div>
+  `;
+}
+
+async function loadDrivePhotosIntoTab3() {
+  const title = (document.getElementById("draftTitle")?.value || "").trim();
+  const kw = (document.getElementById("draftKeyword")?.value || "").trim();
+  const bEl = document.getElementById("draftBody");
+  if (!bEl) return;
+  try {
+    const res = await fetch("/api/ai/match-drive-photos", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ topic: title || kw || "부산 아파트 리모델링", region: kw, max_photos: 6 }),
+    });
+    const data = await res.json();
+    if (!res.ok || !data.ok || !(data.images || []).length) {
+      if (typeof showGlobalBanner === "function") showGlobalBanner("매칭된 구글드라이브 실사 사진이 없습니다.", "yellow");
+      return;
+    }
+    let val = String(bEl.value || "");
+    let inserted = 0;
+    (data.images || []).slice(0, 4).forEach((im) => {
+      if (!im.url || val.includes(im.url)) return;
+      const label = String(im.label || "시공 실사").replace(/[\[\]]/g, "");
+      const block = im.caption ? `![${label}](${im.url})\n${im.caption}` : `![${label}](${im.url})`;
+      const phRe = /^\[사진[^\]]*\]$/m;
+      if (phRe.test(val)) {
+        val = val.replace(phRe, block);
+      } else {
+        val = `${block}\n\n${val}`.trim();
+      }
+      inserted += 1;
+    });
+    bEl.value = val;
+    onDraftInputChanged();
+    if (typeof showGlobalBanner === "function") {
+      showGlobalBanner(`📂 구글드라이브 실사 ${inserted}장(${data.matchedTitle || "연관 현장"})을 본문에 삽입했습니다!`, "green");
+    }
+  } catch (err) {
+    if (typeof showGlobalBanner === "function") showGlobalBanner(`실사 불러오기 오류: ${err.message || err}`, "red");
+  }
+}
+
+async function copyTab3WithPhotos() {
+  const title = (document.getElementById("draftTitle")?.value || "").trim();
+  const body = (document.getElementById("draftBody")?.value || "").trim();
+  const tags = (document.getElementById("draftTags")?.value || "").trim();
+  if (!body) return;
+  const raw = [title, body, tags].filter(Boolean).join("\n\n");
+  if (typeof formatForNaverSmartEditor === "function" && typeof _copyRichOrPlain === "function") {
+    const formatted = formatForNaverSmartEditor(raw);
+    const ok = await _copyRichOrPlain(formatted.plain, formatted.html);
+    if (typeof showGlobalBanner === "function") {
+      showGlobalBanner(
+        ok ? "📋 사진(실제 이미지) + 서식 복사 완료! 네이버 스마트에디터에 Ctrl+V 하세요." : "⚠ 클립보드 복사 실패",
+        ok ? "green" : "red"
+      );
+    }
+  }
+}
+
 function onDraftInputChanged() {
   updateLiveTitleCounter();
+  renderTab3PhotosPreview();
   const payload = readDraftFields();
   try {
     localStorage.setItem(LOCAL_DRAFT_KEY, JSON.stringify({ ...payload, savedAt: new Date().toISOString() }));
