@@ -311,3 +311,63 @@ def ai_get_generated_image_endpoint(filename: str):
     if not path:
         raise HTTPException(status_code=404, detail="생성된 이미지를 찾을 수 없습니다.")
     return FileResponse(path, media_type="image/webp", filename=path.name)
+
+
+class AiDrivePhotoMatchRequest(BaseModel):
+    topic: str = ""
+    region: str = ""
+    pyeong: str = ""
+    project_slug: str = ""
+    max_photos: int = 6
+
+
+@router.post("/match-drive-photos")
+def ai_match_drive_photos_endpoint(req: AiDrivePhotoMatchRequest):
+    """Match Google-Drive-uploaded real site photos (synced to homepage projects) for auto-insertion into blog body."""
+    from services.project_media_resolver import resolve_project_media
+
+    query = " ".join(
+        x.strip()
+        for x in (req.project_slug, req.topic, req.region, req.pyeong)
+        if x and x.strip()
+    )
+    max_p = max(1, min(int(req.max_photos or 6), 12))
+    res = resolve_project_media(query, max_photos=max_p, run_preflight=False)
+    photos = res.get("photos") or []
+    matched_title = res.get("matchedTitle") or req.topic or "우진토탈하우징 실사"
+    matched_slug = res.get("matchedSlug") or ""
+
+    images = []
+    for idx, ph in enumerate(photos, start=1):
+        room = str(ph.get("room") or "시공")
+        alt = str(ph.get("alt") or f"{matched_title} {room} 실사").strip()
+        pub_url = str(ph.get("public_url") or "").strip()
+        if not pub_url:
+            continue
+        label = f"{room} 실사 ({matched_title})"
+        caption = f"※ 우진토탈하우징 실제 시공 사진 ({alt})"
+        images.append(
+            {
+                "index": idx,
+                "label": label,
+                "room": room,
+                "caption": caption,
+                "url": pub_url,
+                "localPath": str(ph.get("local_path") or ""),
+                "placementMarker": f"[구글드라이브 실사 {idx}: {label}]",
+                "source": "google_drive_synced",
+            }
+        )
+
+    return {
+        "ok": True,
+        "matchedSlug": matched_slug,
+        "matchedTitle": matched_title,
+        "count": len(images),
+        "images": images,
+        "notice": (
+            f"구글드라이브 업로드 실사 {len(images)}장 매칭 완료 ({matched_title})"
+            if images
+            else "매칭된 구글드라이브 실사 사진이 없습니다."
+        ),
+    }

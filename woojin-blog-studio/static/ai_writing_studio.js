@@ -386,6 +386,15 @@ async function runAiMultiChannelDraft() {
     if (document.getElementById("aiStudioIncludeAiImages")?.checked) {
       await runAiGenerateImages();
     }
+    // Flush any queued AI images and auto-match Google Drive uploaded site photos for blog
+    if (aiStudioState.drafts.blog) {
+      if (Array.isArray(aiStudioState.pendingImages) && aiStudioState.pendingImages.length) {
+        const queued = aiStudioState.pendingImages.slice();
+        aiStudioState.pendingImages = [];
+        queued.forEach((im) => _insertPhotoIntoBlogEditor(im, { silent: true }));
+      }
+      await runAiMatchDrivePhotos(true);
+    }
   } catch (err) {
     if (typeof showGlobalBanner === "function") {
       showGlobalBanner(`✖ 통합 글쓰기 오류: ${err.message || err}`, "red");
@@ -447,6 +456,14 @@ async function runAiSingleChannelDraft(ch) {
     if (!res.ok || !data.ok) throw new Error(data.detail || "생성 실패");
     aiStudioState.drafts[ch] = data;
     switchAiResultTab(ch);
+    if (ch === "blog") {
+      if (Array.isArray(aiStudioState.pendingImages) && aiStudioState.pendingImages.length) {
+        const queued = aiStudioState.pendingImages.slice();
+        aiStudioState.pendingImages = [];
+        queued.forEach((im) => _insertPhotoIntoBlogEditor(im, { silent: true }));
+      }
+      await runAiMatchDrivePhotos(true);
+    }
     if (typeof showGlobalBanner === "function") {
       showGlobalBanner(`✔ ${ch} 채널 원고 생성 완료 (${data.mode || "local_fallback"})`, "green");
     }
@@ -737,8 +754,30 @@ function formatForNaverSmartEditor(rawText) {
     if (buf.length) spacedBlocks.push(buf.join(" "));
   }
   const plain = spacedBlocks.join("\r\n\r\n");
+  const imgLineRe = /^!\[([^\]]*)\]\(([^)\s]+)\)$/;
   const html = spacedBlocks
     .map((b) => {
+      const lines = b.split("\n").map((l) => l.trim()).filter(Boolean);
+      const imgMatch = lines.length ? lines[0].match(imgLineRe) : null;
+      if (imgMatch) {
+        const alt = imgMatch[1]
+          .replace(/&/g, "&amp;")
+          .replace(/"/g, "&quot;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;");
+        let src = imgMatch[2].trim();
+        if (src.startsWith("/")) {
+          src = `${window.location.origin}${src}`;
+        }
+        const safeSrc = src.replace(/"/g, "&quot;");
+        const capLines = lines.slice(1).map((l) =>
+          l.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+        );
+        const capHtml = capLines.length
+          ? `<p style="text-align:center;color:#666;font-size:13px;margin:6px 0 18px 0;">${capLines.join("<br>")}</p>`
+          : "";
+        return `<p style="text-align:center;margin:18px 0 6px 0;"><img src="${safeSrc}" alt="${alt}" style="max-width:100%;height:auto;display:block;margin:0 auto;" /></p>${capHtml}<p><br></p>`;
+      }
       const esc = b
         .replace(/&/g, "&amp;")
         .replace(/</g, "&lt;")
@@ -1101,15 +1140,121 @@ function renderAiGeneratedImages(data) {
     .join("");
   box.innerHTML = `
     <div style="border:1px solid #d4d4d8; padding:12px; background:#faf9f6;">
-      <div class="flex-between" style="margin-bottom:8px;">
+      <div class="flex-between" style="margin-bottom:8px; gap:8px; flex-wrap:wrap;">
         <strong>🖼️ 생성된 AI 참고 시안 (${imgs.length}장 · ${escapeHtml(data?.modelUsed || "Gemini Image")})</strong>
-        <span class="text-muted" style="font-size:11px;">블로그 첨부 시 'AI 생성 참고 시안' 문구를 함께 안내해 주세요</span>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <button type="button" class="btn btn-primary btn-sm" onclick="insertAllAiImagesToBlog()">📌 ${imgs.length}장 본문 일괄 삽입</button>
+          <button type="button" class="btn btn-sm" onclick="runAiMatchDrivePhotos(false)">📂 구글드라이브 관련 실사 불러오기</button>
+        </div>
       </div>
       <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(210px, 1fr)); gap:10px;">
         ${cards}
       </div>
     </div>
+    <div id="aiStudioDrivePhotosBox" style="margin-top:10px;"></div>
   `;
+  if (Array.isArray(aiStudioState.drivePhotos) && aiStudioState.drivePhotos.length) {
+    renderAiDrivePhotos({ images: aiStudioState.drivePhotos, matchedTitle: aiStudioState.driveMatchedTitle || "" });
+  }
+}
+
+function _resolveAbsoluteImgUrl(url) {
+  const s = String(url || "").trim();
+  if (!s) return "";
+  if (/^https?:\/\//i.test(s)) return s;
+  if (s.startsWith("/")) return `${window.location.origin}${s}`;
+  return `${window.location.origin}/${s}`;
+}
+
+function _renderInsertedBlogImagesPreview() {
+  const ta = document.getElementById("aiBlogBodyEditor");
+  if (!ta) return;
+  let strip = document.getElementById("aiBlogInsertedPhotosPreview");
+  if (!strip) {
+    strip = document.createElement("div");
+    strip.id = "aiBlogInsertedPhotosPreview";
+    strip.style.marginTop = "8px";
+    ta.parentNode && ta.parentNode.insertBefore(strip, ta.nextSibling);
+  }
+  const matches = Array.from(String(ta.value || "").matchAll(/^!\[([^\]]*)\]\(([^)\s]+)\)$/gm));
+  if (!matches.length) {
+    strip.innerHTML = "";
+    return;
+  }
+  strip.innerHTML = `
+    <div style="border:1px solid #d4d4d8; background:#faf9f6; padding:8px;">
+      <div style="font-size:12px; font-weight:700; margin-bottom:6px;">🖼️ 본문에 삽입된 사진 (${matches.length}장 · 복사 시 실제 이미지로 붙여넣기됨)</div>
+      <div style="display:flex; gap:8px; overflow-x:auto; padding-bottom:4px;">
+        ${matches
+          .map(
+            (m, i) => `
+            <div style="flex:0 0 110px; border:1px solid #e5e3dd; background:#fff; padding:4px; text-align:center;">
+              <img src="${escapeHtml(m[2])}" alt="${escapeHtml(m[1])}" style="width:100%; height:72px; object-fit:cover; display:block;" />
+              <div style="font-size:10px; color:#555; margin-top:3px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${i + 1}. ${escapeHtml(m[1])}</div>
+            </div>`
+          )
+          .join("")}
+      </div>
+    </div>
+  `;
+}
+
+function _insertPhotoIntoBlogEditor(im, opts = {}) {
+  if (!im || !im.url) return false;
+  let ta = document.getElementById("aiBlogBodyEditor");
+  // If blog draft exists but user is viewing another channel tab, auto-switch to blog tab first!
+  if (!ta && aiStudioState.drafts && aiStudioState.drafts.blog && typeof switchAiResultTab === "function") {
+    switchAiResultTab("blog");
+    ta = document.getElementById("aiBlogBodyEditor");
+  }
+  if (!ta) {
+    // Queue for automatic insertion as soon as blog draft is generated
+    aiStudioState.pendingImages = aiStudioState.pendingImages || [];
+    if (!aiStudioState.pendingImages.some((x) => x.url === im.url)) {
+      aiStudioState.pendingImages.push(im);
+    }
+    if (!opts.silent && typeof showGlobalBanner === "function") {
+      showGlobalBanner(
+        `📌 '${im.label}' 삽입 예약됨! [✨ 선택 채널 한 번에 글작성]을 누르면 본문에 자동 삽입됩니다.`,
+        "green"
+      );
+    }
+    return true;
+  }
+
+  const absUrl = _resolveAbsoluteImgUrl(im.url);
+  if (String(ta.value || "").includes(absUrl)) {
+    if (!opts.silent && typeof showGlobalBanner === "function") {
+      showGlobalBanner(`ℹ '${im.label}' 사진은 이미 본문에 삽입되어 있습니다.`, "yellow");
+    }
+    _renderInsertedBlogImagesPreview();
+    return true;
+  }
+
+  const label = String(im.label || "시공 사진").replace(/[\[\]]/g, "");
+  const cap = String(im.caption || "").trim();
+  const block = cap ? `![${label}](${absUrl})\n${cap}` : `![${label}](${absUrl})`;
+
+  // Smart placement: replace first [사진...] placeholder if present, else insert at cursor or top
+  const placeholderRe = /^\[사진[^\]]*\]$/m;
+  if (placeholderRe.test(ta.value)) {
+    ta.value = ta.value.replace(placeholderRe, block);
+  } else if (typeof ta.selectionStart === "number" && ta.selectionStart > 0 && ta.selectionStart < ta.value.length) {
+    const pos = ta.selectionStart;
+    ta.value = `${ta.value.slice(0, pos)}\n\n${block}\n\n${ta.value.slice(pos)}`.trim();
+  } else {
+    ta.value = `${block}\n\n${ta.value}`.trim();
+  }
+
+  if (aiStudioState.drafts && aiStudioState.drafts.blog) {
+    aiStudioState.drafts.blog.body = ta.value;
+  }
+  ta.dispatchEvent(new Event("input", { bubbles: true }));
+  _renderInsertedBlogImagesPreview();
+  if (!opts.silent && typeof showGlobalBanner === "function") {
+    showGlobalBanner(`📌 '${im.label}' 사진을 본문에 삽입했습니다! (복사 시 실제 이미지 포함)`, "green");
+  }
+  return true;
 }
 
 async function copyAiImageCaption(idx) {
@@ -1123,15 +1268,118 @@ async function copyAiImageCaption(idx) {
 
 function insertAiImageMarkerToBlog(idx) {
   const im = (aiStudioState.generatedImages || [])[idx];
-  const ta = document.getElementById("aiBlogBodyEditor");
-  if (!im || !ta) {
-    if (typeof showGlobalBanner === "function") showGlobalBanner("블로그 원고를 먼저 생성하거나 블로그 탭을 열어주세요.", "yellow");
+  if (!im) return;
+  _insertPhotoIntoBlogEditor(im);
+}
+
+function insertAllAiImagesToBlog() {
+  const imgs = aiStudioState.generatedImages || [];
+  if (!imgs.length) return;
+  let count = 0;
+  imgs.forEach((im) => {
+    if (_insertPhotoIntoBlogEditor(im, { silent: true })) count += 1;
+  });
+  if (typeof showGlobalBanner === "function") {
+    const hasEditor = Boolean(document.getElementById("aiBlogBodyEditor"));
+    showGlobalBanner(
+      hasEditor
+        ? `📌 AI 참고 시안 ${count}장을 본문에 일괄 삽입했습니다! ([📋 네이버 블로그 복사] 시 이미지 포함)`
+        : `📌 AI 참고 시안 ${count}장이 본문 자동 삽입 대기열에 등록되었습니다!`,
+      "green"
+    );
+  }
+}
+
+async function runAiMatchDrivePhotos(autoInsert = false) {
+  const inp = _getAiStudioInputs();
+  const payload = {
+    topic: inp.topic || "",
+    region: inp.region || "",
+    pyeong: inp.pyeong || "",
+    project_slug: inp.project_slug || "",
+    max_photos: 6,
+  };
+  try {
+    const res = await fetch("/api/ai/match-drive-photos", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    const data = await res.json();
+    if (!res.ok || !data.ok) return;
+    aiStudioState.drivePhotos = data.images || [];
+    aiStudioState.driveMatchedTitle = data.matchedTitle || "";
+    renderAiDrivePhotos(data);
+    if (autoInsert && aiStudioState.drivePhotos.length && document.getElementById("aiBlogBodyEditor")) {
+      let inserted = 0;
+      aiStudioState.drivePhotos.slice(0, 4).forEach((im) => {
+        if (_insertPhotoIntoBlogEditor(im, { silent: true })) inserted += 1;
+      });
+      if (inserted > 0 && typeof showGlobalBanner === "function") {
+        showGlobalBanner(
+          `📂 구글드라이브 관련 실사 ${inserted}장(${data.matchedTitle || "연관 현장"})을 본문에 자동 삽입했습니다!`,
+          "green"
+        );
+      }
+    }
+  } catch (_) {}
+}
+
+function renderAiDrivePhotos(data) {
+  let box = document.getElementById("aiStudioDrivePhotosBox");
+  if (!box) {
+    const parent = document.getElementById("aiStudioGeneratedImagesBox");
+    if (!parent) return;
+    box = document.createElement("div");
+    box.id = "aiStudioDrivePhotosBox";
+    box.style.marginTop = "10px";
+    parent.appendChild(box);
+  }
+  const imgs = (data && data.images) || aiStudioState.drivePhotos || [];
+  if (!imgs.length) {
+    box.innerHTML = "";
     return;
   }
-  const marker = `${im.placementMarker}\n${im.caption}`;
-  ta.value = `${marker}\n\n${ta.value}`.trim();
-  ta.dispatchEvent(new Event("input", { bubbles: true }));
-  if (typeof showGlobalBanner === "function") showGlobalBanner(`📌 본문 상단에 '${im.label}' 시안 위치를 삽입했습니다.`, "green");
+  const cards = imgs
+    .map(
+      (im, i) => `
+      <div style="border:1px solid #cbd5e1; padding:8px; background:#fff;">
+        <img src="${escapeHtml(im.url)}" alt="${escapeHtml(im.label)}" style="width:100%; height:130px; object-fit:cover; display:block; margin-bottom:6px;" />
+        <div style="font-size:12px; font-weight:600; margin-bottom:4px;">${i + 1}. ${escapeHtml(im.label)}</div>
+        <div class="text-muted" style="font-size:11px; margin-bottom:6px;">${escapeHtml(im.caption)}</div>
+        <button type="button" class="btn btn-sm" onclick="insertDrivePhotoToBlog(${i})">📌 본문 삽입</button>
+      </div>`
+    )
+    .join("");
+  box.innerHTML = `
+    <div style="border:1px solid #93c5fd; padding:12px; background:#f0f7ff;">
+      <div class="flex-between" style="margin-bottom:8px; gap:8px; flex-wrap:wrap;">
+        <strong>📂 구글드라이브 업로드 관련 실사 (${imgs.length}장 · ${escapeHtml(data?.matchedTitle || "연관 현장")})</strong>
+        <button type="button" class="btn btn-primary btn-sm" onclick="insertAllDrivePhotosToBlog()">📌 실사 전체 본문 자동 삽입</button>
+      </div>
+      <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(200px, 1fr)); gap:10px;">
+        ${cards}
+      </div>
+    </div>
+  `;
+}
+
+function insertDrivePhotoToBlog(idx) {
+  const im = (aiStudioState.drivePhotos || [])[idx];
+  if (!im) return;
+  _insertPhotoIntoBlogEditor(im);
+}
+
+function insertAllDrivePhotosToBlog() {
+  const imgs = aiStudioState.drivePhotos || [];
+  if (!imgs.length) return;
+  let count = 0;
+  imgs.forEach((im) => {
+    if (_insertPhotoIntoBlogEditor(im, { silent: true })) count += 1;
+  });
+  if (typeof showGlobalBanner === "function") {
+    showGlobalBanner(`📂 구글드라이브 관련 실사 ${count}장을 본문에 일괄 삽입했습니다!`, "green");
+  }
 }
 
 document.addEventListener("DOMContentLoaded", () => {
