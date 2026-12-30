@@ -99,7 +99,16 @@ def test_homepage_meta_muse_technical_readiness_files():
     feed_src = (REPO_ROOT / "src" / "pages" / "api" / "meta-catalog-feed.csv.ts").read_text(encoding="utf-8")
     for col in ("id", "title", "description", "availability", "condition", "price", "link", "image_link", "brand"):
         assert f"'{col}'" in feed_src
-    assert "WJ-BODAQ-NF-SOLID-1M" in feed_src
+    for sku in (
+        "WJ-BODAQ-NF-SOLID-1M",
+        "WJ-HANSOL-FILM-1M",
+        "WJ-YOUNGLIM-DOOR-SET",
+        "WJ-DONGWHA-NATUSJIN",
+        "WJ-HANSOL-MARU-SB",
+        "WJ-HANSOL-STORYBOARD",
+        "WJ-LX-DIAMANT-WALL",
+    ):
+        assert sku in feed_src
 
     estimate_src = (REPO_ROOT / "src" / "pages" / "estimate.astro").read_text(encoding="utf-8")
     assert 'aria-pressed="true"' in estimate_src
