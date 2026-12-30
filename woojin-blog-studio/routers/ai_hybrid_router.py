@@ -341,7 +341,7 @@ def ai_match_drive_photos_endpoint(req: AiDrivePhotoMatchRequest):
     for idx, ph in enumerate(photos, start=1):
         room = str(ph.get("room") or "시공")
         alt = str(ph.get("alt") or f"{matched_title} {room} 실사").strip()
-        pub_url = str(ph.get("public_url") or "").strip()
+        pub_url = str(ph.get("public_image_url") or ph.get("public_url") or "").strip()
         if not pub_url:
             continue
         label = f"{room} 실사 ({matched_title})"
@@ -353,7 +353,7 @@ def ai_match_drive_photos_endpoint(req: AiDrivePhotoMatchRequest):
                 "room": room,
                 "caption": caption,
                 "url": pub_url,
-                "localPath": str(ph.get("local_path") or ""),
+                "localPath": str(ph.get("local_image_path") or ph.get("local_path") or ""),
                 "placementMarker": f"[구글드라이브 실사 {idx}: {label}]",
                 "source": "google_drive_synced",
             }
