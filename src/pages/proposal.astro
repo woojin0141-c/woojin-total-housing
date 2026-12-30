@@ -1,0 +1,2072 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import company from '../data/company.json';
+import {
+  getProposalCatalog,
+  PROPOSAL_CATEGORIES,
+  PROPOSAL_PRESETS,
+  PROPOSAL_SPACE_LIST,
+} from '../lib/proposalCatalog';
+import { buildSettingGalleryIndex } from '../lib/estimatorMaterials';
+
+const allProjects = await getCollection('projects');
+const catalogItems = getProposalCatalog();
+const woojinPhotos = buildSettingGalleryIndex(allProjects).slice(0, 24);
+
+const baseUrl = company.siteUrl.replace(/\/+$/, '');
+const pageUrl = `${baseUrl}/proposal`;
+
+const webAppSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'WebApplication',
+  name: `${company.name} 마감재 큐레이션 · 고객용 인테리어 제안서 빌더`,
+  applicationCategory: 'DesignApplication',
+  operatingSystem: 'All',
+  url: pageUrl,
+  inLanguage: 'ko-KR',
+  description:
+    '현대L&C 보닥필름, LX하우시스 디아망·에디톤, 현대리바트 주방·바스, 600각 포세린 타일 등 실무 마감재를 공간별로 선택해 고객용 인테리어 제안서(PDF·PPTX)와 자재 리스트를 자동 완성하는 우진토탈하우징 웹 시스템입니다.',
+  offers: {
+    '@type': 'Offer',
+    price: '0',
+    priceCurrency: 'KRW',
+  },
+  provider: {
+    '@type': 'Organization',
+    '@id': `${baseUrl}/#organization`,
+    name: company.fullName,
+    url: baseUrl,
+  },
+};
+
+const breadcrumbSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: [
+    { '@type': 'ListItem', position: 1, name: '홈', item: `${baseUrl}/` },
+    { '@type': 'ListItem', position: 2, name: '마감재 큐레이션 · 제안서 빌더', item: pageUrl },
+  ],
+};
+
+const initialBootData = {
+  catalog: catalogItems,
+  categories: PROPOSAL_CATEGORIES,
+  spaces: PROPOSAL_SPACE_LIST,
+  presets: PROPOSAL_PRESETS,
+  woojinPhotos,
+  company: {
+    name: company.name,
+    subName: company.subName,
+    fullName: company.fullName,
+    phone: company.phone,
+    address: company.address.full,
+    hours: company.hours.summary,
+  },
+};
+---
+
+<BaseLayout
+  title={`마감재 큐레이션 · 고객용 인테리어 제안서 빌더 | ${company.fullName}`}
+  description="벽지·바닥재·현대L&C 보닥필름·600각 포세린·현대리바트 주방과 욕실 제품을 공간별로 고르면 고객용 인테리어 제안서와 자재·제품 리스트가 자동 완성되며 가로 PDF·PPTX로 즉시 내보낼 수 있습니다."
+  canonicalPath="/proposal"
+  includeFaqSchema={false}
+  hideMobileBottomBar={true}
+  extraJsonLd={[webAppSchema, breadcrumbSchema]}
+>
+  <div id="proposal-studio-root" class="min-h-[82vh] bg-studio-ivory text-studio-charcoal">
+    <!-- Top Workspace Bar -->
+    <section class="no-print border-b border-studio-line bg-studio-white">
+      <div class="mx-auto max-w-[1380px] px-4 py-6 sm:px-8">
+        <div class="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+          <div>
+            <p class="text-[11px] font-semibold tracking-[0.18em] text-studio-muted uppercase">
+              WOOJIN MATERIAL LIBRARY &amp; PROPOSAL SYSTEM
+            </p>
+            <h1 class="mt-1.5 text-2xl font-semibold tracking-[-0.03em] text-studio-charcoal sm:text-[28px]">
+              마감재 큐레이션 · 고객용 인테리어 제안서 빌더
+            </h1>
+            <p class="mt-1.5 text-sm text-studio-muted">
+              자재를 고르면 공간별 제안서와 자재·제품 리스트가 자동 완성됩니다. 렌더링 이미지 추가, 인라인 자재 교체, 가로 PDF·PPTX 내보내기를 지원합니다.
+            </p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <div class="inline-flex border border-studio-charcoal bg-studio-white" role="tablist" aria-label="작업 화면 전환">
+              <button
+                type="button"
+                id="btn-mode-explore"
+                role="tab"
+                aria-selected="true"
+                class="px-4 py-2.5 text-xs font-semibold tracking-[0.04em] bg-studio-charcoal text-studio-white transition-colors"
+              >
+                01. EXPLORE 자재 라이브러리
+              </button>
+              <button
+                type="button"
+                id="btn-mode-proposal"
+                role="tab"
+                aria-selected="false"
+                class="px-4 py-2.5 text-xs font-semibold tracking-[0.04em] text-studio-charcoal hover:bg-studio-ivory transition-colors"
+              >
+                02. 고객용 제안서 편집
+              </button>
+            </div>
+
+            <button
+              type="button"
+              id="btn-open-projects"
+              class="border border-studio-line bg-studio-white px-3.5 py-2.5 text-xs font-semibold text-studio-charcoal transition-colors hover:border-studio-charcoal"
+            >
+              고객 프로젝트 (<span id="projects-count-badge">2</span>)
+            </button>
+
+            <button
+              type="button"
+              id="btn-export-pdf"
+              class="border border-studio-line bg-studio-white px-3.5 py-2.5 text-xs font-semibold text-studio-charcoal transition-colors hover:border-studio-charcoal"
+            >
+              PDF 인쇄 / 저장
+            </button>
+
+            <button
+              type="button"
+              id="btn-export-pptx"
+              class="border border-studio-charcoal bg-studio-charcoal px-4 py-2.5 text-xs font-semibold text-studio-white transition-colors hover:bg-studio-white hover:text-studio-charcoal"
+            >
+              PPTX 다운로드
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Toast Banner -->
+    <div
+      id="proposal-toast"
+      class="no-print pointer-events-none fixed right-5 bottom-5 z-50 hidden max-w-sm border border-studio-charcoal bg-studio-charcoal px-4 py-3 text-xs font-medium text-studio-white"
+      role="status"
+      aria-live="polite"
+    ></div>
+
+    <!-- ============================================================ -->
+    <!-- MODE 1: EXPLORE MATERIAL LIBRARY + CLIENT SELECTION SIDEBAR  -->
+    <!-- ============================================================ -->
+    <section id="view-explore" class="no-print mx-auto max-w-[1380px] px-4 py-6 sm:px-8">
+      <div class="grid gap-6 lg:grid-cols-12">
+        <!-- Left/Main: Material Catalog -->
+        <div class="lg:col-span-8 xl:col-span-9">
+          <!-- Category Tabs -->
+          <div class="border border-studio-line bg-studio-white p-4">
+            <div class="flex flex-wrap items-center justify-between gap-3 border-b border-studio-line pb-3">
+              <div class="flex items-center gap-2">
+                <span class="text-[11px] font-semibold tracking-[0.14em] text-studio-muted uppercase">EXPLORE</span>
+                <span class="text-xs text-studio-muted">·</span>
+                <span class="text-xs font-medium text-studio-charcoal">
+                  총 <strong id="catalog-visible-count">{catalogItems.length}</strong>개 실무 자재·제품
+                </span>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-2">
+                <label class="flex items-center gap-1.5 text-xs text-studio-muted">
+                  <span>담을 공간:</span>
+                  <select
+                    id="explore-target-space"
+                    class="border border-studio-charcoal bg-studio-white px-2.5 py-1.5 text-xs font-semibold text-studio-charcoal focus:outline-none"
+                  >
+                    {PROPOSAL_SPACE_LIST.map((sp) => (
+                      <option value={sp}>{sp}</option>
+                    ))}
+                  </select>
+                </label>
+
+                <button
+                  type="button"
+                  id="btn-filter-favorites"
+                  class="border border-studio-line bg-studio-white px-3 py-1.5 text-xs font-medium text-studio-charcoal transition-colors hover:border-studio-charcoal"
+                >
+                  ♡ 즐겨찾기만
+                </button>
+              </div>
+            </div>
+
+            <!-- Category Pills -->
+            <div id="explore-category-tabs" class="mt-3 flex flex-wrap gap-1.5"></div>
+
+            <!-- Subcategory + Search Row -->
+            <div class="mt-3 flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
+              <div id="explore-subcategory-pills" class="flex flex-wrap gap-1.5"></div>
+              <div class="relative min-w-[230px]">
+                <input
+                  type="search"
+                  id="explore-search-input"
+                  placeholder="제품명, 브랜드, 모델명 검색..."
+                  class="w-full border border-studio-line bg-studio-ivory px-3 py-2 text-xs text-studio-charcoal placeholder:text-studio-muted focus:border-studio-charcoal focus:bg-studio-white focus:outline-none"
+                />
+              </div>
+            </div>
+          </div>
+
+          <!-- Catalog Grid -->
+          <div id="explore-catalog-grid" class="mt-4 grid gap-3.5 sm:grid-cols-2 xl:grid-cols-3"></div>
+        </div>
+
+        <!-- Right Sidebar: NEW SPACE / YOUR SELECTION -->
+        <aside class="lg:col-span-4 xl:col-span-3">
+          <div class="sticky top-24 space-y-4">
+            <!-- Quick Presets -->
+            <div class="border border-studio-line bg-studio-white p-4">
+              <p class="text-[11px] font-semibold tracking-[0.14em] text-studio-muted uppercase">
+                QUICK PRESETS · 원클릭 패키지
+              </p>
+              <div id="explore-presets-list" class="mt-2.5 space-y-2"></div>
+            </div>
+
+            <!-- Client Consultation Form + Selection Cart -->
+            <div class="border border-studio-charcoal bg-studio-white p-4">
+              <div class="flex items-baseline justify-between border-b border-studio-line pb-2.5">
+                <div>
+                  <p class="text-[10px] font-semibold tracking-[0.16em] text-studio-muted uppercase">
+                    NEW SPACE · YOUR SELECTION
+                  </p>
+                  <h2 class="mt-0.5 text-sm font-semibold text-studio-charcoal">고객 상담 및 선택 자재</h2>
+                </div>
+                <span
+                  id="selection-total-badge"
+                  class="border border-studio-charcoal bg-studio-charcoal px-2 py-0.5 text-[11px] font-semibold text-studio-white"
+                >
+                  0건
+                </span>
+              </div>
+
+              <!-- Client Intake Inputs -->
+              <div class="mt-3 space-y-2">
+                <div class="grid grid-cols-2 gap-2">
+                  <div>
+                    <label for="input-client-name" class="block text-[11px] font-medium text-studio-muted">고객명</label>
+                    <input
+                      id="input-client-name"
+                      type="text"
+                      placeholder="예: 김우진 고객님"
+                      class="mt-0.5 w-full border border-studio-line bg-studio-ivory px-2.5 py-1.5 text-xs text-studio-charcoal focus:border-studio-charcoal focus:bg-studio-white focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label for="input-client-area" class="block text-[11px] font-medium text-studio-muted">주거 평형</label>
+                    <input
+                      id="input-client-area"
+                      type="text"
+                      placeholder="예: 34평형 (112㎡)"
+                      class="mt-0.5 w-full border border-studio-line bg-studio-ivory px-2.5 py-1.5 text-xs text-studio-charcoal focus:border-studio-charcoal focus:bg-studio-white focus:outline-none"
+                    />
+                  </div>
+                </div>
+                <div>
+                  <label for="input-client-address" class="block text-[11px] font-medium text-studio-muted">현장 주소 / 단지명</label>
+                  <input
+                    id="input-client-address"
+                    type="text"
+                    placeholder="예: 부산 강서구 명지 호반베르디움"
+                    class="mt-0.5 w-full border border-studio-line bg-studio-ivory px-2.5 py-1.5 text-xs text-studio-charcoal focus:border-studio-charcoal focus:bg-studio-white focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label for="input-client-phone" class="block text-[11px] font-medium text-studio-muted">연락처 (선택)</label>
+                  <input
+                    id="input-client-phone"
+                    type="text"
+                    placeholder="010-0000-0000"
+                    class="mt-0.5 w-full border border-studio-line bg-studio-ivory px-2.5 py-1.5 text-xs text-studio-charcoal focus:border-studio-charcoal focus:bg-studio-white focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              <!-- Selected Items Grouped by Space -->
+              <div class="mt-4 border-t border-studio-line pt-3">
+                <div class="flex items-center justify-between">
+                  <span class="text-[11px] font-semibold tracking-[0.06em] text-studio-charcoal">공간별 선택 내역</span>
+                  <button
+                    type="button"
+                    id="btn-clear-selection"
+                    class="text-[11px] text-studio-muted underline underline-offset-2 hover:text-studio-charcoal"
+                  >
+                    전체 비우기
+                  </button>
+                </div>
+                <div id="selection-space-groups" class="mt-2 max-h-[280px] space-y-2.5 overflow-y-auto pr-1"></div>
+              </div>
+
+              <!-- Primary Actions -->
+              <div class="mt-4 space-y-2 border-t border-studio-line pt-3">
+                <button
+                  type="button"
+                  id="btn-go-proposal"
+                  class="w-full border border-studio-charcoal bg-studio-charcoal py-3 text-xs font-semibold tracking-[0.04em] text-studio-white transition-colors hover:bg-studio-white hover:text-studio-charcoal"
+                >
+                  제안서 작성하기 &rarr;
+                </button>
+                <div class="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    id="btn-save-project"
+                    class="border border-studio-line bg-studio-white py-2 text-[11px] font-semibold text-studio-charcoal hover:border-studio-charcoal"
+                  >
+                    프로젝트 저장
+                  </button>
+                  <button
+                    type="button"
+                    id="btn-send-reservation"
+                    class="border border-studio-line bg-studio-ivory py-2 text-[11px] font-semibold text-studio-charcoal hover:border-studio-charcoal"
+                  >
+                    무료 실측 상담 연결
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- MODE 2: SLIDE-BASED PROPOSAL EDITOR                          -->
+    <!-- ============================================================ -->
+    <section id="view-proposal" class="no-print hidden mx-auto max-w-[1380px] px-4 py-6 sm:px-8">
+      <div class="grid gap-5 lg:grid-cols-12">
+        <!-- Left Outline Sidebar -->
+        <aside class="lg:col-span-3 xl:col-span-2">
+          <div class="border border-studio-line bg-studio-white p-3.5">
+            <div class="flex items-center justify-between border-b border-studio-line pb-2.5">
+              <span class="text-[11px] font-semibold tracking-[0.14em] text-studio-muted uppercase">
+                SLIDE OUTLINE
+              </span>
+              <span id="slide-count-label" class="text-[11px] font-semibold text-studio-charcoal">0p</span>
+            </div>
+
+            <div id="proposal-slide-outline" class="mt-2.5 space-y-1"></div>
+
+            <div class="mt-3 border-t border-studio-line pt-3 space-y-2">
+              <button
+                type="button"
+                id="btn-add-space-slide"
+                class="w-full border border-dashed border-studio-charcoal/50 bg-studio-ivory py-2 text-[11px] font-semibold text-studio-charcoal hover:border-studio-charcoal"
+              >
+                + 공간 슬라이드 추가
+              </button>
+              <button
+                type="button"
+                id="btn-back-to-explore"
+                class="w-full border border-studio-line bg-studio-white py-2 text-[11px] font-medium text-studio-muted hover:border-studio-charcoal hover:text-studio-charcoal"
+              >
+                &larr; 자재 라이브러리로
+              </button>
+            </div>
+          </div>
+        </aside>
+
+        <!-- Center Slide Canvas -->
+        <div class="lg:col-span-9 xl:col-span-10">
+          <!-- Slide Editor Action Strip -->
+          <div class="mb-3 flex flex-wrap items-center justify-between gap-2 border border-studio-line bg-studio-white px-4 py-2.5">
+            <div class="flex flex-wrap items-center gap-2">
+              <span id="active-slide-badge" class="border border-studio-charcoal bg-studio-charcoal px-2 py-0.5 text-[11px] font-semibold text-studio-white">
+                01 표지
+              </span>
+              <span class="text-xs text-studio-muted">
+                카드를 클릭하면 해당 자리에서 바로 <strong>자재 교체</strong>가 가능합니다.
+              </span>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                id="btn-prev-slide"
+                class="border border-studio-line px-2.5 py-1 text-xs font-medium hover:border-studio-charcoal"
+              >
+                &larr; 이전
+              </button>
+              <button
+                type="button"
+                id="btn-next-slide"
+                class="border border-studio-line px-2.5 py-1 text-xs font-medium hover:border-studio-charcoal"
+              >
+                다음 &rarr;
+              </button>
+              <button
+                type="button"
+                id="btn-open-custom-item"
+                class="border border-studio-charcoal bg-studio-white px-3 py-1 text-xs font-semibold text-studio-charcoal hover:bg-studio-charcoal hover:text-studio-white"
+              >
+                + 줄눈·맞춤 항목 추가
+              </button>
+            </div>
+          </div>
+
+          <!-- Active 16:9 Slide Container -->
+          <div
+            id="proposal-slide-stage"
+            class="border border-studio-charcoal/20 bg-studio-white p-5 sm:p-8 min-h-[540px]"
+          ></div>
+
+          <!-- Bottom Consultation Conversion Bar -->
+          <div class="mt-4 flex flex-col items-start justify-between gap-3 border border-studio-line bg-studio-white p-4 sm:flex-row sm:items-center">
+            <div>
+              <p class="text-xs font-semibold text-studio-charcoal">
+                이 제안서 스펙 그대로 2층 쇼룸 실물 비교 &amp; 무료 현장 실측을 받아보세요
+              </p>
+              <p class="mt-0.5 text-[11px] text-studio-muted">
+                {company.address.full} · 대표전화 {company.phone} ({company.hours.summary})
+              </p>
+            </div>
+            <button
+              type="button"
+              id="btn-proposal-to-reservation"
+              class="shrink-0 border border-studio-charcoal bg-studio-charcoal px-4 py-2.5 text-xs font-semibold text-studio-white transition-colors hover:bg-studio-white hover:text-studio-charcoal"
+            >
+              선택 자재로 상담 예약하기 &rarr;
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- PRINT-ONLY FULL LANDSCAPE DECK (for PDF Export)              -->
+    <!-- ============================================================ -->
+    <div id="proposal-print-deck" class="hidden print:block bg-white text-studio-charcoal"></div>
+
+    <!-- ============================================================ -->
+    <!-- MODAL 1: CUSTOMER PROJECTS                                   -->
+    <!-- ============================================================ -->
+    <div
+      id="modal-projects"
+      class="no-print fixed inset-0 z-50 hidden items-center justify-center bg-black/50 p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="modal-projects-title"
+    >
+      <div class="w-full max-w-2xl border border-studio-charcoal bg-studio-white">
+        <div class="flex items-center justify-between border-b border-studio-line px-5 py-4">
+          <div>
+            <p class="text-[10px] font-semibold tracking-[0.16em] text-studio-muted uppercase">CUSTOMER PROJECTS</p>
+            <h3 id="modal-projects-title" class="text-base font-semibold text-studio-charcoal">고객 프로젝트 관리</h3>
+          </div>
+          <button type="button" data-close-modal="modal-projects" class="border border-studio-line px-2.5 py-1 text-xs hover:border-studio-charcoal">
+            닫기 ✕
+          </button>
+        </div>
+
+        <div class="p-5">
+          <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-studio-line">
+            <button
+              type="button"
+              id="btn-new-blank-project"
+              class="border border-studio-charcoal bg-studio-charcoal px-3.5 py-2 text-xs font-semibold text-studio-white hover:bg-studio-white hover:text-studio-charcoal"
+            >
+              + 새 고객 프로젝트 생성
+            </button>
+            <div class="flex items-center gap-2">
+              <button
+                type="button"
+                id="btn-export-projects-json"
+                class="border border-studio-line px-3 py-1.5 text-[11px] font-medium hover:border-studio-charcoal"
+              >
+                JSON 백업 저장
+              </button>
+              <label class="cursor-pointer border border-studio-line px-3 py-1.5 text-[11px] font-medium hover:border-studio-charcoal">
+                JSON 불러오기
+                <input type="file" id="input-import-projects-json" accept="application/json" class="hidden" />
+              </label>
+            </div>
+          </div>
+
+          <div id="projects-modal-list" class="mt-3 max-h-[380px] space-y-2.5 overflow-y-auto"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============================================================ -->
+    <!-- MODAL 2: INLINE MATERIAL / PRODUCT SWAP                      -->
+    <!-- ============================================================ -->
+    <div
+      id="modal-swap"
+      class="no-print fixed inset-0 z-50 hidden items-center justify-center bg-black/50 p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="modal-swap-title"
+    >
+      <div class="w-full max-w-3xl border border-studio-charcoal bg-studio-white">
+        <div class="flex items-center justify-between border-b border-studio-line px-5 py-4">
+          <div>
+            <p class="text-[10px] font-semibold tracking-[0.16em] text-studio-muted uppercase">INLINE MATERIAL SWAP</p>
+            <h3 id="modal-swap-title" class="text-base font-semibold text-studio-charcoal">자재 · 제품 교체</h3>
+          </div>
+          <button type="button" data-close-modal="modal-swap" class="border border-studio-line px-2.5 py-1 text-xs hover:border-studio-charcoal">
+            닫기 ✕
+          </button>
+        </div>
+
+        <div class="p-5">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-studio-line pb-3">
+            <div class="flex items-center gap-2">
+              <input
+                type="search"
+                id="swap-search-input"
+                placeholder="교체할 자재명, 브랜드, 모델코드 검색..."
+                class="w-64 border border-studio-line bg-studio-ivory px-3 py-1.5 text-xs focus:border-studio-charcoal focus:bg-studio-white focus:outline-none"
+              />
+            </div>
+            <button
+              type="button"
+              id="btn-remove-from-slot"
+              class="border border-red-300 bg-red-50 px-3 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-600 hover:text-white"
+            >
+              이 공간에서 항목 제거
+            </button>
+          </div>
+          <div id="swap-catalog-grid" class="mt-3 grid max-h-[380px] gap-2.5 overflow-y-auto sm:grid-cols-2 md:grid-cols-3"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============================================================ -->
+    <!-- MODAL 3: ADD CUSTOM / TBD ITEM (줄눈·맞춤 품목)               -->
+    <!-- ============================================================ -->
+    <div
+      id="modal-custom-item"
+      class="no-print fixed inset-0 z-50 hidden items-center justify-center bg-black/50 p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="modal-custom-title"
+    >
+      <div class="w-full max-w-lg border border-studio-charcoal bg-studio-white">
+        <div class="flex items-center justify-between border-b border-studio-line px-5 py-4">
+          <div>
+            <p class="text-[10px] font-semibold tracking-[0.16em] text-studio-muted uppercase">CUSTOM SPEC ITEM</p>
+            <h3 id="modal-custom-title" class="text-base font-semibold text-studio-charcoal">줄눈 · 맞춤 마감재 / 제품 직접 추가</h3>
+          </div>
+          <button type="button" data-close-modal="modal-custom-item" class="border border-studio-line px-2.5 py-1 text-xs hover:border-studio-charcoal">
+            닫기 ✕
+          </button>
+        </div>
+
+        <form id="form-custom-item" class="space-y-3 p-5">
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label for="custom-kind" class="block text-[11px] font-semibold text-studio-muted">구분</label>
+              <select id="custom-kind" class="mt-1 w-full border border-studio-line bg-studio-ivory px-2.5 py-2 text-xs">
+                <option value="material">마감재 (MATERIAL PALETTE)</option>
+                <option value="product">제품 · 하드웨어 (제품 리스트)</option>
+              </select>
+            </div>
+            <div>
+              <label for="custom-space" class="block text-[11px] font-semibold text-studio-muted">적용 공간</label>
+              <select id="custom-space" class="mt-1 w-full border border-studio-line bg-studio-ivory px-2.5 py-2 text-xs"></select>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label for="custom-category" class="block text-[11px] font-semibold text-studio-muted">카테고리</label>
+              <input id="custom-category" type="text" required placeholder="예: 줄눈, 제작가구, 조명" class="mt-1 w-full border border-studio-line bg-studio-ivory px-2.5 py-2 text-xs" />
+            </div>
+            <div>
+              <label for="custom-brand" class="block text-[11px] font-semibold text-studio-muted">브랜드 / 제작처</label>
+              <input id="custom-brand" type="text" required placeholder="예: 아덱스, 우진 맞춤제작" class="mt-1 w-full border border-studio-line bg-studio-ivory px-2.5 py-2 text-xs" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label for="custom-code" class="block text-[11px] font-semibold text-studio-muted">모델명 / 품번</label>
+              <input id="custom-code" type="text" required placeholder="예: ARDEX-FG-215 샌드그레이" class="mt-1 w-full border border-studio-line bg-studio-ivory px-2.5 py-2 text-xs" />
+            </div>
+            <div>
+              <label for="custom-color" class="block text-[11px] font-semibold text-studio-muted">스와치 대표 색상</label>
+              <input id="custom-color" type="color" value="#D5D0C6" class="mt-1 h-[34px] w-full cursor-pointer border border-studio-line bg-studio-white p-0.5" />
+            </div>
+          </div>
+
+          <div>
+            <label for="custom-name" class="block text-[11px] font-semibold text-studio-muted">항목명</label>
+            <input id="custom-name" type="text" required placeholder="예: 욕실 바닥 에폭시 컬러줄눈 시공" class="mt-1 w-full border border-studio-line bg-studio-ivory px-2.5 py-2 text-xs" />
+          </div>
+
+          <div>
+            <label for="custom-spec" class="block text-[11px] font-semibold text-studio-muted">규격 / 특이사항 메모</label>
+            <input id="custom-spec" type="text" placeholder="예: 600각 포세린 톤매칭 · 2차 미팅 시 최종 확정" class="mt-1 w-full border border-studio-line bg-studio-ivory px-2.5 py-2 text-xs" />
+          </div>
+
+          <div class="flex justify-end gap-2 pt-2">
+            <button type="button" data-close-modal="modal-custom-item" class="border border-studio-line px-4 py-2 text-xs">취소</button>
+            <button type="submit" class="border border-studio-charcoal bg-studio-charcoal px-4 py-2 text-xs font-semibold text-studio-white">
+              제안서에 추가
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- ============================================================ -->
+    <!-- MODAL 4: PICK WOOJIN REAL PROJECT PHOTO                      -->
+    <!-- ============================================================ -->
+    <div
+      id="modal-photo-picker"
+      class="no-print fixed inset-0 z-50 hidden items-center justify-center bg-black/50 p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="modal-photo-title"
+    >
+      <div class="w-full max-w-4xl border border-studio-charcoal bg-studio-white">
+        <div class="flex items-center justify-between border-b border-studio-line px-5 py-4">
+          <div>
+            <p class="text-[10px] font-semibold tracking-[0.16em] text-studio-muted uppercase">WOOJIN REAL PORTFOLIO</p>
+            <h3 id="modal-photo-title" class="text-base font-semibold text-studio-charcoal">우진 실제 시공 사진 선택</h3>
+          </div>
+          <button type="button" data-close-modal="modal-photo-picker" class="border border-studio-line px-2.5 py-1 text-xs hover:border-studio-charcoal">
+            닫기 ✕
+          </button>
+        </div>
+        <div id="photo-picker-grid" class="grid max-h-[460px] gap-3 overflow-y-auto p-5 sm:grid-cols-2 md:grid-cols-3"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Boot JSON payload -->
+  <script
+    is:inline
+    id="proposal-boot-data"
+    type="application/json"
+    set:html={JSON.stringify(initialBootData)}
+  />
+
+  <style>
+    @media print {
+      @page {
+        size: A4 landscape;
+        margin: 8mm;
+      }
+      header,
+      footer,
+      .no-print {
+        display: none !important;
+      }
+      #proposal-print-deck {
+        display: block !important;
+      }
+      .print-slide-page {
+        page-break-after: always;
+        break-after: page;
+        border: 1px solid #d4d2cc;
+        padding: 18px 22px;
+        background: #ffffff !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+      .print-slide-page:last-child {
+        page-break-after: auto;
+        break-after: auto;
+      }
+    }
+  </style>
+
+  <script>
+    import { generateProposalPptxBytes, type PptxProposalPayload } from '../lib/pptxExport';
+
+    interface CatalogItem {
+      id: string;
+      kind: 'material' | 'product';
+      category: string;
+      categoryLabel: string;
+      subCategory: string;
+      brand: string;
+      name: string;
+      modelCode: string;
+      spec: string;
+      swatchColor: string;
+      image: string;
+      imageExists?: boolean;
+      defaultSpaces: string[];
+      showroomFloor: string;
+      note?: string;
+    }
+
+    interface SpaceEntry {
+      name: string;
+      renderImage: string;
+      note: string;
+      itemIds: string[];
+    }
+
+    interface CustomerProject {
+      id: string;
+      title: string;
+      clientName: string;
+      phone: string;
+      address: string;
+      area: string;
+      updatedAt: string;
+      spaces: SpaceEntry[];
+      customItems: CatalogItem[];
+    }
+
+    interface BootPayload {
+      catalog: CatalogItem[];
+      categories: { id: string; label: string }[];
+      spaces: string[];
+      presets: {
+        id: string;
+        label: string;
+        badge: string;
+        summary: string;
+        apartmentExample: string;
+        pyeongExample: string;
+        spaceItems: Record<string, string[]>;
+      }[];
+      woojinPhotos: {
+        slug: string;
+        title: string;
+        location: string;
+        area: string;
+        coverImage: string;
+      }[];
+      company: {
+        name: string;
+        subName: string;
+        fullName: string;
+        phone: string;
+        address: string;
+        hours: string;
+      };
+    }
+
+    const STORAGE_PROJECTS_KEY = 'woojin_proposal_projects_v1';
+    const STORAGE_FAVS_KEY = 'woojin_proposal_favs_v1';
+
+    function escapeHtml(raw: unknown): string {
+      return String(raw ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function todayString(): string {
+      const d = new Date();
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}.${m}.${day}`;
+    }
+
+    const bootEl = document.getElementById('proposal-boot-data');
+    if (bootEl && bootEl.textContent) {
+      const BOOT: BootPayload = JSON.parse(bootEl.textContent);
+
+      // Build seed projects from presets
+      function buildSeedProjects(): CustomerProject[] {
+        const p1 = BOOT.presets[0];
+        const p2 = BOOT.presets[1];
+        const photo1 = BOOT.woojinPhotos[0]?.coverImage || '/images/hero-minimal.webp';
+        const photo2 = BOOT.woojinPhotos[1]?.coverImage || '/images/hero-minimal.webp';
+        return [
+          {
+            id: 'proj-seed-myeongji',
+            title: `${p1.apartmentExample} ${p1.pyeongExample} 인테리어 제안서 고객용`,
+            clientName: '김우진 고객님',
+            phone: '',
+            address: `부산 강서구 ${p1.apartmentExample}`,
+            area: p1.pyeongExample,
+            updatedAt: todayString(),
+            spaces: Object.entries(p1.spaceItems).map(([name, itemIds], idx) => ({
+              name,
+              renderImage: idx === 0 ? photo1 : '',
+              note: `${name} 공간의 미니멀 화이트 톤앤매너와 실무 마감재 구성입니다.`,
+              itemIds: [...itemIds],
+            })),
+            customItems: [],
+          },
+          {
+            id: 'proj-seed-riomont',
+            title: `${p2.apartmentExample} ${p2.pyeongExample} 입주 제안서 고객용`,
+            clientName: '박서연 고객님',
+            phone: '',
+            address: `부산 사상구 ${p2.apartmentExample}`,
+            area: p2.pyeongExample,
+            updatedAt: todayString(),
+            spaces: Object.entries(p2.spaceItems).map(([name, itemIds], idx) => ({
+              name,
+              renderImage: idx === 0 ? photo2 : '',
+              note: `신축 입주 ${name} 핵심 공정(필름·중문·조명·줄눈) 제안입니다.`,
+              itemIds: [...itemIds],
+            })),
+            customItems: [],
+          },
+        ];
+      }
+
+      function loadProjects(): CustomerProject[] {
+        try {
+          const raw = localStorage.getItem(STORAGE_PROJECTS_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+          }
+        } catch (_) {}
+        return buildSeedProjects();
+      }
+
+      function loadFavorites(): Set<string> {
+        try {
+          const raw = localStorage.getItem(STORAGE_FAVS_KEY);
+          if (raw) return new Set(JSON.parse(raw));
+        } catch (_) {}
+        return new Set(['mat-film-bodaq-pn01', 'mat-wall-diamant-white', 'mat-tile-porcelain-600']);
+      }
+
+      let projects: CustomerProject[] = loadProjects();
+      let activeProjectId: string = projects[0].id;
+      let favorites: Set<string> = loadFavorites();
+
+      let currentMode: 'explore' | 'proposal' = 'explore';
+      let activeCategory = 'all';
+      let activeSubCategory = 'all';
+      let searchQuery = '';
+      let favoritesOnly = false;
+      let targetSpace = BOOT.spaces[0] || '거실';
+      let activeSlideIndex = 0;
+
+      // Swap modal context
+      let swapContext: { spaceName: string; oldItemId: string } | null = null;
+      let photoPickerSpaceName: string | null = null;
+
+      function getActiveProject(): CustomerProject {
+        return projects.find((p) => p.id === activeProjectId) || projects[0];
+      }
+
+      function persistProjects(): void {
+        try {
+          localStorage.setItem(STORAGE_PROJECTS_KEY, JSON.stringify(projects));
+        } catch (_) {}
+        const badge = document.getElementById('projects-count-badge');
+        if (badge) badge.textContent = String(projects.length);
+      }
+
+      function persistFavorites(): void {
+        try {
+          localStorage.setItem(STORAGE_FAVS_KEY, JSON.stringify(Array.from(favorites)));
+        } catch (_) {}
+      }
+
+      let toastTimer: number | null = null;
+      function showToast(msg: string): void {
+        const el = document.getElementById('proposal-toast');
+        if (!el) return;
+        el.textContent = msg;
+        el.classList.remove('hidden');
+        if (toastTimer) window.clearTimeout(toastTimer);
+        toastTimer = window.setTimeout(() => {
+          el.classList.add('hidden');
+        }, 2800);
+      }
+
+      function getAllCatalogItems(): CatalogItem[] {
+        const proj = getActiveProject();
+        return [...BOOT.catalog, ...(proj.customItems || [])];
+      }
+
+      function findItemById(id: string): CatalogItem | undefined {
+        return getAllCatalogItems().find((it) => it.id === id);
+      }
+
+      function renderSwatchHtml(item: CatalogItem, sizeClass = 'h-24 w-full'): string {
+        if (item.image && item.imageExists) {
+          return `<img src="${escapeHtml(item.image)}" alt="${escapeHtml(item.name)}" loading="lazy" class="${sizeClass} object-cover border border-studio-line bg-studio-ivory" />`;
+        }
+        return `<div class="${sizeClass} flex flex-col items-start justify-between border border-studio-line p-2.5" style="background-color:${escapeHtml(item.swatchColor || '#ECEAE4')};">
+          <span class="bg-white/85 px-1.5 py-0.5 text-[9px] font-semibold tracking-[0.06em] text-studio-charcoal uppercase">${escapeHtml(item.categoryLabel)}</span>
+          <span class="bg-white/85 px-1.5 py-0.5 text-[10px] font-semibold text-studio-charcoal">${escapeHtml(item.modelCode)}</span>
+        </div>`;
+      }
+
+      // Compute all slides for active project
+      interface SlideDescriptor {
+        key: string;
+        type: 'cover' | 'space' | 'material-list' | 'product-list';
+        label: string;
+        spaceName?: string;
+        pageIndex?: number;
+        items?: (CatalogItem & { spaces: string[] })[];
+      }
+
+      function buildMasterCompiledLists(proj: CustomerProject) {
+        const matMap = new Map<string, CatalogItem & { spaces: string[] }>();
+        const prodMap = new Map<string, CatalogItem & { spaces: string[] }>();
+        for (const sp of proj.spaces) {
+          for (const id of sp.itemIds) {
+            const item = findItemById(id);
+            if (!item) continue;
+            const targetMap = item.kind === 'material' ? matMap : prodMap;
+            const existing = targetMap.get(item.id);
+            if (existing) {
+              if (!existing.spaces.includes(sp.name)) existing.spaces.push(sp.name);
+            } else {
+              targetMap.set(item.id, { ...item, spaces: [sp.name] });
+            }
+          }
+        }
+        return {
+          materials: Array.from(matMap.values()),
+          products: Array.from(prodMap.values()),
+        };
+      }
+
+      function buildSlideDescriptors(proj: CustomerProject): SlideDescriptor[] {
+        const slides: SlideDescriptor[] = [{ key: 'cover', type: 'cover', label: '01 표지' }];
+        proj.spaces.forEach((sp, idx) => {
+          slides.push({
+            key: `space-${idx}`,
+            type: 'space',
+            label: `${String(idx + 2).padStart(2, '0')} ${sp.name}`,
+            spaceName: sp.name,
+          });
+        });
+
+        const compiled = buildMasterCompiledLists(proj);
+        const perPage = 4;
+        for (let i = 0; i < compiled.materials.length; i += perPage) {
+          const p = Math.floor(i / perPage) + 1;
+          slides.push({
+            key: `mat-list-${p}`,
+            type: 'material-list',
+            label: `자재 리스트 ${String(p).padStart(2, '0')}`,
+            pageIndex: p,
+            items: compiled.materials.slice(i, i + perPage),
+          });
+        }
+        for (let i = 0; i < compiled.products.length; i += perPage) {
+          const p = Math.floor(i / perPage) + 1;
+          slides.push({
+            key: `prod-list-${p}`,
+            type: 'product-list',
+            label: `제품 리스트 ${String(p).padStart(2, '0')}`,
+            pageIndex: p,
+            items: compiled.products.slice(i, i + perPage),
+          });
+        }
+        return slides;
+      }
+
+      // ============================================================
+      // RENDER: MODE SWITCHING
+      // ============================================================
+      function setMode(mode: 'explore' | 'proposal'): void {
+        currentMode = mode;
+        const exploreEl = document.getElementById('view-explore');
+        const proposalEl = document.getElementById('view-proposal');
+        const btnExplore = document.getElementById('btn-mode-explore');
+        const btnProposal = document.getElementById('btn-mode-proposal');
+
+        if (mode === 'explore') {
+          exploreEl?.classList.remove('hidden');
+          proposalEl?.classList.add('hidden');
+          btnExplore?.classList.add('bg-studio-charcoal', 'text-studio-white');
+          btnExplore?.classList.remove('text-studio-charcoal');
+          btnExplore?.setAttribute('aria-selected', 'true');
+          btnProposal?.classList.remove('bg-studio-charcoal', 'text-studio-white');
+          btnProposal?.classList.add('text-studio-charcoal');
+          btnProposal?.setAttribute('aria-selected', 'false');
+          renderExplore();
+        } else {
+          exploreEl?.classList.add('hidden');
+          proposalEl?.classList.remove('hidden');
+          btnProposal?.classList.add('bg-studio-charcoal', 'text-studio-white');
+          btnProposal?.classList.remove('text-studio-charcoal');
+          btnProposal?.setAttribute('aria-selected', 'true');
+          btnExplore?.classList.remove('bg-studio-charcoal', 'text-studio-white');
+          btnExplore?.classList.add('text-studio-charcoal');
+          btnExplore?.setAttribute('aria-selected', 'false');
+          renderProposalEditor();
+        }
+      }
+
+      // ============================================================
+      // RENDER: EXPLORE MODE
+      // ============================================================
+      function renderExplore(): void {
+        const proj = getActiveProject();
+        // Sync client inputs
+        const inName = document.getElementById('input-client-name') as HTMLInputElement | null;
+        const inArea = document.getElementById('input-client-area') as HTMLInputElement | null;
+        const inAddr = document.getElementById('input-client-address') as HTMLInputElement | null;
+        const inPhone = document.getElementById('input-client-phone') as HTMLInputElement | null;
+        if (inName) inName.value = proj.clientName || '';
+        if (inArea) inArea.value = proj.area || '';
+        if (inAddr) inAddr.value = proj.address || '';
+        if (inPhone) inPhone.value = proj.phone || '';
+
+        // Category tabs
+        const catWrap = document.getElementById('explore-category-tabs');
+        if (catWrap) {
+          catWrap.innerHTML = BOOT.categories
+            .map((c) => {
+              const active = c.id === activeCategory;
+              return `<button type="button" data-cat-id="${escapeHtml(c.id)}" class="px-3 py-1.5 text-xs font-medium border transition-colors ${
+                active
+                  ? 'border-studio-charcoal bg-studio-charcoal text-studio-white'
+                  : 'border-studio-line bg-studio-white text-studio-muted hover:border-studio-charcoal hover:text-studio-charcoal'
+              }">${escapeHtml(c.label)}</button>`;
+            })
+            .join('');
+        }
+
+        // Subcategory pills
+        const allItems = getAllCatalogItems();
+        const catFiltered = activeCategory === 'all' ? allItems : allItems.filter((i) => i.category === activeCategory);
+        const subCats = Array.from(new Set(catFiltered.map((i) => i.subCategory)));
+        if (activeSubCategory !== 'all' && !subCats.includes(activeSubCategory)) {
+          activeSubCategory = 'all';
+        }
+
+        const subWrap = document.getElementById('explore-subcategory-pills');
+        if (subWrap) {
+          const pills = ['all', ...subCats];
+          subWrap.innerHTML = pills
+            .map((sc) => {
+              const active = sc === activeSubCategory;
+              return `<button type="button" data-subcat="${escapeHtml(sc)}" class="px-2.5 py-1 text-[11px] border transition-colors ${
+                active
+                  ? 'border-studio-charcoal bg-studio-ivory font-semibold text-studio-charcoal'
+                  : 'border-studio-line bg-studio-white text-studio-muted hover:border-studio-charcoal'
+              }">${sc === 'all' ? '세부 전체' : escapeHtml(sc)}</button>`;
+            })
+            .join('');
+        }
+
+        // Filter items
+        const q = searchQuery.trim().toLowerCase();
+        const visibleItems = catFiltered.filter((item) => {
+          if (activeSubCategory !== 'all' && item.subCategory !== activeSubCategory) return false;
+          if (favoritesOnly && !favorites.has(item.id)) return false;
+          if (q) {
+            const hay = `${item.name} ${item.brand} ${item.modelCode} ${item.spec} ${item.categoryLabel} ${item.subCategory}`.toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
+          return true;
+        });
+
+        const countEl = document.getElementById('catalog-visible-count');
+        if (countEl) countEl.textContent = String(visibleItems.length);
+
+        const targetSpEntry = proj.spaces.find((s) => s.name === targetSpace);
+        const targetIds = new Set(targetSpEntry ? targetSpEntry.itemIds : []);
+
+        const gridEl = document.getElementById('explore-catalog-grid');
+        if (gridEl) {
+          if (visibleItems.length === 0) {
+            gridEl.innerHTML = `<div class="col-span-full border border-studio-line bg-studio-white p-10 text-center text-xs text-studio-muted">조건에 맞는 마감재·제품이 없습니다. 검색어나 필터를 초기화해 주세요.</div>`;
+          } else {
+            gridEl.innerHTML = visibleItems
+              .map((item) => {
+                const isFav = favorites.has(item.id);
+                const isAdded = targetIds.has(item.id);
+                return `<article class="flex flex-col justify-between border border-studio-line bg-studio-white p-3.5 transition-colors hover:border-studio-charcoal">
+                  <div>
+                    <div class="relative">
+                      ${renderSwatchHtml(item, 'h-32 w-full')}
+                      <span class="absolute top-2 left-2 border border-studio-line bg-studio-white/95 px-2 py-0.5 text-[10px] font-semibold text-studio-charcoal">
+                        ${escapeHtml(item.categoryLabel)}
+                      </span>
+                      <span class="absolute top-2 right-2 bg-studio-charcoal/85 px-2 py-0.5 text-[10px] font-medium text-studio-white">
+                        ${escapeHtml(item.showroomFloor)}
+                      </span>
+                    </div>
+                    <p class="mt-2.5 text-[11px] font-medium text-studio-muted">${escapeHtml(item.brand)}</p>
+                    <h3 class="mt-0.5 text-sm font-semibold tracking-[-0.01em] text-studio-charcoal">${escapeHtml(item.modelCode)}</h3>
+                    <p class="mt-0.5 text-xs text-studio-charcoal/85">${escapeHtml(item.name)}</p>
+                    <p class="mt-1 text-[11px] text-studio-muted">${escapeHtml(item.spec)}</p>
+                  </div>
+                  <div class="mt-3 flex items-center justify-between gap-2 border-t border-studio-line pt-2.5">
+                    <button
+                      type="button"
+                      data-toggle-fav="${escapeHtml(item.id)}"
+                      class="border px-2.5 py-1.5 text-xs transition-colors ${
+                        isFav
+                          ? 'border-studio-charcoal bg-studio-ivory font-semibold text-studio-charcoal'
+                          : 'border-studio-line text-studio-muted hover:border-studio-charcoal'
+                      }"
+                      aria-label="즐겨찾기"
+                    >
+                      ${isFav ? '♥' : '♡'}
+                    </button>
+                    <button
+                      type="button"
+                      data-add-item="${escapeHtml(item.id)}"
+                      class="flex-1 border py-1.5 text-xs font-semibold transition-colors ${
+                        isAdded
+                          ? 'border-studio-charcoal bg-studio-ivory text-studio-charcoal'
+                          : 'border-studio-charcoal bg-studio-charcoal text-studio-white hover:bg-studio-white hover:text-studio-charcoal'
+                      }"
+                    >
+                      ${isAdded ? `✓ ${escapeHtml(targetSpace)} 담김` : `+ ${escapeHtml(targetSpace)}에 담기`}
+                    </button>
+                  </div>
+                </article>`;
+              })
+              .join('');
+          }
+        }
+
+        // Presets list
+        const presetsEl = document.getElementById('explore-presets-list');
+        if (presetsEl) {
+          presetsEl.innerHTML = BOOT.presets
+            .map(
+              (pr) => `<button type="button" data-apply-preset="${escapeHtml(pr.id)}" class="w-full border border-studio-line bg-studio-ivory/60 p-2.5 text-left transition-colors hover:border-studio-charcoal hover:bg-studio-white">
+                <div class="flex items-center justify-between gap-1">
+                  <span class="text-xs font-semibold text-studio-charcoal">${escapeHtml(pr.label)}</span>
+                  <span class="border border-studio-line bg-studio-white px-1.5 py-0.5 text-[10px] text-studio-muted">${escapeHtml(pr.badge)}</span>
+                </div>
+                <p class="mt-1 text-[11px] leading-snug text-studio-muted">${escapeHtml(pr.summary)}</p>
+              </button>`
+            )
+            .join('');
+        }
+
+        // Selection sidebar
+        renderSelectionSidebar();
+      }
+
+      function renderSelectionSidebar(): void {
+        const proj = getActiveProject();
+        const totalCount = proj.spaces.reduce((acc, sp) => acc + sp.itemIds.length, 0);
+        const badge = document.getElementById('selection-total-badge');
+        if (badge) badge.textContent = `${totalCount}건`;
+
+        const wrap = document.getElementById('selection-space-groups');
+        if (!wrap) return;
+        const nonEmptySpaces = proj.spaces.filter((sp) => sp.itemIds.length > 0);
+        if (nonEmptySpaces.length === 0) {
+          wrap.innerHTML = `<p class="py-4 text-center text-[11px] text-studio-muted">좌측에서 자재를 선택하거나 원클릭 패키지를 적용해 주세요.</p>`;
+          return;
+        }
+        wrap.innerHTML = nonEmptySpaces
+          .map((sp) => {
+            const rows = sp.itemIds
+              .map((id) => {
+                const it = findItemById(id);
+                if (!it) return '';
+                return `<li class="flex items-center justify-between gap-2 py-1 text-[11px]">
+                  <span class="truncate text-studio-charcoal">
+                    <span class="text-studio-muted">[${escapeHtml(it.categoryLabel)}]</span> ${escapeHtml(it.modelCode)}
+                  </span>
+                  <button type="button" data-remove-space="${escapeHtml(sp.name)}" data-remove-id="${escapeHtml(id)}" class="shrink-0 text-studio-muted hover:text-red-600" aria-label="제거">✕</button>
+                </li>`;
+              })
+              .join('');
+            return `<div class="border border-studio-line bg-studio-ivory/50 p-2.5">
+              <div class="flex items-center justify-between border-b border-studio-line pb-1">
+                <span class="text-[11px] font-semibold text-studio-charcoal">${escapeHtml(sp.name)}</span>
+                <span class="text-[10px] text-studio-muted">${sp.itemIds.length}개</span>
+              </div>
+              <ul class="mt-1 divide-y divide-studio-line/50">${rows}</ul>
+            </div>`;
+          })
+          .join('');
+      }
+
+      // ============================================================
+      // RENDER: PROPOSAL SLIDE EDITOR
+      // ============================================================
+      function renderSlideHtml(proj: CustomerProject, slide: SlideDescriptor, isPrint = false): string {
+        if (slide.type === 'cover') {
+          const titleDisplay = proj.title || `${proj.address || '우진 현장'} ${proj.area || ''} 인테리어 제안서 고객용`;
+          return `<div class="flex min-h-[470px] flex-col justify-between border border-studio-line bg-studio-ivory p-8 sm:p-12">
+            <div class="flex items-start justify-between gap-4 border-b border-studio-line pb-6">
+              <div>
+                <p class="text-[11px] font-semibold tracking-[0.22em] text-studio-muted uppercase">
+                  WOOJIN TOTAL HOUSING · INTERIOR PROPOSAL
+                </p>
+                <p class="mt-1 text-xs font-medium text-studio-charcoal">
+                  ${escapeHtml(BOOT.company.fullName)}
+                </p>
+              </div>
+              <div class="text-right text-[11px] text-studio-muted">
+                <p>${escapeHtml(proj.updatedAt)}</p>
+                <p>CONFIDENTIAL · CLIENT EDITION</p>
+              </div>
+            </div>
+
+            <div class="my-8">
+              <div class="h-0.5 w-14 bg-studio-charcoal"></div>
+              ${
+                isPrint
+                  ? `<h2 class="mt-5 text-3xl font-semibold tracking-[-0.03em] text-studio-charcoal">${escapeHtml(titleDisplay)}</h2>`
+                  : `<input
+                      type="text"
+                      id="cover-title-input"
+                      value="${escapeHtml(titleDisplay)}"
+                      class="mt-5 w-full border-b border-transparent bg-transparent text-2xl font-semibold tracking-[-0.03em] text-studio-charcoal hover:border-studio-line focus:border-studio-charcoal focus:outline-none sm:text-3xl"
+                    />`
+              }
+              <dl class="mt-6 grid max-w-2xl gap-3 text-sm sm:grid-cols-2">
+                <div class="border-l-2 border-studio-charcoal pl-3">
+                  <dt class="text-[11px] text-studio-muted uppercase">CLIENT / 고객명</dt>
+                  <dd class="mt-0.5 font-semibold text-studio-charcoal">${escapeHtml(proj.clientName || '상담 고객님')}</dd>
+                </div>
+                <div class="border-l-2 border-studio-line pl-3">
+                  <dt class="text-[11px] text-studio-muted uppercase">AREA / 주거 평형</dt>
+                  <dd class="mt-0.5 font-semibold text-studio-charcoal">${escapeHtml(proj.area || '현장 실측 예정')}</dd>
+                </div>
+                <div class="border-l-2 border-studio-line pl-3 sm:col-span-2">
+                  <dt class="text-[11px] text-studio-muted uppercase">LOCATION / 현장 주소</dt>
+                  <dd class="mt-0.5 font-medium text-studio-charcoal">${escapeHtml(proj.address || '부산·경남 시공 현장')}</dd>
+                </div>
+              </dl>
+            </div>
+
+            <div class="flex flex-wrap items-end justify-between gap-4 border-t border-studio-line pt-5 text-xs text-studio-muted">
+              <div>
+                <p class="font-semibold text-studio-charcoal">${escapeHtml(BOOT.company.fullName)} · 2F 예약제 자재 쇼룸</p>
+                <p class="mt-0.5">${escapeHtml(BOOT.company.address)}</p>
+              </div>
+              <div class="text-right">
+                <p class="font-semibold text-studio-charcoal">Tel. ${escapeHtml(BOOT.company.phone)}</p>
+                <p class="mt-0.5">${escapeHtml(BOOT.company.hours)}</p>
+              </div>
+            </div>
+          </div>`;
+        }
+
+        if (slide.type === 'space' && slide.spaceName) {
+          const sp = proj.spaces.find((s) => s.name === slide.spaceName);
+          if (!sp) return '';
+          const items = sp.itemIds.map((id) => findItemById(id)).filter((x): x is CatalogItem => Boolean(x));
+          const mats = items.filter((i) => i.kind === 'material');
+          const prods = items.filter((i) => i.kind === 'product');
+
+          const matCardsHtml =
+            mats.length > 0
+              ? mats
+                  .map(
+                    (m) => `<button
+                      type="button"
+                      ${isPrint ? '' : `data-swap-space="${escapeHtml(sp.name)}" data-swap-id="${escapeHtml(m.id)}"`}
+                      class="flex items-center gap-2.5 border border-studio-line bg-studio-white p-2 text-left transition-colors ${isPrint ? '' : 'hover:border-studio-charcoal'}"
+                    >
+                      <div class="h-14 w-14 shrink-0">${renderSwatchHtml(m, 'h-14 w-14')}</div>
+                      <div class="min-w-0 flex-1">
+                        <p class="truncate text-[10px] text-studio-muted">${escapeHtml(m.categoryLabel)} · ${escapeHtml(m.brand)}</p>
+                        <p class="truncate text-xs font-semibold text-studio-charcoal">${escapeHtml(m.modelCode)}</p>
+                        <p class="truncate text-[11px] text-studio-charcoal/80">${escapeHtml(m.name)}</p>
+                      </div>
+                    </button>`
+                  )
+                  .join('')
+              : `<div class="col-span-full border border-dashed border-studio-line p-4 text-center text-xs text-studio-muted">선택된 마감재가 없습니다. 자재 라이브러리에서 추가하거나 직접 항목을 추가해 주세요.</div>`;
+
+          const prodCardsHtml =
+            prods.length > 0
+              ? prods
+                  .map(
+                    (p) => `<button
+                      type="button"
+                      ${isPrint ? '' : `data-swap-space="${escapeHtml(sp.name)}" data-swap-id="${escapeHtml(p.id)}"`}
+                      class="flex items-center gap-2.5 border border-studio-line bg-studio-ivory/60 p-2 text-left transition-colors ${isPrint ? '' : 'hover:border-studio-charcoal hover:bg-studio-white'}"
+                    >
+                      <div class="h-12 w-12 shrink-0">${renderSwatchHtml(p, 'h-12 w-12')}</div>
+                      <div class="min-w-0 flex-1">
+                        <p class="truncate text-[10px] text-studio-muted">${escapeHtml(p.categoryLabel)} · ${escapeHtml(p.brand)}</p>
+                        <p class="truncate text-xs font-semibold text-studio-charcoal">${escapeHtml(p.modelCode)}</p>
+                        <p class="truncate text-[10px] text-studio-muted">${escapeHtml(p.name)}</p>
+                      </div>
+                    </button>`
+                  )
+                  .join('')
+              : `<p class="col-span-full py-2 text-xs text-studio-muted">선택된 제품·하드웨어 항목이 없습니다.</p>`;
+
+          return `<div class="space-y-4">
+            <!-- Slide Header -->
+            <div class="flex items-baseline justify-between border-b-2 border-studio-charcoal pb-2.5">
+              <div class="flex items-baseline gap-2.5">
+                <h2 class="text-xl font-semibold tracking-[-0.02em] text-studio-charcoal">${escapeHtml(slide.label)}</h2>
+                <span class="text-[11px] tracking-[0.12em] text-studio-muted uppercase">SPACE MATERIAL PROPOSAL</span>
+              </div>
+              <span class="text-xs font-semibold text-studio-muted">${escapeHtml(BOOT.company.name)}</span>
+            </div>
+
+            <!-- Main 2-Column Area: Left Rendering + Right Material Palette -->
+            <div class="grid gap-4 md:grid-cols-12">
+              <!-- Left: Rendering / Reference Photo -->
+              <div class="md:col-span-6">
+                <div class="relative flex aspect-[16/10] w-full flex-col items-center justify-center overflow-hidden border border-studio-line bg-studio-ivory">
+                  ${
+                    sp.renderImage
+                      ? `<img src="${escapeHtml(sp.renderImage)}" alt="${escapeHtml(sp.name)} 렌더링" class="h-full w-full object-cover" />`
+                      : `<div class="p-6 text-center">
+                          <p class="text-[11px] font-semibold tracking-[0.14em] text-studio-muted uppercase">SPACE RENDERING / REFERENCE</p>
+                          <p class="mt-2 text-xs text-studio-muted">3D 렌더링 또는 우진 실제 시공 사진을 넣어 제안서를 완성하세요.</p>
+                        </div>`
+                  }
+                </div>
+                ${
+                  isPrint
+                    ? `<p class="mt-2 text-xs text-studio-muted">${escapeHtml(sp.note || '')}</p>`
+                    : `<div class="mt-2 flex flex-wrap items-center gap-2">
+                        <label class="cursor-pointer border border-studio-charcoal bg-studio-white px-2.5 py-1.5 text-[11px] font-semibold text-studio-charcoal hover:bg-studio-charcoal hover:text-studio-white">
+                          렌더링 이미지 업로드
+                          <input type="file" accept="image/*" data-upload-render="${escapeHtml(sp.name)}" class="hidden" />
+                        </label>
+                        <button
+                          type="button"
+                          data-open-photo-picker="${escapeHtml(sp.name)}"
+                          class="border border-studio-line bg-studio-ivory px-2.5 py-1.5 text-[11px] font-semibold text-studio-charcoal hover:border-studio-charcoal"
+                        >
+                          우진 실제 시공 사진 선택
+                        </button>
+                      </div>
+                      <input
+                        type="text"
+                        data-space-note="${escapeHtml(sp.name)}"
+                        value="${escapeHtml(sp.note || '')}"
+                        placeholder="이 공간의 디자인 포인트나 미정 마감재 메모를 입력하세요..."
+                        class="mt-2 w-full border border-studio-line bg-studio-ivory px-2.5 py-1.5 text-xs text-studio-charcoal focus:border-studio-charcoal focus:bg-studio-white focus:outline-none"
+                      />`
+                }
+              </div>
+
+              <!-- Top-Right: MATERIAL PALETTE -->
+              <div class="md:col-span-6">
+                <div class="flex items-center justify-between pb-2">
+                  <p class="text-[11px] font-semibold tracking-[0.14em] text-studio-charcoal uppercase">
+                    MATERIAL PALETTE · 마감재 (${mats.length})
+                  </p>
+                  ${isPrint ? '' : `<span class="text-[10px] text-studio-muted">클릭하여 즉시 교체</span>`}
+                </div>
+                <div class="grid gap-2 sm:grid-cols-2">${matCardsHtml}</div>
+              </div>
+            </div>
+
+            <!-- Bottom: PRODUCT LIST -->
+            <div class="border-t border-studio-line pt-3">
+              <div class="flex items-center justify-between pb-2">
+                <p class="text-[11px] font-semibold tracking-[0.14em] text-studio-charcoal uppercase">
+                  PRODUCT LIST · 제품 · 하드웨어 (${prods.length})
+                </p>
+                ${isPrint ? '' : `<span class="text-[10px] text-studio-muted">클릭하여 즉시 교체</span>`}
+              </div>
+              <div class="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">${prodCardsHtml}</div>
+            </div>
+          </div>`;
+        }
+
+        // Master Material List or Product List (2x2 clean spec sheet matching reel screenshot)
+        const listItems = slide.items || [];
+        return `<div class="space-y-5">
+          <div class="flex items-baseline justify-between border-b-2 border-studio-charcoal pb-2.5">
+            <div class="flex items-baseline gap-2.5">
+              <h2 class="text-xl font-semibold tracking-[-0.02em] text-studio-charcoal">${escapeHtml(slide.label)}</h2>
+              <span class="text-[11px] tracking-[0.12em] text-studio-muted uppercase">
+                ${slide.type === 'material-list' ? 'MASTER MATERIAL SPECIFICATION' : 'MASTER PRODUCT SPECIFICATION'}
+              </span>
+            </div>
+            <span class="text-xs font-semibold text-studio-muted">${escapeHtml(BOOT.company.fullName)}</span>
+          </div>
+
+          <div class="grid gap-4 sm:grid-cols-2">
+            ${listItems
+              .map(
+                (item) => `<div class="flex items-center gap-4 border border-studio-line bg-studio-white p-4">
+                  <div class="h-28 w-28 shrink-0">${renderSwatchHtml(item, 'h-28 w-28')}</div>
+                  <div class="min-w-0 flex-1 space-y-1">
+                    <p class="text-[11px] font-medium text-studio-muted">${escapeHtml(item.categoryLabel)} · ${escapeHtml(item.brand)}</p>
+                    <h3 class="text-base font-semibold tracking-[-0.01em] text-studio-charcoal">${escapeHtml(item.modelCode)}</h3>
+                    <p class="text-xs text-studio-charcoal/90">${escapeHtml(item.name)}</p>
+                    <p class="text-[11px] text-studio-muted">${escapeHtml(item.spec)}</p>
+                    <p class="pt-1 text-[10px] font-semibold text-studio-charcoal">
+                      적용 공간: ${escapeHtml(item.spaces.join(', '))}
+                    </p>
+                  </div>
+                </div>`
+              )
+              .join('')}
+          </div>
+        </div>`;
+      }
+
+      function renderProposalEditor(): void {
+        const proj = getActiveProject();
+        const slides = buildSlideDescriptors(proj);
+        if (activeSlideIndex >= slides.length) activeSlideIndex = Math.max(0, slides.length - 1);
+
+        const countLabel = document.getElementById('slide-count-label');
+        if (countLabel) countLabel.textContent = `${slides.length}p`;
+
+        const outlineEl = document.getElementById('proposal-slide-outline');
+        if (outlineEl) {
+          outlineEl.innerHTML = slides
+            .map((sl, idx) => {
+              const active = idx === activeSlideIndex;
+              return `<button
+                type="button"
+                data-slide-idx="${idx}"
+                class="flex w-full items-center justify-between border px-2.5 py-2 text-left text-xs transition-colors ${
+                  active
+                    ? 'border-studio-charcoal bg-studio-charcoal font-semibold text-studio-white'
+                    : 'border-studio-line bg-studio-white text-studio-charcoal hover:border-studio-charcoal'
+                }"
+              >
+                <span class="truncate">${escapeHtml(sl.label)}</span>
+              </button>`;
+            })
+            .join('');
+        }
+
+        const currentSlide = slides[activeSlideIndex];
+        const badgeEl = document.getElementById('active-slide-badge');
+        if (badgeEl && currentSlide) badgeEl.textContent = currentSlide.label;
+
+        const stageEl = document.getElementById('proposal-slide-stage');
+        if (stageEl && currentSlide) {
+          stageEl.innerHTML = renderSlideHtml(proj, currentSlide, false);
+        }
+
+        // Render print deck in sync
+        const printDeck = document.getElementById('proposal-print-deck');
+        if (printDeck) {
+          printDeck.innerHTML = slides
+            .map((sl) => `<div class="print-slide-page">${renderSlideHtml(proj, sl, true)}</div>`)
+            .join('');
+        }
+      }
+
+      // ============================================================
+      // MODALS
+      // ============================================================
+      function openModal(id: string): void {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.classList.remove('hidden');
+        el.classList.add('flex');
+      }
+
+      function closeModal(id: string): void {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.classList.add('hidden');
+        el.classList.remove('flex');
+      }
+
+      function renderProjectsModal(): void {
+        const wrap = document.getElementById('projects-modal-list');
+        if (!wrap) return;
+        wrap.innerHTML = projects
+          .map((p) => {
+            const totalItems = p.spaces.reduce((s, sp) => s + sp.itemIds.length, 0);
+            const isActive = p.id === activeProjectId;
+            return `<div class="flex flex-col justify-between gap-2 border p-3.5 sm:flex-row sm:items-center ${
+              isActive ? 'border-studio-charcoal bg-studio-ivory/70' : 'border-studio-line bg-studio-white'
+            }">
+              <div>
+                <div class="flex items-center gap-2">
+                  <span class="text-sm font-semibold text-studio-charcoal">${escapeHtml(p.clientName || '신규 고객님')} 상담</span>
+                  ${isActive ? '<span class="bg-studio-charcoal px-1.5 py-0.5 text-[10px] font-semibold text-studio-white">현재 작업중</span>' : ''}
+                </div>
+                <p class="mt-0.5 text-xs text-studio-muted">${escapeHtml(p.address || '현장 미지정')} · ${escapeHtml(p.area || '평형 미지정')} · 자재 ${totalItems}건 · ${escapeHtml(p.updatedAt)}</p>
+              </div>
+              <div class="flex flex-wrap items-center gap-1.5">
+                <button type="button" data-proj-open-explore="${escapeHtml(p.id)}" class="border border-studio-line bg-studio-white px-2.5 py-1.5 text-[11px] font-semibold hover:border-studio-charcoal">
+                  자재 리스트
+                </button>
+                <button type="button" data-proj-open-proposal="${escapeHtml(p.id)}" class="border border-studio-charcoal bg-studio-charcoal px-2.5 py-1.5 text-[11px] font-semibold text-studio-white hover:bg-studio-white hover:text-studio-charcoal">
+                  제안서 작성
+                </button>
+                ${
+                  projects.length > 1
+                    ? `<button type="button" data-proj-delete="${escapeHtml(p.id)}" class="border border-studio-line px-2 py-1.5 text-[11px] text-studio-muted hover:border-red-500 hover:text-red-600">삭제</button>`
+                    : ''
+                }
+              </div>
+            </div>`;
+          })
+          .join('');
+      }
+
+      function renderSwapModal(filterText = ''): void {
+        const grid = document.getElementById('swap-catalog-grid');
+        if (!grid) return;
+        const q = filterText.trim().toLowerCase();
+        const items = getAllCatalogItems().filter((it) => {
+          if (!q) return true;
+          return `${it.name} ${it.brand} ${it.modelCode} ${it.categoryLabel}`.toLowerCase().includes(q);
+        });
+        grid.innerHTML = items
+          .map(
+            (it) => `<button type="button" data-swap-pick="${escapeHtml(it.id)}" class="flex items-center gap-2.5 border border-studio-line bg-studio-white p-2 text-left hover:border-studio-charcoal">
+              <div class="h-12 w-12 shrink-0">${renderSwatchHtml(it, 'h-12 w-12')}</div>
+              <div class="min-w-0 flex-1">
+                <p class="truncate text-[10px] text-studio-muted">${escapeHtml(it.categoryLabel)} · ${escapeHtml(it.brand)}</p>
+                <p class="truncate text-xs font-semibold text-studio-charcoal">${escapeHtml(it.modelCode)}</p>
+                <p class="truncate text-[10px] text-studio-muted">${escapeHtml(it.name)}</p>
+              </div>
+            </button>`
+          )
+          .join('');
+      }
+
+      function renderPhotoPickerModal(): void {
+        const grid = document.getElementById('photo-picker-grid');
+        if (!grid) return;
+        grid.innerHTML = BOOT.woojinPhotos
+          .map(
+            (ph) => `<button type="button" data-pick-woojin-photo="${escapeHtml(ph.coverImage)}" class="border border-studio-line bg-studio-white text-left transition-colors hover:border-studio-charcoal">
+              <img src="${escapeHtml(ph.coverImage)}" alt="${escapeHtml(ph.title)}" loading="lazy" class="aspect-[16/10] w-full object-cover" />
+              <div class="p-2.5">
+                <p class="truncate text-xs font-semibold text-studio-charcoal">${escapeHtml(ph.title)}</p>
+                <p class="mt-0.5 text-[10px] text-studio-muted">${escapeHtml(ph.location)} · ${escapeHtml(ph.area)}</p>
+              </div>
+            </button>`
+          )
+          .join('');
+      }
+
+      // ============================================================
+      // PPTX & RESERVATION HANDOFF
+      // ============================================================
+      function handleExportPptx(): void {
+        const proj = getActiveProject();
+        const compiled = buildMasterCompiledLists(proj);
+        const payload: PptxProposalPayload = {
+          projectTitle: proj.title || `${proj.address || '우진'} ${proj.area || ''} 인테리어 제안서`,
+          clientName: proj.clientName || '상담 고객님',
+          address: proj.address || '부산·경남 현장',
+          area: proj.area || '실측 예정',
+          dateLabel: proj.updatedAt || todayString(),
+          companyName: BOOT.company.fullName,
+          companyPhone: BOOT.company.phone,
+          companyAddress: BOOT.company.address,
+          spaces: proj.spaces
+            .filter((s) => s.itemIds.length > 0 || s.note)
+            .map((sp) => {
+              const items = sp.itemIds.map((id) => findItemById(id)).filter((x): x is CatalogItem => Boolean(x));
+              return {
+                spaceName: sp.name,
+                note: sp.note,
+                materials: items.filter((i) => i.kind === 'material'),
+                products: items.filter((i) => i.kind === 'product'),
+              };
+            }),
+          allMaterials: compiled.materials,
+          allProducts: compiled.products,
+        };
+
+        const bytes = generateProposalPptxBytes(payload);
+        const blob = new Blob([bytes as unknown as BlobPart], {
+          type: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+        });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        const safeName = (proj.address || proj.clientName || '우진_인테리어')
+          .replace(/[^\w가-힣\s-]/g, '')
+          .trim()
+          .slice(0, 30);
+        a.href = url;
+        a.download = `${safeName || '우진'}_인테리어_제안서.pptx`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showToast('PPTX 파워포인트 제안서 파일이 다운로드되었습니다.');
+      }
+
+      function handleSendToReservation(): void {
+        const proj = getActiveProject();
+        const compiled = buildMasterCompiledLists(proj);
+        const summaryLines = [
+          `[제안서 빌더 선택 자재 문의]`,
+          proj.address ? `현장: ${proj.address} (${proj.area || '평형 미입력'})` : '',
+          `마감재(${compiled.materials.length}종): ${compiled.materials.map((m) => m.modelCode).slice(0, 8).join(', ')}`,
+          `제품(${compiled.products.length}종): ${compiled.products.map((p) => p.modelCode).slice(0, 8).join(', ')}`,
+        ].filter(Boolean);
+        const params = new URLSearchParams();
+        if (proj.address) params.set('location', proj.address);
+        params.set('ref', 'proposal_builder');
+        params.set('message', summaryLines.join(' / '));
+        window.location.href = `/?${params.toString()}#reservation`;
+      }
+
+      // ============================================================
+      // EVENT DELEGATION & BINDINGS
+      // ============================================================
+      document.getElementById('btn-mode-explore')?.addEventListener('click', () => setMode('explore'));
+      document.getElementById('btn-mode-proposal')?.addEventListener('click', () => setMode('proposal'));
+      document.getElementById('btn-go-proposal')?.addEventListener('click', () => {
+        activeSlideIndex = 0;
+        setMode('proposal');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+      document.getElementById('btn-back-to-explore')?.addEventListener('click', () => setMode('explore'));
+
+      document.getElementById('explore-target-space')?.addEventListener('change', (e) => {
+        targetSpace = (e.target as HTMLSelectElement).value;
+        renderExplore();
+      });
+
+      document.getElementById('btn-filter-favorites')?.addEventListener('click', (e) => {
+        favoritesOnly = !favoritesOnly;
+        const btn = e.currentTarget as HTMLButtonElement;
+        btn.classList.toggle('bg-studio-charcoal', favoritesOnly);
+        btn.classList.toggle('text-studio-white', favoritesOnly);
+        btn.classList.toggle('border-studio-charcoal', favoritesOnly);
+        renderExplore();
+      });
+
+      document.getElementById('explore-search-input')?.addEventListener('input', (e) => {
+        searchQuery = (e.target as HTMLInputElement).value;
+        renderExplore();
+      });
+
+      // Client intake bindings
+      (['input-client-name', 'input-client-area', 'input-client-address', 'input-client-phone'] as const).forEach((id) => {
+        document.getElementById(id)?.addEventListener('input', (e) => {
+          const proj = getActiveProject();
+          const val = (e.target as HTMLInputElement).value;
+          if (id === 'input-client-name') proj.clientName = val;
+          if (id === 'input-client-area') proj.area = val;
+          if (id === 'input-client-address') proj.address = val;
+          if (id === 'input-client-phone') proj.phone = val;
+          proj.title = `${proj.address || proj.clientName || '우진 현장'} ${proj.area || ''} 인테리어 제안서 고객용`.replace(/\s+/g, ' ').trim();
+          proj.updatedAt = todayString();
+          persistProjects();
+        });
+      });
+
+      document.getElementById('btn-save-project')?.addEventListener('click', () => {
+        const proj = getActiveProject();
+        proj.updatedAt = todayString();
+        persistProjects();
+        showToast('현재 고객 프로젝트가 브라우저에 저장되었습니다.');
+      });
+
+      document.getElementById('btn-clear-selection')?.addEventListener('click', () => {
+        const proj = getActiveProject();
+        proj.spaces.forEach((s) => (s.itemIds = []));
+        persistProjects();
+        renderExplore();
+        showToast('선택된 자재를 모두 비웠습니다.');
+      });
+
+      document.getElementById('btn-send-reservation')?.addEventListener('click', handleSendToReservation);
+      document.getElementById('btn-proposal-to-reservation')?.addEventListener('click', handleSendToReservation);
+
+      document.getElementById('btn-export-pdf')?.addEventListener('click', () => {
+        renderProposalEditor();
+        window.print();
+      });
+      document.getElementById('btn-export-pptx')?.addEventListener('click', handleExportPptx);
+
+      // Projects modal
+      document.getElementById('btn-open-projects')?.addEventListener('click', () => {
+        renderProjectsModal();
+        openModal('modal-projects');
+      });
+
+      document.getElementById('btn-new-blank-project')?.addEventListener('click', () => {
+        const newProj: CustomerProject = {
+          id: `proj-${Date.now()}`,
+          title: '신규 고객님 인테리어 제안서 고객용',
+          clientName: '신규 고객님',
+          phone: '',
+          address: '',
+          area: '34평형',
+          updatedAt: todayString(),
+          spaces: [{ name: '거실', renderImage: '', note: '', itemIds: [] }],
+          customItems: [],
+        };
+        projects.unshift(newProj);
+        activeProjectId = newProj.id;
+        persistProjects();
+        closeModal('modal-projects');
+        setMode('explore');
+        showToast('새 고객 프로젝트가 생성되었습니다.');
+      });
+
+      document.getElementById('btn-export-projects-json')?.addEventListener('click', () => {
+        const blob = new Blob([JSON.stringify(projects, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `woojin_proposal_projects_${todayString().replace(/\./g, '')}.json`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        showToast('고객 프로젝트 백업 JSON을 저장했습니다.');
+      });
+
+      document.getElementById('input-import-projects-json')?.addEventListener('change', (e) => {
+        const file = (e.target as HTMLInputElement).files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const imported = JSON.parse(String(reader.result || '[]'));
+            if (Array.isArray(imported) && imported.length > 0) {
+              projects = imported;
+              activeProjectId = projects[0].id;
+              persistProjects();
+              renderProjectsModal();
+              renderExplore();
+              showToast(`${projects.length}건의 프로젝트를 불러왔습니다.`);
+            }
+          } catch (_) {
+            showToast('유효한 프로젝트 JSON 파일이 아닙니다.');
+          }
+        };
+        reader.readAsText(file);
+      });
+
+      // Slide navigation
+      document.getElementById('btn-prev-slide')?.addEventListener('click', () => {
+        if (activeSlideIndex > 0) {
+          activeSlideIndex -= 1;
+          renderProposalEditor();
+        }
+      });
+
+      document.getElementById('btn-next-slide')?.addEventListener('click', () => {
+        const slides = buildSlideDescriptors(getActiveProject());
+        if (activeSlideIndex < slides.length - 1) {
+          activeSlideIndex += 1;
+          renderProposalEditor();
+        }
+      });
+
+      document.getElementById('btn-add-space-slide')?.addEventListener('click', () => {
+        const proj = getActiveProject();
+        const existingNames = new Set(proj.spaces.map((s) => s.name));
+        const nextSpace = BOOT.spaces.find((s) => !existingNames.has(s)) || `추가 공간 ${proj.spaces.length + 1}`;
+        proj.spaces.push({ name: nextSpace, renderImage: '', note: '', itemIds: [] });
+        persistProjects();
+        activeSlideIndex = proj.spaces.length; // cover(0) + spaces(1..n)
+        renderProposalEditor();
+        showToast(`'${nextSpace}' 슬라이드가 추가되었습니다.`);
+      });
+
+      // Custom item modal
+      document.getElementById('btn-open-custom-item')?.addEventListener('click', () => {
+        const proj = getActiveProject();
+        const sel = document.getElementById('custom-space') as HTMLSelectElement | null;
+        if (sel) {
+          const spaceNames = proj.spaces.length > 0 ? proj.spaces.map((s) => s.name) : [...BOOT.spaces];
+          sel.innerHTML = spaceNames.map((n) => `<option value="${escapeHtml(n)}">${escapeHtml(n)}</option>`).join('');
+          const slides = buildSlideDescriptors(proj);
+          const cur = slides[activeSlideIndex];
+          if (cur?.type === 'space' && cur.spaceName) sel.value = cur.spaceName;
+        }
+        openModal('modal-custom-item');
+      });
+
+      document.getElementById('form-custom-item')?.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const proj = getActiveProject();
+        const kind = (document.getElementById('custom-kind') as HTMLSelectElement).value as 'material' | 'product';
+        const spaceName = (document.getElementById('custom-space') as HTMLSelectElement).value;
+        const categoryLabel = (document.getElementById('custom-category') as HTMLInputElement).value.trim();
+        const brand = (document.getElementById('custom-brand') as HTMLInputElement).value.trim();
+        const modelCode = (document.getElementById('custom-code') as HTMLInputElement).value.trim();
+        const name = (document.getElementById('custom-name') as HTMLInputElement).value.trim();
+        const spec = (document.getElementById('custom-spec') as HTMLInputElement).value.trim() || '상담 시 확정';
+        const swatchColor = (document.getElementById('custom-color') as HTMLInputElement).value || '#D5D0C6';
+
+        const newItem: CatalogItem = {
+          id: `custom-${Date.now()}`,
+          kind,
+          category: 'lighting-etc',
+          categoryLabel,
+          subCategory: '맞춤 항목',
+          brand,
+          name,
+          modelCode,
+          spec,
+          swatchColor,
+          image: '',
+          imageExists: false,
+          defaultSpaces: [spaceName],
+          showroomFloor: '2F 쇼룸',
+        };
+        proj.customItems = proj.customItems || [];
+        proj.customItems.push(newItem);
+
+        let sp = proj.spaces.find((s) => s.name === spaceName);
+        if (!sp) {
+          sp = { name: spaceName, renderImage: '', note: '', itemIds: [] };
+          proj.spaces.push(sp);
+        }
+        sp.itemIds.push(newItem.id);
+        persistProjects();
+        closeModal('modal-custom-item');
+        (e.target as HTMLFormElement).reset();
+        renderProposalEditor();
+        showToast(`'${spaceName}'에 맞춤 항목(${modelCode})이 추가되었습니다.`);
+      });
+
+      document.getElementById('swap-search-input')?.addEventListener('input', (e) => {
+        renderSwapModal((e.target as HTMLInputElement).value);
+      });
+
+      document.getElementById('btn-remove-from-slot')?.addEventListener('click', () => {
+        if (!swapContext) return;
+        const proj = getActiveProject();
+        const sp = proj.spaces.find((s) => s.name === swapContext!.spaceName);
+        if (sp) {
+          sp.itemIds = sp.itemIds.filter((id) => id !== swapContext!.oldItemId);
+          persistProjects();
+          renderProposalEditor();
+          showToast('선택한 항목을 공간에서 제거했습니다.');
+        }
+        closeModal('modal-swap');
+      });
+
+      // Global click delegation inside #proposal-studio-root
+      document.getElementById('proposal-studio-root')?.addEventListener('click', (e) => {
+        const target = e.target as HTMLElement;
+
+        // Close modals
+        const closeBtn = target.closest('[data-close-modal]') as HTMLElement | null;
+        if (closeBtn) {
+          closeModal(closeBtn.getAttribute('data-close-modal') || '');
+          return;
+        }
+
+        // Category tab
+        const catBtn = target.closest('[data-cat-id]') as HTMLElement | null;
+        if (catBtn) {
+          activeCategory = catBtn.getAttribute('data-cat-id') || 'all';
+          activeSubCategory = 'all';
+          renderExplore();
+          return;
+        }
+
+        // Subcategory pill
+        const subBtn = target.closest('[data-subcat]') as HTMLElement | null;
+        if (subBtn) {
+          activeSubCategory = subBtn.getAttribute('data-subcat') || 'all';
+          renderExplore();
+          return;
+        }
+
+        // Favorite toggle
+        const favBtn = target.closest('[data-toggle-fav]') as HTMLElement | null;
+        if (favBtn) {
+          const id = favBtn.getAttribute('data-toggle-fav') || '';
+          if (favorites.has(id)) favorites.delete(id);
+          else favorites.add(id);
+          persistFavorites();
+          renderExplore();
+          return;
+        }
+
+        // Add/remove item to targetSpace
+        const addBtn = target.closest('[data-add-item]') as HTMLElement | null;
+        if (addBtn) {
+          const id = addBtn.getAttribute('data-add-item') || '';
+          const proj = getActiveProject();
+          let sp = proj.spaces.find((s) => s.name === targetSpace);
+          if (!sp) {
+            sp = { name: targetSpace, renderImage: '', note: '', itemIds: [] };
+            proj.spaces.push(sp);
+          }
+          if (sp.itemIds.includes(id)) {
+            sp.itemIds = sp.itemIds.filter((x) => x !== id);
+            showToast(`'${targetSpace}'에서 항목을 제거했습니다.`);
+          } else {
+            sp.itemIds.push(id);
+            showToast(`'${targetSpace}'에 항목을 담았습니다.`);
+          }
+          proj.updatedAt = todayString();
+          persistProjects();
+          renderExplore();
+          return;
+        }
+
+        // Remove from selection sidebar
+        const remBtn = target.closest('[data-remove-id]') as HTMLElement | null;
+        if (remBtn) {
+          const spName = remBtn.getAttribute('data-remove-space') || '';
+          const id = remBtn.getAttribute('data-remove-id') || '';
+          const proj = getActiveProject();
+          const sp = proj.spaces.find((s) => s.name === spName);
+          if (sp) {
+            sp.itemIds = sp.itemIds.filter((x) => x !== id);
+            persistProjects();
+            renderExplore();
+          }
+          return;
+        }
+
+        // Apply Preset
+        const presetBtn = target.closest('[data-apply-preset]') as HTMLElement | null;
+        if (presetBtn) {
+          const presetId = presetBtn.getAttribute('data-apply-preset') || '';
+          const preset = BOOT.presets.find((p) => p.id === presetId);
+          if (preset) {
+            const proj = getActiveProject();
+            proj.address = proj.address || `부산 ${preset.apartmentExample}`;
+            proj.area = proj.area || preset.pyeongExample;
+            proj.title = `${proj.address} ${proj.area} 인테리어 제안서 고객용`;
+            proj.spaces = Object.entries(preset.spaceItems).map(([name, itemIds], idx) => ({
+              name,
+              renderImage: idx === 0 ? (BOOT.woojinPhotos[0]?.coverImage || '') : '',
+              note: `${name} — ${preset.label} 구성`,
+              itemIds: [...itemIds],
+            }));
+            proj.updatedAt = todayString();
+            persistProjects();
+            renderExplore();
+            showToast(`'${preset.label}' 패키지가 적용되었습니다.`);
+          }
+          return;
+        }
+
+        // Slide outline click
+        const slideBtn = target.closest('[data-slide-idx]') as HTMLElement | null;
+        if (slideBtn) {
+          activeSlideIndex = Number(slideBtn.getAttribute('data-slide-idx') || 0);
+          renderProposalEditor();
+          return;
+        }
+
+        // Inline swap trigger
+        const swapTrigger = target.closest('[data-swap-id]') as HTMLElement | null;
+        if (swapTrigger) {
+          swapContext = {
+            spaceName: swapTrigger.getAttribute('data-swap-space') || '',
+            oldItemId: swapTrigger.getAttribute('data-swap-id') || '',
+          };
+          const searchInput = document.getElementById('swap-search-input') as HTMLInputElement | null;
+          if (searchInput) searchInput.value = '';
+          renderSwapModal('');
+          openModal('modal-swap');
+          return;
+        }
+
+        // Swap pick
+        const swapPick = target.closest('[data-swap-pick]') as HTMLElement | null;
+        if (swapPick && swapContext) {
+          const newId = swapPick.getAttribute('data-swap-pick') || '';
+          const proj = getActiveProject();
+          const sp = proj.spaces.find((s) => s.name === swapContext!.spaceName);
+          if (sp) {
+            const idx = sp.itemIds.indexOf(swapContext.oldItemId);
+            if (idx >= 0) {
+              sp.itemIds[idx] = newId;
+              // deduplicate preserving order
+              sp.itemIds = Array.from(new Set(sp.itemIds));
+            }
+            persistProjects();
+            renderProposalEditor();
+            showToast('선택한 자재로 즉시 교체되었습니다.');
+          }
+          closeModal('modal-swap');
+          return;
+        }
+
+        // Open Woojin photo picker
+        const photoTrigger = target.closest('[data-open-photo-picker]') as HTMLElement | null;
+        if (photoTrigger) {
+          photoPickerSpaceName = photoTrigger.getAttribute('data-open-photo-picker') || '';
+          renderPhotoPickerModal();
+          openModal('modal-photo-picker');
+          return;
+        }
+
+        // Pick Woojin photo
+        const photoPick = target.closest('[data-pick-woojin-photo]') as HTMLElement | null;
+        if (photoPick && photoPickerSpaceName) {
+          const imgUrl = photoPick.getAttribute('data-pick-woojin-photo') || '';
+          const proj = getActiveProject();
+          const sp = proj.spaces.find((s) => s.name === photoPickerSpaceName);
+          if (sp) {
+            sp.renderImage = imgUrl;
+            persistProjects();
+            renderProposalEditor();
+            showToast(`'${photoPickerSpaceName}' 대표 시공 사진이 적용되었습니다.`);
+          }
+          closeModal('modal-photo-picker');
+          return;
+        }
+
+        // Customer project actions
+        const openExp = target.closest('[data-proj-open-explore]') as HTMLElement | null;
+        if (openExp) {
+          activeProjectId = openExp.getAttribute('data-proj-open-explore') || activeProjectId;
+          closeModal('modal-projects');
+          setMode('explore');
+          return;
+        }
+
+        const openProp = target.closest('[data-proj-open-proposal]') as HTMLElement | null;
+        if (openProp) {
+          activeProjectId = openProp.getAttribute('data-proj-open-proposal') || activeProjectId;
+          activeSlideIndex = 0;
+          closeModal('modal-projects');
+          setMode('proposal');
+          return;
+        }
+
+        const delProj = target.closest('[data-proj-delete]') as HTMLElement | null;
+        if (delProj) {
+          const delId = delProj.getAttribute('data-proj-delete') || '';
+          projects = projects.filter((p) => p.id !== delId);
+          if (activeProjectId === delId && projects.length > 0) activeProjectId = projects[0].id;
+          persistProjects();
+          renderProjectsModal();
+          renderExplore();
+          return;
+        }
+      });
+
+      // Dynamic input/change delegation inside slide stage (cover title, space note, local image upload)
+      document.getElementById('proposal-slide-stage')?.addEventListener('input', (e) => {
+        const t = e.target as HTMLInputElement;
+        const proj = getActiveProject();
+        if (t.id === 'cover-title-input') {
+          proj.title = t.value;
+          persistProjects();
+        } else if (t.hasAttribute('data-space-note')) {
+          const spName = t.getAttribute('data-space-note') || '';
+          const sp = proj.spaces.find((s) => s.name === spName);
+          if (sp) {
+            sp.note = t.value;
+            persistProjects();
+          }
+        }
+      });
+
+      document.getElementById('proposal-slide-stage')?.addEventListener('change', (e) => {
+        const t = e.target as HTMLInputElement;
+        if (t.hasAttribute('data-upload-render') && t.files?.[0]) {
+          const spName = t.getAttribute('data-upload-render') || '';
+          const file = t.files[0];
+          const reader = new FileReader();
+          reader.onload = () => {
+            const proj = getActiveProject();
+            const sp = proj.spaces.find((s) => s.name === spName);
+            if (sp) {
+              sp.renderImage = String(reader.result || '');
+              persistProjects();
+              renderProposalEditor();
+              showToast(`'${spName}' 렌더링 이미지가 업로드되었습니다.`);
+            }
+          };
+          reader.readAsDataURL(file);
+        }
+      });
+
+      // Initial render
+      persistProjects();
+      renderExplore();
+    }
+  </script>
+</BaseLayout>
