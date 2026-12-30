@@ -309,17 +309,35 @@ def check_youtube_upload_quota_guard(
 # ---------------------------------------------------------------------------
 # Unified Cooldown & Execute Entrypoint (`POST /api/publish/execute`)
 # ---------------------------------------------------------------------------
-def check_channel_cooldown(channel: str) -> Dict[str, Any]:
-    """Enforce recovery_1perday: max 1 post per day per platform + no Shorts on Longform day."""
+def check_channel_cooldown(channel: str, *, now_kst: Optional[datetime] = None) -> Dict[str, Any]:
+    """Enforce recovery_1perday: max 1 post/day, min 6h interval (IG/FB), quiet hours 01:00~07:00 KST, no Shorts on Longform day."""
     ensure_publish_audit_table()
     ch = channel.strip().lower()
-    today_kst = datetime.now(KST).strftime("%Y-%m-%d")
+    now = now_kst if now_kst is not None else datetime.now(KST)
+    if now.tzinfo is None:
+        now = now.replace(tzinfo=KST)
+    else:
+        now = now.astimezone(KST)
+
+    if ch in ("instagram", "facebook", "youtube_shorts", "youtube_longform") and (1 <= now.hour < 7):
+        return {
+            "ok": False,
+            "blocked": True,
+            "reason": "QUIET_HOURS_BLOCK",
+            "message": f"{ch} 채널은 새벽 차단 시간대(01:00~07:00 KST)에 자동 발행을 차단합니다. 오전 07:10 이후 발행해 주세요.",
+        }
+
+    today_kst = now.strftime("%Y-%m-%d")
     conn = get_conn()
     try:
         cnt = conn.execute(
             "SELECT COUNT(*) FROM publish_audit_logs WHERE channel = ? AND status = 'PUBLISHED' AND created_at LIKE ?",
             (ch, f"{today_kst}%"),
         ).fetchone()[0]
+        last_row = conn.execute(
+            "SELECT created_at FROM publish_audit_logs WHERE channel = ? AND status = 'PUBLISHED' ORDER BY id DESC LIMIT 1",
+            (ch,),
+        ).fetchone()
         longform_today = 0
         if ch == "youtube_shorts":
             longform_today = conn.execute(
@@ -332,7 +350,21 @@ def check_channel_cooldown(channel: str) -> Dict[str, Any]:
     if ch == "youtube_shorts" and longform_today > 0:
         return {"ok": False, "blocked": True, "reason": "LONGFORM_DAY_SHORTS_BLOCK", "message": "롱폼 발행 당일은 쇼츠 발행을 차단합니다(알림 집중 보호)."}
     if cnt >= 1 and ch in ("instagram", "facebook", "youtube_shorts", "youtube_longform"):
-        return {"ok": False, "blocked": True, "reason": "RECOVERY_1PERDAY_LIMIT", "message": f"{ch} 채널은 recovery_1perday 규칙에 따라 하루 최대 1편만 발행 가능합니다."}
+        return {"ok": False, "blocked": True, "reason": "RECOVERY_1PERDAY_LIMIT", "message": f"{ch} 채널은 기본 안전 규칙에 따라 하루 최대 1편만 발행 가능합니다."}
+    if ch in ("instagram", "facebook") and last_row and last_row[0]:
+        try:
+            last_dt = datetime.fromisoformat(str(last_row[0]).replace("Z", "+00:00"))
+            last_dt = last_dt.astimezone(KST) if last_dt.tzinfo else last_dt.replace(tzinfo=KST)
+            elapsed_h = (now - last_dt).total_seconds() / 3600.0
+            if 0 <= elapsed_h < 6.0:
+                return {
+                    "ok": False,
+                    "blocked": True,
+                    "reason": "MIN_INTERVAL_6H_BLOCK",
+                    "message": f"{ch} 채널은 직전 발행 후 {elapsed_h:.1f}시간 경과하여 최소 간격(6시간) 대기 중입니다.",
+                }
+        except Exception:
+            pass
     return {"ok": True, "blocked": False, "publishedToday": cnt}
 
 

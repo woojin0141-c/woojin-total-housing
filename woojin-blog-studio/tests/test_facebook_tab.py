@@ -65,11 +65,28 @@ def test_upload_limits_realtime_endpoint():
         data = res.json()
         assert data["ok"] is True
         assert "nowKst" in data
+        assert data["quietHoursWindow"] == "01:00 ~ 07:00 KST"
         platforms = {p["platform"]: p for p in data["platforms"]}
         assert set(platforms.keys()) == {"youtube", "instagram", "facebook", "naver_blog"}
         assert platforms["youtube"]["dailyLimit"] == 1
-        assert platforms["instagram"]["dailyLimit"] == 2
-        assert platforms["facebook"]["dailyLimit"] == 2
+        assert platforms["instagram"]["dailyLimit"] == 1
+        assert platforms["instagram"]["minIntervalHours"] == 6.0
+        assert platforms["facebook"]["dailyLimit"] == 1
+        assert platforms["facebook"]["minIntervalHours"] == 6.0
+
+
+def test_channel_cooldown_blocks_overnight_quiet_hours():
+    from datetime import datetime
+    from services.oneclick_publisher import KST, check_channel_cooldown
+
+    overnight = datetime(2026, 12, 30, 3, 15, tzinfo=KST)
+    res_ig = check_channel_cooldown("instagram", now_kst=overnight)
+    assert res_ig["ok"] is False
+    assert res_ig["reason"] == "QUIET_HOURS_BLOCK"
+
+    res_fb = check_channel_cooldown("facebook", now_kst=overnight)
+    assert res_fb["ok"] is False
+    assert res_fb["reason"] == "QUIET_HOURS_BLOCK"
 
 
 def test_blog_recommendations_and_auto_photos():

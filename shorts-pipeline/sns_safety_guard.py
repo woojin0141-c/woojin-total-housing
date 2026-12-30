@@ -435,8 +435,8 @@ def precheck_instagram_publish(
     if live_quota_usage >= live_quota_total:
         raise SafetyBlockError(f"[Instagram 롤링 24h 한도 도달] {live_quota_usage}/{live_quota_total}")
 
-    # Recovery cap check (25% gradual recovery for 7~14 days after 2207051)
-    daily_cap = 2
+    # Recovery cap check (default 1/day for Instagram feed+reels combined)
+    daily_cap = 1
     rec_until = _parse_iso(ig.get("recovery_until_utc"))
     if rec_until and now < rec_until:
         ratio = float(ig.get("recovery_cap_ratio", 0.25))
@@ -452,8 +452,8 @@ def precheck_instagram_publish(
 
     if stamps:
         gap_h = (now - max(stamps)).total_seconds() / 3600.0
-        if gap_h < 4.0:
-            raise SafetyBlockError(f"[Instagram 연속 간격 위반] 직전 발행 후 {gap_h:.2f}시간 경과 (최소 4~5시간 필요)")
+        if gap_h < 6.0:
+            raise SafetyBlockError(f"[Instagram 연속 간격 위반] 직전 발행 후 {gap_h:.2f}시간 경과 (최소 6시간 필요)")
 
     # Cross-platform simultaneous publish block (min 2h gap from YouTube same asset)
     if slug:
@@ -465,10 +465,10 @@ def precheck_instagram_publish(
                     f"[동일 소재 교차 시차 위반] 유튜브 발행과 {cross_h:.2f}시간 차이 (최소 2~4시간 시차 필수)"
                 )
 
-    # Local overnight 01:00 ~ 05:00 KST block
+    # Local overnight 01:00 ~ 07:00 KST block
     now_kst = now.astimezone(KST)
-    if 1 <= now_kst.hour < 5:
-        raise SafetyBlockError(f"[새벽 발행 차단] 현재 한국 시각 {now_kst.strftime('%H:%M')} (01:00~05:00 금지)")
+    if 1 <= now_kst.hour < 7:
+        raise SafetyBlockError(f"[새벽 발행 차단] 현재 한국 시각 {now_kst.strftime('%H:%M')} (01:00~07:00 금지)")
 
     return {"daily_cap": daily_cap, "recent_24h": len(recent_24h), "remaining_api_quota": live_quota_total - live_quota_usage}
 

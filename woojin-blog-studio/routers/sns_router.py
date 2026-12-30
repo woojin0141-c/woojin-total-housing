@@ -514,8 +514,8 @@ def sns_upload_limits():
 
     now = datetime.now(KST)
     today_str = now.strftime("%Y-%m-%d")
-    is_quiet = 1 <= now.hour < 5
-    quiet_until = now.replace(hour=5, minute=10, second=0, microsecond=0).strftime("%H:%M KST")
+    is_quiet = 1 <= now.hour < 7
+    quiet_until = now.replace(hour=7, minute=10, second=0, microsecond=0).strftime("%H:%M KST")
 
     # Load shorts-pipeline/sns_safety_state.json if available
     state_path = Path(__file__).resolve().parent.parent.parent / "shorts-pipeline" / "sns_safety_state.json"
@@ -566,9 +566,9 @@ def sns_upload_limits():
             next_dt = max(next_dt, tmr)
             reason = "오늘 일일 상한 도달 (내일 09:00 KST 초기화)"
         elif is_quiet:
-            q_dt = now.replace(hour=5, minute=10, second=0, microsecond=0)
+            q_dt = now.replace(hour=7, minute=10, second=0, microsecond=0)
             next_dt = max(next_dt, q_dt)
-            reason = f"새벽 차단(01:00~05:00 KST) — {quiet_until} 이후 가능"
+            reason = f"새벽 차단(01:00~07:00 KST) — {quiet_until} 이후 가능"
 
         can_now = (remaining > 0) and (not is_quiet) and (next_dt <= now)
         return {
@@ -627,19 +627,19 @@ def sns_upload_limits():
         _calc_platform(
             key="instagram",
             label="인스타그램 (@insil_van)",
-            daily_limit=2,
-            min_hours=4.5,
+            daily_limit=1,
+            min_hours=6.0,
             timestamps=ig_ts,
-            extra_note="피드+릴스 합산 1일 최대 2편 · 연속 간격 4.5시간+",
+            extra_note="피드+릴스 합산 1일 최대 1편 · 최소 간격 6시간+ · 권장 19:30~21:30 KST",
             paused_until=ig_st.get("paused_until"),
         ),
         _calc_platform(
             key="facebook",
             label="페이스북 (인테리어 실무반)",
-            daily_limit=2,
-            min_hours=4.0,
+            daily_limit=1,
+            min_hours=6.0,
             timestamps=fb_ts,
-            extra_note="공식 Meta Graph API · 연속 간격 4시간+",
+            extra_note="공식 Meta Graph API · 1일 최대 1편 · 최소 간격 6시간+ · 권장 10:00~11:30 / 20:00~21:00 KST",
         ),
         _calc_platform(
             key="naver_blog",
@@ -655,7 +655,7 @@ def sns_upload_limits():
         "ok": True,
         "nowKst": now.strftime("%Y-%m-%d %H:%M:%S KST"),
         "isQuietHours": is_quiet,
-        "quietHoursWindow": "01:00 ~ 05:00 KST",
+        "quietHoursWindow": "01:00 ~ 07:00 KST",
         "platforms": platforms,
     }
 
