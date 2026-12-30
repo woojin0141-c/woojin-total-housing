@@ -22,7 +22,7 @@ from dotenv import load_dotenv
 HERE = Path(__file__).resolve().parent
 RENDER3D_DIR = HERE / "render3d"
 BLENDER_EXE = Path(os.environ.get("LOCALAPPDATA", "")) / "Programs" / "Blender" / "blender-5.3.1-windows-x64" / "blender.exe"
-OMNI_GEN_PY = Path(r"C:\Users\user\.gemini\config\plugins\gemini-api\skills\gemini-omni-flash-api\scripts\video\generate_video.py")
+OMNI_GEN_PY = Path.home() / ".gemini" / "config" / "plugins" / "gemini-api" / "skills" / "gemini-omni-flash-api" / "scripts" / "video" / "generate_video.py"
 
 PRESETS = {
     "ep03_pa38_hwamyeong": {

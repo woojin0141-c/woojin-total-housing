@@ -422,7 +422,50 @@ def create_sns_scheduler(db_path: Optional[str] = None) -> BackgroundScheduler:
         max_instances=1,
         coalesce=True,
     )
+    sched.add_job(
+        job_mirror_reports_to_drive,
+        trigger="interval",
+        minutes=10,
+        id="drive_reports_auto_mirror",
+        name="10-Min Daily Reports & Safety State Google Drive Mirror (Gemini Always-Fresh)",
+        replace_existing=True,
+        max_instances=1,
+        coalesce=True,
+    )
     return sched
+
+
+def job_mirror_reports_to_drive() -> Dict[str, Any]:
+    """Mirror local _daily_reports JSON snapshots to Google Drive every 10 min so Gemini always sees fresh state."""
+    import shutil
+    from pathlib import Path
+    from services.shorts_bridge import DRIVE_REPORTS_MIRROR_DIR, SHORTS_REPORTS_ROOT
+
+    copied = []
+    try:
+        if not SHORTS_REPORTS_ROOT.exists() or not DRIVE_REPORTS_MIRROR_DIR.exists():
+            return {"ok": True, "skipped": True, "copied": []}
+        targets = (
+            "ig_publish_queue.json",
+            "yt_upload_queue.json",
+            "sns_safety_state.json",
+            "viewer_reactions_ledger.json",
+            "produced_history.json",
+        )
+        for fn in targets:
+            src = SHORTS_REPORTS_ROOT / fn
+            dst = DRIVE_REPORTS_MIRROR_DIR / fn
+            if not src.is_file():
+                continue
+            if (not dst.is_file()) or (src.stat().st_mtime > dst.stat().st_mtime + 1.0) or (src.stat().st_size != dst.stat().st_size):
+                shutil.copy2(src, dst)
+                copied.append(fn)
+        if copied:
+            logger.info("[SNS Scheduler] Drive auto-mirror synced: %s", copied)
+        return {"ok": True, "copied": copied}
+    except Exception as exc:
+        logger.warning("[SNS Scheduler] Drive auto-mirror failed: %s", exc)
+        return {"ok": False, "error": str(exc)}
 
 
 def job_facebook_scheduled_auto_publisher(db_path: Optional[str] = None) -> Dict[str, Any]:
