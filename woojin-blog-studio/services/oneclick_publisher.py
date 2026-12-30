@@ -319,7 +319,7 @@ def check_channel_cooldown(channel: str, *, now_kst: Optional[datetime] = None) 
     else:
         now = now.astimezone(KST)
 
-    if ch in ("instagram", "facebook", "youtube_shorts", "youtube_longform") and (1 <= now.hour < 7):
+    if ch in ("instagram", "facebook", "youtube", "youtube_shorts", "youtube_longform") and (1 <= now.hour < 7):
         return {
             "ok": False,
             "blocked": True,

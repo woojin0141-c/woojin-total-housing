@@ -253,7 +253,10 @@ def get_home_summary(probe_live: bool = Query(False)):
     fb_col = FacebookCollector()
     fb_ov = fb_col.get_overview_from_db()
     fb_cfg = fb_ov.get("configured") or {}
-    fb_posts = int((fb_ov.get("page") or {}).get("postCount", 0))
+    fb_posts = max(
+        int((fb_ov.get("page") or {}).get("postCount", 0)),
+        len(fb_ov.get("posts") or []),
+    )
     fb_light = "GREEN" if (fb_cfg.get("hasToken") and fb_posts > 0) else ("YELLOW" if fb_cfg.get("hasToken") else "YELLOW")
 
     # GEO last audit summary

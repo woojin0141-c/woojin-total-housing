@@ -192,11 +192,17 @@
       .map((ch) => {
         const c = (d.channelCooldowns && d.channelCooldowns[ch]) || {};
         const label = ch === "instagram" ? "인스타그램" : ch === "facebook" ? "페이스북" : "유튜브";
-        const ok = c.allowed !== false;
+        const ok = c.ok !== false && !c.blocked && c.allowed !== false;
+        const isQuiet = String(c.reason || "") === "QUIET_HOURS_BLOCK";
+        const statusLabel = ok
+          ? "🟢 오늘 발행 가능"
+          : isQuiet
+            ? "🌙 새벽 차단 (07:10 이후 가능)"
+            : "🟡 오늘 1편 완료 (내일 예약 전환)";
         return `<div class="card" style="padding:10px;">
           <div style="font-weight:700;">${esc(label)}</div>
           <div style="margin-top:4px; font-size:13px; color:${ok ? "#1E7E34" : "#B26A00"};">
-            ${ok ? "🟢 오늘 발행 가능" : "🟡 오늘 1편 완료 (내일 예약 전환)"}
+            ${statusLabel}
           </div>
         </div>`;
       })

@@ -934,7 +934,7 @@ function setRoiFilter(code, btn) {
   if (btn) btn.classList.add("active");
   renderRoiTable();
   if (typeof populateAiRoiProjectSelect === "function") {
-    populateAiRoiProjectSelect(d.rows || []);
+    populateAiRoiProjectSelect((snsState.roiMatrix && snsState.roiMatrix.rows) || []);
   }
 }
 

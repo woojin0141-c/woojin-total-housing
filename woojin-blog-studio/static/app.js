@@ -615,7 +615,11 @@ function debouncedLoadPosts() {
 function setGradeFilter(grade, btn) {
   state.gradeFilter = grade;
   document.querySelectorAll(".pill-btn[data-grade]").forEach((b) => b.classList.remove("active"));
-  btn.classList.add("active");
+  if (btn) btn.classList.add("active");
+  if (!grade || grade === "ALL") {
+    state.lockOnly = false;
+    document.querySelectorAll('button[onclick*="toggleLockOnly"]').forEach((b) => b.classList.remove("active"));
+  }
   loadPosts();
 }
 

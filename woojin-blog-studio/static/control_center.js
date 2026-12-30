@@ -198,12 +198,32 @@ window.switchTab = function (tabId) {
 };
 
 // ---------- TOP QUICK-ACTION BAR HANDLERS ----------
+let _globalBannerTimer = null;
 function showGlobalBanner(msg, tone = "green") {
   const el = document.getElementById("globalActionBanner");
   if (!el) return;
-  el.style.display = "block";
+  el.style.display = "flex";
+  el.style.alignItems = "center";
+  el.style.justifyContent = "space-between";
+  el.style.gap = "10px";
   el.className = `alert alert-${tone} no-print`;
-  el.textContent = msg;
+  el.textContent = "";
+  const span = document.createElement("span");
+  span.textContent = msg;
+  const closeBtn = document.createElement("button");
+  closeBtn.type = "button";
+  closeBtn.textContent = "✕";
+  closeBtn.setAttribute("aria-label", "알림 닫기");
+  closeBtn.style.cssText = "border:none; background:transparent; cursor:pointer; font-weight:700; font-size:14px; padding:0 4px; color:inherit;";
+  closeBtn.onclick = () => {
+    el.style.display = "none";
+  };
+  el.appendChild(span);
+  el.appendChild(closeBtn);
+  clearTimeout(_globalBannerTimer);
+  _globalBannerTimer = setTimeout(() => {
+    el.style.display = "none";
+  }, 8000);
 }
 
 function quickGoBlogCheck() {
