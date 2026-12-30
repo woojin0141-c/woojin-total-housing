@@ -945,14 +945,20 @@ def run_system_self_check():
     ig_cfg = InstagramCollector().is_configured()
     fb_cfg = FacebookCollector().is_configured()
     has_naver_ad = bool(os.getenv("NAVER_SEARCHAD_ACCESS_LICENSE", "").strip())
+    yt_tok_file = os.path.join(os.path.dirname(STUDIO_DIR), "shorts-pipeline", "youtube_token.json")
+    has_youtube = bool(
+        yt_cfg.get("dataApiConfigured")
+        or yt_cfg.get("analyticsOAuthConfigured")
+        or os.path.isfile(yt_tok_file)
+    )
 
     checks.append({
         "name": "4채널 공식 API 연동 상태",
-        "ok": bool(yt_cfg.get("apiKeyConfigured") or fb_cfg.get("hasToken")),
-        "level": "GREEN" if (fb_cfg.get("hasToken") and has_naver_ad) else "YELLOW",
+        "ok": bool(has_youtube or fb_cfg.get("hasToken")),
+        "level": "GREEN" if (fb_cfg.get("hasToken") and has_naver_ad and has_youtube) else "YELLOW",
         "detail": (
             f"네이버광고 {'ON' if has_naver_ad else 'OFF'} · "
-            f"유튜브 {'ON' if yt_cfg.get('apiKeyConfigured') else 'OFF'} · "
+            f"유튜브 {'ON' if has_youtube else 'OFF'} · "
             f"인스타 {'ON' if ig_cfg.get('graphApiConfigured') else 'OFF'} · "
             f"페이스북 {'ON' if fb_cfg.get('hasToken') else 'OFF'}"
         ),

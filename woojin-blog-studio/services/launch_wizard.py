@@ -272,7 +272,7 @@ TOP4_SNS_QUEUE_SEED: List[Dict[str, Any]] = [
         "slot_order": 1,
         "project_slug": "daedae-lotte-castle-33py-remodeling",
         "site_name": "부산 사하구 다대롯데캐슬몰운대 33평 전체 리모델링",
-        "image_url": "https://woojin-total-housing.pages.dev/images/projects/daedae-lotte-castle-33py-remodeling/cover.webp",
+        "image_url": "https://woojin-total-housing.pages.dev/images/ig-covers/daedae-lotte-castle-33py-remodeling.jpg",
         "ig_caption": (
             "바다 인접 33평 구축 아파트, 단열과 채광 동선을 정리해 완전히 새롭게 바꿨습니다.\n"
             "• 핵심 마감: 무몰딩·9mm 슬림 문선, LX하우시스 디아망 회벽 도배, 현대L&C 보닥필름, 현대리바트 주방·바스\n\n"
@@ -294,7 +294,7 @@ TOP4_SNS_QUEUE_SEED: List[Dict[str, Any]] = [
         "slot_order": 2,
         "project_slug": "busan-saha-jangrim-wilderheim-28py-remodeling",
         "site_name": "부산 사하구 장림윌더하임 28평 구축 올리모델링",
-        "image_url": "https://woojin-total-housing.pages.dev/images/projects/busan-saha-jangrim-wilderheim-28py-remodeling/cover.webp",
+        "image_url": "https://woojin-total-housing.pages.dev/images/ig-covers/busan-saha-jangrim-wilderheim-28py-remodeling.jpg",
         "ig_caption": (
             "21년 차 28평 구축 아파트, 전체 교체 대신 외창만 1등급 샤시로 집중 투자한 예산 최적화 사례입니다.\n"
             "• 핵심 마감: 현대리바트 L3 1등급 외창 교체, 내창·문틀 현대L&C 보닥필름 리폼, 현대리바트 M100 주방·백조씽크 깜포르테 860\n\n"
@@ -314,7 +314,7 @@ TOP4_SNS_QUEUE_SEED: List[Dict[str, Any]] = [
         "slot_order": 3,
         "project_slug": "busan-dongnae-anlak-skview-74py-remodeling",
         "site_name": "부산 동래구 안락SK뷰 74평 대형 아파트 하이엔드 리모델링",
-        "image_url": "https://woojin-total-housing.pages.dev/images/projects/busan-dongnae-anlak-skview-74py-remodeling/cover.webp",
+        "image_url": "https://woojin-total-housing.pages.dev/images/ig-covers/busan-dongnae-anlak-skview-74py-remodeling.jpg",
         "ig_caption": (
             "74평 대형 평형의 동선 비례와 간접조명 조도를 정밀하게 설계한 하이엔드 미니멀 마감입니다.\n"
             "• 핵심 마감: 무몰딩·무걸레받이·히든도어, 600각 포세린 타일, LX하우시스 디아망·에디톤, 힘펠 휴젠뜨\n\n"
@@ -334,7 +334,7 @@ TOP4_SNS_QUEUE_SEED: List[Dict[str, Any]] = [
         "slot_order": 4,
         "project_slug": "gimhae-samgye-gusan-ipark-kids-room",
         "site_name": "경남 김해 삼계구산아이파크 현대리바트 더 룸 솔루션 아이방 맞춤가구",
-        "image_url": "https://woojin-total-housing.pages.dev/images/projects/gimhae-samgye-gusan-ipark-kids-room/cover.webp",
+        "image_url": "https://woojin-total-housing.pages.dev/images/ig-covers/gimhae-samgye-gusan-ipark-kids-room.jpg",
         "ig_caption": (
             "2~3평 작은 아이방, 침대·책상·붙박이장을 일체형으로 설계해 학습 동선과 수납력을 동시에 잡았습니다.\n"
             "• 핵심 자재: 현대리바트 더 룸 솔루션 E0 친환경 보드 (본사 직영 최대 3년 무상 A/S)\n\n"
@@ -409,6 +409,15 @@ def ensure_wizard_tables_and_seed() -> None:
                     now_iso,
                     now_iso,
                 ),
+            )
+            # Upgrade legacy .webp URLs in existing DB rows to deployed IG-compliant JPEG covers
+            conn.execute(
+                """
+                UPDATE sns_publish_queue
+                SET image_url = ?, updated_at = ?
+                WHERE project_slug = ? AND image_url LIKE '%/cover.webp'
+                """,
+                (item["image_url"], now_iso, item["project_slug"]),
             )
 
 

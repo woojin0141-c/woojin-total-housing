@@ -142,3 +142,30 @@ def test_naver_smartstore_bcrypt_and_network_info_ready(tmp_path):
     txt = env_file.read_text(encoding="utf-8")
     assert "EXISTING=1" in txt and "TEST_TMP_NAVER_KEY=abc123" in txt
 
+
+def test_business_ssot_price_queue_youtube_and_ig_covers_parity():
+    from services.launch_wizard import TOP4_SNS_QUEUE_SEED
+
+    # 1. TOP4 SNS queue must use deployed JPEG covers (never .webp) for Instagram Graph API compatibility
+    for item in TOP4_SNS_QUEUE_SEED:
+        assert item["image_url"].endswith(".jpg") and "/images/ig-covers/" in item["image_url"]
+
+    # 2. Control Center self-check must not check nonexistent `apiKeyConfigured` key on YouTubeCollector
+    cc_src = (STUDIO_DIR / "routers" / "control_center_router.py").read_text(encoding="utf-8")
+    assert 'yt_cfg.get("apiKeyConfigured")' not in cc_src
+    assert "yt_cfg.get('apiKeyConfigured')" not in cc_src
+    assert "dataApiConfigured" in cc_src
+
+    # 3. estimate.astro 30s quick estimator MATRIX matches SSR table & estimate-matrix.json.ts
+    est_astro = (REPO_ROOT / "src" / "pages" / "estimate.astro").read_text(encoding="utf-8")
+    assert "약 4,300만 ~ 5,300만 원" in est_astro
+    assert "약 3,650만 ~ 4,500만 원" not in est_astro
+    assert "약 1,850만 ~ 2,550만 원" not in est_astro
+
+    # 4. Every homepage project has a corresponding public/images/ig-covers/{slug}.jpg
+    proj_dir = REPO_ROOT / "src" / "content" / "projects"
+    ig_dir = REPO_ROOT / "public" / "images" / "ig-covers"
+    missing_jpgs = [p.stem for p in proj_dir.glob("*.md") if not (ig_dir / f"{p.stem}.jpg").is_file()]
+    assert missing_jpgs == [], f"Missing IG JPEG covers for projects: {missing_jpgs}"
+
+
