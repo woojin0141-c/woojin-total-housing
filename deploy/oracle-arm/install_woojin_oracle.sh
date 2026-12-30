@@ -21,6 +21,16 @@ echo " - User: $RUN_USER"
 echo " - Dir : $INSTALL_DIR"
 
 echo "[1/6] 시스템 필수 패키지 설치 (python3, venv, ffmpeg, Pillow/bcrypt 빌드 도구)..."
+# 2GB RAM VPS(AWS Lightsail 등) OOM 방지용 2GB 스왑 자동 구성
+TOTAL_MEM_MB=$(awk '/MemTotal/ {print int($2/1024)}' /proc/meminfo)
+if [ "${TOTAL_MEM_MB:-4096}" -lt 3500 ] && [ ! -f /swapfile ]; then
+  echo " - 저메모리 서버(${TOTAL_MEM_MB}MB) 감지: 2GB 스왑(/swapfile) 자동 생성..."
+  sudo fallocate -l 2G /swapfile || sudo dd if=/dev/zero of=/swapfile bs=1M count=2048
+  sudo chmod 600 /swapfile
+  sudo mkswap /swapfile
+  sudo swapon /swapfile
+  grep -q '/swapfile' /etc/fstab || echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab >/dev/null
+fi
 sudo apt-get update -y
 sudo apt-get install -y \
   git curl unzip jq ca-certificates \
