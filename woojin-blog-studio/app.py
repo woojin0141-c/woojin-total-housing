@@ -843,9 +843,9 @@ if __name__ == "__main__":
     port = int(os.getenv("STUDIO_PORT", "8766"))
     lan_ip = get_lan_ip()
     ts_ip = get_tailscale_ip()
-    print(f"[우진토탈하우징 통합관리센터 v{APP_VERSION}] Local:     http://localhost:{port}")
-    print(f"[우진토탈하우징 통합관리센터 v{APP_VERSION}] LAN:       http://{lan_ip}:{port}")
+    print(f"[우진토탈하우징 통합관리센터 {APP_VERSION}] Local:     http://localhost:{port}")
+    print(f"[우진토탈하우징 통합관리센터 {APP_VERSION}] LAN:       http://{lan_ip}:{port}")
     if ts_ip:
-        print(f"[우진토탈하우징 통합관리센터 v{APP_VERSION}] Tailscale: http://{ts_ip}:{port}")
+        print(f"[우진토탈하우징 통합관리센터 {APP_VERSION}] Tailscale: http://{ts_ip}:{port}")
     # Strictly single worker (--workers 1) for SQLite WAL concurrency safety
     uvicorn.run("app:app", host=host, port=port, workers=1, log_level="info")

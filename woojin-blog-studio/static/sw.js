@@ -1,12 +1,12 @@
 // Woojin Control Center v5.0 — Zero-Token Mobile PWA Service Worker
 // Caches shell assets only; API requests always hit live local/Tailscale server.
 
-const CACHE_NAME = "woojin-control-v500";
+const CACHE_NAME = "woojin-control-v514";
 const SHELL_ASSETS = [
   "/",
   "/static/manifest.json",
   "/static/style.css?v=5.0.0",
-  "/static/v5_simple_mode.js?v=5.0.0",
+  "/static/v5_simple_mode.js?v=5.1.4",
 ];
 
 self.addEventListener("install", (event) => {

@@ -1,0 +1,122 @@
+"""
+System-wide Connectivity, Route Parity & Logic Integrity Guard Tests:
+1. Every `/api/...` call across static/*.js, static/index.html, and woojin-chrome-bridge/*.js
+   must match a registered FastAPI route (zero dead frontend links / 404s).
+2. Every inline event handler in static/index.html must resolve to a defined JS function.
+3. Chrome MV3 extension origin (`chrome-extension://[a-z]{32}`) is allowed by CORS while
+   arbitrary public origins (`https://evil.example`) remain strictly blocked.
+4. `wizard_panel.js` attaches `X-Studio-Token` header on mutation calls.
+5. `app.py` startup banner does not print double `vv` version prefix.
+6. `woojin-chrome-bridge/manifest.json` stays Chrome 2026 LNA compliant (no `<all_urls>` or `*://*/*`).
+"""
+from __future__ import annotations
+
+import json
+import re
+from pathlib import Path
+
+STUDIO_DIR = Path(__file__).resolve().parent.parent
+REPO_ROOT = STUDIO_DIR.parent
+
+
+def _collect_all_fastapi_routes():
+    import app as studio_app
+
+    routers = [
+        studio_app.sns_router,
+        studio_app.control_center_router,
+        studio_app.ai_hybrid_router,
+        studio_app.shorts_router,
+        studio_app.editor_bridge_router,
+        studio_app.wizard_router,
+        studio_app.publish_control_router,
+        studio_app.v5_platform_router,
+    ]
+    routes = []
+    for r in studio_app.app.routes:
+        p = getattr(r, "path", None)
+        if p:
+            routes.append(p)
+    for rt in routers:
+        for r in rt.routes:
+            p = getattr(r, "path", None)
+            if p:
+                routes.append(p)
+    return routes
+
+
+def test_zero_broken_frontend_or_extension_api_routes():
+    routes = _collect_all_fastapi_routes()
+    assert len(routes) >= 170
+
+    def match_route(call_path: str) -> bool:
+        clean = call_path.split("?")[0].rstrip("/") or "/"
+        for rpath in routes:
+            rp = rpath.rstrip("/") or "/"
+            pattern = "^" + re.sub(r"\{[^}]+\}", "[^/]+", rp) + "$"
+            if re.match(pattern, clean):
+                return True
+        return False
+
+    scan_targets = (
+        sorted((STUDIO_DIR / "static").glob("*.js"))
+        + [STUDIO_DIR / "static" / "index.html"]
+        + sorted((REPO_ROOT / "woojin-chrome-bridge").glob("*.js"))
+    )
+    unmatched = []
+    for f in scan_targets:
+        text = f.read_text(encoding="utf-8", errors="ignore")
+        for m in re.finditer(r"""['"`](/api/[^'"`\s]+)['"`]""", text):
+            raw = m.group(1)
+            clean_raw = raw.split("?")[0]
+            if clean_raw.endswith("/") and len(clean_raw) > 5:
+                if match_route(clean_raw + "X") or match_route(clean_raw):
+                    continue
+            norm = re.sub(r"\$\{[^}]+\}", "X", clean_raw)
+            if not match_route(norm):
+                unmatched.append(f"{f.name} -> {clean_raw}")
+
+    assert unmatched == [], f"Broken frontend/extension API calls found: {unmatched}"
+
+
+def test_zero_undefined_inline_handlers_in_index_html():
+    index_html = (STUDIO_DIR / "static" / "index.html").read_text(encoding="utf-8")
+    all_js = "\n".join(p.read_text(encoding="utf-8", errors="ignore") for p in (STUDIO_DIR / "static").glob("*.js"))
+    defined = set(re.findall(r"(?:async\s+)?function\s+([a-zA-Z0-9_$]+)\s*\(", all_js))
+    defined |= set(re.findall(r"window\.([a-zA-Z0-9_$]+)\s*=", all_js))
+    defined |= set(re.findall(r"(?:const|let|var)\s+([a-zA-Z0-9_$]+)\s*=\s*(?:async\s*)?\(", all_js))
+
+    builtins = {"if", "return", "event", "confirm", "alert", "window", "document", "console", "click", "getElementById", "stopPropagation"}
+    missing = set()
+    for m in re.finditer(r'on(?:click|change|submit)\s*=\s*"([^"]+)"', index_html):
+        for fm in re.finditer(r"\b([a-zA-Z_$][a-zA-Z0-9_$]*)\s*\(", m.group(1)):
+            fn = fm.group(1)
+            if fn not in builtins and fn not in defined:
+                missing.add(fn)
+    assert missing == set(), f"Undefined inline HTML handlers: {sorted(missing)}"
+
+
+def test_chrome_extension_cors_and_manifest_lna_compliance():
+    from core.security import build_allowed_origins
+
+    origins, regex = build_allowed_origins("192.168.0.10", "100.64.0.5", 8766)
+    assert "*" not in origins
+    assert re.match(regex, "chrome-extension://abcdefghijklmnopqrstuvwxyzabcdef") is not None
+    assert re.match(regex, "http://127.0.0.1:8766") is not None
+    assert re.match(regex, "https://evil.example") is None
+    assert re.match(regex, "chrome-extension://SHORT") is None
+
+    manifest = json.loads((REPO_ROOT / "woojin-chrome-bridge" / "manifest.json").read_text(encoding="utf-8"))
+    host_perms = manifest.get("host_permissions") or []
+    assert "<all_urls>" not in host_perms
+    assert "*://*/*" not in host_perms
+    assert "http://127.0.0.1:8766/*" in host_perms
+
+
+def test_wizard_panel_auth_header_and_no_double_v_banner():
+    wiz_js = (STUDIO_DIR / "static" / "wizard_panel.js").read_text(encoding="utf-8")
+    assert "X-Studio-Token" in wiz_js
+    assert "wizardAuthHeaders" in wiz_js
+
+    app_py = (STUDIO_DIR / "app.py").read_text(encoding="utf-8")
+    assert "통합관리센터 v{APP_VERSION}" not in app_py

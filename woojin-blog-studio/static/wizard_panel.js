@@ -53,11 +53,23 @@
     if (url) window.open(url, '_blank', 'noopener,noreferrer');
   }
 
+  function wizardAuthHeaders(extra) {
+    const h = Object.assign({}, extra || {});
+    try {
+      const tok =
+        (typeof window.getStudioToken === 'function' ? window.getStudioToken() : '') ||
+        localStorage.getItem('woojin_studio_token') ||
+        '';
+      if (tok) h['X-Studio-Token'] = tok;
+    } catch (_) {}
+    return h;
+  }
+
   async function toggleWizardCheck(itemId, checked) {
     try {
       await fetch(`/api/wizard/check/${encodeURIComponent(itemId)}`, {
         method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
+        headers: wizardAuthHeaders({ 'Content-Type': 'application/json' }),
         body: JSON.stringify({ checked: !!checked }),
       });
       await loadExternalLaunchWizard(false);
@@ -74,7 +86,7 @@
     try {
       const r = await fetch('/api/sns/yt/reply-inquiries', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: wizardAuthHeaders({ 'Content-Type': 'application/json' }),
         body: JSON.stringify({ dry_run: false }),
       });
       const d = await r.json();
@@ -91,7 +103,7 @@
     try {
       const r = await fetch('/api/wizard/publish-first', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: wizardAuthHeaders({ 'Content-Type': 'application/json' }),
         body: JSON.stringify({ slot_order: 1, dry_run: false }),
       });
       const d = await r.json();
@@ -118,7 +130,10 @@
   window.__wizardGscSubmit = async function () {
     showWizardToast('🔎 Google Search Console API 사이트맵 제출 시도 중...');
     try {
-      const r = await fetch('/api/wizard/gsc/submit-sitemap', { method: 'POST' });
+      const r = await fetch('/api/wizard/gsc/submit-sitemap', {
+        method: 'POST',
+        headers: wizardAuthHeaders(),
+      });
       const d = await r.json();
       if (d.ok) {
         showWizardToast('✅ GSC 사이트맵 공식 API 제출 완료!');

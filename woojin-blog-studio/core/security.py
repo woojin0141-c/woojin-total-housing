@@ -155,8 +155,8 @@ def build_allowed_origins(lan_ip: str = "", tailscale_ip: str = "", port: int = 
             if o not in origins:
                 origins.append(o)
 
-    # Strict private-network regex (localhost, 127.0.0.1, 192.168.x.x, 10.x.x.x, 172.16-31.x.x, 100.64-127.x.x Tailscale)
-    origin_regex = r"^https?://(localhost|127\.0\.0\.1|192\.168\.\d{1,3}\.\d{1,3}|10\.\d{1,3}\.\d{1,3}\.\d{1,3}|172\.(1[6-9]|2\d|3[0-1])\.\d{1,3}\.\d{1,3}|100\.(6[4-9]|[7-9]\d|1[0-1]\d|12[0-7])\.\d{1,3}\.\d{1,3})(:\d+)?$"
+    # Strict private-network + local Chrome MV3 extension regex (localhost, 127.0.0.1, LAN, Tailscale, exact 32-char chrome-extension ID)
+    origin_regex = r"^(https?://(localhost|127\.0\.0\.1|192\.168\.\d{1,3}\.\d{1,3}|10\.\d{1,3}\.\d{1,3}\.\d{1,3}|172\.(1[6-9]|2\d|3[0-1])\.\d{1,3}\.\d{1,3}|100\.(6[4-9]|[7-9]\d|1[0-1]\d|12[0-7])\.\d{1,3}\.\d{1,3})(:\d+)?|chrome-extension://[a-z]{32})$"
     return origins, origin_regex
 
 
