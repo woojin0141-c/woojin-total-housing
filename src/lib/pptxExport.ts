@@ -17,6 +17,7 @@ export interface PptxItemSpec {
 export interface PptxSpaceSlideData {
   spaceName: string;
   note?: string;
+  renderImageJpeg?: Uint8Array;
   materials: PptxItemSpec[];
   products: PptxItemSpec[];
 }
@@ -132,6 +133,24 @@ function textXml(
   </p:sp>`;
 }
 
+function picXml(id: number, rId: string, x: number, y: number, w: number, h: number): string {
+  return `<p:pic>
+    <p:nvPicPr>
+      <p:cNvPr id="${id}" name="Picture ${id}"/>
+      <p:cNvPicPr><a:picLocks noChangeAspect="1"/></p:cNvPicPr>
+      <p:nvPr/>
+    </p:nvPicPr>
+    <p:blipFill>
+      <a:blip r:embed="${rId}"/>
+      <a:stretch><a:fillRect/></a:stretch>
+    </p:blipFill>
+    <p:spPr>
+      <a:xfrm><a:off x="${px(x)}" y="${px(y)}"/><a:ext cx="${px(w)}" cy="${px(h)}"/></a:xfrm>
+      <a:prstGeom prst="rect"><a:avLst/></a:prstGeom>
+    </p:spPr>
+  </p:pic>`;
+}
+
 function wrapSlideXml(shapesXml: string, bgHex = 'FFFFFF'): string {
   return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <p:sld xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"
@@ -189,7 +208,12 @@ function buildCoverSlide(data: PptxProposalPayload): string {
   return wrapSlideXml(shapes.join('\n'), 'F8F7F4');
 }
 
-function buildSpaceSlide(data: PptxProposalPayload, space: PptxSpaceSlideData, slideNum: number): string {
+function buildSpaceSlide(
+  data: PptxProposalPayload,
+  space: PptxSpaceSlideData,
+  slideNum: number,
+  imageRelId?: string
+): string {
   let id = 2;
   const shapes: string[] = [];
   // Header
@@ -210,27 +234,41 @@ function buildSpaceSlide(data: PptxProposalPayload, space: PptxSpaceSlideData, s
   );
   shapes.push(rectXml(id++, 0.45, 0.68, 9.1, 0.015, '181818'));
 
-  // Left Visual / Note Panel
-  shapes.push(rectXml(id++, 0.45, 0.85, 4.35, 2.75, 'F8F7F4', 'E5E3DD', 0.75));
-  shapes.push(
-    textXml(id++, 0.65, 1.05, 3.95, 0.3, 'SPACE DESIGN CONCEPT & RENDERING', {
-      sizePt: 8.5,
-      bold: true,
-      color: '737373',
-    })
-  );
-  shapes.push(
-    textXml(
-      id++,
-      0.65,
-      1.45,
-      3.95,
-      1.95,
-      space.note ||
-        `${space.spaceName} 공간 마감재 및 제품 구성 제안입니다.\n(실제 렌더링 이미지 및 현장 사진은 웹 PDF 인쇄본에서 고해상도로 함께 출력됩니다.)`,
-      { sizePt: 10.5, color: '333333' }
-    )
-  );
+  // Left Visual / Rendering Panel (real embedded JPEG if provided)
+  if (imageRelId) {
+    shapes.push(rectXml(id++, 0.45, 0.85, 4.35, 2.75, 'F8F7F4', 'E5E3DD', 0.75));
+    shapes.push(picXml(id++, imageRelId, 0.47, 0.87, 4.31, space.note ? 2.26 : 2.71));
+    if (space.note) {
+      shapes.push(rectXml(id++, 0.47, 3.15, 4.31, 0.43, 'FFFFFF', 'E5E3DD', 0.5));
+      shapes.push(
+        textXml(id++, 0.55, 3.18, 4.15, 0.37, space.note.slice(0, 95), {
+          sizePt: 8.5,
+          color: '333333',
+        })
+      );
+    }
+  } else {
+    shapes.push(rectXml(id++, 0.45, 0.85, 4.35, 2.75, 'F8F7F4', 'E5E3DD', 0.75));
+    shapes.push(
+      textXml(id++, 0.65, 1.05, 3.95, 0.3, 'SPACE DESIGN CONCEPT & RENDERING', {
+        sizePt: 8.5,
+        bold: true,
+        color: '737373',
+      })
+    );
+    shapes.push(
+      textXml(
+        id++,
+        0.65,
+        1.45,
+        3.95,
+        1.95,
+        space.note ||
+          `${space.spaceName} 공간 마감재 및 제품 구성 제안입니다.\n(렌더링 이미지를 첨부하면 PPTX 슬라이드에 고해상도로 함께 삽입됩니다.)`,
+        { sizePt: 10.5, color: '333333' }
+      )
+    );
+  }
 
   // Top-Right MATERIAL PALETTE
   shapes.push(
@@ -389,7 +427,7 @@ function crc32(bytes: Uint8Array): number {
   return (c ^ 0xffffffff) >>> 0;
 }
 
-function buildZipBytes(entries: { name: string; content: string }[]): Uint8Array {
+function buildZipBytes(entries: { name: string; content: string | Uint8Array }[]): Uint8Array {
   const encoder = new TextEncoder();
   const localParts: Uint8Array[] = [];
   const centralParts: Uint8Array[] = [];
@@ -397,7 +435,8 @@ function buildZipBytes(entries: { name: string; content: string }[]): Uint8Array
 
   for (const entry of entries) {
     const nameBytes = encoder.encode(entry.name);
-    const dataBytes = encoder.encode(entry.content);
+    const dataBytes =
+      entry.content instanceof Uint8Array ? entry.content : encoder.encode(entry.content);
     const crc = crc32(dataBytes);
 
     const local = new Uint8Array(30 + nameBytes.length + dataBytes.length);
@@ -470,15 +509,33 @@ function buildZipBytes(entries: { name: string; content: string }[]): Uint8Array
 }
 
 export function generateProposalPptxBytes(payload: PptxProposalPayload): Uint8Array {
-  const slideXmls: string[] = [];
-  slideXmls.push(buildCoverSlide(payload));
-  payload.spaces.forEach((sp, idx) => {
-    slideXmls.push(buildSpaceSlide(payload, sp, idx + 2));
-  });
-  slideXmls.push(...buildMasterListSlides(payload, payload.allMaterials, '자재 리스트'));
-  slideXmls.push(...buildMasterListSlides(payload, payload.allProducts, '제품 리스트'));
+  const slideDefs: { xml: string; mediaFile?: string }[] = [];
+  const mediaEntries: { name: string; content: Uint8Array }[] = [];
+  let mediaIdx = 1;
 
-  const entries: { name: string; content: string }[] = [];
+  slideDefs.push({ xml: buildCoverSlide(payload) });
+  payload.spaces.forEach((sp, idx) => {
+    let mediaFile: string | undefined;
+    let imageRelId: string | undefined;
+    if (sp.renderImageJpeg && sp.renderImageJpeg.length > 0) {
+      mediaFile = `image${mediaIdx++}.jpg`;
+      imageRelId = 'rId2';
+      mediaEntries.push({ name: `ppt/media/${mediaFile}`, content: sp.renderImageJpeg });
+    }
+    slideDefs.push({
+      xml: buildSpaceSlide(payload, sp, idx + 2, imageRelId),
+      mediaFile,
+    });
+  });
+  buildMasterListSlides(payload, payload.allMaterials, '자재 리스트').forEach((xml) =>
+    slideDefs.push({ xml })
+  );
+  buildMasterListSlides(payload, payload.allProducts, '제품 리스트').forEach((xml) =>
+    slideDefs.push({ xml })
+  );
+
+  const slideXmls = slideDefs.map((s) => s.xml);
+  const entries: { name: string; content: string | Uint8Array }[] = [];
 
   const slideOverrides = slideXmls
     .map(
@@ -493,6 +550,7 @@ export function generateProposalPptxBytes(payload: PptxProposalPayload): Uint8Ar
 <Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
   <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
   <Default Extension="xml" ContentType="application/xml"/>
+  <Default Extension="jpg" ContentType="image/jpeg"/>
   <Override PartName="/ppt/presentation.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.presentation.main+xml"/>
   <Override PartName="/ppt/slideMasters/slideMaster1.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.slideMaster+xml"/>
   <Override PartName="/ppt/slideLayouts/slideLayout1.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.slideLayout+xml"/>
@@ -610,16 +668,23 @@ export function generateProposalPptxBytes(payload: PptxProposalPayload): Uint8Ar
 </a:theme>`,
   });
 
-  slideXmls.forEach((xml, i) => {
-    entries.push({ name: `ppt/slides/slide${i + 1}.xml`, content: xml });
+  slideDefs.forEach((def, i) => {
+    const imgRel = def.mediaFile
+      ? `\n  <Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="../media/${def.mediaFile}"/>`
+      : '';
+    entries.push({ name: `ppt/slides/slide${i + 1}.xml`, content: def.xml });
     entries.push({
       name: `ppt/slides/_rels/slide${i + 1}.xml.rels`,
       content: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
-  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slideLayout" Target="../slideLayouts/slideLayout1.xml"/>
+  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slideLayout" Target="../slideLayouts/slideLayout1.xml"/>${imgRel}
 </Relationships>`,
     });
   });
+
+  for (const media of mediaEntries) {
+    entries.push(media);
+  }
 
   return buildZipBytes(entries);
 }

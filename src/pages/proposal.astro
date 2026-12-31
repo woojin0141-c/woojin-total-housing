@@ -15,7 +15,7 @@ const catalogItems = getProposalCatalog();
 const woojinPhotos = buildSettingGalleryIndex(allProjects).slice(0, 24);
 
 const baseUrl = company.siteUrl.replace(/\/+$/, '');
-const pageUrl = `${baseUrl}/proposal`;
+const pageUrl = `${baseUrl}/proposal/`;
 
 const webAppSchema = {
   '@context': 'https://schema.org',
@@ -69,7 +69,7 @@ const initialBootData = {
 <BaseLayout
   title={`마감재 큐레이션 · 고객용 인테리어 제안서 빌더 | ${company.fullName}`}
   description="벽지·바닥재·현대L&C 보닥필름·600각 포세린·현대리바트 주방과 욕실 제품을 공간별로 고르면 고객용 인테리어 제안서와 자재·제품 리스트가 자동 완성되며 가로 PDF·PPTX로 즉시 내보낼 수 있습니다."
-  canonicalPath="/proposal"
+  canonicalPath="/proposal/"
   includeFaqSchema={false}
   hideMobileBottomBar={true}
   extraJsonLd={[webAppSchema, breadcrumbSchema]}
@@ -1533,29 +1533,66 @@ const initialBootData = {
       // ============================================================
       // PPTX & RESERVATION HANDOFF
       // ============================================================
-      function handleExportPptx(): void {
+      async function imageSrcToJpegBytes(src: string): Promise<Uint8Array | undefined> {
+        if (!src) return undefined;
+        try {
+          const img = new Image();
+          img.crossOrigin = 'anonymous';
+          await new Promise<void>((resolve, reject) => {
+            img.onload = () => resolve();
+            img.onerror = () => reject(new Error('image load failed'));
+            img.src = src;
+          });
+          const maxW = 1280;
+          const maxH = 820;
+          const ratio = Math.min(maxW / (img.naturalWidth || maxW), maxH / (img.naturalHeight || maxH), 1);
+          const w = Math.max(1, Math.round((img.naturalWidth || 1280) * ratio));
+          const h = Math.max(1, Math.round((img.naturalHeight || 820) * ratio));
+          const canvas = document.createElement('canvas');
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext('2d');
+          if (!ctx) return undefined;
+          ctx.fillStyle = '#FFFFFF';
+          ctx.fillRect(0, 0, w, h);
+          ctx.drawImage(img, 0, 0, w, h);
+          const blob = await new Promise<Blob | null>((res) => canvas.toBlob(res, 'image/jpeg', 0.86));
+          if (!blob) return undefined;
+          const buf = await blob.arrayBuffer();
+          return new Uint8Array(buf);
+        } catch {
+          return undefined;
+        }
+      }
+
+      async function handleExportPptx(): Promise<void> {
         const proj = getActiveProject();
         const compiled = buildMasterCompiledLists(proj);
+        showToast('PPTX 슬라이드와 렌더링 이미지를 패키징하는 중입니다...');
+        const activeSpaces = proj.spaces.filter((s) => s.itemIds.length > 0 || s.note || s.renderImage);
+        const spacesPayload = await Promise.all(
+          activeSpaces.map(async (sp) => {
+            const items = sp.itemIds.map((id) => findItemById(id)).filter((x): x is CatalogItem => Boolean(x));
+            const renderImageJpeg = sp.renderImage ? await imageSrcToJpegBytes(sp.renderImage) : undefined;
+            return {
+              spaceName: sp.name,
+              note: sp.note,
+              renderImageJpeg,
+              materials: items.filter((i) => i.kind === 'material'),
+              products: items.filter((i) => i.kind === 'product'),
+            };
+          })
+        );
         const payload: PptxProposalPayload = {
           projectTitle: proj.title || `${proj.address || '우진'} ${proj.area || ''} 인테리어 제안서`,
           clientName: proj.clientName || '상담 고객님',
           address: proj.address || '부산·경남 현장',
           area: proj.area || '실측 예정',
           dateLabel: proj.updatedAt || todayString(),
-          companyName: BOOT.company.fullName,
+          companyName: `${BOOT.company.fullName} · 실내건축공사업 면허 보유`,
           companyPhone: BOOT.company.phone,
           companyAddress: BOOT.company.address,
-          spaces: proj.spaces
-            .filter((s) => s.itemIds.length > 0 || s.note)
-            .map((sp) => {
-              const items = sp.itemIds.map((id) => findItemById(id)).filter((x): x is CatalogItem => Boolean(x));
-              return {
-                spaceName: sp.name,
-                note: sp.note,
-                materials: items.filter((i) => i.kind === 'material'),
-                products: items.filter((i) => i.kind === 'product'),
-              };
-            }),
+          spaces: spacesPayload,
           allMaterials: compiled.materials,
           allProducts: compiled.products,
         };
@@ -1576,7 +1613,12 @@ const initialBootData = {
         a.click();
         a.remove();
         window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-        showToast('PPTX 파워포인트 제안서 파일이 다운로드되었습니다.');
+        const embeddedCount = spacesPayload.filter((s) => Boolean(s.renderImageJpeg)).length;
+        showToast(
+          embeddedCount > 0
+            ? `PPTX 제안서 다운로드 완료 (렌더링 이미지 ${embeddedCount}장 실물 포함)`
+            : 'PPTX 파워포인트 제안서 파일이 다운로드되었습니다.'
+        );
       }
 
       function handleSendToReservation(): void {
