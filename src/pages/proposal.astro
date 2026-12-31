@@ -7,12 +7,13 @@ import {
   PROPOSAL_CATEGORIES,
   PROPOSAL_PRESETS,
   PROPOSAL_SPACE_LIST,
+  SEED_PHOTO_TAGS,
 } from '../lib/proposalCatalog';
 import { buildSettingGalleryIndex } from '../lib/estimatorMaterials';
 
 const allProjects = await getCollection('projects');
 const catalogItems = getProposalCatalog();
-const woojinPhotos = buildSettingGalleryIndex(allProjects).slice(0, 24);
+const woojinPhotos = buildSettingGalleryIndex(allProjects).slice(0, 51);
 
 const baseUrl = company.siteUrl.replace(/\/+$/, '');
 const pageUrl = `${baseUrl}/proposal/`;
@@ -54,6 +55,7 @@ const initialBootData = {
   categories: PROPOSAL_CATEGORIES,
   spaces: PROPOSAL_SPACE_LIST,
   presets: PROPOSAL_PRESETS,
+  seedPhotoTags: SEED_PHOTO_TAGS,
   woojinPhotos,
   company: {
     name: company.name,
@@ -98,18 +100,27 @@ const initialBootData = {
                 id="btn-mode-explore"
                 role="tab"
                 aria-selected="true"
-                class="px-4 py-2.5 text-xs font-semibold tracking-[0.04em] bg-studio-charcoal text-studio-white transition-colors"
+                class="cursor-pointer px-3.5 py-2.5 text-xs font-semibold tracking-[0.03em] bg-studio-charcoal text-studio-white transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-studio-charcoal"
               >
-                01. EXPLORE 자재 라이브러리
+                01. EXPLORE 자재
               </button>
               <button
                 type="button"
                 id="btn-mode-proposal"
                 role="tab"
                 aria-selected="false"
-                class="px-4 py-2.5 text-xs font-semibold tracking-[0.04em] text-studio-charcoal hover:bg-studio-ivory transition-colors"
+                class="cursor-pointer border-l border-studio-charcoal px-3.5 py-2.5 text-xs font-semibold tracking-[0.03em] bg-studio-white text-studio-charcoal hover:bg-studio-ivory transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-studio-charcoal"
               >
-                02. 고객용 제안서 편집
+                02. 제안서 편집
+              </button>
+              <button
+                type="button"
+                id="btn-mode-shop-photo"
+                role="tab"
+                aria-selected="false"
+                class="cursor-pointer border-l border-studio-charcoal px-3.5 py-2.5 text-xs font-semibold tracking-[0.03em] bg-studio-white text-studio-charcoal hover:bg-studio-ivory transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-studio-charcoal"
+              >
+                03. 현장사진 태그
               </button>
             </div>
 
@@ -430,6 +441,163 @@ const initialBootData = {
     </section>
 
     <!-- ============================================================ -->
+    <!-- MODE 3: TODAY'S HOUSE-STYLE SHOPPABLE SITE PHOTO & TAGGER    -->
+    <!-- ============================================================ -->
+    <section id="view-shop-photo" class="no-print hidden mx-auto max-w-[1380px] px-4 py-6 sm:px-8">
+      <!-- Top Control Strip -->
+      <div class="mb-4 flex flex-col gap-3 border border-studio-line bg-studio-white p-4 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <p class="text-[10px] font-semibold tracking-[0.16em] text-studio-muted uppercase">
+            SHOP THE PROJECT · 오늘의집 스타일 현장 자재 태깅
+          </p>
+          <h2 class="mt-0.5 text-base font-semibold text-studio-charcoal">
+            우진 실제 시공 사진 위 <span class="border border-studio-charcoal px-1.5 py-0.5 text-[11px]">+</span> 핀을 눌러 사용된 자재를 바로 확인하고 제안서에 담으세요
+          </h2>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            id="btn-toggle-tag-edit"
+            class="cursor-pointer border border-studio-charcoal bg-studio-white px-3.5 py-2 text-xs font-semibold text-studio-charcoal transition-colors hover:bg-studio-ivory"
+          >
+            ✎ 직원 태그 편집 OFF
+          </button>
+          <label class="cursor-pointer border border-studio-line bg-studio-ivory px-3 py-2 text-xs font-medium text-studio-charcoal hover:border-studio-charcoal">
+            + 새 현장 사진 올리기
+            <input type="file" id="input-upload-tagged-photo" accept="image/*" class="hidden" />
+          </label>
+          <button
+            type="button"
+            id="btn-export-photo-tags"
+            class="cursor-pointer border border-studio-line bg-studio-white px-3 py-2 text-xs font-medium text-studio-charcoal hover:border-studio-charcoal"
+          >
+            태그 JSON 백업
+          </button>
+          <label class="cursor-pointer border border-studio-line bg-studio-white px-3 py-2 text-xs font-medium text-studio-charcoal hover:border-studio-charcoal">
+            JSON 불러오기
+            <input type="file" id="input-import-photo-tags" accept="application/json" class="hidden" />
+          </label>
+        </div>
+      </div>
+
+      <!-- Photo Selector Strip (Woojin 51 projects + custom uploaded) -->
+      <div class="mb-4 border border-studio-line bg-studio-white p-3">
+        <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
+          <span class="text-[11px] font-semibold tracking-[0.1em] text-studio-muted uppercase">
+            시공 현장 사진 선택 (태그된 핀 수 표시)
+          </span>
+          <select
+            id="select-add-woojin-photo"
+            class="max-w-xs border border-studio-line bg-studio-ivory px-2.5 py-1 text-xs text-studio-charcoal focus:border-studio-charcoal focus:outline-none"
+          >
+            <option value="">+ 우진 51개 현장 사진 중 새로 불러와 태깅...</option>
+          </select>
+        </div>
+        <div id="shop-photo-thumbs" class="flex gap-2.5 overflow-x-auto pb-1"></div>
+      </div>
+
+      <!-- Main Split: Interactive Hotspot Photo (Left) + Tagged Material List (Right) -->
+      <div class="grid gap-5 lg:grid-cols-12 lg:items-start">
+        <div class="lg:col-span-8">
+          <div class="border border-studio-charcoal/25 bg-studio-white p-3 sm:p-4">
+            <div class="mb-2.5 flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 id="shop-photo-title" class="text-sm font-semibold text-studio-charcoal"></h3>
+                <p id="shop-photo-meta" class="text-[11px] text-studio-muted"></p>
+              </div>
+              <span
+                id="shop-photo-mode-hint"
+                class="border border-studio-line bg-studio-ivory px-2.5 py-1 text-[11px] font-medium text-studio-charcoal"
+              >
+                핀(+)을 클릭해 자재 스펙 확인 · 바로 담기
+              </span>
+            </div>
+
+            <!-- Hotspot Canvas -->
+            <div
+              id="shop-photo-canvas"
+              class="relative aspect-[16/10] w-full overflow-hidden border border-studio-line bg-studio-ivory select-none"
+            >
+              <img
+                id="shop-photo-main-img"
+                src=""
+                alt="우진 시공 현장 사진"
+                class="h-full w-full object-cover"
+              />
+              <div id="shop-photo-pins-layer" class="absolute inset-0"></div>
+              <div id="shop-photo-popover" class="pointer-events-auto absolute z-30 hidden w-64 border border-studio-charcoal bg-studio-white p-3 shadow-lg"></div>
+            </div>
+
+            <!-- Inline Pin Creator Panel (shown in Staff Edit Mode when clicking the photo) -->
+            <div id="shop-pin-editor-box" class="mt-3 hidden border border-studio-charcoal bg-studio-ivory p-4">
+              <div class="flex items-center justify-between border-b border-studio-line pb-2">
+                <p class="text-xs font-semibold text-studio-charcoal">
+                  새 자재 핀 등록 <span id="shop-pin-coords-label" class="ml-1 font-mono text-[11px] text-studio-muted"></span>
+                </p>
+                <button type="button" id="btn-cancel-pin-edit" class="text-xs text-studio-muted hover:text-studio-charcoal">취소 ✕</button>
+              </div>
+              <div class="mt-3 grid gap-2.5 sm:grid-cols-3">
+                <input
+                  id="pin-search-material"
+                  type="search"
+                  placeholder="자재명·브랜드 검색 (예: 디아망, 건메탈)"
+                  class="border border-studio-line bg-studio-white px-2.5 py-1.5 text-xs text-studio-charcoal focus:border-studio-charcoal focus:outline-none sm:col-span-2"
+                />
+                <select
+                  id="pin-space-select"
+                  class="border border-studio-line bg-studio-white px-2.5 py-1.5 text-xs font-medium text-studio-charcoal focus:border-studio-charcoal focus:outline-none"
+                >
+                  {PROPOSAL_SPACE_LIST.map((sp) => (
+                    <option value={sp}>{sp}</option>
+                  ))}
+                </select>
+                <select
+                  id="pin-item-select"
+                  class="border border-studio-charcoal bg-studio-white px-2.5 py-1.5 text-xs font-medium text-studio-charcoal focus:outline-none sm:col-span-3"
+                ></select>
+                <input
+                  id="pin-label-note"
+                  type="text"
+                  placeholder="현장 적용 메모 (예: 천장 매립 3000K 라인조명)"
+                  class="border border-studio-line bg-studio-white px-2.5 py-1.5 text-xs text-studio-charcoal focus:border-studio-charcoal focus:outline-none sm:col-span-2"
+                />
+                <button
+                  type="button"
+                  id="btn-save-new-pin"
+                  class="cursor-pointer border border-studio-charcoal bg-studio-charcoal px-3 py-1.5 text-xs font-semibold text-studio-white hover:bg-studio-white hover:text-studio-charcoal"
+                >
+                  + 이 위치에 핀 저장
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: Used Materials List (One-click Add to Proposal) -->
+        <aside class="lg:col-span-4">
+          <div class="sticky top-24 border border-studio-charcoal bg-studio-white p-4">
+            <div class="flex items-center justify-between border-b border-studio-line pb-2.5">
+              <div>
+                <p class="text-[10px] font-semibold tracking-[0.14em] text-studio-muted uppercase">USED IN THIS PHOTO</p>
+                <h3 class="mt-0.5 text-sm font-semibold text-studio-charcoal">
+                  이 현장에 사용된 자재 (<span id="shop-photo-pin-count">0</span>)
+                </h3>
+              </div>
+              <button
+                type="button"
+                id="btn-add-all-photo-items"
+                class="cursor-pointer border border-studio-charcoal bg-studio-charcoal px-2.5 py-1.5 text-[11px] font-semibold text-studio-white hover:bg-studio-white hover:text-studio-charcoal"
+              >
+                전체 담기
+              </button>
+            </div>
+            <div id="shop-photo-used-list" class="mt-3 max-h-[520px] space-y-2.5 overflow-y-auto pr-1"></div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ============================================================ -->
     <!-- PRINT-ONLY FULL LANDSCAPE DECK (for PDF Export)              -->
     <!-- ============================================================ -->
     <div id="proposal-print-deck" class="hidden print:block bg-white text-studio-charcoal"></div>
@@ -709,6 +877,24 @@ const initialBootData = {
       customItems: CatalogItem[];
     }
 
+    interface PhotoTagPin {
+      id: string;
+      xPct: number;
+      yPct: number;
+      itemId: string;
+      spaceName: string;
+      labelNote?: string;
+    }
+
+    interface TaggedProjectPhoto {
+      slug: string;
+      title: string;
+      imageUrl: string;
+      location: string;
+      area: string;
+      pins: PhotoTagPin[];
+    }
+
     interface BootPayload {
       catalog: CatalogItem[];
       categories: { id: string; label: string }[];
@@ -722,6 +908,7 @@ const initialBootData = {
         pyeongExample: string;
         spaceItems: Record<string, string[]>;
       }[];
+      seedPhotoTags: TaggedProjectPhoto[];
       woojinPhotos: {
         slug: string;
         title: string;
@@ -741,6 +928,7 @@ const initialBootData = {
 
     const STORAGE_PROJECTS_KEY = 'woojin_proposal_projects_v1';
     const STORAGE_FAVS_KEY = 'woojin_proposal_favs_v1';
+    const STORAGE_PHOTO_TAGS_KEY = 'woojin_photo_tags_v1';
 
     function escapeHtml(raw: unknown): string {
       return String(raw ?? '')
@@ -767,8 +955,17 @@ const initialBootData = {
       function buildSeedProjects(): CustomerProject[] {
         const p1 = BOOT.presets[0];
         const p2 = BOOT.presets[1];
-        const photo1 = BOOT.woojinPhotos[0]?.coverImage || '/images/hero-minimal.webp';
-        const photo2 = BOOT.woojinPhotos[1]?.coverImage || '/images/hero-minimal.webp';
+        const livingRoomPhoto =
+          BOOT.woojinPhotos.find((w) => w.slug === 'busan-bukgu-hwamyeong-kolon-45py')?.coverImage ||
+          BOOT.woojinPhotos[0]?.coverImage ||
+          '/images/hero-minimal.webp';
+        const kitchenPhoto =
+          BOOT.woojinPhotos.find((w) => w.slug === 'busan-dongnae-dongil-suite-30py-remodeling')?.coverImage ||
+          BOOT.woojinPhotos[1]?.coverImage ||
+          '/images/hero-minimal.webp';
+        const bathPhoto =
+          BOOT.woojinPhotos.find((w) => w.slug === 'busan-gangseo-myeongji-daebang-34py-bathroom')?.coverImage ||
+          '';
         return [
           {
             id: 'proj-seed-myeongji',
@@ -780,7 +977,16 @@ const initialBootData = {
             updatedAt: todayString(),
             spaces: Object.entries(p1.spaceItems).map(([name, itemIds], idx) => ({
               name,
-              renderImage: idx === 0 ? photo1 : '',
+              renderImage:
+                name === '거실'
+                  ? livingRoomPhoto
+                  : name === '주방'
+                    ? kitchenPhoto
+                    : name === '공용욕실'
+                      ? bathPhoto
+                      : idx === 0
+                        ? livingRoomPhoto
+                        : '',
               note: `${name} 공간의 미니멀 화이트 톤앤매너와 실무 마감재 구성입니다.`,
               itemIds: [...itemIds],
             })),
@@ -796,7 +1002,7 @@ const initialBootData = {
             updatedAt: todayString(),
             spaces: Object.entries(p2.spaceItems).map(([name, itemIds], idx) => ({
               name,
-              renderImage: idx === 0 ? photo2 : '',
+              renderImage: idx === 0 ? livingRoomPhoto : '',
               note: `신축 입주 ${name} 핵심 공정(필름·중문·조명·줄눈) 제안입니다.`,
               itemIds: [...itemIds],
             })),
@@ -828,13 +1034,41 @@ const initialBootData = {
       let activeProjectId: string = projects[0].id;
       let favorites: Set<string> = loadFavorites();
 
-      let currentMode: 'explore' | 'proposal' = 'explore';
+      let currentMode: 'explore' | 'proposal' | 'shop-photo' = 'explore';
       let activeCategory = 'all';
       let activeSubCategory = 'all';
       let searchQuery = '';
       let favoritesOnly = false;
       let targetSpace = BOOT.spaces[0] || '거실';
       let activeSlideIndex = 0;
+
+      // Today's House-style Photo Tagger State
+      function loadTaggedPhotos(): TaggedProjectPhoto[] {
+        try {
+          const raw = localStorage.getItem(STORAGE_PHOTO_TAGS_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+          }
+        } catch (_) {}
+        return JSON.parse(JSON.stringify(BOOT.seedPhotoTags || []));
+      }
+
+      let taggedPhotos: TaggedProjectPhoto[] = loadTaggedPhotos();
+      let activePhotoSlug: string = taggedPhotos[0]?.slug || '';
+      let photoEditMode = false;
+      let activePinId: string | null = null;
+      let pendingPinCoords: { xPct: number; yPct: number } | null = null;
+
+      function persistTaggedPhotos(): void {
+        try {
+          localStorage.setItem(STORAGE_PHOTO_TAGS_KEY, JSON.stringify(taggedPhotos));
+        } catch (_) {}
+      }
+
+      function getActiveTaggedPhoto(): TaggedProjectPhoto | undefined {
+        return taggedPhotos.find((p) => p.slug === activePhotoSlug) || taggedPhotos[0];
+      }
 
       // Swap modal context
       let swapContext: { spaceName: string; oldItemId: string } | null = null;
@@ -960,33 +1194,232 @@ const initialBootData = {
       // ============================================================
       // RENDER: MODE SWITCHING
       // ============================================================
-      function setMode(mode: 'explore' | 'proposal'): void {
+      function setMode(mode: 'explore' | 'proposal' | 'shop-photo'): void {
         currentMode = mode;
         const exploreEl = document.getElementById('view-explore');
         const proposalEl = document.getElementById('view-proposal');
+        const shopPhotoEl = document.getElementById('view-shop-photo');
         const btnExplore = document.getElementById('btn-mode-explore');
         const btnProposal = document.getElementById('btn-mode-proposal');
+        const btnShop = document.getElementById('btn-mode-shop-photo');
 
-        if (mode === 'explore') {
-          exploreEl?.classList.remove('hidden');
-          proposalEl?.classList.add('hidden');
-          btnExplore?.classList.add('bg-studio-charcoal', 'text-studio-white');
-          btnExplore?.classList.remove('text-studio-charcoal');
-          btnExplore?.setAttribute('aria-selected', 'true');
-          btnProposal?.classList.remove('bg-studio-charcoal', 'text-studio-white');
-          btnProposal?.classList.add('text-studio-charcoal');
-          btnProposal?.setAttribute('aria-selected', 'false');
-          renderExplore();
+        const toggleTab = (btn: HTMLElement | null, active: boolean) => {
+          if (!btn) return;
+          btn.setAttribute('aria-selected', active ? 'true' : 'false');
+          btn.classList.toggle('bg-studio-charcoal', active);
+          btn.classList.toggle('text-studio-white', active);
+          btn.classList.toggle('bg-studio-white', !active);
+          btn.classList.toggle('text-studio-charcoal', !active);
+        };
+
+        exploreEl?.classList.toggle('hidden', mode !== 'explore');
+        proposalEl?.classList.toggle('hidden', mode !== 'proposal');
+        shopPhotoEl?.classList.toggle('hidden', mode !== 'shop-photo');
+
+        toggleTab(btnExplore, mode === 'explore');
+        toggleTab(btnProposal, mode === 'proposal');
+        toggleTab(btnShop, mode === 'shop-photo');
+
+        if (mode === 'explore') renderExplore();
+        else if (mode === 'proposal') renderProposalEditor();
+        else renderShopPhotoView();
+      }
+
+      // ============================================================
+      // RENDER: TODAY'S HOUSE-STYLE SHOPPABLE PHOTO & PIN TAGGER
+      // ============================================================
+      function populatePinMaterialSelect(filter = ''): void {
+        const sel = document.getElementById('pin-item-select') as HTMLSelectElement | null;
+        if (!sel) return;
+        const q = filter.trim().toLowerCase();
+        const items = getAllCatalogItems().filter((it) => {
+          if (!q) return true;
+          return `${it.brand} ${it.name} ${it.modelCode} ${it.categoryLabel}`.toLowerCase().includes(q);
+        });
+        sel.innerHTML = items
+          .map(
+            (it) =>
+              `<option value="${escapeHtml(it.id)}">[${escapeHtml(it.categoryLabel)}] ${escapeHtml(it.brand)} — ${escapeHtml(it.name)} (${escapeHtml(it.modelCode)})</option>`
+          )
+          .join('');
+      }
+
+      function addItemToProposalSpace(itemId: string, spaceName: string): void {
+        const proj = getActiveProject();
+        let sp = proj.spaces.find((s) => s.name === spaceName);
+        if (!sp) {
+          sp = { name: spaceName, renderImage: '', note: '', itemIds: [] };
+          proj.spaces.push(sp);
+        }
+        if (!sp.itemIds.includes(itemId)) {
+          sp.itemIds.push(itemId);
+          proj.updatedAt = todayString();
+          persistProjects();
+          const item = findItemById(itemId);
+          showToast(`'${spaceName}'에 [${item?.modelCode || item?.name || '자재'}] 담기 완료!`);
         } else {
-          exploreEl?.classList.add('hidden');
-          proposalEl?.classList.remove('hidden');
-          btnProposal?.classList.add('bg-studio-charcoal', 'text-studio-white');
-          btnProposal?.classList.remove('text-studio-charcoal');
-          btnProposal?.setAttribute('aria-selected', 'true');
-          btnExplore?.classList.remove('bg-studio-charcoal', 'text-studio-white');
-          btnExplore?.classList.add('text-studio-charcoal');
-          btnExplore?.setAttribute('aria-selected', 'false');
-          renderProposalEditor();
+          showToast(`이미 '${spaceName}'에 담겨 있는 자재입니다.`);
+        }
+      }
+
+      function renderShopPhotoView(): void {
+        // Populate Woojin 51 projects dropdown once
+        const addSel = document.getElementById('select-add-woojin-photo') as HTMLSelectElement | null;
+        if (addSel && addSel.options.length <= 1) {
+          addSel.innerHTML =
+            '<option value="">+ 우진 51개 현장 사진 중 새로 불러와 태깅...</option>' +
+            BOOT.woojinPhotos
+              .map(
+                (w) =>
+                  `<option value="${escapeHtml(w.slug)}">${escapeHtml(w.location)} · ${escapeHtml(w.area)} — ${escapeHtml(w.title.slice(0, 32))}</option>`
+              )
+              .join('');
+        }
+
+        const photo = getActiveTaggedPhoto();
+        const thumbsWrap = document.getElementById('shop-photo-thumbs');
+        if (thumbsWrap) {
+          thumbsWrap.innerHTML = taggedPhotos
+            .map((tp) => {
+              const isAct = tp.slug === photo?.slug;
+              return `<button type="button" data-shop-photo-slug="${escapeHtml(tp.slug)}" class="group relative shrink-0 w-36 cursor-pointer border text-left transition-colors ${
+                isAct ? 'border-studio-charcoal bg-studio-ivory' : 'border-studio-line bg-studio-white hover:border-studio-charcoal'
+              }">
+                <div class="relative aspect-[16/10] w-full overflow-hidden bg-studio-ivory">
+                  <img src="${escapeHtml(tp.imageUrl)}" alt="${escapeHtml(tp.title)}" class="h-full w-full object-cover" />
+                  <span class="absolute top-1 right-1 bg-black/75 px-1.5 py-0.5 text-[9px] font-semibold text-white">핀 ${tp.pins.length}</span>
+                </div>
+                <p class="truncate px-2 py-1 text-[10px] font-semibold text-studio-charcoal">${escapeHtml(tp.location)} · ${escapeHtml(tp.area)}</p>
+              </button>`;
+            })
+            .join('');
+        }
+
+        if (!photo) return;
+        const titleEl = document.getElementById('shop-photo-title');
+        const metaEl = document.getElementById('shop-photo-meta');
+        const imgEl = document.getElementById('shop-photo-main-img') as HTMLImageElement | null;
+        const countEl = document.getElementById('shop-photo-pin-count');
+        const hintEl = document.getElementById('shop-photo-mode-hint');
+        const editBtn = document.getElementById('btn-toggle-tag-edit');
+
+        if (titleEl) titleEl.textContent = photo.title;
+        if (metaEl) metaEl.textContent = `${photo.location} · ${photo.area} · 등록 자재 핀 ${photo.pins.length}개`;
+        if (imgEl) {
+          imgEl.src = photo.imageUrl;
+          imgEl.alt = photo.title;
+        }
+        if (countEl) countEl.textContent = String(photo.pins.length);
+        if (hintEl) {
+          hintEl.textContent = photoEditMode
+            ? '편집 모드: 사진의 자재 위치를 클릭하면 새 핀(+)이 생성됩니다'
+            : '핀(+)을 클릭해 자재 스펙 확인 · 바로 제안서에 담기';
+          hintEl.classList.toggle('border-studio-charcoal', photoEditMode);
+          hintEl.classList.toggle('bg-studio-charcoal', photoEditMode);
+          hintEl.classList.toggle('text-studio-white', photoEditMode);
+        }
+        if (editBtn) {
+          editBtn.textContent = photoEditMode ? '✎ 직원 태그 편집 ON (클릭해 핀 추가)' : '✎ 직원 태그 편집 OFF';
+          editBtn.classList.toggle('bg-studio-charcoal', photoEditMode);
+          editBtn.classList.toggle('text-studio-white', photoEditMode);
+        }
+
+        const pinsLayer = document.getElementById('shop-photo-pins-layer');
+        const popEl = document.getElementById('shop-photo-popover');
+        const canvasEl = document.getElementById('shop-photo-canvas');
+        if (canvasEl) {
+          canvasEl.style.cursor = photoEditMode ? 'crosshair' : 'default';
+        }
+
+        if (pinsLayer) {
+          const pinButtons = photo.pins
+            .map((pin) => {
+              const isSel = pin.id === activePinId;
+              return `<button type="button" data-pin-id="${escapeHtml(pin.id)}" style="left:${pin.xPct}%; top:${pin.yPct}%;" class="absolute -translate-x-1/2 -translate-y-1/2 flex h-7 w-7 cursor-pointer items-center justify-center rounded-full border-2 border-white text-sm font-bold shadow-md transition-transform hover:scale-110 ${
+                isSel ? 'bg-studio-charcoal text-white scale-110 z-20' : 'bg-black/75 text-white z-10'
+              }" aria-label="${escapeHtml(pin.labelNote || '자재 핀')}">+</button>`;
+            })
+            .join('');
+          const pendingHtml = pendingPinCoords
+            ? `<div style="left:${pendingPinCoords.xPct}%; top:${pendingPinCoords.yPct}%;" class="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 flex h-8 w-8 items-center justify-center rounded-full border-2 border-studio-charcoal bg-white text-sm font-bold text-studio-charcoal shadow-lg animate-pulse">●</div>`
+            : '';
+          pinsLayer.innerHTML = pinButtons + pendingHtml;
+        }
+
+        // Popover for selected pin
+        if (popEl) {
+          const selPin = photo.pins.find((p) => p.id === activePinId);
+          const selItem = selPin ? findItemById(selPin.itemId) : undefined;
+          if (selPin && selItem) {
+            const leftPos = selPin.xPct > 62 ? Math.max(4, selPin.xPct - 36) : Math.min(62, selPin.xPct + 4);
+            const topPos = selPin.yPct > 65 ? Math.max(4, selPin.yPct - 38) : Math.min(58, selPin.yPct + 4);
+            popEl.style.left = `${leftPos}%`;
+            popEl.style.top = `${topPos}%`;
+            popEl.classList.remove('hidden');
+            popEl.innerHTML = `
+              <div class="flex items-start justify-between gap-2">
+                <div class="flex items-start gap-2.5 min-w-0">
+                  <div class="h-12 w-12 shrink-0">${renderSwatchHtml(selItem, 'h-12 w-12')}</div>
+                  <div class="min-w-0">
+                    <p class="text-[10px] font-medium text-studio-muted">${escapeHtml(selItem.brand)} · ${escapeHtml(selPin.spaceName)}</p>
+                    <p class="truncate text-xs font-semibold text-studio-charcoal">${escapeHtml(selItem.modelCode)}</p>
+                    <p class="line-clamp-2 text-[10px] text-studio-muted">${escapeHtml(selPin.labelNote || selItem.name)}</p>
+                  </div>
+                </div>
+                <button type="button" data-close-popover class="text-xs text-studio-muted hover:text-studio-charcoal">✕</button>
+              </div>
+              <div class="mt-2.5 flex gap-1.5">
+                <button type="button" data-pin-add-item="${escapeHtml(selItem.id)}" data-pin-add-space="${escapeHtml(selPin.spaceName)}" class="flex-1 cursor-pointer border border-studio-charcoal bg-studio-charcoal py-1.5 text-[11px] font-semibold text-white hover:bg-white hover:text-studio-charcoal">
+                  + 제안서에 담기
+                </button>
+                ${
+                  photoEditMode
+                    ? `<button type="button" data-delete-pin="${escapeHtml(selPin.id)}" class="cursor-pointer border border-red-300 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-red-700 hover:bg-red-50">삭제</button>`
+                    : ''
+                }
+              </div>`;
+          } else {
+            popEl.classList.add('hidden');
+          }
+        }
+
+        // Right used materials list
+        const usedWrap = document.getElementById('shop-photo-used-list');
+        if (usedWrap) {
+          if (photo.pins.length === 0) {
+            usedWrap.innerHTML =
+              '<p class="border border-studio-line bg-studio-ivory p-4 text-center text-xs text-studio-muted">아직 등록된 자재 핀이 없습니다. 상단 <strong>[✎ 직원 태그 편집 ON]</strong>을 켜고 사진 위 자재 위치를 클릭해 추가하세요.</p>';
+          } else {
+            usedWrap.innerHTML = photo.pins
+              .map((pin, idx) => {
+                const it = findItemById(pin.itemId);
+                if (!it) return '';
+                const isSel = pin.id === activePinId;
+                return `<div class="border p-2.5 transition-colors ${
+                  isSel ? 'border-studio-charcoal bg-studio-ivory' : 'border-studio-line bg-studio-white'
+                }">
+                  <div class="flex items-start gap-2.5">
+                    <button type="button" data-pin-id="${escapeHtml(pin.id)}" class="h-14 w-14 shrink-0 cursor-pointer">${renderSwatchHtml(it, 'h-14 w-14')}</button>
+                    <div class="min-w-0 flex-1">
+                      <div class="flex items-center justify-between gap-1">
+                        <span class="text-[10px] font-semibold text-studio-muted">#${idx + 1} · ${escapeHtml(pin.spaceName)} · ${escapeHtml(it.brand)}</span>
+                        ${
+                          photoEditMode
+                            ? `<button type="button" data-delete-pin="${escapeHtml(pin.id)}" class="text-[10px] text-red-600 hover:underline">삭제</button>`
+                            : ''
+                        }
+                      </div>
+                      <button type="button" data-pin-id="${escapeHtml(pin.id)}" class="block w-full truncate text-left text-xs font-semibold text-studio-charcoal hover:underline">${escapeHtml(it.modelCode)} — ${escapeHtml(it.name)}</button>
+                      <p class="mt-0.5 truncate text-[10px] text-studio-muted">${escapeHtml(pin.labelNote || it.spec)}</p>
+                      <button type="button" data-pin-add-item="${escapeHtml(it.id)}" data-pin-add-space="${escapeHtml(pin.spaceName)}" class="mt-1.5 cursor-pointer border border-studio-charcoal bg-studio-white px-2.5 py-1 text-[10px] font-semibold text-studio-charcoal hover:bg-studio-charcoal hover:text-studio-white">
+                        + 제안서에 담기
+                      </button>
+                    </div>
+                  </div>
+                </div>`;
+              })
+              .join('');
+          }
         }
       }
 
@@ -1642,6 +2075,224 @@ const initialBootData = {
       // ============================================================
       document.getElementById('btn-mode-explore')?.addEventListener('click', () => setMode('explore'));
       document.getElementById('btn-mode-proposal')?.addEventListener('click', () => setMode('proposal'));
+      document.getElementById('btn-mode-shop-photo')?.addEventListener('click', () => setMode('shop-photo'));
+
+      // Today's House Photo Tagger Bindings
+      document.getElementById('btn-toggle-tag-edit')?.addEventListener('click', () => {
+        photoEditMode = !photoEditMode;
+        pendingPinCoords = null;
+        document.getElementById('shop-pin-editor-box')?.classList.add('hidden');
+        renderShopPhotoView();
+      });
+
+      document.getElementById('select-add-woojin-photo')?.addEventListener('change', (e) => {
+        const slug = (e.target as HTMLSelectElement).value;
+        if (!slug) return;
+        const found = taggedPhotos.find((p) => p.slug === slug);
+        if (found) {
+          activePhotoSlug = found.slug;
+        } else {
+          const w = BOOT.woojinPhotos.find((x) => x.slug === slug);
+          if (w) {
+            taggedPhotos.unshift({
+              slug: w.slug,
+              title: w.title,
+              imageUrl: w.coverImage,
+              location: w.location,
+              area: w.area,
+              pins: [],
+            });
+            activePhotoSlug = w.slug;
+            persistTaggedPhotos();
+          }
+        }
+        activePinId = null;
+        (e.target as HTMLSelectElement).value = '';
+        renderShopPhotoView();
+      });
+
+      document.getElementById('input-upload-tagged-photo')?.addEventListener('change', (e) => {
+        const file = (e.target as HTMLInputElement).files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          const slug = `custom-photo-${Date.now()}`;
+          taggedPhotos.unshift({
+            slug,
+            title: file.name.replace(/\.[^.]+$/, '') || '직접 업로드한 현장 사진',
+            imageUrl: String(reader.result || ''),
+            location: '현장 업로드',
+            area: '실측',
+            pins: [],
+          });
+          activePhotoSlug = slug;
+          photoEditMode = true;
+          activePinId = null;
+          persistTaggedPhotos();
+          renderShopPhotoView();
+          showToast('새 현장 사진이 올라왔습니다. 사진 위 자재 위치를 클릭해 핀을 추가하세요.');
+        };
+        reader.readAsDataURL(file);
+      });
+
+      document.getElementById('shop-photo-canvas')?.addEventListener('click', (e) => {
+        const target = e.target as HTMLElement;
+        if (target.closest('[data-pin-id]') || target.closest('#shop-photo-popover')) return;
+        if (!photoEditMode) {
+          activePinId = null;
+          renderShopPhotoView();
+          return;
+        }
+        const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
+        const xPct = Math.round(((e.clientX - rect.left) / rect.width) * 1000) / 10;
+        const yPct = Math.round(((e.clientY - rect.top) / rect.height) * 1000) / 10;
+        pendingPinCoords = {
+          xPct: Math.max(3, Math.min(97, xPct)),
+          yPct: Math.max(3, Math.min(97, yPct)),
+        };
+        const coordsEl = document.getElementById('shop-pin-coords-label');
+        if (coordsEl) coordsEl.textContent = `(X ${pendingPinCoords.xPct}% · Y ${pendingPinCoords.yPct}%)`;
+        const srch = document.getElementById('pin-search-material') as HTMLInputElement | null;
+        if (srch) srch.value = '';
+        populatePinMaterialSelect('');
+        document.getElementById('shop-pin-editor-box')?.classList.remove('hidden');
+        renderShopPhotoView();
+      });
+
+      document.getElementById('pin-search-material')?.addEventListener('input', (e) => {
+        populatePinMaterialSelect((e.target as HTMLInputElement).value);
+      });
+
+      document.getElementById('btn-cancel-pin-edit')?.addEventListener('click', () => {
+        pendingPinCoords = null;
+        document.getElementById('shop-pin-editor-box')?.classList.add('hidden');
+        renderShopPhotoView();
+      });
+
+      document.getElementById('btn-save-new-pin')?.addEventListener('click', () => {
+        const photo = getActiveTaggedPhoto();
+        if (!photo || !pendingPinCoords) return;
+        const itemId = (document.getElementById('pin-item-select') as HTMLSelectElement | null)?.value || '';
+        const spaceName = (document.getElementById('pin-space-select') as HTMLSelectElement | null)?.value || '거실';
+        const labelNote = (document.getElementById('pin-label-note') as HTMLInputElement | null)?.value.trim() || '';
+        if (!itemId) return;
+        const newPin: PhotoTagPin = {
+          id: `pin-${Date.now()}`,
+          xPct: pendingPinCoords.xPct,
+          yPct: pendingPinCoords.yPct,
+          itemId,
+          spaceName,
+          labelNote,
+        };
+        photo.pins.push(newPin);
+        activePinId = newPin.id;
+        pendingPinCoords = null;
+        const noteInput = document.getElementById('pin-label-note') as HTMLInputElement | null;
+        if (noteInput) noteInput.value = '';
+        document.getElementById('shop-pin-editor-box')?.classList.add('hidden');
+        persistTaggedPhotos();
+        renderShopPhotoView();
+        showToast('자재 핀(+)이 사진에 저장되었습니다.');
+      });
+
+      document.getElementById('btn-add-all-photo-items')?.addEventListener('click', () => {
+        const photo = getActiveTaggedPhoto();
+        if (!photo || photo.pins.length === 0) return;
+        const proj = getActiveProject();
+        let added = 0;
+        for (const pin of photo.pins) {
+          let sp = proj.spaces.find((s) => s.name === pin.spaceName);
+          if (!sp) {
+            sp = { name: pin.spaceName, renderImage: photo.imageUrl, note: '', itemIds: [] };
+            proj.spaces.push(sp);
+          }
+          if (!sp.itemIds.includes(pin.itemId)) {
+            sp.itemIds.push(pin.itemId);
+            added++;
+          }
+        }
+        persistProjects();
+        showToast(added > 0 ? `이 사진의 자재 ${added}종을 제안서에 일괄 담았습니다.` : '이미 모든 자재가 제안서에 담겨 있습니다.');
+      });
+
+      document.getElementById('btn-export-photo-tags')?.addEventListener('click', () => {
+        const blob = new Blob([JSON.stringify(taggedPhotos, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `woojin_photo_tags_${todayString().replace(/\./g, '')}.json`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        showToast('현장 사진 자재 태그 JSON 백업을 다운로드했습니다.');
+      });
+
+      document.getElementById('input-import-photo-tags')?.addEventListener('change', (e) => {
+        const file = (e.target as HTMLInputElement).files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const parsed = JSON.parse(String(reader.result || '[]'));
+            if (Array.isArray(parsed) && parsed.length > 0) {
+              taggedPhotos = parsed;
+              activePhotoSlug = parsed[0].slug;
+              activePinId = null;
+              persistTaggedPhotos();
+              renderShopPhotoView();
+              showToast(`현장 사진 태그 ${parsed.length}건을 불러왔습니다.`);
+            }
+          } catch {
+            showToast('JSON 형식이 올바르지 않습니다.');
+          }
+        };
+        reader.readAsText(file);
+      });
+
+      document.getElementById('view-shop-photo')?.addEventListener('click', (e) => {
+        const t = e.target as HTMLElement;
+        const thumbBtn = t.closest('[data-shop-photo-slug]') as HTMLElement | null;
+        if (thumbBtn) {
+          activePhotoSlug = thumbBtn.getAttribute('data-shop-photo-slug') || activePhotoSlug;
+          activePinId = null;
+          pendingPinCoords = null;
+          document.getElementById('shop-pin-editor-box')?.classList.add('hidden');
+          renderShopPhotoView();
+          return;
+        }
+        const pinBtn = t.closest('[data-pin-id]') as HTMLElement | null;
+        if (pinBtn) {
+          activePinId = pinBtn.getAttribute('data-pin-id') || null;
+          renderShopPhotoView();
+          return;
+        }
+        if (t.closest('[data-close-popover]')) {
+          activePinId = null;
+          renderShopPhotoView();
+          return;
+        }
+        const addBtn = t.closest('[data-pin-add-item]') as HTMLElement | null;
+        if (addBtn) {
+          const itemId = addBtn.getAttribute('data-pin-add-item') || '';
+          const spaceName = addBtn.getAttribute('data-pin-add-space') || '거실';
+          if (itemId) addItemToProposalSpace(itemId, spaceName);
+          return;
+        }
+        const delBtn = t.closest('[data-delete-pin]') as HTMLElement | null;
+        if (delBtn) {
+          const pinId = delBtn.getAttribute('data-delete-pin') || '';
+          const photo = getActiveTaggedPhoto();
+          if (photo) {
+            photo.pins = photo.pins.filter((p) => p.id !== pinId);
+            if (activePinId === pinId) activePinId = null;
+            persistTaggedPhotos();
+            renderShopPhotoView();
+            showToast('자재 핀이 삭제되었습니다.');
+          }
+          return;
+        }
+      });
       document.getElementById('btn-go-proposal')?.addEventListener('click', () => {
         activeSlideIndex = 0;
         setMode('proposal');
