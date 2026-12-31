@@ -116,9 +116,129 @@ async function testGeminiApiConnection() {
 async function initAiWritingStudio(preselectSlug = "") {
   await refreshGeminiStatusBadge();
   await loadAiStudioProjects(preselectSlug);
+  await loadAiStyleReferences();
+  await loadAiSelfLearningStatus();
   await loadAiDraftsVault();
   await refreshAiStudioLiveSchedule();
   aiStudioState.initialized = true;
+}
+
+async function loadAiSelfLearningStatus() {
+  const el = document.getElementById("aiSelfLearningMeta");
+  if (!el) return;
+  try {
+    const res = await fetch("/api/ai/self-learning/status?limit=5");
+    const data = await res.json();
+    if (!res.ok || !data.ok) return;
+    const fb = data.feedback || {};
+    const avoidN = (fb.avoidPhrases || []).length;
+    const prefN = (fb.preferredPhrases || []).length;
+    const perf = data.performance || {};
+    const perfText = perf.topAvgChars ? ` · 상위20% 기준 ${perf.topAvgChars}자/${perf.topAvgImages || 24}장` : "";
+    el.textContent = `세대 #${Number(data.generation || 0)} · 사용자 수정 피드백 ${Number(data.feedbackCount || 0)}건 (비선호 ${avoidN} · 선호 ${prefN})${perfText}`;
+  } catch (_) {}
+}
+
+async function runAiSelfLearningCycle() {
+  const btn = document.getElementById("btnAiSelfLearnRun");
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = "⏳ 학습 중...";
+  }
+  try {
+    const res = await fetch("/api/ai/self-learning/run", { method: "POST" });
+    const data = await res.json();
+    if (!res.ok || !data.ok) throw new Error(data.detail || "자기학습 실패");
+    await Promise.all([loadAiStyleReferences(), loadAiSelfLearningStatus()]);
+    if (typeof showGlobalBanner === "function") {
+      showGlobalBanner(`🧠 ${data.summary || "자기학습 완료!"}`, "green");
+    }
+  } catch (err) {
+    if (typeof showGlobalBanner === "function") {
+      showGlobalBanner(`✖ 자기학습 오류: ${err.message || err}`, "red");
+    }
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = "🧠 지금 자기학습";
+    }
+  }
+}
+
+function captureAiEditFeedbackSilently(ch, editedBody, projectSlug = "") {
+  const orig = (aiStudioState.originalGeneratedBodies && aiStudioState.originalGeneratedBodies[ch]) || "";
+  if (!orig || !editedBody || orig.trim() === String(editedBody).trim()) return;
+  fetch("/api/ai/self-learning/feedback", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      channel: ch,
+      project_slug: projectSlug || "",
+      original_body: orig,
+      edited_body: String(editedBody),
+    }),
+  })
+    .then((r) => r.json())
+    .then((d) => {
+      if (d && d.recorded) {
+        aiStudioState.originalGeneratedBodies[ch] = String(editedBody);
+        loadAiSelfLearningStatus();
+      }
+    })
+    .catch(() => {});
+}
+
+async function loadAiStyleReferences() {
+  const sel = document.getElementById("aiStudioRefPostSelect");
+  const meta = document.getElementById("aiStudioStyleDnaMeta");
+  try {
+    const res = await fetch("/api/ai/style-references?limit=30");
+    const data = await res.json();
+    if (!res.ok || !data.ok) return;
+    if (sel) {
+      const posts = data.posts || [];
+      sel.innerHTML =
+        '<option value="">-- 자동 매칭 (주제와 같은 카테고리 우진 1위 글 자동 모방) --</option>' +
+        posts
+          .map(
+            (p) =>
+              `<option value="${escapeHtml(p.logNo)}">[조회 ${Number(p.views || 0)}] ${escapeHtml(String(p.title || "").slice(0, 48))}</option>`
+          )
+          .join("");
+    }
+    if (meta) {
+      const m = data.metrics || {};
+      const fs = data.formatSignature || {};
+      meta.textContent = `학습 완료(${data.analyzedPostsCount || 0}편 · ${data.version || "v4"}) — Woojin구분선 ${fs.brandDividerPct || 0}% · 견적안내 ${fs.quoteNoticePct || 0}% · 평균 문단 ${m.avgCharsPerParagraph || 30}자(짧은호흡 ${m.shortPunchLinePct || 85}%)`;
+    }
+  } catch (_) {}
+}
+
+async function runAiStyleRelearn() {
+  const btn = document.getElementById("btnAiStyleRelearn");
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = "⏳ 학습 중...";
+  }
+  try {
+    const res = await fetch("/api/ai/style-relearn", { method: "POST" });
+    const data = await res.json();
+    if (res.ok && data.ok) {
+      await loadAiStyleReferences();
+      if (typeof showGlobalBanner === "function") {
+        showGlobalBanner(`✔ 우리 블로그 인기글 ${data.analyzedPostsCount || 49}편 양식 DNA(${data.version || "v4-exact"}) 최신 재학습 완료!`, "green");
+      }
+    }
+  } catch (err) {
+    if (typeof showGlobalBanner === "function") {
+      showGlobalBanner(`✖ 재학습 실패: ${err.message || err}`, "red");
+    }
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = "🔄 49편 다시 학습";
+    }
+  }
 }
 
 const _STUDIO_CH_TO_LIMIT_KEY = {
@@ -423,6 +543,8 @@ function _getAiStudioInputs() {
   }
   const field_notes = (document.getElementById("aiStudioFieldNotes")?.value || "").trim();
   const photo_count = Number(document.getElementById("aiStudioPhotoCount")?.value || 25);
+  const style_mode = (document.getElementById("aiStudioStyleMode")?.value || "woojin_exact").trim();
+  const reference_log_no = (document.getElementById("aiStudioRefPostSelect")?.value || "").trim();
   const channels = Array.from(document.querySelectorAll('input[name="aiStudioChannel"]:checked')).map((el) => el.value);
   return {
     engine,
@@ -433,6 +555,8 @@ function _getAiStudioInputs() {
     main_keywords,
     field_notes,
     photo_count,
+    style_mode,
+    reference_log_no,
     channels,
     facebook_post_type: aiStudioState.fbPostType || "case_story",
   };
@@ -468,8 +592,10 @@ async function runAiMultiChannelDraft() {
       throw new Error(data.detail || "원고 생성 실패");
     }
     const drafts = data.drafts || {};
+    aiStudioState.originalGeneratedBodies = aiStudioState.originalGeneratedBodies || {};
     for (const ch of Object.keys(drafts)) {
       aiStudioState.drafts[ch] = drafts[ch];
+      aiStudioState.originalGeneratedBodies[ch] = (drafts[ch] && (drafts[ch].body || drafts[ch].full_copy)) || "";
     }
     const firstCh = payload.channels[0] || "blog";
     switchAiResultTab(firstCh);
@@ -600,6 +726,8 @@ async function runAiSingleChannelDraft(ch) {
         field_notes: inp.field_notes,
         photo_count: inp.photo_count,
         signature_variant: "auto",
+        style_mode: inp.style_mode || "woojin_exact",
+        reference_log_no: inp.reference_log_no || "",
       };
     } else if (ch === "facebook") {
       url = "/api/ai/facebook-draft";
@@ -628,6 +756,8 @@ async function runAiSingleChannelDraft(ch) {
     const data = await res.json();
     if (!res.ok || !data.ok) throw new Error(data.detail || "생성 실패");
     aiStudioState.drafts[ch] = data;
+    aiStudioState.originalGeneratedBodies = aiStudioState.originalGeneratedBodies || {};
+    aiStudioState.originalGeneratedBodies[ch] = data.body || data.full_copy || "";
     switchAiResultTab(ch);
     if (ch === "blog") {
       if (Array.isArray(aiStudioState.pendingImages) && aiStudioState.pendingImages.length) {
@@ -696,6 +826,10 @@ function renderAiResultPanel() {
         <span><strong>안 ${idx + 1}.</strong> ${escapeHtml(t)}</span>
       </label>`)
       .join("");
+    const sm = qr.styleMatch || null;
+    const styleLine = sm
+      ? `<div style="margin-top:4px; font-size:12px;">🎯 <strong>우리 블로그 양식 일치율: ${Number(sm.score || 0)}/100</strong> (${escapeHtml(sm.grade || "")}) · 짧은호흡 ${Number(sm.shortParagraphRatioPct || 0)}% · AI상투어 ${(sm.aiClichesFound || []).length}건${(sm.missing || []).length ? ` · 보완: ${escapeHtml((sm.missing || []).slice(0, 2).join(", "))}` : ""}</div>`
+      : "";
     panel.innerHTML = `
       <div class="alert" style="margin-bottom:10px;">
         <strong>${sigIcon} 블로그 품질 리포트</strong> (${escapeHtml(d.mode || "")} · 서명 ${escapeHtml(d.signature_variant || "A")}형) —
@@ -704,6 +838,7 @@ function renderAiResultPanel() {
         내부유사도 <strong>${Number(qr.maxInternalSimPct || 0)}%</strong> ·
         홈페이지유사도 <strong>${Number(qr.maxHomepageSimPct || 0)}%</strong> ·
         오타 <strong>${(qr.typos || []).length}건</strong>
+        ${styleLine}
       </div>
       <div class="mb-12">
         <label class="field-label">제목 후보 3안 선택</label>
@@ -833,8 +968,8 @@ async function polishActiveAiDraft(ch) {
       }
       ta.value = polished;
       ta.dispatchEvent(new Event("input", { bubbles: true }));
-      if (aiStudioState?.results?.[ch]) {
-        aiStudioState.results[ch].body = polished;
+      if (aiStudioState?.drafts?.[ch]) {
+        aiStudioState.drafts[ch].body = polished;
       }
       if (ch === "blog") {
         const pureNoSpace = polished
@@ -993,8 +1128,11 @@ function formatForNaverSmartEditor(rawText) {
       if (b.startsWith("[사진")) {
         return `<p style="color:#888;margin:16px 0;">${esc}</p><p><br></p>`;
       }
-      if (/^[1-9]\.\s+/.test(b)) {
-        return `<p style="font-weight:700;font-size:17px;margin:20px 0 8px 0;">${esc}</p><p><br></p>`;
+      if (/^woojin design interior$/i.test(b.trim())) {
+        return `<p style="text-align:center;color:#999;letter-spacing:2px;font-size:12px;margin:26px 0 6px 0;">${esc}</p>`;
+      }
+      if (b.startsWith("│") || b.startsWith("▶개요") || /^[1-9]\.\s+/.test(b)) {
+        return `<p style="font-weight:700;font-size:17px;margin:14px 0 10px 0;color:#181818;">${esc}</p><p><br></p>`;
       }
       return `<p style="margin:0 0 12px 0;line-height:1.8;">${esc}</p><p><br></p>`;
     })
@@ -1128,6 +1266,8 @@ async function copyAiStudioCurrent(ch, openNaver = false) {
     text = document.getElementById("aiChannelBodyEditor")?.value || "";
   }
   if (!text) return;
+  const inp = _getAiStudioInputs();
+  captureAiEditFeedbackSilently(ch, ch === "blog" ? (document.getElementById("aiBlogBodyEditor")?.value || "") : text, inp.project_slug || "");
   const ok = await _copyRichOrPlain(text, html);
   if (typeof showGlobalBanner === "function") {
     showGlobalBanner(
@@ -1216,11 +1356,12 @@ async function saveAiStudioCurrent(ch) {
       },
     }),
   });
-  const saved = await res.json();
-  if (saved && saved.ok) {
-    if (typeof showGlobalBanner === "function") showGlobalBanner("💾 로컬 초안 보관함에 저장했습니다.", "green");
-    loadAiDraftsVault();
-  }
+    const saved = await res.json();
+    if (saved && saved.ok) {
+      captureAiEditFeedbackSilently(ch, body, inp.project_slug || "");
+      if (typeof showGlobalBanner === "function") showGlobalBanner("💾 로컬 초안 보관함에 저장했습니다 (수정 내용은 자기학습에 자동 반영됨).", "green");
+      loadAiDraftsVault();
+    }
 }
 
 // ---------- DRAFTS VAULT CRUD ----------
@@ -1350,6 +1491,7 @@ async function runAiGenerateImages() {
   const field_notes = (document.getElementById("aiStudioFieldNotes")?.value || "").trim();
   const count = Number(document.getElementById("aiStudioAiImageCount")?.value || 2);
   const style = (document.getElementById("aiStudioAiImageStyle")?.value || "interior_concept").trim();
+  const custom_prompt = (document.getElementById("aiStudioCustomImagePrompt")?.value || "").trim();
   const box = document.getElementById("aiStudioGeneratedImagesBox");
   const btn = document.getElementById("btnAiGenImagesOnly");
 
@@ -1371,7 +1513,7 @@ async function runAiGenerateImages() {
     const res = await fetch("/api/ai/generate-images", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ topic, region, pyeong, style, count, field_notes }),
+      body: JSON.stringify({ topic, region, pyeong, style, count, field_notes, custom_prompt }),
     });
     const data = await res.json();
     if (!res.ok || !data.ok) {
@@ -1629,7 +1771,11 @@ function renderAiDrivePhotos(data) {
         <img src="${escapeHtml(im.url)}" alt="${escapeHtml(im.label)}" style="width:100%; height:130px; object-fit:cover; display:block; margin-bottom:6px;" />
         <div style="font-size:12px; font-weight:600; margin-bottom:4px;">${i + 1}. ${escapeHtml(im.label)}</div>
         <div class="text-muted" style="font-size:11px; margin-bottom:6px;">${escapeHtml(im.caption)}</div>
-        <button type="button" class="btn btn-sm" onclick="insertDrivePhotoToBlog(${i})">📌 본문 삽입</button>
+        <div style="display:flex; gap:4px; flex-wrap:wrap;">
+          <button type="button" class="btn btn-sm" onclick="insertDrivePhotoToBlog(${i})">📌 삽입</button>
+          <button type="button" class="btn btn-sm" onclick="runAiRemixDrivePhoto(${i}, 'ai')">✨ AI요소+해시</button>
+          <button type="button" class="btn btn-sm" onclick="runAiRemixDrivePhoto(${i}, 'hash')">🔐 해시변경</button>
+        </div>
       </div>`
     )
     .join("");
@@ -1641,7 +1787,8 @@ function renderAiDrivePhotos(data) {
           <div class="text-muted" style="font-size:11px; margin-top:2px;">${escapeHtml(data?.notice || "기존 사용 사진 자동 제외 · 1컷 1사용 원칙 적용")}</div>
         </div>
         <div style="display:flex; gap:6px; flex-wrap:wrap;">
-          <button type="button" class="btn btn-sm" onclick="generateAndInsertInfoTableCard()">📊 시공 기준표 카드 생성·삽입</button>
+          <button type="button" class="btn btn-sm" onclick="runAiBatchRehashDrivePhotos('hash_only_pro')">🔐 전체 해시값 일괄 변경</button>
+          <button type="button" class="btn btn-sm" onclick="generateAndInsertInfoTableCard()">📊 시공 기준표 카드</button>
           <button type="button" class="btn btn-primary btn-sm" onclick="insertAllDrivePhotosToBlog()">📌 미사용 실사 일괄 삽입</button>
         </div>
       </div>
@@ -1649,7 +1796,203 @@ function renderAiDrivePhotos(data) {
         ${cards}
       </div>
     </div>
+    <div id="aiStudioRemixedPhotosBox" style="margin-top:10px;"></div>
   `;
+  if (Array.isArray(aiStudioState.remixedPhotos) && aiStudioState.remixedPhotos.length) {
+    renderAiRemixedPhotos();
+  }
+}
+
+function renderAiRemixedPhotos() {
+  let box = document.getElementById("aiStudioRemixedPhotosBox");
+  if (!box) {
+    const parent = document.getElementById("aiStudioGeneratedImagesBox");
+    if (!parent) return;
+    box = document.createElement("div");
+    box.id = "aiStudioRemixedPhotosBox";
+    box.style.marginTop = "10px";
+    parent.appendChild(box);
+  }
+  const list = aiStudioState.remixedPhotos || [];
+  if (!list.length) {
+    box.innerHTML = "";
+    return;
+  }
+  const cards = list
+    .map((im, i) => {
+      const hc = im.hashChange || {};
+      const badge = im.aiApplied ? "✨ AI요소 추가 + 해시변경" : "🔐 실사 해시값 리셋";
+      return `
+        <div style="border:1px solid #181818; padding:8px; background:#fff;">
+          <img src="${escapeHtml(im.url)}" alt="${escapeHtml(im.label || "변환 사진")}" style="width:100%; height:135px; object-fit:cover; display:block; margin-bottom:6px;" />
+          <div style="font-size:12px; font-weight:700; margin-bottom:3px;">${escapeHtml(badge)}</div>
+          <div class="text-muted" style="font-size:11px; margin-bottom:4px;">SHA: ${escapeHtml(hc.origSha256 || "")} → <strong>${escapeHtml(hc.newSha256 || "")}</strong> · pHash 거리 <strong>${Number(hc.dhashDistance || 0)}</strong></div>
+          <div style="display:flex; gap:4px; flex-wrap:wrap;">
+            <button type="button" class="btn btn-primary btn-sm" onclick="insertRemixedPhotoToBlog(${i})">📌 본문 삽입</button>
+            <a class="btn btn-sm" href="${safeUrl(im.url)}" download="${escapeHtml(im.filename || "remix.webp")}">⬇ 저장</a>
+          </div>
+        </div>
+      `;
+    })
+    .join("");
+  box.innerHTML = `
+    <div style="border:1px solid #181818; padding:12px; background:#f8f7f4;">
+      <div class="flex-between" style="margin-bottom:8px; gap:6px; flex-wrap:wrap;">
+        <strong>✨ AI 요소 추가 · 해시값 변경 완료 (${list.length}장 · EXIF 제거됨)</strong>
+        <button type="button" class="btn btn-primary btn-sm" onclick="insertAllRemixedPhotosToBlog()">📌 ${list.length}장 본문 일괄 삽입</button>
+      </div>
+      <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(210px, 1fr)); gap:10px;">
+        ${cards}
+      </div>
+    </div>
+  `;
+}
+
+function insertRemixedPhotoToBlog(idx) {
+  const im = (aiStudioState.remixedPhotos || [])[idx];
+  if (!im) return;
+  _insertPhotoIntoBlogEditor(im);
+}
+
+function insertAllRemixedPhotosToBlog() {
+  const list = aiStudioState.remixedPhotos || [];
+  if (!list.length) return;
+  let cnt = 0;
+  list.forEach((im) => {
+    if (_insertPhotoIntoBlogEditor(im, { silent: true })) cnt += 1;
+  });
+  if (typeof showGlobalBanner === "function") {
+    showGlobalBanner(`📌 해시 변경·AI 보정 사진 ${cnt}장을 본문에 일괄 삽입했습니다!`, "green");
+  }
+}
+
+async function runAiRemixUploadedPhoto() {
+  const fileInp = document.getElementById("aiRemixFileInput");
+  const file = fileInp && fileInp.files && fileInp.files[0];
+  if (!file) {
+    if (typeof showGlobalBanner === "function") {
+      showGlobalBanner("먼저 파일 선택에서 기존 시공 사진을 선택하거나, 아래 구글드라이브 실사 카드의 [✨ AI요소+해시] 버튼을 눌러주세요.", "yellow");
+    }
+    return;
+  }
+  const preset = (document.getElementById("aiRemixPresetSelect")?.value || "plants_staging").trim();
+  const customInst = (document.getElementById("aiRemixCustomInput")?.value || "").trim();
+  const topic = (document.getElementById("aiStudioTopic")?.value || "").trim();
+  const btn = document.getElementById("btnAiRemixUpload");
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = "⏳ 처리 중...";
+  }
+  try {
+    const b64 = await new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result || ""));
+      reader.onerror = () => reject(new Error("파일 읽기 실패"));
+      reader.readAsDataURL(file);
+    });
+    const res = await fetch("/api/ai/remix-photo", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        image_base64: b64,
+        element_preset: preset,
+        custom_instruction: customInst,
+        topic,
+      }),
+    });
+    const data = await res.json();
+    if (!res.ok || !data.ok) throw new Error(data.detail || data.error || "변환 실패");
+    aiStudioState.remixedPhotos = aiStudioState.remixedPhotos || [];
+    aiStudioState.remixedPhotos.unshift(data);
+    renderAiRemixedPhotos();
+    if (typeof showGlobalBanner === "function") {
+      showGlobalBanner(data.notice || "✨ AI 요소 추가 및 해시값 변경 완료!", "green");
+    }
+  } catch (err) {
+    if (typeof showGlobalBanner === "function") {
+      showGlobalBanner(`✖ 사진 변환 오류: ${err.message || err}`, "red");
+    }
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = "✨ 업로드 사진 AI 요소 추가 + 해시 변경";
+    }
+  }
+}
+
+async function runAiRemixDrivePhoto(idx, mode) {
+  const im = (aiStudioState.drivePhotos || [])[idx];
+  if (!im) return;
+  const preset =
+    mode === "hash"
+      ? "hash_only_pro"
+      : (document.getElementById("aiRemixPresetSelect")?.value || "plants_staging").trim();
+  const customInst = (document.getElementById("aiRemixCustomInput")?.value || "").trim();
+  const topic = (document.getElementById("aiStudioTopic")?.value || "").trim();
+  if (typeof showGlobalBanner === "function") {
+    showGlobalBanner(
+      preset === "hash_only_pro"
+        ? `🔐 '${im.label}' 실사 해시값(SHA-256·pHash)·EXIF 변경 중...`
+        : `✨ '${im.label}' 실사에 AI 요소 추가 + 해시값 변경 중... (10~20초 소요)`,
+      "yellow"
+    );
+  }
+  try {
+    const res = await fetch("/api/ai/remix-photo", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        local_path: im.localPath || "",
+        photo_url: im.url || "",
+        element_preset: preset,
+        custom_instruction: customInst,
+        topic: topic || im.label || "",
+      }),
+    });
+    const data = await res.json();
+    if (!res.ok || !data.ok) throw new Error(data.detail || data.error || "변환 실패");
+    aiStudioState.remixedPhotos = aiStudioState.remixedPhotos || [];
+    aiStudioState.remixedPhotos.unshift(data);
+    renderAiRemixedPhotos();
+    if (typeof showGlobalBanner === "function") {
+      showGlobalBanner(data.notice || "✔ 변환 완료!", "green");
+    }
+  } catch (err) {
+    if (typeof showGlobalBanner === "function") {
+      showGlobalBanner(`✖ 사진 변환 오류: ${err.message || err}`, "red");
+    }
+  }
+}
+
+async function runAiBatchRehashDrivePhotos(preset = "hash_only_pro") {
+  const imgs = aiStudioState.drivePhotos || [];
+  if (!imgs.length) return;
+  const topic = (document.getElementById("aiStudioTopic")?.value || "").trim();
+  if (typeof showGlobalBanner === "function") {
+    showGlobalBanner(`🔐 드라이브 실사 ${imgs.length}장 해시값(SHA-256·pHash)·EXIF 일괄 변경 중...`, "yellow");
+  }
+  try {
+    const res = await fetch("/api/ai/batch-rehash-photos", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        items: imgs.map((x) => ({ localPath: x.localPath || "", url: x.url || "", label: x.label || "" })),
+        element_preset: preset,
+        topic,
+      }),
+    });
+    const data = await res.json();
+    if (!res.ok || !data.ok) throw new Error(data.detail || "일괄 변경 실패");
+    aiStudioState.remixedPhotos = (data.images || []).concat(aiStudioState.remixedPhotos || []).slice(0, 12);
+    renderAiRemixedPhotos();
+    if (typeof showGlobalBanner === "function") {
+      showGlobalBanner(`✔ ${data.notice}`, "green");
+    }
+  } catch (err) {
+    if (typeof showGlobalBanner === "function") {
+      showGlobalBanner(`✖ 일괄 해시 변경 오류: ${err.message || err}`, "red");
+    }
+  }
 }
 
 async function generateAndInsertInfoTableCard() {

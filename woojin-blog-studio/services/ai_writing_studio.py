@@ -21,6 +21,7 @@ from services.author_style_learner import (
     _classify_post_category,
     analyze_ai_smell_and_readability,
     build_dynamic_style_prompt_block,
+    compute_woojin_style_match_score,
     format_sns_paragraphs_and_nap,
     humanize_text_local,
     preserve_newlines_clean,
@@ -128,20 +129,28 @@ def _pick_next_signature(requested: str = "auto") -> str:
     return chosen
 
 
-def _format_blog_mobile_spacing(text: str) -> str:
-    """Guarantee Naver Blog mobile readability: separate photo markers, headings, and 1~2 sentence paragraphs."""
+def _format_blog_mobile_spacing(text: str, *, woojin_exact: bool = True) -> str:
+    """Guarantee Naver Blog mobile readability matching Woojin's real 49-post rhythm."""
     t = preserve_newlines_clean(text)
     if not t:
         return ""
+    if woojin_exact:
+        # Convert robotic markdown `## 1. 제목` -> clean Woojin `│제목`, strip `**bold**` markdown markers
+        t = re.sub(r"(?m)^#{1,3}\s*(?:\d+\.\s*)?([^\n]+)$", r"Woojin design Interior\n\n│\1", t)
+        t = re.sub(r"\*\*([^*\n]{1,60})\*\*", r"\1", t)
+        # Avoid duplicate consecutive dividers
+        t = re.sub(r"(?:Woojin design Interior\s*){2,}", "Woojin design Interior\n\n", t, flags=re.IGNORECASE)
     t = re.sub(r"\s*(\[사진\s*삽입\s*가이드[^\]]*\])\s*", r"\n\n\1\n\n", t)
+    t = re.sub(r"\s*(Woojin design Interior)\s*", r"\n\n\1\n\n", t, flags=re.IGNORECASE)
+    t = re.sub(r"\s*(▶\s*개요:?)\s*", r"\n\n▶개요:\n", t)
+    t = re.sub(r"\s*(│[^\n]+)\s*", r"\n\n\1\n\n", t)
     t = re.sub(r"\s*(##\s+[^\n]+)\s*", r"\n\n\1\n\n", t)
     t = re.sub(r"\s*(■\s*\d+\.\s+[^\n■\[]{2,45})", r"\n\n\1\n\n", t)
-    t = re.sub(r"(^|\s)([1-9]\.\s+[^\n:]{2,40}:)", r"\n\n\2\n\n", t)
-    t = re.sub(r"([.!?])\s+([1-9]\.\s+(?=[가-힣]))", r"\1\n\n\2", t)
     blocks = [b.strip() for b in re.split(r"\n{2,}", t) if b.strip()]
     out_blocks: List[str] = []
+    max_chunk = 82 if woojin_exact else 105
     for b in blocks:
-        if b.startswith(("[사진", "#", "■", "▶", "---")) or len(b) <= 105:
+        if b.startswith(("[사진", "#", "■", "▶", "│", "※", "---", "Woojin", "WOOJIN")) or len(b) <= max_chunk:
             out_blocks.append(b)
             continue
         sents = re.split(r"(?<!\b\d)(?<=[.!?])\s+(?=[가-힣A-Za-z0-9\[\(])", b)
@@ -151,7 +160,7 @@ def _format_blog_mobile_spacing(text: str) -> str:
             if not s:
                 continue
             buf.append(s)
-            if len(buf) >= 2 or len(" ".join(buf)) >= 95:
+            if len(buf) >= (1 if woojin_exact and len(s) >= 42 else 2) or len(" ".join(buf)) >= max_chunk:
                 out_blocks.append(" ".join(buf))
                 buf = []
         if buf:
@@ -220,7 +229,7 @@ def _resolve_project_context(
 
 
 def _build_local_blog_body(ctx: Dict[str, Any], keywords: List[str], photo_count: int, sig_variant: str) -> str:
-    """Build a natural, 2,500~2,950-char (no-space) architectural report with 20~30 evenly distributed photo markers."""
+    """Build a natural, 2,500~2,950-char (no-space) blog draft following Woojin's authentic 49-post blog format."""
     target_markers = max(20, min(30, int(photo_count or 25)))
     region = ctx["region"]
     pyeong = ctx["pyeong"]
@@ -229,68 +238,85 @@ def _build_local_blog_body(ctx: Dict[str, Any], keywords: List[str], photo_count
     notes = ctx["fieldNotes"]
     kw_line = ", ".join(keywords[:5]) if keywords else f"{region} 인테리어, {pyeong} 리모델링, 현대L&C 보닥필름, 현대리바트"
 
+    header_blocks: List[str] = [
+        f"{region} {pyeong}",
+        f"{topic}",
+        "Woojin design Interior",
+        f"{region} {topic} 시공 후기",
+        "안녕하세요! 우진디자인입니다.",
+        f"오늘 소개해 드릴 현장은 {region}에 위치한 {pyeong} '{topic}' 현장입니다.",
+        f"{summary}",
+        "오래 살아도 질리지 않고 매일 쓰기 편한 집을 만들기 위해 현장 실측부터 자재 선택까지 꼼꼼하게 맞춰 진행했어요.",
+        f"특히 이번 현장에서는 {kw_line} 포인트를 중심으로 보이지 않는 기초 공정부터 마감 라인까지 차근차근 정리해 드렸습니다."
+        + (f" ({notes})" if notes else ""),
+        "어떻게 달라졌는지 공간별로 하나씩 보여드릴게요!",
+        "※ 구체적인 시공 금액은 네이버 톡톡 또는\n댓글을 남겨주시면 개별적으로 답변드리겠습니다.",
+        f"▶개요:\n주거 유형: 공동주택 (아파트)\n공급 면적: {pyeong}\n시공 지역: {region}\n핵심 공정: {kw_line}",
+    ]
+
     sections = [
         (
-            "1. 현장 조건과 사전 실측 포인트",
+            "│현장 실측과 2층 쇼룸 자재 매칭",
             [
-                f"안녕하세요. 부산광역시 사상구 강변대로 570, D동 7호에서 1층 건자재 도소매 매장과 2층 예약제 인테리어 상담 쇼룸을 운영하는 우진토탈하우징(우진인테리어디자인)입니다.",
-                f"이번에 정리해 드릴 현장은 {region} {pyeong} 규모의 '{topic}' 프로젝트입니다. {summary}",
-                f"본격적인 철거와 설계에 앞서 현장 실측을 진행하며 기존 벽체 수직·수평 편차, 단열 상태, 급배수 배관 노후도, 가족 구성원의 일상 동선을 항목별로 점검했습니다.",
-                f"주요 검토 키워드는 {kw_line}였으며, 보여주기식 장식을 줄이고 실제 거주 시 유지관리가 편한 마감 구조를 잡는 데 집중했습니다." + (f" 현장 메모로 반영한 핵심 사항은 '{notes}'입니다." if notes else ""),
-                "사전 상담 단계에서는 2층 쇼룸에서 LX하우시스 벽지, 현대L&C 보닥필름, 현대리바트 도어·가구, 600각 포세린 타일 실물 샘플을 조명 아래에서 함께 비교해 톤 편차를 줄였습니다.",
+                "본격적인 공사에 들어가기 전에 현장에 직접 방문해서 벽체 수직·수평 편차와 배관, 단열 상태부터 하나씩 체크했습니다.",
+                "집마다 채광 방향과 기존 벽 상태가 다 다르기 때문에 도면만 보지 않고 현장 조건에 맞게 우선순위를 정하는 게 제일 중요해요.",
+                "착공 전에는 사상구 2층 예약제 쇼룸에서 LX하우시스 벽지, 현대L&C 보닥필름, 현대리바트 도어·가구, 600각 포세린 타일을 조명 아래에서 직접 맞춰 보았습니다.",
+                "사진으로 볼 때와 실제 조명 아래에서 볼 때 색감이 꽤 다르거든요. 실물 샘플을 나란히 두고 고르니 마감 후 이질감이 확 줄어들었습니다.",
+                "양중과 이중 보양 작업까지 꼼꼼히 마친 뒤 깔끔하게 철거와 목공 공정에 들어갔습니다.",
             ],
             ["시공 전 현관 및 거실 전체 구조 실측 컷", "기존 창호·벽체 수평 레벨 점검 사진", "2층 쇼룸 실물 자재 샘플 조합 미팅 컷", "3D 평면 동선 및 수납 배치 시안 이미지", "착공 전 양중·이중 보양 완료 현장 사진"],
         ),
         (
-            "2. 현관·복도 동선 정리와 목공 라인 마감",
+            "│현관 및 중문 · 복도 라인 마감",
             [
-                "현관은 집에 들어서자마자 첫인상을 결정하는 동시에 외부 찬 공기와 소음을 막아주는 전실 역할을 합니다. 기존 신발장의 답답한 상부 구성을 정리하고 하부 띄움 간접조명과 맞춤 수납으로 동선을 넓혔습니다.",
-                "거실과 복도로 이어지는 벽체와 천장은 목공 평탄화 작업을 먼저 정밀하게 잡았습니다. 바탕면이 고르지 않으면 도배나 필름 시공 후 조명 아래에서 미세한 굴곡이 드러나기 때문입니다.",
-                "방문틀과 몰딩 라인은 군더더기 없는 9mm 슬림 문선과 마이너스 몰딩 기준으로 정돈해 천장이 더 높아 보이도록 비례를 맞췄습니다.",
-                "천장 우물라인과 커튼박스 내부에는 T5 간접조명과 2인치 COB 매립등을 배치해 눈부심을 줄이고 저녁 시간대에도 차분한 조도가 유지되도록 설계했습니다.",
-                "목공 마감 이후에는 현대L&C 보닥필름 정품으로 현관문 내측, 문틀, 가구 프레임을 동일한 톤으로 래핑해 이질감 없는 미니멀 톤을 완성했습니다.",
+                "시공 전 답답해 보이던 현관은 하부 띄움 신발장과 따뜻한 간접조명으로 시야를 먼저 열어드렸습니다.",
+                "현관문 안쪽과 문틀, 몰딩 라인은 현대L&C 보닥필름 정품으로 톤을 맞춰 깔끔하게 래핑 마감했어요.",
+                "거실과 복도로 이어지는 벽체는 목공 평탄화 작업을 먼저 잡아서 조명 아래에서도 벽면 굴곡이 드러나지 않게 신경 썼습니다.",
+                "방문틀은 두꺼운 기존 몰딩을 덜어내고 9mm 문선과 무몰딩 기준으로 정돈해 천장이 훨씬 높아 보이게 비례를 맞췄습니다.",
+                "커튼박스와 천장 우물라인에는 T5 간접조명과 2인치 매립등을 넣어 저녁에도 눈부심 없이 은은한 분위기를 살렸습니다.",
             ],
-            ["현관 하부 띄움 신발장 및 센서 간접조명 컷", "초슬림 중문 프레임 및 유리 투과 디테일", "복도 벽체 목공 평탄화 작업 진행 사진", "9mm 슬림 문선 코너 밀착 마감 클로즈업", "현대L&C 보닥필름 정밀 래핑 마감 컷"],
+            ["현관 하부 띄움 신발장 및 센서 간접조명 컷", "초슬림 중문 프레임 및 유리 투과 디테일", "복도 벽체 목공 평탄화 작업 진행 사진", "9mm 문선 코너 밀착 마감 클로즈업", "현대L&C 보닥필름 정밀 래핑 마감 컷"],
         ),
         (
-            "3. 거실·주방 공간 구성과 브랜드 자재 적용",
+            "│거실 & 주방 공간 구성",
             [
-                "거실은 가족이 가장 오래 머무는 중심 공간인 만큼 바닥재와 벽지의 질감 궁합이 중요합니다. LX하우시스 디아망 회벽 질감 벽지와 마루 톤을 매칭해 채광이 변해도 안정적인 색감을 유지했습니다.",
-                "거실 천장 중앙에는 실링팬 보강 목공과 단독 배선을 사전에 반영해 사계절 공기 순환 효율을 높였고, 전선 노출 없이 깔끔하게 마감했습니다.",
-                "주방은 조리·세척·수납 동선이 겹치지 않도록 현대리바트 정품 모듈을 기준으로 상하부장 깊이와 키큰장·팬트리 수납을 실측에 맞춰 설계했습니다.",
-                "싱크볼 구간에는 엠보 처리로 스크래치와 물때 관리가 수월한 백조씽크 깜포르테 사각 싱크볼과 무광 수전을 조합해 실용성을 높였습니다.",
-                "주방 미드웨이 타일과 상판 접합부는 오염이 끼지 않도록 바이오 항균 실리콘으로 일정한 폭을 유지해 코킹 마감했습니다.",
+                "거실은 가족이 가장 오래 머무는 공간이라 LX하우시스 디아망 회벽 질감 벽지와 따뜻한 톤의 바닥재로 차분하게 중심을 잡았습니다.",
+                "천장 중앙에는 실링팬 보강 목공과 단독 배선을 미리 넣어 전선 노출 없이 깔끔하게 설치해 드렸어요.",
+                "주방은 요리할 때 동선이 겹치지 않도록 현대리바트 정품 모듈 기준으로 상하부장과 팬트리 수납을 실측에 딱 맞게 설계했습니다.",
+                "싱크볼은 물때와 스크래치 관리가 편한 백조씽크 깜포르테 사각 싱크볼에 무광 수전을 조합해 실용성을 챙겼습니다.",
+                "주방 벽 타일과 상판이 만나는 틈새는 오염이 끼지 않도록 바이오 항균 실리콘으로 일정한 라인을 유지해 마감했습니다.",
             ],
-            ["거실 전체 완공 뷰 및 채광 밸런스 컷", "천장 실링팬 보강 및 COB 매립등 조도 사진", "LX하우시스 벽지·바닥재 질감 클로즈업", "현대리바트 주방 싱크대 및 팬트리 수납 전경", "백조씽크 깜포르테 사각 싱크볼·수전 디테일"],
+            ["거실 전체 완공 뷰 및 채광 밸런스 컷", "천장 실링팬 보강 및 매립등 조도 사진", "LX하우시스 벽지·바닥재 질감 클로즈업", "현대리바트 주방 싱크대 및 팬트리 수납 전경", "백조씽크 깜포르테 사각 싱크볼·수전 디테일"],
         ),
         (
-            "4. 욕실 방수·타일 디테일과 환기·단열 공정",
+            "│욕실 방수·600각 포세린 타일 & 환기",
             [
-                "욕실은 눈에 보이지 않는 기초 방수와 배관 구배가 장기 내구성을 좌우합니다. 철거 후 1·2차 도막방수를 충분히 양생하고 담수 테스트로 누수 가능성을 사전에 차단했습니다.",
-                "벽과 바닥에는 600각 포세린 타일을 적용해 줄눈 면적을 줄이고 호텔식 공간감을 살렸으며, 코너 구간은 정밀한 마감으로 이음새를 최소화했습니다.",
-                "위생도기는 관리가 편한 아메리칸스탠다드 치마형 양변기와 반다리 세면대를 배치하고, 천장에는 힘펠 휴젠뜨 복합환풍기를 연동해 제습·온풍·환기 성능을 강화했습니다.",
-                "발코니와 외벽 접합부는 결로와 곰팡이 발생을 줄이기 위해 단열 보강 및 세라믹 탄성코트로 마무리하고, 창호 틈새 기밀 테이프와 외부 코킹을 꼼꼼히 점검했습니다.",
-                "거주 중이거나 구축 환경에서 자주 놓치는 분전반 회로 점검과 인덕션 단독 배선까지 전기 공정 단계에서 함께 정리해 안전성을 확보했습니다.",
+                "욕실은 보이지 않는 방수와 배수 구배가 오래 쓰는 집의 기본입니다. 철거 후 1·2차 도막방수를 충분히 양생하고 꼼꼼히 확인했습니다.",
+                "벽과 바닥은 600각 포세린 타일로 시공해 줄눈을 줄이고 청소하기 편한 호텔식 무드로 마무리했어요.",
+                "코너 부분은 45도 졸리컷으로 날렵하게 맞춰 플라스틱 코너비드 없이 깔끔한 선을 살렸습니다.",
+                "위생도기는 관리가 수월한 아메리칸스탠다드 치마형 양변기와 세면대를 넣고, 천장에는 힘펠 휴젠뜨 복합환풍기를 연동했습니다.",
+                "발코니 외벽 구간은 결로와 곰팡이 걱정을 줄이도록 단열 보강과 세라믹 탄성코트, 창호 기밀 마감까지 함께 챙겨드렸습니다.",
             ],
-            ["욕실 1·2차 방수 도포 및 양생 점검 사진", "600각 포세린 타일 코너 정밀 마감 컷", "아메리칸스탠다드 도기 및 무광 수전 디테일", "천장 힘펠 휴젠뜨 복합환풍기 및 간접등 컷", "발코니 결로 방지 탄성코트·창호 기밀 마감 사진"],
+            ["욕실 1·2차 방수 도포 및 양생 점검 사진", "600각 포세린 타일 졸리컷 코너 마감 컷", "아메리칸스탠다드 도기 및 무광 수전 디테일", "천장 힘펠 휴젠뜨 복합환풍기 및 간접등 컷", "발코니 결로 방지 탄성코트·창호 기밀 마감 사진"],
         ),
         (
-            "5. 준공 전 합동 검수 체크리스트와 실무 팁",
+            "│안방·작은방 수납 & 입주 전 합동 검수",
             [
-                "모든 마감 공정이 끝난 뒤에는 입주 청소 전후로 두 차례에 걸쳐 도어 개폐 간섭, 실리콘 마감선, 조명 점등 회로, 수전 수압 및 배수 속도를 체크리스트로 확인합니다.",
-                "인테리어 공사를 준비하실 때는 단순히 평당 단가만 비교하기보다 1층 건자재 직영 공급 여부, 정품 자재 스펙 명시 여부, 공사 중 일일 사진 공유 체계를 함께 확인하시는 것이 안전합니다.",
-                "특히 도배·필름·마루·창호처럼 서로 맞물리는 공정은 공정 순서와 현장 실측 오차 관리가 완성도를 결정하므로, 착공 전 2층 쇼룸에서 실물 샘플과 도면을 동시에 확정하는 방식을 권장합니다.",
-                "이번 현장 역시 사전 실측 기준과 3D 시안을 그대로 구현해 입주 후 별도 보수 없이 바로 쾌적하게 생활하실 수 있도록 인도해 드렸습니다.",
-                "시공 과정에서 궁금하신 자재 스펙이나 공정별 참고 예산은 홈페이지 1분 셀프 견적기 또는 사상구 2층 쇼룸 상담을 통해 투명하게 안내받으실 수 있습니다.",
+                "안방과 작은방에는 자투리 공간 없이 천장까지 딱 맞는 맞춤 붙박이장을 넣어 계절 옷과 이불 수납을 넉넉하게 확보했습니다.",
+                "모든 공정이 끝난 뒤에는 입주 청소 전후로 도어 개폐 간섭, 실리콘 라인, 조명 회로, 수압과 배수까지 체크리스트로 하나하나 점검했어요.",
+                "인테리어를 준비하실 때는 평당 가격만 보시기보다 1층 건자재 직영 공급 여부와 정품 자재 스펙, 공사 후 A/S까지 함께 확인하시는 게 안전합니다.",
+                "사전 실측과 2층 쇼룸 샘플 조합 그대로 현장에 구현되어 고객님께서도 입주 날 정말 만족해하셨던 현장입니다.",
+                "시공 문의 및 견적 상담은 아래 네이버 톡톡, 카카오톡 또는 대표전화로 편하게 남겨주시면 순차적으로 자세히 안내해 드리겠습니다!",
             ],
-            ["안방 붙박이장·화장대 맞춤 수납 완공 컷", "아이방·서재 조명 및 벽지 톤 마감 사진", "문선·걸레받이·실리콘 최종 검수 클로즈업", "거실·주방 전체 완공 와이드 앵글 컷", "입주 전 최종 점검 완료 후 현장 마무리 컷"],
+            ["안방 붙박이장·화장대 맞춤 수납 완공 컷", "작은방·아이방 조명 및 벽지 톤 마감 사진", "문선·걸레받이·실리콘 최종 검수 클로즈업", "거실·주방 전체 완공 와이드 앵글 컷", "입주 전 최종 점검 완료 후 현장 마무리 컷"],
         ),
     ]
 
     marker_idx = 0
-    blocks: List[str] = []
+    blocks: List[str] = list(header_blocks)
     for sec_title, paras, marker_hints in sections:
-        blocks.append(f"## {sec_title}")
+        blocks.append("Woojin design Interior")
+        blocks.append(sec_title)
         for i, p in enumerate(paras):
             blocks.append(p)
             if marker_idx < target_markers:
@@ -322,6 +348,8 @@ def generate_blog_draft(
     field_notes: str = "",
     photo_count: int = 25,
     signature_variant: str = "auto",
+    style_mode: str = "woojin_exact",
+    reference_log_no: str = "",
     analyzer: Any = None,
     client_factory: Optional[Callable[[str], Any]] = None,
     http_post: Optional[Callable[..., Any]] = None,
@@ -333,27 +361,30 @@ def generate_blog_draft(
     if not kw_list:
         kw_list = [f"{ctx['region']} 인테리어", f"{ctx['pyeong']} 리모델링", "우진토탈하우징"]
 
+    eff_style_mode = (style_mode or "woojin_exact").strip()
+    is_exact = eff_style_mode != "report_standard"
     style_dna = _load_style_dna_summary()
     post_cat = _classify_post_category(ctx["topic"], f"{ctx['summary']} {ctx['fieldNotes']}")
     dynamic_style_block = build_dynamic_style_prompt_block(
         category=post_cat,
-        style_mode="woojin_top49",
+        style_mode=eff_style_mode,
         channel="blog",
+        reference_log_no=reference_log_no or "",
     )
     target_markers = max(20, min(30, int(photo_count or 25)))
 
     system_instruction = (
         f"{WOOJIN_BRAND_SYSTEM_CONTEXT}\n\n"
         f"{dynamic_style_block}\n\n"
-        "[네이버 블로그 풀 초안 작성 규칙 — 우진 인기글 49편 문체 + 모바일 가독성 + GEO]\n"
-        "1) title_candidates: 네이버 검색 최적화 제목 3안 (질문형/비용·기준형 우선, 상업어 0건, 핵심 키워드 앞배치, 45자 이내).\n"
-        f"2) body: 공백 제외 2,400~3,400자 분량. 자연스러운 한국어 건축·현장 표현(무몰딩, 600각 포세린 타일, 9mm 슬림 문선 등 — 어색한 영문 직역 금지)으로 작성.\n"
-        f"   - 반드시 1~2문장마다 빈 줄(\\n\\n)을 넣어 모바일에서 한눈에 읽히게 구성하세요.\n"
-        f"   - 소제목(4~6개)과 [사진 삽입 가이드: ...] 마커 {target_markers}곳은 반드시 앞뒤로 빈 줄(\\n\\n)을 두고 독립 줄로 배치하세요.\n"
-        "   - 도입부(고객 고민·현장 조건) -> 공간·공정별 소제목 4~6개 -> 현장 실무 팁 순서로 작성하세요.\n"
-        "3) 본문에는 외부 URL을 임의로 넣지 마세요(시스템이 하단 서명과 공식 홈페이지 딥링크 1개를 정확히 붙입니다).\n"
+        "[네이버 블로그 풀 초안 작성 규칙 — 우진 인기글 49편 실제 양식 100% 복제 + 모바일 가독성]\n"
+        "1) title_candidates: 네이버 검색 최적화 제목 3안 (우진 인기글 패턴: `[단지 평형 인테리어] 핵심 자재·공법` 또는 `지역 단지 평형 | 핵심 포인트`, 상업어 0건, 45자 이내).\n"
+        f"2) body: 공백 제외 2,400~3,400자 분량. 절대 딱딱한 보고서(`## 1.`, `## 2.`, `**굵게**`, AI 상투어)로 쓰지 말고 위 [필수 5단 우진 블로그 실제 양식]을 정확히 따르세요:\n"
+        "   - 상단 4줄 헤더(`Woojin design Interior` 포함) → `안녕하세요! 우진디자인입니다.` → 고객 고민·현장 스토리 → `※ 구체적인 시공 금액은 네이버 톡톡 또는\\n댓글을 남겨주시면 개별적으로 답변드리겠습니다.` → `▶개요:` 스펙 박스\n"
+        f"   - 본문 4~6개 공간 섹션마다 `Woojin design Interior` + `│공간명` 소제목을 넣고, 1문장~1.5문장(35~75자)마다 빈 줄(\\n\\n)로 끊어 실제 네이버 모바일 블로그 호흡을 그대로 재현하세요.\n"
+        f"   - `[사진 삽입 가이드 01: ...]` 마커 {target_markers}곳을 각 설명 흐름 사이에 자연스럽게 독립 줄로 배치하세요.\n"
+        "3) 본문에는 외부 URL과 구 '동래점 쇼룸'을 절대 넣지 마세요(시스템이 하단 사상구 서명과 공식 홈페이지 딥링크 1개를 정확히 붙입니다).\n"
         "4) tags: 가변 해시태그 7~8개 (# 제외, 7대 오타 0건).\n"
-        "5) 기존 우진 블로그·홈페이지 문장을 그대로 복붙하지 말고 우진 49편 인기글의 따뜻한 실무자 말투로 독창적으로 작성하세요."
+        "5) 샘플의 기존 현장 사실·문장은 절대 복붙하지 말고, 양식·호흡·어투·구분선 패턴만 똑같이 모방해 새 현장 내용으로 창작하세요."
     )
 
     def _run_gemini_once(extra_feedback: str = ""):
@@ -400,7 +431,9 @@ def generate_blog_draft(
                 ]
                 titles = titles[:3]
             raw_body, _ = _enforce_woojin_post_clean(p_obj.body, rules)
-            raw_body = _format_blog_mobile_spacing(raw_body)
+            # Remove AI textbook clichés deterministically before spacing
+            raw_body = humanize_text_local(raw_body, channel="blog")
+            raw_body = _format_blog_mobile_spacing(raw_body, woojin_exact=is_exact)
             # Ensure signature + exact 1 deep link
             body_clean = _strip_single_deep_link(f"{raw_body}\n\n---\n{BLOG_SIGNATURES[sig_variant]}", ctx["deepLink"])
             tags = _clean_tags(p_obj.tags, max_count=8, forbid_shorts=True, rules=rules)
@@ -409,9 +442,9 @@ def generate_blog_draft(
                 tags = _clean_tags(tags + defaults, max_count=8, forbid_shorts=True, rules=rules)
         else:
             titles = [
-                f"{ctx['region']} {ctx['pyeong']} {ctx['topic']} 실준공 정리"[:45],
-                f"[{ctx['region']}] {ctx['topic']} 자재 스펙과 마감 기준"[:45],
-                f"{ctx['pyeong']} {ctx['topic']} 실측·3D 설계 시공 후기"[:45],
+                f"[{ctx['topic']} 인테리어] {ctx['region']} {ctx['pyeong']} 시공 후기"[:45],
+                f"{ctx['region']} {ctx['pyeong']} {ctx['topic']} | 자재 스펙과 마감 정리"[:45],
+                f"{ctx['pyeong']} {ctx['topic']} 실측·3D 설계 리모델링 후기"[:45],
             ]
             body_clean, _ = _enforce_woojin_post_clean(
                 _build_local_blog_body(ctx, kw_list, target_markers, sig_variant),
@@ -431,6 +464,7 @@ def generate_blog_draft(
             target_keyword=kw_list[0] if kw_list else "",
         )
         gate = validate_channel_quality("blog", body_clean, title=titles[0], rules=rules)
+        style_match = compute_woojin_style_match_score(body_clean)
         chars_no_space = len(re.sub(r"\s+", "", body_clean))
         sim = stage1.get("similarity") or {}
         quality_report = {
@@ -447,22 +481,28 @@ def generate_blog_draft(
             "aiSlop": gate["aiSlop"],
             "penalties": stage1.get("penalties", []),
             "passed": gate["passed"],
+            "styleMatch": style_match,
         }
         return titles, body_clean, tags, quality_report
 
     titles, body_clean, tags, quality_report = _finalize_blog(parsed)
 
-    # Max 1 automatic rewrite in Gemini live mode when similarity or banned terms fail
+    # Max 1 automatic rewrite in live mode when similarity, banned terms, OR Woojin blog style match fail
+    sm = quality_report.get("styleMatch") or {}
     if mode == "gemini_live" and (
         quality_report["maxInternalSimPct"] >= 35.0
         or quality_report["maxHomepageSimPct"] >= 20.0
         or not quality_report["passed"]
+        or (is_exact and int(sm.get("score", 100)) < 68)
     ):
         rewrite_attempted = True
+        missing_style = ", ".join(sm.get("missing") or [])
         feedback = (
             f"1차 생성 원고 검증 결과 재작성 필요: 내부 유사도 {quality_report['maxInternalSimPct']}%(기준 <35%), "
-            f"홈페이지 유사도 {quality_report['maxHomepageSimPct']}%(기준 <20%), 금지어/오타={quality_report['bannedDefensive'] + quality_report['bannedCommercial']}. "
-            "기존 문구 표현을 완전히 새로운 실무 관찰 문장으로 고쳐 다시 작성하세요."
+            f"홈페이지 유사도 {quality_report['maxHomepageSimPct']}%(기준 <20%), "
+            f"금지어/오타={quality_report['bannedDefensive'] + quality_report['bannedCommercial']}, "
+            f"우진 블로그 양식 일치점수={sm.get('score', 0)}/100 (누락 항목: {missing_style or '없음'}). "
+            "누락된 우진 블로그 양식(상단 Woojin design Interior 헤더, 안녕하세요! 우진디자인입니다., ※ 구체적인 시공 금액 안내, ▶개요:, 짧은 1~2문장 모바일 줄바꿈, │소제목)을 모두 반영해 자연스러운 현장 실무자 말투로 다시 작성하세요."
         )
         parsed2, routing2 = _run_gemini_once(extra_feedback=feedback)
         if parsed2 is not None:
@@ -478,6 +518,8 @@ def generate_blog_draft(
         "channel": "blog",
         "project_slug": ctx["slug"],
         "signature_variant": sig_variant,
+        "style_mode": eff_style_mode,
+        "reference_log_no": reference_log_no or "",
         "rewrite_attempted": rewrite_attempted,
         "title_candidates": titles,
         "body": body_clean,
@@ -968,6 +1010,8 @@ def generate_multi_channel_draft(
     photo_count: int = 25,
     signature_variant: str = "auto",
     facebook_post_type: str = "case_story",
+    style_mode: str = "woojin_exact",
+    reference_log_no: str = "",
     client_factory: Optional[Callable[[str], Any]] = None,
     http_post: Optional[Callable[..., Any]] = None,
 ) -> Dict[str, Any]:
@@ -990,6 +1034,8 @@ def generate_multi_channel_draft(
                 field_notes=field_notes,
                 photo_count=photo_count,
                 signature_variant=signature_variant,
+                style_mode=style_mode,
+                reference_log_no=reference_log_no,
                 client_factory=client_factory,
                 http_post=http_post,
             )

@@ -1,0 +1,38 @@
+{
+  "generation": 1,
+  "updatedAt": "2026-12-31T15:30:37.004148+09:00",
+  "trigger": "manual",
+  "dnaVersion": "v4-exact",
+  "analyzedPostsCount": 49,
+  "performance": {
+    "totalPosts": 286,
+    "top20Count": 57,
+    "topAvgChars": 3082,
+    "topAvgImages": 34,
+    "winningTitlePatterns": [
+      "직관적 지역·단지·공종형",
+      "[단지·평형] 핵심 자재·공법형",
+      "고민해결·자재 비교 서술형"
+    ],
+    "winningKeywords": [
+      "욕실",
+      "주방",
+      "맞춤가구",
+      "명지",
+      "34평",
+      "리바트",
+      "구축",
+      "더룸",
+      "46평",
+      "33평"
+    ]
+  },
+  "feedback": {
+    "feedbackCount": 0,
+    "avoidPhrases": [],
+    "preferredPhrases": [],
+    "preferredAvgParaLen": 0.0,
+    "avgStyleScoreGain": 0.0
+  },
+  "summary": "세대 #1 학습 완료 — 인기글 49편 DNA 갱신 · 조회 상위20% 최적 3082자/34장 · 사용자 수정 피드백 0건(피할표현 0 · 선호표현 0)"
+}

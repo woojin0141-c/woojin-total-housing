@@ -1228,14 +1228,14 @@
             .slice(0, 4)
             .map(
               (p) =>
-                `<img src="${esc(p.public_image_url)}" alt="${esc(p.alt || rm.room)}" style="width:46px; height:46px; object-fit:cover; border:1px solid #e5e3dd;" loading="lazy" />`
+                `<img src="${safeUrl(p.public_image_url)}" alt="${hubEsc(p.alt || rm.room)}" style="width:46px; height:46px; object-fit:cover; border:1px solid #e5e3dd;" loading="lazy" />`
             )
             .join("");
           return `
             <label style="display:block; border:1px solid #e5e3dd; background:#ffffff; padding:10px; cursor:pointer;">
               <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
                 <span style="font-weight:700; font-size:13px;">
-                  <input type="checkbox" class="hub-room-chk" value="${esc(rm.room)}" ${checked} /> ${esc(rm.room)}
+                  <input type="checkbox" class="hub-room-chk" value="${hubEsc(rm.room)}" ${checked} /> ${hubEsc(rm.room)}
                 </span>
                 <span class="badge">${Number(rm.photoCount)}장</span>
               </div>

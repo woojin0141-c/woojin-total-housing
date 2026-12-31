@@ -432,7 +432,32 @@ def create_sns_scheduler(db_path: Optional[str] = None) -> BackgroundScheduler:
         max_instances=1,
         coalesce=True,
     )
+    sched.add_job(
+        job_daily_self_learning_cycle,
+        trigger="cron",
+        hour=3,
+        minute=30,
+        kwargs={"db_path": db_path},
+        id="daily_self_learning_cycle",
+        name="Daily Closed-Loop Self-Learning Style & Feedback Cycle (03:30 KST)",
+        replace_existing=True,
+        max_instances=1,
+        coalesce=True,
+    )
     return sched
+
+
+def job_daily_self_learning_cycle(db_path: Optional[str] = None) -> Dict[str, Any]:
+    """Daily 03:30 KST: re-learn blog style DNA, top-20% performance patterns, and user edit feedback."""
+    try:
+        from services.self_learning_engine import run_self_learning_cycle
+
+        res = run_self_learning_cycle(trigger="scheduled", db_path=db_path)
+        logger.info("[SNS Scheduler] daily self-learning cycle: %s", res.get("summary", ""))
+        return res
+    except Exception as exc:
+        logger.warning("[SNS Scheduler] daily self-learning cycle failed: %s", exc)
+        return {"ok": False, "error": str(exc)}
 
 
 def job_mirror_reports_to_drive() -> Dict[str, Any]:

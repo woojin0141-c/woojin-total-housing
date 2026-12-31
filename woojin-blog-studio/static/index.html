@@ -493,6 +493,28 @@
                         <option value="local_fallback">로컬 폴백 (무료 · 오프라인)</option>
                       </select>
                     </div>
+                    <div class="mb-12" style="padding:10px 12px; border:1px solid #181818; background:#f8f7f4;">
+                      <div class="flex-between" style="margin-bottom:6px; gap:6px;">
+                        <label class="field-label" style="margin:0;">📝 우리 블로그 양식 학습 · 모방 모드</label>
+                        <button type="button" class="btn btn-sm" id="btnAiStyleRelearn" onclick="runAiStyleRelearn()">🔄 49편 다시 학습</button>
+                      </div>
+                      <select id="aiStudioStyleMode" class="status-select" style="width:100%; margin-bottom:6px;">
+                        <option value="woojin_exact" selected>🎯 우진 인기글 49편 실제 양식 100% 복제 (추천: Woojin헤더·▶개요·짧은호흡)</option>
+                        <option value="benchmark_plus_woojin">📈 우진 양식 + 외부 상위권 참고글 구조 혼합</option>
+                        <option value="report_standard">📄 표준 건축 리포트형</option>
+                      </select>
+                      <select id="aiStudioRefPostSelect" class="status-select" style="width:100%; font-size:12px;">
+                        <option value="">-- 자동 매칭 (주제와 같은 카테고리 우진 1위 글 자동 모방) --</option>
+                      </select>
+                      <div id="aiStudioStyleDnaMeta" class="text-muted" style="font-size:11px; margin-top:4px;">우진 인기글 49편 양식 DNA 불러오는 중...</div>
+                      <div style="margin-top:8px; padding-top:8px; border-top:1px solid #e5e3dd;">
+                        <div class="flex-between" style="gap:6px; flex-wrap:wrap;">
+                          <span style="font-size:12px; font-weight:700;">🧠 자기학습 엔진 (매일 03:30 + 수정 즉시 학습)</span>
+                          <button type="button" class="btn btn-sm" id="btnAiSelfLearnRun" onclick="runAiSelfLearningCycle()">🧠 지금 자기학습</button>
+                        </div>
+                        <div id="aiSelfLearningMeta" class="text-muted" style="font-size:11px; margin-top:4px;">자기학습 상태 조회 중...</div>
+                      </div>
+                    </div>
                     <div class="mb-12">
                       <label class="field-label">홈페이지 시공 현장 선택 (미작성 현장 우선 표시)</label>
                       <select id="aiStudioProjectSelect" class="status-select" style="width:100%;" onchange="onAiStudioProjectChanged()">
@@ -560,8 +582,31 @@
                           <option value="material_detail">자재·공법 디테일 컷</option>
                           <option value="before_after_mood">신축·구축 공간 분위기</option>
                         </select>
+                        <input id="aiStudioCustomImagePrompt" type="text" placeholder="원하는 AI 컷 직접 지시 (선택: 예) 햇살 드는 무몰딩 거실, 올리브 화분" style="grid-column:1 / -1; font-size:12px;" />
                       </div>
                       <div class="text-muted" style="font-size:11px; margin-top:4px;">실제 시공 사례는 실사 사진 권장 · 자유 주제/가이드 글에는 'AI 참고 시안' 안내와 함께 활용하세요.</div>
+                    </div>
+                    <div class="mb-12" style="padding:10px 12px; border:1px solid #181818; background:#ffffff;">
+                      <div class="flex-between" style="margin-bottom:6px; gap:6px; flex-wrap:wrap;">
+                        <strong style="font-size:13px;">✨ 기존 실사 사진 → AI 요소 추가 &amp; 해시값 변경</strong>
+                        <span class="text-muted" style="font-size:11px;">네이버 중복사진 회피 (SHA-256·pHash·EXIF 리셋)</span>
+                      </div>
+                      <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-bottom:6px;">
+                        <select id="aiRemixPresetSelect" style="font-size:12px;">
+                          <option value="plants_staging" selected>🌿 식물·화병·미니멀 오브제 추가</option>
+                          <option value="warm_lighting">💡 간접조명·따뜻한 채광 강화</option>
+                          <option value="furniture_styling">🛋️ 모던 가구·러그·커튼 홈스타일링</option>
+                          <option value="clean_declutter">🧹 현장 공구·전선·잡동사니 정리</option>
+                          <option value="hash_only_pro">🔐 실사 100% 유지 + 해시값만 변경 (즉시·무료)</option>
+                          <option value="custom">✏️ 직접 지시 (아래 입력칸)</option>
+                        </select>
+                        <input id="aiRemixFileInput" type="file" accept="image/*" style="font-size:11px;" />
+                      </div>
+                      <input id="aiRemixCustomInput" type="text" placeholder="추가·수정할 AI 요소 직접 입력 (예: 창가에 화이트 쉬폰 커튼과 작은 화분 자연스럽게 추가)" style="width:100%; font-size:12px; margin-bottom:6px;" />
+                      <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                        <button type="button" class="btn btn-primary btn-sm" id="btnAiRemixUpload" onclick="runAiRemixUploadedPhoto()">✨ 업로드 사진 AI 요소 추가 + 해시 변경</button>
+                        <button type="button" class="btn btn-sm" onclick="runAiMatchDrivePhotos(false)">📂 드라이브 실사 불러와서 변환</button>
+                      </div>
                     </div>
                     <!-- 실시간 채널별 발행 한도 · 스케줄 현황 & 자동 제외/내일 예약 설정 -->
                     <div id="aiStudioLiveScheduleBar" class="mb-12" style="padding:10px 12px; border:1px solid #d4d4d8; background:#f8fafc;">
@@ -966,6 +1011,10 @@
                         <span id="liveBodyCounter" class="text-muted">본문 0자</span>
                       </div>
                       <textarea id="draftBody" rows="19" placeholder="여기에 네이버 블로그에 올릴 글을 복사해서 붙여넣으세요..."></textarea>
+                    </div>
+                    <div class="mb-12">
+                      <label class="field-label">⑥ 해시태그 (선택 · 7~8개 추천)</label>
+                      <input id="draftTags" type="text" placeholder="예: #부산인테리어 #사상구인테리어 #우진토탈하우징" />
                     </div>
                     <div class="flex-between">
                       <span id="analyzerCorpusNote" class="text-muted">기존 블로그 글 + 공식 홈페이지와 겹침 여부 자동 비교</span>
@@ -2306,10 +2355,10 @@
   <script src="/static/sns_tabs.js?v=5.0.1"></script>
   <script src="/static/shorts_tab.js?v=5.0.0"></script>
   <script src="/static/studio_3d_tab.js?v=5.0.1"></script>
-  <script src="/static/ai_writing_studio.js?v=5.1.3"></script>
+  <script src="/static/ai_writing_studio.js?v=5.3.0"></script>
   <script src="/static/control_center.js?v=5.0.1"></script>
   <script src="/static/wizard_panel.js?v=5.1.4"></script>
-  <script src="/static/oneclick_hub.js?v=5.1.3"></script>
+  <script src="/static/oneclick_hub.js?v=5.2.0"></script>
   <script src="/static/v5_simple_mode.js?v=5.1.6"></script>
 </body>
 </html>

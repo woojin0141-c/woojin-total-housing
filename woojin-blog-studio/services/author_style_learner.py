@@ -127,16 +127,49 @@ def _split_sentences(text: str) -> List[str]:
 
 
 def _classify_post_category(title: str, body: str) -> str:
-    hay = f"{title} {body[:400]}".lower()
-    if any(k in hay for k in ("관공서", "수의계약", "보닥필름", "자재", "도소매", "방염", "준불연", "아트센터", "한국선급", "품질관리원")):
+    t_low = str(title or "").lower()
+    hay = f"{title} {body[:350]}".lower()
+    # 1. Public / commercial / material wholesale (strictly title-first or explicit institutional cues)
+    if any(k in t_low for k in ("관공서", "수의계약", "도소매", "총판", "방염", "준불연", "아트센터", "미술관", "한국선급", "품질관리원", "회의실", "보닥월", "타일카펫")) or any(
+        k in hay for k in ("관공서", "수의계약", "낙동아트센터", "현대미술관", "한국선급", "품질관리원")
+    ):
         return "public_material"
-    if any(k in hay for k in ("아이방", "자녀방", "더룸", "공부방", "학생방", "서재")):
+    # 2. Kids / student room & The Room custom furniture
+    if any(k in t_low for k in ("아이방", "자녀방", "더룸", "공부방", "학생방", "여아방", "남아방", "여학생방", "남학생방")):
         return "kids_room"
-    if any(k in hay for k in ("신축", "입주", "무옵션", "리오몬트", "에코델타", "디아이엘", "다운2")):
+    # 3. Brand-new move-in apartment (do NOT misclassify 15~30yr 구축 posts that mention "2010년 입주")
+    is_old_apt = any(k in hay for k in ("구축", "년 차", "년차", "199", "200")) and not any(
+        k in t_low for k in ("신축", "무옵션", "입주박람회", "사전점검", "리오몬트", "에코델타", "디아이엘", "우미린")
+    )
+    if not is_old_apt and any(k in t_low for k in ("신축", "무옵션", "입주인테리어", "입주 인테리어", "리오몬트", "에코델타", "디아이엘", "다운2", "우미린")):
         return "new_movein"
-    if any(k in hay for k in ("욕실", "화장실", "부분", "주방만", "싱크대", "도배", "장판", "거주 중")):
+    # 4. Bathroom / partial remodeling
+    if any(k in t_low for k in ("욕실", "화장실", "부분", "주방만", "싱크대", "도배", "장판", "거주 중", "돌마루", "아르톤", "에디톤")):
         return "bathroom_partial"
     return "all_remodeling"
+
+
+def _extract_middle_excerpt(paras: List[str], min_chars: int = 380, max_chars: int = 580) -> str:
+    """Extract a representative mid-body section (space heading + short-line real craft explanation)."""
+    if len(paras) < 18:
+        return ""
+    # Skip intro (first ~20%) and footer/hashtags (last ~20%)
+    start = max(12, len(paras) // 4)
+    end = max(start + 12, int(len(paras) * 0.75))
+    mid_slice = [
+        p for p in paras[start:end]
+        if p and not p.startswith("#") and "동래점" not in p and "http" not in p
+    ]
+    if not mid_slice:
+        return ""
+    # Prefer starting right at a brand divider or short space heading
+    anchor = 0
+    for i, p in enumerate(mid_slice[:15]):
+        if "woojin" in p.lower() or (len(p) <= 28 and any(sp in p for sp in ("현관", "거실", "주방", "욕실", "안방", "작은방", "드레스룸", "시공전", "시공후"))):
+            anchor = i
+            break
+    joined = "\n\n".join(mid_slice[anchor : anchor + 18])
+    return _excerpt_body(joined, min_chars=min_chars, max_chars=max_chars)
 
 
 def _excerpt_body(body: str, min_chars: int = 400, max_chars: int = 580) -> str:
@@ -235,6 +268,11 @@ def learn_author_style_from_db(
     space_sequences: Counter[str] = Counter()
     expr_counter: Counter[str] = Counter()
     hashtag_counter: Counter[str] = Counter()
+    brand_divider_posts = 0
+    overview_box_posts = 0
+    quote_notice_posts = 0
+    before_after_posts = 0
+    section_subheadings: List[str] = []
 
     few_shot_pool: Dict[str, List[Dict[str, Any]]] = {
         "all_remodeling": [],
@@ -250,6 +288,16 @@ def learn_author_style_from_db(
         paras = _extract_true_paragraphs(body, str(r["paragraphs_json"] or ""))
         if not paras:
             continue
+
+        low_body = body.lower()
+        if "woojin design interior" in low_body:
+            brand_divider_posts += 1
+        if "▶개요" in body or "▶overview" in low_body or "공급 면적" in body or "주거 유형" in body:
+            overview_box_posts += 1
+        if "네이버 톡톡" in body and ("시공 금액" in body or "견적 금액" in body or "시공금액" in body):
+            quote_notice_posts += 1
+        if "시공전" in body or "시공 전" in body or "비포" in body:
+            before_after_posts += 1
 
         # Title structure pattern
         if title.startswith("["):
@@ -269,16 +317,22 @@ def learn_author_style_from_db(
         if len(seq) >= 2:
             space_sequences[" → ".join(seq[:6])] += 1
 
-        # Hashtags frequency
+        # Hashtags frequency (both hashtags_json AND inline #tags in body/paragraphs)
+        found_tags_this_post: set[str] = set()
         try:
             htags = json.loads(str(r["hashtags_json"] or "[]"))
             if isinstance(htags, list):
                 for ht in htags:
                     hclean = str(ht).strip().lstrip("#")
                     if hclean:
-                        hashtag_counter[hclean] += 1
+                        found_tags_this_post.add(hclean)
         except Exception:
             pass
+        for ht in re.findall(r"#([0-9A-Za-z가-힣_]{2,24})", body):
+            if ht and "동래" not in ht:
+                found_tags_this_post.add(ht.strip())
+        for ht in found_tags_this_post:
+            hashtag_counter[ht] += 1
 
         for idx, p in enumerate(paras):
             plen = len(p)
@@ -302,19 +356,22 @@ def learn_author_style_from_db(
                 elif _FORMAL_END_RE.search(s):
                     formal_cnt += 1
 
-        # Opening & closing excerpts
+        # Opening & closing excerpts (filter out legacy 동래점 & hashtag lines)
         for p in paras[:6]:
-            if len(p) >= 12 and "Woojin" not in p:
+            if len(p) >= 12 and "woojin" not in p.lower() and "동래점" not in p:
                 openings.append(p[:70])
                 break
-        for p in reversed(paras[-6:]):
-            if len(p) >= 12 and "http" not in p:
+        for p in reversed(paras[-10:]):
+            if len(p) >= 12 and "http" not in p and "동래점" not in p and not p.startswith("#") and "|" not in p:
                 closings.append(p[:80])
                 break
 
         for p in paras[2:-2]:
-            if 5 <= len(p) <= 36 and any(k in p for k in ("거실", "주방", "욕실", "현관", "안방", "작은방", "베란다", "창호", "필름", "가구", "조명")):
-                transitions.append(p)
+            if 4 <= len(p) <= 32 and not p.startswith(("#", "▼", "↓")) and "http" not in p and "동래점" not in p:
+                if any(k in p for k in ("거실", "주방", "욕실", "현관", "안방", "작은방", "베란다", "창호", "필름", "가구", "조명", "드레스룸", "시공전", "시공후")):
+                    transitions.append(p)
+                    if p.startswith(("│", "▶", "■")) or len(p) <= 22:
+                        section_subheadings.append(p)
 
         for expr in _FIELD_EXPR_CANDIDATES:
             c = body.count(expr)
@@ -323,19 +380,21 @@ def learn_author_style_from_db(
 
         cat = _classify_post_category(title, body)
         if len(few_shot_pool[cat]) < 3:
-            # Build clean paragraph-separated excerpt from real paragraphs_json
-            real_joined = "\n\n".join(paras[:18])
+            clean_paras = [p for p in paras if "동래점" not in p]
+            real_joined = "\n\n".join(clean_paras[:20])
+            mid_ex = _extract_middle_excerpt(clean_paras, min_chars=360, max_chars=560)
             few_shot_pool[cat].append(
                 {
                     "log_no": str(r["log_no"]),
                     "title": title,
                     "views": int(r["monthly_views_latest"] or 0),
                     "is_locked": bool(r["is_locked"]),
-                    "excerpt": _excerpt_body(real_joined, min_chars=420, max_chars=620),
+                    "excerpt": _excerpt_body(real_joined, min_chars=420, max_chars=640),
+                    "middleExcerpt": mid_ex,
                 }
             )
 
-    # Secondary corpus-wide vocabulary & category backfill across ALL 286 posts
+    # Secondary corpus-wide vocabulary & category backfill across ALL posts
     corpus_expr_counter: Counter[str] = Counter(expr_counter)
     for r in rows[len(sample_rows) :]:
         title = str(r["title"] or "").strip()
@@ -346,20 +405,22 @@ def learn_author_style_from_db(
                 corpus_expr_counter[expr] += c
         cat = _classify_post_category(title, body)
         if len(few_shot_pool[cat]) < 2 and len(body) > 250:
-            paras = _extract_true_paragraphs(body, str(r["paragraphs_json"] or ""))
+            paras = [p for p in _extract_true_paragraphs(body, str(r["paragraphs_json"] or "")) if "동래점" not in p]
             few_shot_pool[cat].append(
                 {
                     "log_no": str(r["log_no"]),
                     "title": title,
                     "views": int(r["monthly_views_latest"] or 0),
                     "is_locked": bool(r["is_locked"]),
-                    "excerpt": _excerpt_body("\n\n".join(paras[:18]), min_chars=400, max_chars=600),
+                    "excerpt": _excerpt_body("\n\n".join(paras[:20]), min_chars=400, max_chars=620),
+                    "middleExcerpt": _extract_middle_excerpt(paras, min_chars=340, max_chars=520),
                 }
             )
 
     total_endings = max(1, colloquial_cnt + formal_cnt)
+    n_smp = max(1, len(sample_rows))
     dna: Dict[str, Any] = {
-        "version": "v3-deep",
+        "version": "v4-exact",
         "generatedAt": datetime.now(KST).isoformat(),
         "analyzedPostsCount": len(sample_rows),
         "totalCorpusPostsCount": len(rows),
@@ -370,14 +431,25 @@ def learn_author_style_from_db(
             "avgParagraphsPerPost": round(sum(para_counts_per_post) / max(1, len(para_counts_per_post)), 1),
             "avgSentencesPerParagraph": round(sum(para_sent_counts) / max(1, len(para_sent_counts)), 2),
             "shortPunchLinePct": round(100.0 * short_punch_cnt / max(1, total_para_cnt), 1),
-            "questionHookPct": round(100.0 * question_hook_cnt / max(1, len(sample_rows)), 1),
+            "questionHookPct": round(100.0 * question_hook_cnt / n_smp, 1),
             "colloquialEndingPct": round(100.0 * colloquial_cnt / total_endings, 1),
             "formalEndingPct": round(100.0 * formal_cnt / total_endings, 1),
             "dominantTone": "구어체(~해요/~어요)" if colloquial_cnt >= formal_cnt else "정중·친근 실무체(~합니다/~습니다 + ~죠/~거든요 혼합)",
         },
+        "formatSignature": {
+            "brandDividerPct": round(100.0 * brand_divider_posts / n_smp, 1),
+            "overviewBoxPct": round(100.0 * overview_box_posts / n_smp, 1),
+            "quoteNoticePct": round(100.0 * quote_notice_posts / n_smp, 1),
+            "beforeAfterPct": round(100.0 * before_after_posts / n_smp, 1),
+            "canonicalDivider": "Woojin design Interior",
+            "canonicalGreeting": "안녕하세요! 우진디자인입니다.",
+            "canonicalQuoteNotice": "※ 구체적인 시공 금액은 네이버 톡톡 또는\n댓글을 남겨주시면 개별적으로 답변드리겠습니다.",
+            "canonicalOverviewHeader": "▶개요:",
+        },
         "titlePatterns": [k for k, _ in Counter(title_patterns).most_common(4)],
         "greetingFormulas": [k for k, _ in Counter(greeting_formulas).most_common(6)],
         "spaceProgressionFlows": [k for k, _ in space_sequences.most_common(5)],
+        "sectionSubheadings": [k for k, _ in Counter(section_subheadings).most_common(12)],
         "topOpeningPatterns": [k for k, _ in Counter(openings).most_common(6)],
         "topTransitionPhrases": [k for k, _ in Counter(transitions).most_common(12)],
         "topFieldExpressions": [k for k, _ in corpus_expr_counter.most_common(20)],
@@ -661,36 +733,184 @@ def humanize_text_local(text: str, channel: str = "facebook") -> str:
     return format_sns_paragraphs_and_nap(s, channel=channel)
 
 
+def list_reference_style_posts(limit: int = 30, db_path: Optional[str] = None) -> List[Dict[str, Any]]:
+    """Return top locked Woojin blog posts so users can pick a specific post's exact format to mimic."""
+    conn = get_conn(db_path)
+    try:
+        rows = conn.execute(
+            """
+            SELECT log_no, title, COALESCE(monthly_views_latest, 0) AS views,
+                   COALESCE(image_count, 0) AS image_count, is_locked, substr(COALESCE(body_text,''), 1, 300) AS head
+            FROM posts
+            WHERE length(COALESCE(body_text, '')) > 300
+            ORDER BY is_locked DESC, COALESCE(monthly_views_latest, 0) DESC, log_no DESC
+            LIMIT ?
+            """,
+            (max(5, min(int(limit or 30), 60)),),
+        ).fetchall()
+    finally:
+        conn.close()
+    out: List[Dict[str, Any]] = []
+    for r in rows:
+        title = str(r["title"] or "").strip()
+        cat = _classify_post_category(title, str(r["head"] or ""))
+        out.append({
+            "logNo": str(r["log_no"]),
+            "title": title,
+            "views": int(r["views"] or 0),
+            "imageCount": int(r["image_count"] or 0),
+            "isLocked": bool(r["is_locked"]),
+            "category": cat,
+        })
+    return out
+
+
+def load_reference_post_style_excerpt(log_no: str, db_path: Optional[str] = None) -> Optional[Dict[str, Any]]:
+    """Load intro + middle real excerpts of a specific Woojin blog post (read-only)."""
+    if not str(log_no or "").strip():
+        return None
+    conn = get_conn(db_path)
+    try:
+        cols = {r[1] for r in conn.execute("PRAGMA table_info(posts)").fetchall()}
+        sel_p = "paragraphs_json" if "paragraphs_json" in cols else "'' AS paragraphs_json"
+        row = conn.execute(
+            f"SELECT log_no, title, body_text, {sel_p}, COALESCE(monthly_views_latest,0) AS views FROM posts WHERE log_no = ?",
+            (str(log_no).strip(),),
+        ).fetchone()
+    finally:
+        conn.close()
+    if not row:
+        return None
+    paras = [p for p in _extract_true_paragraphs(str(row["body_text"] or ""), str(row["paragraphs_json"] or "")) if "동래점" not in p]
+    return {
+        "log_no": str(row["log_no"]),
+        "title": str(row["title"] or "").strip(),
+        "views": int(row["views"] or 0),
+        "excerpt": _excerpt_body("\n\n".join(paras[:22]), min_chars=460, max_chars=700),
+        "middleExcerpt": _extract_middle_excerpt(paras, min_chars=380, max_chars=600),
+    }
+
+
+def compute_woojin_style_match_score(text: str, dna: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+    """
+    Quantitatively measure how closely a generated blog draft matches Woojin's real 49-post blog format (0~100).
+    """
+    cleaned = preserve_newlines_clean(text)
+    if not cleaned:
+        return {"score": 0, "grade": "미충족", "matched": [], "missing": ["본문이 비어 있습니다"]}
+
+    d = dna or load_style_dna_v2()
+    low = cleaned.lower()
+    paras = [p.strip() for p in re.split(r"\n{2,}|\n", cleaned) if p.strip() and not p.strip().startswith(("![", "[사진"))]
+    short_paras = [p for p in paras if len(p) <= 65]
+    short_ratio = (len(short_paras) / max(1, len(paras))) * 100.0
+
+    ai_check = analyze_ai_smell_and_readability(cleaned, channel="blog")
+    field_exprs = d.get("topFieldExpressions") or _FIELD_EXPR_CANDIDATES[:15]
+    expr_hits = [e for e in field_exprs if e in cleaned]
+
+    checks = [
+        ("brand_divider", "Woojin design Interior 브랜드 구분선", "woojin design interior" in low, 16),
+        ("greeting", "우진 시그니처 인사말 (안녕하세요! 우진디자인/우진인테리어디자인)", any(g in cleaned for g in ("안녕하세요! 우진디자인", "안녕하세요, 우진디자인", "안녕하세요, 우진인테리어디자인", "안녕하세요! 우진인테리어디자인", "오늘 소개해 드릴 현장은")), 16),
+        ("quote_notice", "견적 안내 시그니처 문구 (네이버 톡톡/댓글 개별 안내)", ("네이버 톡톡" in cleaned or "댓글" in cleaned) and any(k in cleaned for k in ("시공 금액", "시공금액", "견적")), 12),
+        ("overview_box", "▶개요: 현장 스펙 요약 블록", any(k in cleaned for k in ("▶개요", "▶ 개요", "주거 유형", "공급 면적", "주요 공정")), 14),
+        ("short_rhythm", f"모바일 짧은 호흡 문단 비율({short_ratio:.0f}% >= 55%)", short_ratio >= 55.0, 14),
+        ("no_robotic_md", "딱딱한 마크다운 보고서(## 1.) 미사용", not bool(re.search(r"^##\s*\d+\.", cleaned, re.MULTILINE)), 10),
+        ("field_vocab", f"우진 실제 자재·공법 어휘 3개 이상 ({len(expr_hits)}개)", len(expr_hits) >= 3, 10),
+        ("zero_ai_smell", f"AI 교과서 상투어 0건 ({ai_check['clicheCount']}건)", ai_check["clicheCount"] == 0, 8),
+    ]
+
+    score = sum(pts for _, _, ok, pts in checks if ok)
+    matched = [label for _, label, ok, _ in checks if ok]
+    missing = [label for _, label, ok, _ in checks if not ok]
+    grade = "🟢 우진 양식 완벽 일치" if score >= 82 else ("🟡 우진 양식 부분 일치" if score >= 60 else "🔴 AI 보고서체 교정 필요")
+    return {
+        "score": int(score),
+        "grade": grade,
+        "shortParagraphRatioPct": round(short_ratio, 1),
+        "fieldVocabCount": len(expr_hits),
+        "aiSmellScore": ai_check["aiSmellScore"],
+        "aiClichesFound": ai_check["clichesFound"],
+        "matched": matched,
+        "missing": missing,
+    }
+
+
 def build_dynamic_style_prompt_block(
     *,
     category: str = "all_remodeling",
-    style_mode: str = "woojin_top49",
+    style_mode: str = "woojin_exact",
     channel: str = "facebook",
+    reference_log_no: str = "",
     dna_path: Optional[Path] = None,
 ) -> str:
     """
-    Build a concrete Few-Shot + quantitative style instruction block injected into LLM prompts.
+    Build a concrete Few-Shot + structural template instruction block injected into LLM prompts.
+    Separates Blog exact-template mode (`woojin_exact`) from SNS cadence cleanly.
     """
     dna = load_style_dna_v2(dna_path)
     m = dna.get("metrics") or {}
-    pool = (dna.get("fewShotPool") or {}).get(category) or (dna.get("fewShotPool") or {}).get("all_remodeling") or []
-    samples = pool[:2]
+    ch = (channel or "facebook").strip().lower()
 
-    lines: List[str] = [
-        "[우진 글쓴이 1위 블로그 49편 + 전체 286편 심층 실측 문체 DNA (필수 모방 규칙)]",
-        f"- 평균 문장 길이: {m.get('avgSentenceLength', 28)}자 / 평균 문단 길이: {m.get('avgCharsPerParagraph', 45)}자 / 짧은 펀치라인 비율: {m.get('shortPunchLinePct', 65)}%.",
-        f"- 종결어미 실제 비율: 정중 실무체(~합니다/~습니다) {m.get('formalEndingPct', 88)}% + 친근 구어체(~죠/~거든요/~해요) {m.get('colloquialEndingPct', 12)}%.",
-        f"- 실제 도입 인사말: {', '.join((dna.get('greetingFormulas') or ['안녕하세요! 우진디자인입니다.'])[:3])}",
-        f"- 실제 공간 전개 동선: {', '.join((dna.get('spaceProgressionFlows') or ['현관 → 거실 → 주방 → 욕실 → 방'])[:2])}",
-        f"- 자주 쓰는 현장 자재·공법 표현: {', '.join((dna.get('topFieldExpressions') or [])[:12]) or '현대리바트, 붙박이장, 디아망, 무몰딩, 600각 포세린'}.",
-        f"- [절대 금지 AI 교과서체 30종]: {', '.join(AI_SMELL_CLICHES[:15])} 등 번역투·AI 상투어 사용 금지.",
-        "- [줄바꿈 강제]: 문단 사이 반드시 빈 줄(\\n\\n)을 최소 2회 이상 넣고, 한 문단은 140자 이내로 끊으며, 하단 상호/위치/전화/영업시간은 `—` 구분선 아래 1줄씩 분리.",
-    ]
+    samples: List[Dict[str, Any]] = []
+    if reference_log_no:
+        ref = load_reference_post_style_excerpt(reference_log_no)
+        if ref:
+            samples.append(ref)
+    if not samples:
+        pool = (dna.get("fewShotPool") or {}).get(category) or (dna.get("fewShotPool") or {}).get("all_remodeling") or []
+        samples = pool[:2]
+
+    if ch in ("blog", "naver_blog"):
+        lines: List[str] = [
+            "[우진토탈하우징 실제 상위노출 블로그 49편 심층 학습 양식 — 반드시 이 구조·호흡·말투를 그대로 따르세요]",
+            f"- 실측 문단 호흡: 평균 문장 {m.get('avgSentenceLength', 28)}자 / 평균 문단 {m.get('avgCharsPerParagraph', 30)}자 / 짧은 펀치라인 비율 {m.get('shortPunchLinePct', 85)}% (네이버 모바일 블로그 특유의 1문장~1.5문장 짧은 줄바꿈!).",
+            f"- 실측 종결어미: 정중·친근 실무체(~합니다/~습니다 {m.get('formalEndingPct', 92)}% + ~죠/~거든요/~드릴게요! {m.get('colloquialEndingPct', 8)}% 자연 혼용).",
+            f"- 자주 쓰는 현장 자재·공법 어휘: {', '.join((dna.get('topFieldExpressions') or [])[:15]) or '현대리바트, 붙박이장, 디아망, 무몰딩, 600각 포세린, 9mm 문선, 보닥필름'}.",
+            "",
+            "[필수 5단 우진 블로그 실제 양식 — 딱딱한 `## 1. 현장 조건` 같은 보고서 마크다운 절대 금지!]",
+            "① 상단 브랜드 헤더 (딱 4줄, 각 줄 빈 줄 구분):",
+            "   [단지명/지역 + 평형 핵심 1줄]",
+            "   [핵심 컨셉/공종 서브 1줄]",
+            "   Woojin design Interior",
+            "   [지역 단지명 평형 핵심 키워드 1줄]",
+            "② 친근한 인사말 + 현장 스토리 도입:",
+            "   안녕하세요! 우진디자인입니다.",
+            "   오늘 소개해 드릴 현장은 [지역]에 위치한 [단지명/주제]입니다.",
+            "   (고객의 현실 고민·구조 제약·요청사항을 3~5개의 짧은 문단으로 공감 있게 풀고 '어떻게 달라졌는지 하나씩 보여드릴게요!'로 연결)",
+            "③ 견적 안내 고정 2줄 + 현장 개요 블록:",
+            "   ※ 구체적인 시공 금액은 네이버 톡톡 또는",
+            "   댓글을 남겨주시면 개별적으로 답변드리겠습니다.",
+            "   ",
+            "   ▶개요:",
+            "   주거 유형: 공동주택 (아파트)",
+            "   공급 면적: [평형]",
+            "   주요 공정: [핵심 공종 요약]",
+            "   적용 자재: [브랜드·자재 요약]",
+            "④ 공간·공정별 본문 전개 (4~6개 섹션, 각 섹션 시작에 `Woojin design Interior` + 짧은 공간 소제목 예: `│현관 및 중문`, `│거실 인테리어`, `│주방 리모델링`, `│욕실 마감` 사용):",
+            "   - 각 문단은 반드시 1~2문장(35~75자)으로 짧게 끊고 빈 줄(\\n\\n)로 띄워 모바일에서 시원하게 읽히게 작성하세요.",
+            "   - '시공 전 불편함 → 우진이 선택한 자재/디테일 이유 → 시공 후 달라진 생활감' 순서로 실제 현장 소장이 직접 설명하듯 쓰세요.",
+            "   - `## 1.`, `## 2.`, `**굵게**` 같은 AI 마크다운 문법과 AI 교과서체(" + ", ".join(AI_SMELL_CLICHES[:12]) + ")를 절대 쓰지 마세요.",
+            "⑤ 마무리 인사 & 상담 안내 (구 '동래점' 절대 언급 금지, 반드시 사상구 1층 자재매장·2층 쇼룸 + 네이버 톡톡/카카오톡/051-311-0141 안내).",
+        ]
+    else:
+        lines = [
+            "[우진 글쓴이 1위 블로그 49편 + 전체 286편 심층 실측 문체 DNA (필수 모방 규칙)]",
+            f"- 평균 문장 길이: {m.get('avgSentenceLength', 28)}자 / 평균 문단 길이: {m.get('avgCharsPerParagraph', 35)}자 / 짧은 펀치라인 비율: {m.get('shortPunchLinePct', 80)}%.",
+            f"- 종결어미 실제 비율: 정중 실무체(~합니다/~습니다) {m.get('formalEndingPct', 90)}% + 친근 구어체(~죠/~거든요/~해요) {m.get('colloquialEndingPct', 10)}%.",
+            f"- 실제 도입 인사말: {', '.join((dna.get('greetingFormulas') or ['안녕하세요! 우진디자인입니다.'])[:3])}",
+            f"- 실제 공간 전개 동선: {', '.join((dna.get('spaceProgressionFlows') or ['현관 → 거실 → 주방 → 욕실 → 방'])[:2])}",
+            f"- 자주 쓰는 현장 자재·공법 표현: {', '.join((dna.get('topFieldExpressions') or [])[:12]) or '현대리바트, 붙박이장, 디아망, 무몰딩, 600각 포세린'}.",
+            f"- [절대 금지 AI 교과서체 30종]: {', '.join(AI_SMELL_CLICHES[:15])} 등 번역투·AI 상투어 사용 금지.",
+            "- [줄바꿈 강제]: 문단 사이 반드시 빈 줄(\\n\\n)을 최소 2회 이상 넣고, 한 문단은 140자 이내로 끊으며, 하단 상호/위치/전화/영업시간은 `—` 구분선 아래 1줄씩 분리.",
+        ]
 
     if samples:
-        lines.append("\n[글쓴이 실제 상위노출 원문 샘플 — 사실/스펙은 새 현장만 쓰고 문장 호흡·줄바꿈·말투만 똑같이 모방, 문장 복사 금지]")
+        lines.append("\n[우진 블로그 실제 상위노출 원문 샘플 — 사실/스펙은 새 현장만 쓰고 헤더·▶개요·짧은 줄바꿈·어투를 그대로 모방 (문장 복사 금지)]")
         for idx, smp in enumerate(samples, 1):
-            lines.append(f"--- 샘플 {idx} ({smp.get('title', '')}) ---\n{smp.get('excerpt', '')[:420]}")
+            lines.append(f"--- 샘플 {idx} 도입부 ({smp.get('title', '')}) ---\n{smp.get('excerpt', '')[:560]}")
+            if ch in ("blog", "naver_blog") and smp.get("middleExcerpt"):
+                lines.append(f"--- 샘플 {idx} 본문 전개부 (호흡·소제목 참고) ---\n{smp.get('middleExcerpt', '')[:460]}")
 
     if style_mode == "benchmark_plus_woojin":
         bms = list_style_benchmarks().get("items") or []
@@ -698,5 +918,15 @@ def build_dynamic_style_prompt_block(
             bm = bms[0].get("structureDna") or {}
             lines.append("\n[외부 상위권 인기글 전개 구조 참고 (타사명·내용 복사 금지, 뼈대만 반영)]")
             lines.append(" / ".join(bm.get("skeletonOutline") or []))
+
+    # Append closed-loop self-learning memory (performance winners + user edit feedback rules)
+    try:
+        from services.self_learning_engine import build_self_learning_prompt_block
+
+        sl_block = build_self_learning_prompt_block()
+        if sl_block:
+            lines.append("\n" + sl_block)
+    except Exception:
+        pass
 
     return "\n".join(lines)

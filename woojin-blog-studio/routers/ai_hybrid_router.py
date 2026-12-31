@@ -68,6 +68,8 @@ class AiBlogDraftRequest(BaseModel):
     field_notes: Optional[str] = ""
     photo_count: int = 25
     signature_variant: Optional[str] = "auto"
+    style_mode: Optional[str] = "woojin_exact"
+    reference_log_no: Optional[str] = ""
 
 
 class AiFacebookDraftRequest(BaseModel):
@@ -99,6 +101,8 @@ class AiMultiChannelDraftRequest(BaseModel):
     photo_count: int = 25
     signature_variant: Optional[str] = "auto"
     facebook_post_type: Optional[str] = "case_story"
+    style_mode: Optional[str] = "woojin_exact"
+    reference_log_no: Optional[str] = ""
 
 
 class AiDraftSaveRequest(BaseModel):
@@ -149,6 +153,8 @@ def ai_blog_draft_endpoint(req: AiBlogDraftRequest):
         field_notes=req.field_notes or "",
         photo_count=req.photo_count,
         signature_variant=req.signature_variant or "auto",
+        style_mode=req.style_mode or "woojin_exact",
+        reference_log_no=req.reference_log_no or "",
     )
 
 
@@ -192,6 +198,8 @@ def ai_multi_channel_draft_endpoint(req: AiMultiChannelDraftRequest):
         photo_count=req.photo_count,
         signature_variant=req.signature_variant or "auto",
         facebook_post_type=req.facebook_post_type or "case_story",
+        style_mode=req.style_mode or "woojin_exact",
+        reference_log_no=req.reference_log_no or "",
     )
 
 
@@ -296,6 +304,90 @@ class AiImageGenRequest(BaseModel):
     style: str = "interior_concept"
     count: int = 2
     field_notes: str = ""
+    custom_prompt: str = ""
+    aspect_ratio: str = "4:3"
+
+
+class AiPhotoRemixRequest(BaseModel):
+    local_path: str = ""
+    photo_url: str = ""
+    image_base64: str = ""
+    element_preset: str = "plants_staging"
+    custom_instruction: str = ""
+    topic: str = ""
+    hash_strength: str = "medium"
+    fallback_to_hash_only: bool = True
+
+
+class AiBatchRehashRequest(BaseModel):
+    items: List[Dict[str, str]]
+    element_preset: str = "hash_only_pro"
+    custom_instruction: str = ""
+    topic: str = ""
+    hash_strength: str = "medium"
+
+
+@router.get("/style-references")
+def ai_style_references_endpoint(limit: int = Query(30, ge=5, le=60)):
+    from services.author_style_learner import list_reference_style_posts, load_style_dna_v2
+
+    dna = load_style_dna_v2()
+    posts = list_reference_style_posts(limit=limit)
+    return {
+        "ok": True,
+        "version": dna.get("version", ""),
+        "generatedAt": dna.get("generatedAt", ""),
+        "analyzedPostsCount": dna.get("analyzedPostsCount", 0),
+        "metrics": dna.get("metrics", {}),
+        "formatSignature": dna.get("formatSignature", {}),
+        "topHashtags": (dna.get("topHashtags") or [])[:12],
+        "posts": posts,
+    }
+
+
+class AiSelfLearningFeedbackRequest(BaseModel):
+    channel: str = "blog"
+    project_slug: str = ""
+    original_body: str
+    edited_body: str
+
+
+@router.get("/self-learning/status")
+def ai_self_learning_status_endpoint(limit: int = Query(8, ge=1, le=30)):
+    from services.self_learning_engine import get_self_learning_status
+    return get_self_learning_status(limit=limit)
+
+
+@router.post("/self-learning/run")
+def ai_self_learning_run_endpoint():
+    from services.self_learning_engine import run_self_learning_cycle
+    return run_self_learning_cycle(trigger="manual")
+
+
+@router.post("/self-learning/feedback")
+def ai_self_learning_feedback_endpoint(req: AiSelfLearningFeedbackRequest):
+    from services.self_learning_engine import record_user_edit_feedback
+    return record_user_edit_feedback(
+        channel=req.channel,
+        project_slug=req.project_slug,
+        original_body=req.original_body,
+        edited_body=req.edited_body,
+    )
+
+
+@router.post("/style-relearn")
+def ai_style_relearn_endpoint():
+    from services.author_style_learner import learn_author_style_from_db
+
+    dna = learn_author_style_from_db()
+    return {
+        "ok": True,
+        "version": dna.get("version", ""),
+        "analyzedPostsCount": dna.get("analyzedPostsCount", 0),
+        "metrics": dna.get("metrics", {}),
+        "formatSignature": dna.get("formatSignature", {}),
+        "topHashtags": (dna.get("topHashtags") or [])[:12],
+    }
 
 
 @router.post("/generate-images")
@@ -308,7 +400,42 @@ def ai_generate_images_endpoint(req: AiImageGenRequest):
         style=req.style,
         count=req.count,
         field_notes=req.field_notes,
+        custom_prompt=req.custom_prompt,
+        aspect_ratio=req.aspect_ratio,
     )
+
+
+@router.post("/remix-photo")
+def ai_remix_photo_endpoint(req: AiPhotoRemixRequest):
+    from services.ai_image_gen import remix_photo_with_ai_elements
+    res = remix_photo_with_ai_elements(
+        local_path=req.local_path,
+        photo_url=req.photo_url,
+        image_base64=req.image_base64,
+        element_preset=req.element_preset,
+        custom_instruction=req.custom_instruction,
+        topic=req.topic,
+        hash_strength=req.hash_strength,
+        fallback_to_hash_only=req.fallback_to_hash_only,
+    )
+    if not res.get("ok"):
+        raise HTTPException(status_code=400, detail=res.get("error", "사진 보정·해시 변경 실패"))
+    return res
+
+
+@router.post("/batch-rehash-photos")
+def ai_batch_rehash_photos_endpoint(req: AiBatchRehashRequest):
+    from services.ai_image_gen import batch_rehash_photos
+    res = batch_rehash_photos(
+        items=req.items,
+        element_preset=req.element_preset,
+        custom_instruction=req.custom_instruction,
+        topic=req.topic,
+        hash_strength=req.hash_strength,
+    )
+    if not res.get("ok"):
+        raise HTTPException(status_code=400, detail="일괄 사진 해시 변경에 실패했습니다.")
+    return res
 
 
 @router.get("/generated-image/{filename}")
