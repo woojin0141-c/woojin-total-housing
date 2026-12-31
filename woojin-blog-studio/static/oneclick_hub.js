@@ -627,8 +627,8 @@
 
   const CHANNEL_META = [
     { key: "blog", label: "📝 네이버 블로그 (woojin0141)", mode: "manual_rich_copy" },
-    { key: "instagram", label: "📸 인스타그램 (@insil_van)", mode: "api_publish" },
-    { key: "facebook", label: "📘 페이스북 (insilvan.woojin)", mode: "api_publish" },
+    { key: "instagram", label: "📸 인스타그램 (@woojin_totalhousing)", mode: "api_publish" },
+    { key: "facebook", label: "📘 페이스북 (우진토탈하우징)", mode: "api_publish" },
     { key: "youtube_shorts", label: "🎬 유튜브 (@인실반)", mode: "api_youtube" },
     { key: "gbp", label: "📍 구글 비즈니스 프로필 (GBP)", mode: "manual_gbp" },
     { key: "geo", label: "🌐 공식 홈페이지 GEO 배포", mode: "homepage_deploy" },

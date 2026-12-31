@@ -98,7 +98,7 @@
   };
 
   window.__wizardPublishFirstSns = async function () {
-    if (!confirm('1호 게시물(다대롯데캐슬몰운대 33평)을 인스타(@insil_van) + 페북(insilvan.woojin)에 공식 API로 발행할까요?')) return;
+    if (!confirm('1호 게시물(다대롯데캐슬몰운대 33평)을 인스타(@woojin_totalhousing) + 페북(우진토탈하우징)에 공식 API로 발행할까요?')) return;
     showWizardToast('📸 인스타·페북 1호 게시물 공식 API 발행 중...');
     try {
       const r = await fetch('/api/wizard/publish-first', {
