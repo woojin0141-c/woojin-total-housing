@@ -1,0 +1,257 @@
+---
+/**
+ * 2027년 정미년(붉은 양의 해) 네이버·구글 두들 스타일 헤더 로고 캐릭터.
+ * html.theme-newyear-2027 활성화 기간(2027-01-01 ~ 2027-01-31 KST, 또는 ?preview=newyear2027)에만
+ * 헤더 로고 옆에 귀엽게 달라붙어 눈 깜빡임·귀 흔들기·점프·폭죽 트리거 액션을 보여줍니다.
+ */
+---
+
+<span
+  id="ny2027-logo-buddy"
+  class="ny2027-inline-only relative -ml-0.5 inline-flex cursor-pointer select-none items-center"
+  role="button"
+  tabindex="0"
+  aria-label="2027 붉은 양 새해 인사 보기 (클릭하면 화면 폭죽 액션)"
+  title="2027 새해 복 많이 받으세요! 클릭해 보세요 ✨"
+>
+  <span class="ny-sheep-wrap relative inline-flex items-center">
+    <!-- 귀여운 2027 붉은 목도리 아기 양 일러스트 SVG -->
+    <svg
+      class="ny-sheep-svg h-8 w-8 sm:h-9 sm:w-9"
+      viewBox="0 0 64 64"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      aria-hidden="true"
+    >
+      <!-- 반짝이는 새해 별 2개 -->
+      <path
+        class="ny-sparkle-1"
+        d="M54 8L55.3 11.7L59 13L55.3 14.3L54 18L52.7 14.3L49 13L52.7 11.7L54 8Z"
+        fill="#EAB308"
+      />
+      <circle class="ny-sparkle-2" cx="10" cy="14" r="2.2" fill="#EF4444" />
+
+      <!-- 붉은 양 뿔 (동글동글 귀여운 곡선) -->
+      <path
+        d="M21 19C15 15 12 20 15 24C16.5 26 19 25.5 19.5 23.5"
+        stroke="#DC2626"
+        stroke-width="3.4"
+        stroke-linecap="round"
+        fill="#FEE2E2"
+      />
+      <path
+        d="M43 19C49 15 52 20 49 24C47.5 26 45 25.5 44.5 23.5"
+        stroke="#DC2626"
+        stroke-width="3.4"
+        stroke-linecap="round"
+        fill="#FEE2E2"
+      />
+
+      <!-- 흔들리는 귀 -->
+      <g class="ny-ear-l">
+        <ellipse cx="15" cy="31" rx="5.5" ry="3.2" transform="rotate(-22 15 31)" fill="#FCA5A5" stroke="#181818" stroke-width="1.8" />
+      </g>
+      <g class="ny-ear-r">
+        <ellipse cx="49" cy="31" rx="5.5" ry="3.2" transform="rotate(22 49 31)" fill="#FCA5A5" stroke="#181818" stroke-width="1.8" />
+      </g>
+
+      <!-- 몽글몽글 구름 머리털 -->
+      <path
+        d="M20 26C17.5 22 21 15 26 16.5C28 12.5 36 12.5 38 16.5C43 15 46.5 22 44 26C48 29 47.5 37 43 40.5C42 46 37 49 32 49C27 49 22 46 21 40.5C16.5 37 16 29 20 26Z"
+        fill="#FFFDF9"
+        stroke="#181818"
+        stroke-width="2"
+        stroke-linejoin="round"
+      />
+
+      <!-- 얼굴 -->
+      <ellipse cx="32" cy="34.5" rx="11.5" ry="9.8" fill="#FFE8D6" stroke="#181818" stroke-width="1.8" />
+
+      <!-- 앞머리 솜뭉치 -->
+      <path
+        d="M24 25.5C26 22.5 29.5 23 31 25C33 22 37.5 22.5 39.5 25.5C37 27.8 33.5 27.2 32 26.2C30.5 27.5 26.5 27.8 24 25.5Z"
+        fill="#FFFDF9"
+        stroke="#181818"
+        stroke-width="1.6"
+        stroke-linejoin="round"
+      />
+
+      <!-- 깜빡이는 까만 눈 + 하이라이트 -->
+      <g class="ny-eyes">
+        <circle cx="27.5" cy="33.5" r="2.2" fill="#181818" />
+        <circle cx="28.2" cy="32.8" r="0.75" fill="#FFFFFF" />
+        <circle cx="36.5" cy="33.5" r="2.2" fill="#181818" />
+        <circle cx="37.2" cy="32.8" r="0.75" fill="#FFFFFF" />
+      </g>
+
+      <!-- 발그레 볼터치 -->
+      <ellipse cx="23.5" cy="36.5" rx="2.5" ry="1.4" fill="#FB7185" fill-opacity="0.6" />
+      <ellipse cx="40.5" cy="36.5" rx="2.5" ry="1.4" fill="#FB7185" fill-opacity="0.6" />
+
+      <!-- 귀여운 w 미소 -->
+      <path
+        d="M29.8 37.3C30.4 38.6 31.6 38.6 32 37.5C32.4 38.6 33.6 38.6 34.2 37.3"
+        stroke="#181818"
+        stroke-width="1.6"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      />
+
+      <!-- 붉은 새해 목도리 + 펄럭이는 끝자락 -->
+      <path
+        d="M22.5 43.2C26.5 46.2 37.5 46.2 41.5 43.2C42.8 45.2 41.8 48.2 38.8 48.8C34.5 49.8 29.5 49.8 25.2 48.8C22.2 48.2 21.2 45.2 22.5 43.2Z"
+        fill="#DC2626"
+        stroke="#181818"
+        stroke-width="1.7"
+        stroke-linejoin="round"
+      />
+      <path
+        class="ny-scarf-tail"
+        d="M37 47.5L42.5 54.5L36.5 55.8L33.2 48.6Z"
+        fill="#EF4444"
+        stroke="#181818"
+        stroke-width="1.6"
+        stroke-linejoin="round"
+      />
+      <!-- 목도리 금색 포인트 -->
+      <circle cx="32" cy="46.6" r="1.6" fill="#FACC15" />
+    </svg>
+
+    <!-- 로고 옆 초미니 2027 뱃지 -->
+    <span class="ny-year-pill -ml-1 -mt-4 rounded-full bg-[#DC2626] px-1.5 py-[1px] text-[9px] font-bold tracking-tight text-white shadow-xs">
+      2027
+    </span>
+  </span>
+
+  <!-- 호버 / 클릭 시 귀엽게 뜨는 미니 말풍선 -->
+  <span
+    id="ny2027-speech"
+    class="ny-speech pointer-events-none absolute top-full left-1/2 z-50 mt-2 -translate-x-1/2 whitespace-nowrap rounded-full border border-[#181818]/15 bg-white px-3 py-1 text-[11px] font-semibold text-[#181818] shadow-md"
+  >
+    2027 새해 복 많이 받으세요! 🎉
+  </span>
+</span>
+
+<style is:global>
+  .ny2027-inline-only {
+    display: none;
+  }
+  html.theme-newyear-2027 .ny2027-inline-only {
+    display: inline-flex;
+  }
+
+  /* 통통 튀는 생동감 있는 미세 모션 */
+  @keyframes ny-float {
+    0%, 100% { transform: translateY(0px) rotate(0deg); }
+    50% { transform: translateY(-2.5px) rotate(-2deg); }
+  }
+  @keyframes ny-hop {
+    0% { transform: translateY(0) scale(1, 1); }
+    20% { transform: translateY(2px) scale(1.12, 0.88); }
+    50% { transform: translateY(-10px) scale(0.94, 1.08) rotate(-6deg); }
+    75% { transform: translateY(1px) scale(1.05, 0.96) rotate(3deg); }
+    100% { transform: translateY(0) scale(1, 1); }
+  }
+  @keyframes ny-blink {
+    0%, 92%, 100% { transform: scaleY(1); }
+    95%, 97% { transform: scaleY(0.12); }
+  }
+  @keyframes ny-ear-wiggle {
+    0%, 84%, 100% { transform: rotate(0deg); }
+    88% { transform: rotate(-10deg); }
+    92% { transform: rotate(6deg); }
+    96% { transform: rotate(-5deg); }
+  }
+  @keyframes ny-sparkle-pop {
+    0%, 100% { transform: scale(0.85) rotate(0deg); opacity: 0.7; }
+    50% { transform: scale(1.22) rotate(18deg); opacity: 1; }
+  }
+  @keyframes ny-scarf-wave {
+    0%, 100% { transform: rotate(0deg); }
+    50% { transform: rotate(7deg); }
+  }
+
+  .ny-sheep-svg {
+    animation: ny-float 3.2s ease-in-out infinite;
+    transform-origin: center bottom;
+  }
+  #ny2027-logo-buddy:hover .ny-sheep-svg,
+  #ny2027-logo-buddy.is-hopping .ny-sheep-svg {
+    animation: ny-hop 0.62s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  .ny-eyes {
+    transform-origin: 32px 33.5px;
+    animation: ny-blink 4.2s ease-in-out infinite;
+  }
+  .ny-ear-l {
+    transform-origin: 20px 31px;
+    animation: ny-ear-wiggle 4.8s ease-in-out infinite;
+  }
+  .ny-ear-r {
+    transform-origin: 44px 31px;
+    animation: ny-ear-wiggle 4.8s ease-in-out 0.15s infinite reverse;
+  }
+  .ny-sparkle-1 {
+    transform-origin: 54px 13px;
+    animation: ny-sparkle-pop 2.1s ease-in-out infinite;
+  }
+  .ny-sparkle-2 {
+    transform-origin: 10px 14px;
+    animation: ny-sparkle-pop 2.6s ease-in-out 0.6s infinite;
+  }
+  .ny-scarf-tail {
+    transform-origin: 36px 47px;
+    animation: ny-scarf-wave 2.4s ease-in-out infinite;
+  }
+
+  .ny-speech {
+    opacity: 0;
+    transform: translate(-50%, -4px) scale(0.92);
+    transition: opacity 0.2s ease, transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  #ny2027-logo-buddy:hover .ny-speech,
+  #ny2027-logo-buddy.show-speech .ny-speech {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .ny-sheep-svg, .ny-eyes, .ny-ear-l, .ny-ear-r, .ny-sparkle-1, .ny-sparkle-2, .ny-scarf-tail {
+      animation: none !important;
+    }
+  }
+</style>
+
+<script is:inline>
+  (function () {
+    var buddy = document.getElementById('ny2027-logo-buddy');
+    if (!buddy) return;
+
+    function triggerCelebrate(ev) {
+      if (ev) {
+        ev.preventDefault();
+        ev.stopPropagation();
+      }
+      buddy.classList.remove('is-hopping');
+      void buddy.offsetWidth;
+      buddy.classList.add('is-hopping', 'show-speech');
+
+      var rect = buddy.getBoundingClientRect();
+      window.dispatchEvent(
+        new CustomEvent('woojin:ny2027-burst', {
+          detail: { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 },
+        })
+      );
+
+      clearTimeout(buddy._speechTimer);
+      buddy._speechTimer = setTimeout(function () {
+        buddy.classList.remove('show-speech', 'is-hopping');
+      }, 2600);
+    }
+
+    buddy.addEventListener('click', triggerCelebrate);
+    buddy.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Enter' || ev.key === ' ') triggerCelebrate(ev);
+    });
+  })();
+</script>
