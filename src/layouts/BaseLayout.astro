@@ -396,7 +396,7 @@ const navItems = [
         try {
           var p = new URLSearchParams(window.location.search).get('preview');
           var now = Date.now();
-          var start = Date.parse('2027-01-01T00:00:00+09:00');
+          var start = Date.parse('2026-12-31T00:00:00+09:00');
           var end = Date.parse('2027-02-01T00:00:00+09:00');
           var active = p === 'newyear2027' || (p !== 'default' && now >= start && now < end);
           if (active) {
