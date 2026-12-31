@@ -1,5 +1,7 @@
 import type { APIRoute } from 'astro';
 import company from '../../data/company.json';
+import bodaqAll from '../../data/bodaq-all-468.json';
+import younglimAll from '../../data/younglim-all-343.json';
 
 export const prerender = true;
 
@@ -20,6 +22,29 @@ interface MetaCatalogRow {
   custom_label_1: string;
 }
 
+interface BodaqEntry {
+  id: string;
+  code: string;
+  series: string;
+  image: string;
+  price1m: number | null;
+  flamePrice1m: number | null;
+  flameType?: string;
+  priceLabel?: string;
+}
+
+interface YounglimEntry {
+  id: string;
+  code: string;
+  name?: string;
+  series: string;
+  image: string;
+  price1m: number | null;
+  flamePrice1m: number | null;
+  flameType?: string;
+  priceLabel?: string;
+}
+
 function csvEscape(value: string): string {
   const s = String(value ?? '');
   if (/[",\r\n]/.test(s)) {
@@ -28,24 +53,52 @@ function csvEscape(value: string): string {
   return s;
 }
 
+function resolveBodaqPrice1m(entry: BodaqEntry): number {
+  if (typeof entry.price1m === 'number' && entry.price1m > 0) {
+    return entry.price1m;
+  }
+  const prefix = entry.code.replace(/[0-9\-].*$/, '').toUpperCase();
+  if (['W', 'S', 'LS', 'LM', 'ZSW', 'PTW'].includes(prefix)) return 8100;
+  if (['ZX', 'M', 'DM', 'PNT', 'SMT', 'HD', 'HS'].includes(prefix)) return 11000;
+  if (prefix === 'CP') return 10500;
+  if (['RM', 'NS', 'TNS', 'PNC'].includes(prefix)) return 11600;
+  if (prefix === 'VM') return 12700;
+  if (prefix === 'PM') return 13800;
+  if (prefix === 'SPW') return 14700;
+  if (['LW', 'APZ'].includes(prefix)) return 16000;
+  if (prefix === 'UMI') return 22000;
+  if (prefix === 'RF') return 27600;
+  if (prefix === 'NF') return 36300;
+  return 11000;
+}
+
+function resolveYounglimPrice1m(entry: YounglimEntry): number {
+  if (typeof entry.price1m === 'number' && entry.price1m > 0) {
+    return entry.price1m;
+  }
+  const prefix = entry.code.replace(/[0-9\-].*$/, '').toUpperCase();
+  if (['PS', 'PW', 'PX', 'IS'].includes(prefix)) return 8100;
+  if (prefix === 'PWE') return 17000;
+  return 11000;
+}
+
 export const GET: APIRoute = () => {
   const baseUrl = company.siteUrl.replace(/\/+$/, '');
   const materialsUrl = `${baseUrl}/materials`;
-  const showroomImg = `${baseUrl}/images/ig-covers/showroom-materials.jpg`;
-  const heroImg = `${baseUrl}/images/ig-covers/woojin-studio-og.jpg`;
+  const proposalUrl = `${baseUrl}/proposal/`;
 
-  // 4계층 피드 최적화 (정체성 서술형 상품명 + 명시적 스펙/규격 + 신뢰/출고 + 맥락)
-  const items: MetaCatalogRow[] = [
+  // 1. 핵심 건자재·시공 패키지 18종 (기존 ID 유지 + 2027 우진 단가표 및 실물 이미지 100% 반영)
+  const coreItems: MetaCatalogRow[] = [
     {
       id: 'WJ-BODAQ-NF-SOLID-1M',
-      title: '현대L&C 보닥필름 비방염 솔리드·우드 인테리어 필름 1m 단위 재단 컷팅 폭 1220mm (주거 창호·문틀·가구 리폼용)',
+      title: '현대L&C 보닥필름 비방염 솔리드(S)·우드(W) 인테리어 필름 1m 단위 재단 컷팅 폭 1220mm (주거 창호·문틀·가구 리폼용)',
       description:
-        '부산 사상구 강변대로 570 D동 7호 현대L&C 경남 공식 총판 우진토탈하우징 1층 직영 공급. W·S·LS·LM·ZSW·PTW 비방염 정품 인테리어 필름 1m 단위 소매 재단 및 롤(30~50m) 도매 출고. 일반·반셀프 고객 시공자 도매가 직공급(VAT 별도), 평일 08:30-18:00/토 08:30-16:00 당일 픽업 및 부산·경남 화물 출고.',
+        '부산 사상구 강변대로 570 D동 7호 현대L&C 경남 공식 총판 우진토탈하우징 1층 직영 공급. S 솔리드·W 우드 비방염 정품 인테리어 필름 1m 단위 소매 재단(8,100원/m, VAT 별도) 및 롤(30~50m) 도매 출고. 평일 08:30-18:00/토 08:30-16:00 당일 픽업 및 부산·경남 화물 출고.',
       availability: 'in stock',
       condition: 'new',
-      price: '7300 KRW',
+      price: '8100 KRW',
       link: `${materialsUrl}#hyundai-nonflame`,
-      image_link: showroomImg,
+      image_link: `${baseUrl}/images/materials/bodaq/S216.webp`,
       brand: '현대L&C 보닥필름',
       google_product_category: 'Hardware > Building Materials > Wall Paneling',
       item_group_id: 'WJ-BODAQ-NF',
@@ -55,31 +108,31 @@ export const GET: APIRoute = () => {
     },
     {
       id: 'WJ-BODAQ-NF-MATTE-1M',
-      title: '현대L&C 보닥필름 비방염 슈퍼매트·페인트·스톤 질감 인테리어 필름 1m 단위 컷팅 폭 1220mm (싱크대·붙박이장 무광 리폼)',
+      title: '현대L&C 보닥필름 비방염 ZX 우드·슈퍼매트·페인트 질감 인테리어 필름 1m 단위 컷팅 폭 1220mm (싱크대·붙박이장 무광 리폼)',
       description:
-        '현대L&C 정품 M·DM·ZX·PNT·SMT·HD·HS 무광 슈퍼매트·페인트·스톤 인테리어 필름 1m 단위 소매 재단. 부산건축자재판매단지 D동 7호 1층 우진토탈하우징 시공자 도매가 직공급(VAT 별도), 당일 현장 픽업 및 평일 15시 이전 발주 부산·경남 화물 당일 출고.',
+        '현대L&C 정품 ZX 우드·PNT 페인트·SMT 슈퍼매트 인테리어 필름 1m 단위 소매 재단(11,000원/m, VAT 별도). 부산건축자재판매단지 D동 7호 1층 우진토탈하우징 직공급, 당일 현장 픽업 및 평일 15시 이전 발주 부산·경남 화물 당일 출고.',
       availability: 'in stock',
       condition: 'new',
-      price: '9900 KRW',
+      price: '11000 KRW',
       link: `${materialsUrl}#hyundai-nonflame`,
-      image_link: showroomImg,
+      image_link: `${baseUrl}/images/materials/bodaq/PNT01.webp`,
       brand: '현대L&C 보닥필름',
       google_product_category: 'Hardware > Building Materials > Wall Paneling',
       item_group_id: 'WJ-BODAQ-NF',
       product_type: '건자재 > 인테리어 필름 > 현대L&C 보닥필름 비방염',
-      custom_label_0: '무광슈퍼매트',
+      custom_label_0: '무광슈퍼매트ZX',
       custom_label_1: '부산사상구당일픽업',
     },
     {
       id: 'WJ-BODAQ-FR-SOLID-1M',
-      title: '현대L&C 방염 보닥필름 솔리드·우드 1m 단위 재단 컷팅 폭 1220mm (상가·학원·오피스·관공서 방염필증 성적서 지원)',
+      title: '현대L&C 방염 보닥필름 솔리드·기본 우드 1m 단위 재단 컷팅 폭 1220mm (상가·학원·오피스·관공서 방염필증 성적서 지원)',
       description:
-        '소방법·다중이용업소법 대응 현대L&C 방염 인테리어 필름(W·S·LS·LM·ZSW·PTW) 1m 단위 소매 컷팅 및 롤 도매 공급. 정품 방염성능검사 성적서(방염필증) 발급 지원. 중소벤처기업부 여성기업확인서 보유 우진토탈하우징(부산 사상구 D동 7호) 직영 출고.',
+        '소방법·다중이용업소법 대응 현대L&C 방염 인테리어 필름(솔리드·기본 우드 12,500원/m, VAT 별도) 1m 단위 소매 컷팅 및 롤 도매 공급. 정품 방염성능검사 성적서(방염필증) 발급 지원. 중소벤처기업부 여성기업확인서 보유 우진토탈하우징(부산 사상구 D동 7호) 직영 출고.',
       availability: 'in stock',
       condition: 'new',
-      price: '12200 KRW',
+      price: '12500 KRW',
       link: `${materialsUrl}#hyundai-flame`,
-      image_link: showroomImg,
+      image_link: `${baseUrl}/images/materials/film/grade-flame.webp`,
       brand: '현대L&C 보닥필름',
       google_product_category: 'Hardware > Building Materials > Wall Paneling',
       item_group_id: 'WJ-BODAQ-FR',
@@ -89,14 +142,14 @@ export const GET: APIRoute = () => {
     },
     {
       id: 'WJ-YOUNGLIM-NF-1M',
-      title: '영림 인테리어 필름 비방염 PW·PS·PX·IS 1m 단위 재단 컷팅 폭 1220mm (문틀·샤시·가구 리폼 도소매)',
+      title: '영림 인테리어 필름 비방염 PS 솔리드·PW 우드·PX 발렌·페인팅 1m 단위 재단 컷팅 폭 1220mm (문틀·샤시·가구 리폼 도소매)',
       description:
-        '영림 정품 인테리어 필름 비방염 기본·매트·스톤 전 라인업 1m 단위 소매 컷팅 시공자 도매가 직공급(VAT 별도). 부산 사상구 강변대로 570 D동 7호 우진토탈하우징 1층 매장 당일 픽업 및 경남 화물 출고.',
+        '영림 정품 인테리어 필름 PS 솔리드·PW 우드·PX 발렌시리즈·페인팅 1m 단위 소매 컷팅(8,100원/m, PWE 프리미엄우드 17,000원/m, 방염 12,500원/m, VAT 별도). 부산 사상구 강변대로 570 D동 7호 우진토탈하우징 1층 매장 당일 픽업 및 경남 화물 출고.',
       availability: 'in stock',
       condition: 'new',
-      price: '7300 KRW',
+      price: '8100 KRW',
       link: `${materialsUrl}#younglim-film`,
-      image_link: showroomImg,
+      image_link: `${baseUrl}/images/materials/younglim/PS003.webp`,
       brand: '영림 (YOUNGLIM)',
       google_product_category: 'Hardware > Building Materials > Wall Paneling',
       item_group_id: 'WJ-YOUNGLIM',
@@ -113,7 +166,7 @@ export const GET: APIRoute = () => {
       condition: 'new',
       price: '6700 KRW',
       link: `${materialsUrl}#cointec-film`,
-      image_link: showroomImg,
+      image_link: `${baseUrl}/images/materials/film/grade-solid.webp`,
       brand: '코인텍 (Cointec)',
       google_product_category: 'Hardware > Building Materials > Wall Paneling',
       item_group_id: 'WJ-COINTEC',
@@ -130,7 +183,7 @@ export const GET: APIRoute = () => {
       condition: 'new',
       price: '45000 KRW',
       link: `${materialsUrl}`,
-      image_link: showroomImg,
+      image_link: `${baseUrl}/images/materials/film/bodak-wall.webp`,
       brand: '현대L&C',
       google_product_category: 'Hardware > Building Materials > Wall Paneling',
       item_group_id: 'WJ-BODAQWALL',
@@ -147,7 +200,7 @@ export const GET: APIRoute = () => {
       condition: 'new',
       price: '320000 KRW',
       link: `${materialsUrl}`,
-      image_link: heroImg,
+      image_link: `${baseUrl}/images/materials/bathroom/vent-himpel.webp`,
       brand: '힘펠 (HIMPEL)',
       google_product_category: 'Home & Garden > Household Appliances > Climate Control Appliances > Ventilation Fans',
       item_group_id: 'WJ-BATH-MAT',
@@ -164,7 +217,7 @@ export const GET: APIRoute = () => {
       condition: 'new',
       price: '28000 KRW',
       link: `${materialsUrl}`,
-      image_link: showroomImg,
+      image_link: `${baseUrl}/images/materials/tile/ardex-x18.webp`,
       brand: '아덱스 (ARDEX)',
       google_product_category: 'Hardware > Building Consumables > Adhesives & Sealants',
       item_group_id: 'WJ-BATH-MAT',
@@ -176,12 +229,12 @@ export const GET: APIRoute = () => {
       id: 'WJ-HANSOL-FILM-1M',
       title: '한솔홈데코 한솔필름 인테리어 필름 솔리드·우드·매트 1m 단위 재단 컷팅 폭 1220mm (부산 사상구 1층 쇼룸 직공급)',
       description:
-        '한솔홈데코 정품 한솔필름(인테리어 필름) 1m 단위 소매 재단 및 롤 도매 공급. 영림필름·현대 보닥필름과 부산 사상구 강변대로 570 D동 7호 우진토탈하우징 1층 쇼룸에서 실물 컬러 비교 후 당일 픽업·부산 경남 화물 출고 가능.',
+        '한솔홈데코 정품 한솔필름(인테리어 필름) 1m 단위 소매 재단 및 롤 도매 공급(8,100원/m~, VAT 별도). 영림필름·현대 보닥필름과 부산 사상구 강변대로 570 D동 7호 우진토탈하우징 1층 쇼룸에서 실물 컬러 비교 후 당일 픽업·부산 경남 화물 출고 가능.',
       availability: 'in stock',
       condition: 'new',
-      price: '7300 KRW',
+      price: '8100 KRW',
       link: `${materialsUrl}#hansol-film`,
-      image_link: showroomImg,
+      image_link: `${baseUrl}/images/materials/film/grade-wood.webp`,
       brand: '한솔홈데코 (HANSOL)',
       google_product_category: 'Hardware > Building Materials > Wall Paneling',
       item_group_id: 'WJ-HANSOL-FILM',
@@ -198,7 +251,7 @@ export const GET: APIRoute = () => {
       condition: 'new',
       price: '220000 KRW',
       link: `${materialsUrl}#younglim-door`,
-      image_link: showroomImg,
+      image_link: `${baseUrl}/images/materials/door/younglim-abs.webp`,
       brand: '영림 (YOUNGLIM)',
       google_product_category: 'Hardware > Building Materials > Doors',
       item_group_id: 'WJ-YOUNGLIM-DOOR',
@@ -215,7 +268,7 @@ export const GET: APIRoute = () => {
       condition: 'new',
       price: '120000 KRW',
       link: `${materialsUrl}#dongwha-maru`,
-      image_link: heroImg,
+      image_link: `${baseUrl}/images/materials/flooring/mat-wide.webp`,
       brand: '동화자연마루 (DONGWHA)',
       google_product_category: 'Hardware > Building Materials > Flooring & Carpet',
       item_group_id: 'WJ-FLOORING',
@@ -232,7 +285,7 @@ export const GET: APIRoute = () => {
       condition: 'new',
       price: '115000 KRW',
       link: `${materialsUrl}#hansol-maru`,
-      image_link: heroImg,
+      image_link: `${baseUrl}/images/materials/flooring/mat-hansol-sb-stone.webp`,
       brand: '한솔홈데코 (HANSOL)',
       google_product_category: 'Hardware > Building Materials > Flooring & Carpet',
       item_group_id: 'WJ-FLOORING',
@@ -249,7 +302,7 @@ export const GET: APIRoute = () => {
       condition: 'new',
       price: '65000 KRW',
       link: `${materialsUrl}#hansol-storyboard`,
-      image_link: showroomImg,
+      image_link: `${baseUrl}/images/materials/kitchen/grade-pet.webp`,
       brand: '한솔홈데코 (HANSOL)',
       google_product_category: 'Hardware > Building Materials > Lumber & Sheet Stock',
       item_group_id: 'WJ-FURNITURE-BOARD',
@@ -266,7 +319,7 @@ export const GET: APIRoute = () => {
       condition: 'new',
       price: '58000 KRW',
       link: `${materialsUrl}#lx-diamant`,
-      image_link: heroImg,
+      image_link: `${baseUrl}/images/materials/wallpaper/grade-diamant.webp`,
       brand: 'LX지인 (LX Z:IN)',
       google_product_category: 'Hardware > Building Materials > Wall Paneling',
       item_group_id: 'WJ-WALLPAPER',
@@ -282,8 +335,8 @@ export const GET: APIRoute = () => {
       availability: 'in stock',
       condition: 'new',
       price: '84000 KRW',
-      link: `${baseUrl}/estimate`,
-      image_link: heroImg,
+      link: `${baseUrl}/estimate/`,
+      image_link: `${baseUrl}/images/materials/flooring/mat-wide.webp`,
       brand: '동화자연마루 (DONGWHA)',
       google_product_category: 'Hardware > Building Materials > Flooring & Carpet',
       item_group_id: 'WJ-FLOORING-PROMO',
@@ -295,12 +348,12 @@ export const GET: APIRoute = () => {
       id: 'WJ-PUBLIC-WOMEN-BIZ',
       title: '부산·경남 관공서·공공기관 여성기업 수의계약 인테리어 시공 (SMPP 606-33-07774 · 준불연 보닥월·방염필름 시험성적서 원스톱)',
       description:
-        '중소벤처기업부 여성기업확인서(대표 구순진 · 606-33-07774 · SMPP 실시간 조회) 보유 우진토탈하우징의 공공기관·학교·관공서 수의계약 인테리어 시공. 낙동아트센터·국립수산물품질관리원·한국선급(KR)·부산현대미술관 4대 공공 준공 실적 및 방염필증·준불연 성적서 원스톱 대응.',
+        '중소벤처기업부 여성기업확인서(대표 구순진 · 606-33-07774 · SMPP 실시간 조회) 및 실내건축공사업 면허 보유 우진토탈하우징의 공공기관·학교·관공서 수의계약 인테리어 시공. 낙동아트센터·국립수산물품질관리원·한국선급(KR)·부산현대미술관 4대 공공 준공 실적 및 방염필증·준불연 성적서 원스톱 대응.',
       availability: 'in stock',
       condition: 'new',
       price: '10000000 KRW',
       link: `${baseUrl}/guides/busan-public-interior-contract`,
-      image_link: heroImg,
+      image_link: `${baseUrl}/images/materials/film/bodak-wall.webp`,
       brand: '우진토탈하우징 (여성기업)',
       google_product_category: 'Business & Industrial > Construction',
       item_group_id: 'WJ-PUBLIC-CONTRACT',
@@ -310,14 +363,14 @@ export const GET: APIRoute = () => {
     },
     {
       id: 'WJ-MINIMAL-9MM-30PY',
-      title: '부산 30평대 아파트 무몰딩·무걸레받이·9mm 슬림 문선·히든도어·라인조명 미니멀 올수리 패키지 (2층 쇼룸 1:1 설계)',
+      title: '부산 30평대 아파트 무몰딩·무걸레받이·9mm 슬림 문선·히든도어·라인조명 미니멀 올수리 패키지 (실내건축공사업 면허 · VAT 별도)',
       description:
-        '화명코오롱하늘채 45평·삼한골든뷰 35평·명지 호반 34평·명지 엘크루 47평 등 다수 실준공 기반 부산 아파트 미니멀 올수리 패키지. 석고 평탄화 목공·9mm 문선·히든도어·매립/마그네틱 라인조명·LX 디아망·현대L&C 보닥필름 일괄 직영 시공.',
+        '실내건축공사업 면허 보유 우진토탈하우징의 부산 아파트 미니멀 올수리 패키지(공사비 VAT 별도). 석고 평탄화 목공·9mm 문선·히든도어·매립/마그네틱 라인조명·LX 디아망·현대L&C 보닥필름 일괄 직영 시공.',
       availability: 'in stock',
       condition: 'new',
       price: '45000000 KRW',
       link: `${baseUrl}/guides/busan-minimal-interior-molding`,
-      image_link: heroImg,
+      image_link: `${baseUrl}/images/materials/wood/frame-9mm.webp`,
       brand: '우진토탈하우징',
       google_product_category: 'Home & Garden > Home Improvement',
       item_group_id: 'WJ-APARTMENT-MINIMAL',
@@ -329,12 +382,12 @@ export const GET: APIRoute = () => {
       id: 'WJ-LIVART-THEROOM-KIDS',
       title: '현대리바트 더 룸 솔루션 좁은 아이방·학생방 맞춤 수납가구 패키지 (본사 직영 3년 A/S · 부산·김해·울산 실준공)',
       description:
-        '2~3평 작은 방의 수납·책상·침대 동선을 최적화하는 현대리바트 공식점 더 룸 솔루션 맞춤 시공(본사 직영 최대 3년 A/S). 하단 가락타운·김해 삼계구산·정관 한진해모로·울산 다운2우미린 5건 이상 실준공 완료.',
+        '2~3평 작은 방의 수납·책상·침대 동선을 최적화하는 현대리바트 공식점 더 룸 솔루션 맞춤 시공(본사 직영 최대 3년 A/S, VAT 별도). 하단 가락타운·김해 삼계구산·정관 한진해모로·울산 다운2우미린 5건 이상 실준공 완료.',
       availability: 'in stock',
       condition: 'new',
       price: '2800000 KRW',
       link: `${baseUrl}/guides/busan-small-kids-room-livart-theroom-guide`,
-      image_link: heroImg,
+      image_link: `${baseUrl}/images/materials/kitchen/grade-livart.webp`,
       brand: '현대리바트 (HYUNDAI LIVART)',
       google_product_category: 'Furniture > Bedroom Furniture',
       item_group_id: 'WJ-KIDS-ROOM',
@@ -343,6 +396,59 @@ export const GET: APIRoute = () => {
       custom_label_1: '좁은아이방맞춤가구',
     },
   ];
+
+  // 2. 현대L&C 보닥필름 공식 전 컬러 468종 (실물 공식 스와치 + 우진 1m 단가표)
+  const bodaqRows: MetaCatalogRow[] = (bodaqAll.items as BodaqEntry[]).map((entry) => {
+    const priceNum = resolveBodaqPrice1m(entry);
+    const flameNote =
+      typeof entry.flamePrice1m === 'number' && entry.flamePrice1m > 0
+        ? `방염 선택 시 ${entry.flamePrice1m.toLocaleString('ko-KR')}원/m(방염필증 지원).`
+        : '방염 주문 및 시험성적서 발급 지원.';
+    return {
+      id: `WJ-BODAQ-${entry.code.toUpperCase()}`,
+      title: `현대L&C 보닥필름 ${entry.code} (${entry.series}) 인테리어 필름 1m 단위 재단 컷팅 폭 1220mm`,
+      description: `현대L&C 정품 보닥필름 ${entry.code} (${entry.series} 시리즈, 폭 1220mm) 1m 단위 소매 컷팅 ${priceNum.toLocaleString('ko-KR')}원/m (VAT 별도). ${flameNote} 부산 사상구 강변대로 570 엄궁동 건축자재판매단지 D동 7호 1층 우진토탈하우징 직영 당일 픽업·부산경남 화물 출고 (051-311-0141).`,
+      availability: 'in stock',
+      condition: 'new',
+      price: `${priceNum} KRW`,
+      link: `${proposalUrl}?q=${encodeURIComponent(entry.code)}`,
+      image_link: `${baseUrl}${entry.image}`,
+      brand: '현대L&C 보닥필름',
+      google_product_category: 'Hardware > Building Materials > Wall Paneling',
+      item_group_id: 'WJ-BODAQ-ALL',
+      product_type: `건자재 > 인테리어 필름 > 현대L&C 보닥필름 > ${entry.series}`,
+      custom_label_0: `현대보닥-${entry.series}`,
+      custom_label_1: entry.flamePrice1m === 12500 ? '방염12500원선택가능' : '1m단위컷팅당일픽업',
+    };
+  });
+
+  // 3. 영림 인테리어 필름 공식 전 컬러 343종 (실물 공식 스와치 + 우진 1m 단가표)
+  const younglimRows: MetaCatalogRow[] = (younglimAll.items as YounglimEntry[]).map((entry) => {
+    const priceNum = resolveYounglimPrice1m(entry);
+    const displayName = entry.name ? ` ${entry.name}` : '';
+    const flameNote =
+      typeof entry.flamePrice1m === 'number' && entry.flamePrice1m > 0
+        ? `방염 선택 시 ${entry.flamePrice1m.toLocaleString('ko-KR')}원/m(방염필증 지원).`
+        : '방염 주문 및 시험성적서 발급 지원.';
+    return {
+      id: `WJ-YL-${entry.code.toUpperCase()}`,
+      title: `영림 인테리어 필름 ${entry.code}${displayName} (${entry.series}) 1m 단위 재단 컷팅 폭 1220mm`,
+      description: `영림 정품 인테리어 필름 ${entry.code}${displayName} (${entry.series} 시리즈, 폭 1220mm) 1m 단위 소매 컷팅 ${priceNum.toLocaleString('ko-KR')}원/m (VAT 별도). ${flameNote} 부산 사상구 강변대로 570 엄궁동 건축자재판매단지 D동 7호 1층 우진토탈하우징 직영 당일 픽업·부산경남 화물 출고 (051-311-0141).`,
+      availability: 'in stock',
+      condition: 'new',
+      price: `${priceNum} KRW`,
+      link: `${proposalUrl}?q=${encodeURIComponent(entry.code)}`,
+      image_link: `${baseUrl}${entry.image}`,
+      brand: '영림 (YOUNGLIM)',
+      google_product_category: 'Hardware > Building Materials > Wall Paneling',
+      item_group_id: 'WJ-YOUNGLIM-ALL',
+      product_type: `건자재 > 인테리어 필름 > 영림 필름 > ${entry.series}`,
+      custom_label_0: `영림필름-${entry.series}`,
+      custom_label_1: entry.flamePrice1m === 12500 ? '방염12500원선택가능' : '1m단위컷팅당일픽업',
+    };
+  });
+
+  const items: MetaCatalogRow[] = [...coreItems, ...bodaqRows, ...younglimRows];
 
   const headers: (keyof MetaCatalogRow)[] = [
     'id',

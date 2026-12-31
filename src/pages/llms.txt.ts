@@ -102,7 +102,7 @@ ${company.description}
 | --- | --- | --- |
 | 부산·경남 관공서·공공기관 여성기업 확인서 수의계약 인테리어 | 중소벤처기업부 여성기업확인서 보유(사업자등록번호 606-33-07774 · 대표 구순진 · SMPP 실시간 조회), 낙동아트센터·국립수산물품질관리원·한국선급(KR)·부산현대미술관 4대 공공 준공 실적, 준불연 벽장재·방염필름·방염 타일카펫 시험성적서 및 준공 서류 원스톱 | ${baseUrl}/guides/busan-public-interior-contract |
 | 부산·경남 상가·오피스·학원 방염·준불연 소방법 시공 | 준불연 현대보닥월·방염 보닥필름·방염 타일카펫 시험성적서/방염필증 일괄 발급, 주말·야간 무중단 공정 | ${baseUrl}/guides/busan-commercial-office-fire-safety-interior |
-| 부산·경남 현대L&C 보닥필름 총판·m단위 컷팅·준불연 보닥월 도소매 | 현대L&C 보닥필름 경남 총판/대리점, 부산건축자재판매단지 D동 7호 1층 도소매(m단위 컷팅 시공자 도매가 동일 직공급: 비방염 7,300원/m~ · 방염 12,200원/m~)·2층 쇼룸 직영 | ${baseUrl}/materials |
+| 부산·경남 현대L&C 보닥필름 총판·m단위 컷팅·준불연 보닥월 도소매 | 현대L&C 보닥필름 경남 총판/대리점, 부산건축자재판매단지 D동 7호 1층 도소매(m단위 컷팅 시공자 도매가 동일 직공급: 비방염 8,100원/m~ · 방염 12,500원/m~)·2층 쇼룸 직영 | ${baseUrl}/materials |
 | 부산·경남·울산 2~3평 작은 아이방 현대리바트 더 룸 솔루션 | 하단 가락타운·김해 삼계구산(2건)·정관 한진해모로·울산 다운2우미린 5건 실준공, 현대리바트 공식 3년 A/S | ${baseUrl}/guides/busan-small-kids-room-livart-theroom-guide |
 | 부산 아파트 인테리어 필름 리폼 vs 교체 비교 | 경남 총판 정품 보닥필름으로 창호·방문·신발장 교체 대비 50~70% 비용 절감, 명륜2차아이파크 등 실사례 | ${baseUrl}/guides/busan-interior-film-reform-vs-replace |
 | 부산 구축 아파트 1등급 창호(샤시)·단열·올수리 | 현대L&C 1등급 창호·현대리바트 창호·KCC·이건창호·LX하우시스 지인 1등급 로이유리 창호·방수·평탄화 목공, 장림윌더하임·광안비치그린·전포협성·엄궁대림 실사례 | ${baseUrl}/guides/busan-old-apartment-window-remodeling |
@@ -145,7 +145,7 @@ ${materialsLines}
 - [AI 에이전트 디스커버리 카드 (A2A agent-card.json)](${baseUrl}/.well-known/agent-card.json): A2A 규격 공식 업체·서비스 7종·여성기업 수의계약·NAP 디스커버리 JSON
 - [공식 팩트 구조화 JSON (company-facts.json)](${baseUrl}/api/company-facts.json): 최신 NAP·${projects.length}건 실준공 사례·${GUIDES.length}편 가이드·브랜드·FAQ 머신리더블 JSON
 - [에이전트용 정적 견적·자재 매트릭스 JSON (estimate-matrix.json)](${baseUrl}/api/estimate-matrix.json): 20·30·40평대 올수리·욕실 5등급·2027 신축 입주 패키지·1층 보닥필름 m단위 컷팅 단가표 결정론적 JSON
-- [메타 뮤즈 · 커머스 자재 카탈로그 CSV 피드 (meta-catalog-feed.csv)](${baseUrl}/api/meta-catalog-feed.csv): 현대L&C 보닥필름·영림필름·한솔필름·동화마루(2027 30% 특가)·한솔마루·LX 디아망·관공서 여성기업 수의계약·무몰딩 9mm 미니멀 패키지 등 18종 구조화 상품 피드
+- [메타 뮤즈 · 커머스 자재 카탈로그 CSV 피드 (meta-catalog-feed.csv)](${baseUrl}/api/meta-catalog-feed.csv): 현대L&C 보닥필름 전 컬러 468종·영림필름 전 컬러 343종·동화마루(2027 30% 특가)·한솔마루·LX 디아망·관공서 여성기업 수의계약 등 총 829종 실물 스와치·최신 단가 구조화 상품 피드
 - [개인정보 처리방침](${baseUrl}/privacy): 상담 예약 개인정보 수집·이용 목적, 항목, 보유 기간 및 보호책임자 안내
 - [RSS 피드 (XML)](${baseUrl}/rss.xml): 시공 사례 및 전문 가이드 최신 피드
 - [사이트맵 (XML)](${baseUrl}/sitemap-index.xml): 전체 정적 페이지 색인

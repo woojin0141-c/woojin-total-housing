@@ -4,7 +4,7 @@ import company from '../data/company.json';
 
 const baseUrl = company.siteUrl.replace(/\/+$/, '');
 const pageUrl = `${baseUrl}/materials`;
-const updatedDate = '2026-12-28';
+const updatedDate = '2027-01-01';
 
 interface FilmRow {
   codes: string;
@@ -14,8 +14,8 @@ interface FilmRow {
 }
 
 const hyundaiFlameRows: FilmRow[] = [
-  { codes: 'W, S, LS, LM', supplyPrice: '12,200원', retailRef: '14,600원', note: '솔리드·기본 우드 방염' },
-  { codes: 'ZSW, PTW', supplyPrice: '12,200원', retailRef: '14,600원', note: '화이트·솔리드 방염' },
+  { codes: 'W, S, LS, LM', supplyPrice: '12,500원', retailRef: '14,600원', note: '솔리드·기본 우드 방염' },
+  { codes: 'ZSW, PTW', supplyPrice: '12,500원', retailRef: '14,600원', note: '화이트·솔리드 방염' },
   { codes: 'M, DM', supplyPrice: '14,400원', retailRef: '17,100원', note: '메탈·디자인 방염' },
   { codes: 'PNT(40M), ZX', supplyPrice: '14,400원', retailRef: '17,100원', note: '페인트·특수 질감 방염' },
   { codes: 'NS, PNC', supplyPrice: '15,500원', retailRef: '19,300원', note: '내추럴 스톤·콘크리트 방염' },
@@ -28,25 +28,25 @@ const hyundaiFlameRows: FilmRow[] = [
 ];
 
 const hyundaiNonFlameRows: FilmRow[] = [
-  { codes: 'W, S, LS, LM, ZSW, PTW', supplyPrice: '7,300원', retailRef: '9,700원', note: '주거 창호·문틀·가구 최다 사용' },
-  { codes: 'M, DM, ZX', supplyPrice: '9,900원', retailRef: '12,200원', note: '메탈·무광 포인트' },
-  { codes: 'PNT(40M), SMT, HD, HS', supplyPrice: '9,900원', retailRef: '12,700원', note: '무광 페인트·슈퍼매트' },
+  { codes: 'W, S, LS, LM, ZSW, PTW', supplyPrice: '8,100원', retailRef: '9,700원', note: '주거 창호·문틀·가구 최다 사용' },
+  { codes: 'M, DM, ZX', supplyPrice: '11,000원', retailRef: '12,200원', note: '메탈·무광 포인트 · ZX 우드' },
+  { codes: 'PNT(40M), SMT, HD, HS', supplyPrice: '11,000원', retailRef: '12,700원', note: '무광 페인트·슈퍼매트' },
   { codes: 'CP', supplyPrice: '10,500원', retailRef: '12,700원', note: '패브릭 질감' },
   { codes: 'RM, NS, TNS(40M), PNC', supplyPrice: '11,600원', retailRef: '14,400원', note: '스톤·콘크리트 질감' },
   { codes: 'VM', supplyPrice: '12,700원', retailRef: '15,500원', note: '프리미엄 메탈' },
-  { codes: 'SPW', supplyPrice: '13,300원', retailRef: '15,500원', note: '스페셜 우드' },
+  { codes: 'SPW', supplyPrice: '14,700원', retailRef: '15,500원', note: '스페셜 우드' },
   { codes: 'PM', supplyPrice: '13,800원', retailRef: '16,000원', note: '프리미엄 패턴' },
   { codes: 'LW, APZ', supplyPrice: '16,000원', retailRef: '18,200원', note: '럭셔리 우드·스톤' },
   { codes: 'UMI / RF(30M)', supplyPrice: '22,000원 / 27,600원', retailRef: '28,100원 / 32,500원', note: '특수 프리미엄 라인' },
 ];
 
 const younglimRows: FilmRow[] = [
-  { codes: '[비방염] PW, PS, PX, IS, 영림12', supplyPrice: '7,300원', retailRef: '9,700원', note: '영림 기본 솔리드·우드' },
+  { codes: '[비방염] PW, PS, PX, IS, 영림12', supplyPrice: '8,100원', retailRef: '9,700원', note: '영림 기본 솔리드·우드·발렌·페인팅' },
   { codes: '[비방염] PHC, 영림102', supplyPrice: '8,800원', retailRef: '10,500원', note: '영림 컬러·포인트' },
   { codes: '[비방염] PWR, PSM, 영림05, 영림49', supplyPrice: '9,400원', retailRef: '11,000원', note: '매트·우드 인기 라인' },
   { codes: '[비방염] PMS, PME / PWS / PHA', supplyPrice: '10,900원 ~ 11,600원', retailRef: '12,200원 ~ 13,300원', note: '스톤·패브릭·우드' },
-  { codes: '[비방염] PWT, PMT / PG / PWE / PT / PUL', supplyPrice: '12,700원 ~ 24,300원', retailRef: '14,900원 ~ 27,000원', note: '프리미엄 패턴 라인' },
-  { codes: '[방염] PS, PW, PX', supplyPrice: '12,200원', retailRef: '15,800원', note: '상업·다중이용업소 방염' },
+  { codes: '[비방염] PWE 프리미엄우드', supplyPrice: '17,000원', retailRef: '19,800원', note: '영림 프리미엄 우드 라인' },
+  { codes: '[방염] PS, PW, PX', supplyPrice: '12,500원', retailRef: '15,800원', note: '상업·다중이용업소 방염' },
   { codes: '[방염] PMS, PME / PWR, PSM / PHA / PWS', supplyPrice: '16,000원 ~ 18,700원', retailRef: '17,600원 ~ 20,900원', note: '방염 디자인·매트' },
   { codes: '[방염] PWT, PMT / PWE / PT', supplyPrice: '21,500원 ~ 25,900원', retailRef: '24,300원 ~ 29,800원', note: '방염 프리미엄 라인' },
 ];
@@ -99,7 +99,7 @@ const productOffersSchema = {
         offers: {
           '@type': 'AggregateOffer',
           priceCurrency: 'KRW',
-          lowPrice: '7300',
+          lowPrice: '8100',
           highPrice: '27600',
           offerCount: 10,
           availability: 'https://schema.org/InStock',
@@ -118,7 +118,7 @@ const productOffersSchema = {
         offers: {
           '@type': 'AggregateOffer',
           priceCurrency: 'KRW',
-          lowPrice: '12200',
+          lowPrice: '12500',
           highPrice: '36300',
           offerCount: 11,
           availability: 'https://schema.org/InStock',
@@ -137,7 +137,7 @@ const productOffersSchema = {
         offers: {
           '@type': 'AggregateOffer',
           priceCurrency: 'KRW',
-          lowPrice: '7300',
+          lowPrice: '8100',
           highPrice: '25900',
           offerCount: 8,
           availability: 'https://schema.org/InStock',
@@ -219,7 +219,7 @@ const breadcrumbSchema = {
           부산 사상구 강변대로 570(엄궁동, 부산건축자재판매단지 <strong>D동 7호</strong>) 1층 우진토탈하우징 건자재 매장은
           <strong>현대L&amp;C 보닥필름(Hyundai L&amp;C Bodaq Film) 경남 총판/대리점</strong>으로서,
           일반·반셀프 고객과 시공 사업자 모두에게 <strong>m단위 소매 컷팅(1m부터 · 폭 122cm 표준)</strong>을
-          <strong>시공자 도매 기준가(비방염 6,700~7,300원/m~, 방염 9,500~12,200원/m~, VAT 별도) 그대로 직공급</strong>합니다.
+          <strong>시공자 도매 기준가(비방염 6,700~8,100원/m~, 방염 9,500~12,500원/m~, VAT 별도) 그대로 직공급</strong>합니다.
           상시 재고 품번은 당일 현장 픽업이 가능하며, 관공서·상가용 <strong>준불연 현대보닥월·방염필름 시험성적서 및 방염필증</strong> 발급과
           2층 쇼룸 실물 샘플 비교·직영 책임 시공 연계까지 원스톱으로 지원합니다.
         </p>
