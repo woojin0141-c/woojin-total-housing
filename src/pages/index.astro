@@ -5,6 +5,8 @@ import { getCollection } from 'astro:content';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import BrandLogo from '../components/BrandLogo.astro';
 import DongwhaPromoPopup from '../components/DongwhaPromoPopup.astro';
+import NewYear2027SheepSticker from '../components/NewYear2027SheepSticker.astro';
+import NewYear2027FloatingSheep from '../components/NewYear2027FloatingSheep.astro';
 import company from '../data/company.json';
 import { GUIDES } from '../data/guides';
 
@@ -179,13 +181,21 @@ const services = [
               <span class="studio-arrow" aria-hidden="true">&rarr;</span>
             </a>
             {visualEstimatorEnabled && (
-              <a
-                href="/estimate"
-                class="inline-flex w-full items-center justify-center gap-2 border border-studio-charcoal bg-studio-white px-5 py-3.5 text-[13px] font-medium text-studio-charcoal transition-colors duration-300 hover:bg-studio-ivory min-[400px]:w-auto sm:px-6 sm:text-sm"
-              >
-                <span>1분 비주얼 셀프 견적</span>
-                <span aria-hidden="true">&rarr;</span>
-              </a>
+              <div class="relative inline-flex w-full min-[400px]:w-auto">
+                <a
+                  href="/estimate"
+                  class="inline-flex w-full items-center justify-center gap-2 border border-studio-charcoal bg-studio-white px-5 py-3.5 text-[13px] font-medium text-studio-charcoal transition-colors duration-300 hover:bg-studio-ivory min-[400px]:w-auto sm:px-6 sm:text-sm"
+                >
+                  <span>1분 비주얼 셀프 견적</span>
+                  <span aria-hidden="true">&rarr;</span>
+                </a>
+                <NewYear2027SheepSticker
+                  label="클릭! 1분 견적"
+                  href="/estimate"
+                  size="sm"
+                  align="peek-top"
+                />
+              </div>
             )}
             <a
               href={`tel:${company.phone}`}
@@ -374,9 +384,16 @@ const services = [
           <p class="text-[11px] font-medium tracking-[0.18em] text-studio-muted uppercase">
             Selected Works
           </p>
-          <h2 class="mt-3 text-2xl font-semibold tracking-[-0.025em] text-studio-charcoal sm:text-3xl">
-            시공 사례 포트폴리오
-          </h2>
+          <div class="mt-3 flex flex-wrap items-center gap-3">
+            <h2 class="text-2xl font-semibold tracking-[-0.025em] text-studio-charcoal sm:text-3xl">
+              시공 사례 포트폴리오
+            </h2>
+            <NewYear2027SheepSticker
+              label="우리 집 평형 견적 보기"
+              href="/estimate"
+              size="sm"
+            />
+          </div>
         </div>
         <a
           href="/projects"
@@ -578,6 +595,13 @@ const services = [
           <p class="text-[11px] font-medium tracking-[0.18em] text-studio-muted uppercase">
             Materials &amp; Showroom
           </p>
+          <div class="mt-2.5">
+            <NewYear2027SheepSticker
+              label="동화마루 30% 신년 특가 🎁"
+              action="popup"
+              size="sm"
+            />
+          </div>
           <h2 class="mt-3 text-2xl font-semibold tracking-[-0.025em] text-studio-charcoal sm:text-3xl">
             취급 브랜드 및 자재 안내
           </h2>
@@ -994,9 +1018,16 @@ const services = [
           id="reservation"
           class="order-1 scroll-mt-24 border border-studio-line bg-studio-ivory p-6 sm:p-12 lg:order-2 lg:col-span-7"
         >
-          <h3 class="text-xl font-semibold tracking-[-0.02em] text-studio-charcoal">
-            무료 견적 및 쇼룸 방문 예약
-          </h3>
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-xl font-semibold tracking-[-0.02em] text-studio-charcoal">
+              무료 견적 및 쇼룸 방문 예약
+            </h3>
+            <NewYear2027SheepSticker
+              label="1월 무료 실측 신청 🎀"
+              action="burst"
+              size="sm"
+            />
+          </div>
           <p class="mt-2 text-sm leading-relaxed text-studio-muted">
             현장 정보를 간단히 남겨주시면 확인 후 담당자가 연락드립니다.
           </p>
@@ -1598,4 +1629,5 @@ const services = [
     })();
   </script>
   <DongwhaPromoPopup />
+  <NewYear2027FloatingSheep />
 </BaseLayout>
