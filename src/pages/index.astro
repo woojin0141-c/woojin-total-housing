@@ -23,10 +23,10 @@ const allProjects = (await getCollection('projects')).sort(
 const visualEstimatorEnabled = company.featureFlags?.visualEstimatorEnabled !== false;
 
 const heroStatements = [
-  { line1: '삼성전기 협력업체.', line2: '검증된 기업 기준의 책임 시공.' },
-  { line1: '동화마루 총판.', line2: '도매가 직공급부터 직영 시공까지.' },
-  { line1: '영림·현대필름 총판.', line2: '상시 재고 보유, m단위 즉시 컷팅.' },
-  { line1: '셀프부터 전문까지.', line2: '자재 구매부터 올수리·관공서 시공.' },
+  { line1: '삼성전기 협력업체.', line2: '엄격한 기업 기준을, 주거 공간에.' },
+  { line1: '동화마루 총판.', line2: '정품 마루를 직영으로, 설계부터 시공까지.' },
+  { line1: '영림·현대필름 총판.', line2: '풍부한 상시 재고, 정밀한 m단위 출고.' },
+  { line1: '셀프에서 전문 시공까지.', line2: '한 장의 자재부터, 완성된 공간까지.' },
 ];
 
 const categories = ['전체', '주거 리모델링', '상업 공간', '관공서·공공기관'] as const;
