@@ -3288,7 +3288,13 @@ const initialBootData = {
         }
       });
 
-      // Initial render
+      // Initial render (apply ?q= query param from Meta Catalog / external links)
+      const initialQ = new URLSearchParams(window.location.search).get('q');
+      if (initialQ && initialQ.trim()) {
+        searchQuery = initialQ.trim();
+        const searchEl = document.getElementById('explore-search-input') as HTMLInputElement | null;
+        if (searchEl) searchEl.value = searchQuery;
+      }
       persistProjects();
       renderExplore();
     }

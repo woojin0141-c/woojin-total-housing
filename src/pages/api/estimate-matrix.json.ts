@@ -50,9 +50,9 @@ export const GET: APIRoute = () => {
     filmCuttingDirectSupply: {
       location: '부산광역시 사상구 강변대로 570, D동 7호 (1층 직영 매장)',
       policy: '일반·반셀프·시공 사업자 모두 시공자 도매가 동일 직공급 (1m 단위 소매 재단 컷팅, 폭 1,220mm 표준, VAT 별도)',
-      hyundaiBodaqNonFlamePerMeter: '7,300원~27,600원',
-      hyundaiBodaqFlamePerMeter: '12,200원~36,300원',
-      younglimPerMeter: '7,300원~25,900원',
+      hyundaiBodaqNonFlamePerMeter: '8,100원~27,600원',
+      hyundaiBodaqFlamePerMeter: '12,500원~36,300원',
+      younglimPerMeter: '8,100원~25,900원',
       cointecPerMeter: '6,700원~24,300원',
       certificates: ['방염성능검사 성적서(방염필증)', '준불연 시험성적서(현대보닥월)'],
       logistics: '평일 08:30-18:00 / 토요일 08:30-16:00 당일 픽업 · 평일 15:00 이전 발주 부산/경남 화물 당일 출고',
