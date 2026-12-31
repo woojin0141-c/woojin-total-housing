@@ -1,5 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import bodaqAll from '../data/bodaq-all-468.json';
+import younglimAll from '../data/younglim-all-343.json';
 
 export type ProposalItemKind = 'material' | 'product';
 export type FlameRatingType = 'flame' | 'non-flame' | 'both' | 'na';
@@ -1481,10 +1483,55 @@ export const SEED_PHOTO_TAGS: TaggedProjectPhoto[] = [
 
 export function getProposalCatalog(): ProposalCatalogItem[] {
   const publicRoot = path.join(process.cwd(), 'public');
-  return RAW_PROPOSAL_ITEMS.map((item) => {
+  const existingCodes = new Set(RAW_PROPOSAL_ITEMS.map((i) => i.modelCode.toUpperCase()));
+
+  const bodaqDynamic: ProposalCatalogItem[] = (bodaqAll.items || [])
+    .filter((b: any) => !existingCodes.has(String(b.code || '').toUpperCase()))
+    .map((b: any) => ({
+      id: String(b.id),
+      kind: 'material' as const,
+      category: 'film' as const,
+      categoryLabel: '보닥필름',
+      subCategory: `보닥 ${b.series || '솔리드'}`,
+      brand: '현대L&C 보닥필름',
+      name: `${b.series || '인테리어 필름'} ${b.code}`,
+      modelCode: String(b.code),
+      spec: `W 1,220 × L 50,000 mm · ${b.priceLabel || '1F 직영 도매가'}`,
+      swatchColor: '#EAE8E3',
+      image: String(b.image || ''),
+      defaultSpaces: ['거실', '주방', '안방 · 침실', '현관 · 중문'],
+      showroomFloor: '1F 도소매' as const,
+      flameType: (b.flameType || 'both') as FlameRatingType,
+      note: b.priceLabel || '1F 직영 1m 컷팅 출고',
+    }));
+
+  const younglimDynamic: ProposalCatalogItem[] = (younglimAll.items || [])
+    .filter((y: any) => !existingCodes.has(String(y.code || '').toUpperCase()))
+    .map((y: any) => ({
+      id: String(y.id),
+      kind: 'material' as const,
+      category: 'film' as const,
+      categoryLabel: '영림필름',
+      subCategory: `영림 ${y.series || '솔리드'}`,
+      brand: '영림 인테리어 필름',
+      name: String(y.name || y.code),
+      modelCode: String(y.code),
+      spec: `W 1,220 × L 25,000 mm · ${y.priceLabel || '1F 직영 도매가'}`,
+      swatchColor: '#E5E3DD',
+      image: String(y.image || ''),
+      defaultSpaces: ['거실', '주방', '안방 · 침실', '현관 · 중문'],
+      showroomFloor: '1F 도소매' as const,
+      flameType: (y.flameType || 'both') as FlameRatingType,
+      note: y.priceLabel || '1F 직영 1m 컷팅 출고',
+    }));
+
+  const merged = [...RAW_PROPOSAL_ITEMS, ...bodaqDynamic, ...younglimDynamic];
+
+  return merged.map((item) => {
     const cleanRel = (item.image || '').split('?')[0].replace(/^\/+/, '');
-    const diskPath = cleanRel ? path.join(publicRoot, cleanRel) : '';
-    const imageExists = Boolean(diskPath && fs.existsSync(diskPath));
+    const isExternal = item.image?.startsWith('http');
+    const diskPath = !isExternal && cleanRel ? path.join(publicRoot, cleanRel) : '';
+    const imageExists = Boolean(isExternal || (diskPath && fs.existsSync(diskPath)));
     return {
       ...item,
       imageExists,

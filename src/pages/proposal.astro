@@ -1179,6 +1179,7 @@ const initialBootData = {
       let favoritesOnly = false;
       let filterShowFlame = true;
       let filterShowNonFlame = true;
+      let explorePageLimit = 36;
       let targetSpace = BOOT.spaces[0] || '거실';
       let activeSlideIndex = 0;
 
@@ -1754,7 +1755,8 @@ const initialBootData = {
           if (visibleItems.length === 0) {
             gridEl.innerHTML = `<div class="col-span-full border border-studio-line bg-studio-white p-10 text-center text-xs text-studio-muted">조건에 맞는 마감재·제품이 없습니다. 검색어나 필터를 초기화해 주세요.</div>`;
           } else {
-            gridEl.innerHTML = visibleItems
+            const pagedItems = visibleItems.slice(0, explorePageLimit);
+            const cardsHtml = pagedItems
               .map((item) => {
                 const isFav = favorites.has(item.id);
                 const isAdded = targetIds.has(item.id);
@@ -1820,6 +1822,20 @@ const initialBootData = {
                 </article>`;
               })
               .join('');
+
+            const remaining = visibleItems.length - pagedItems.length;
+            const loadMoreHtml =
+              remaining > 0
+                ? `<div class="col-span-full flex flex-wrap items-center justify-center gap-2 pt-3">
+                    <button type="button" id="btn-explore-load-more" class="cursor-pointer border border-studio-charcoal bg-studio-white px-5 py-2.5 text-xs font-semibold text-studio-charcoal hover:bg-studio-charcoal hover:text-studio-white transition-colors">
+                      + 48개 더 보기 (남은 ${remaining}종)
+                    </button>
+                    <button type="button" id="btn-explore-load-all" class="cursor-pointer border border-studio-line bg-studio-ivory px-4 py-2.5 text-xs font-medium text-studio-charcoal hover:border-studio-charcoal">
+                      현재 필터 전체 보기 (${visibleItems.length}종)
+                    </button>
+                  </div>`
+                : '';
+            gridEl.innerHTML = cardsHtml + loadMoreHtml;
           }
         }
 
@@ -2793,7 +2809,22 @@ const initialBootData = {
 
       document.getElementById('explore-search-input')?.addEventListener('input', (e) => {
         searchQuery = (e.target as HTMLInputElement).value;
+        explorePageLimit = 36;
         renderExplore();
+      });
+
+      document.getElementById('explore-catalog-grid')?.addEventListener('click', (e) => {
+        const t = e.target as HTMLElement;
+        if (t.closest('#btn-explore-load-more')) {
+          explorePageLimit += 48;
+          renderExplore();
+          return;
+        }
+        if (t.closest('#btn-explore-load-all')) {
+          explorePageLimit = 2000;
+          renderExplore();
+          return;
+        }
       });
 
       document.getElementById('filter-flame-check')?.addEventListener('change', (e) => {

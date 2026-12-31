@@ -1,0 +1,4687 @@
+{
+  "brand": "현대L&C 보닥필름",
+  "source": "https://www.ebodaq.com/Product/Product/List",
+  "total": 468,
+  "items": [
+    {
+      "id": "bodaq-apz05",
+      "code": "APZ05",
+      "series": "내추럴서피스",
+      "image": "/images/materials/bodaq/APZ05.webp",
+      "price1m": null,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "1F 직영 도매가 (1m 컷팅)"
+    },
+    {
+      "id": "bodaq-apz18",
+      "code": "APZ18",
+      "series": "내추럴서피스",
+      "image": "/images/materials/bodaq/APZ18.webp",
+      "price1m": null,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "1F 직영 도매가 (1m 컷팅)"
+    },
+    {
+      "id": "bodaq-apz25",
+      "code": "APZ25",
+      "series": "내추럴서피스",
+      "image": "/images/materials/bodaq/APZ25.webp",
+      "price1m": null,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "1F 직영 도매가 (1m 컷팅)"
+    },
+    {
+      "id": "bodaq-apz26",
+      "code": "APZ26",
+      "series": "내추럴서피스",
+      "image": "/images/materials/bodaq/APZ26.webp",
+      "price1m": null,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "1F 직영 도매가 (1m 컷팅)"
+    },
+    {
+      "id": "bodaq-blc01",
+      "code": "BLC01",
+      "series": "프리미엄솔리드",
+      "image": "/images/materials/bodaq/BLC01.webp",
+      "price1m": null,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "1F 직영 도매가 (1m 컷팅)"
+    },
+    {
+      "id": "bodaq-blc02",
+      "code": "BLC02",
+      "series": "프리미엄솔리드",
+      "image": "/images/materials/bodaq/BLC02.webp",
+      "price1m": null,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "1F 직영 도매가 (1m 컷팅)"
+    },
+    {
+      "id": "bodaq-blc03",
+      "code": "BLC03",
+      "series": "프리미엄솔리드",
+      "image": "/images/materials/bodaq/BLC03.webp",
+      "price1m": null,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "1F 직영 도매가 (1m 컷팅)"
+    },
+    {
+      "id": "bodaq-blc04",
+      "code": "BLC04",
+      "series": "프리미엄솔리드",
+      "image": "/images/materials/bodaq/BLC04.webp",
+      "price1m": null,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "1F 직영 도매가 (1m 컷팅)"
+    },
+    {
+      "id": "bodaq-blc05",
+      "code": "BLC05",
+      "series": "프리미엄솔리드",
+      "image": "/images/materials/bodaq/BLC05.webp",
+      "price1m": null,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "1F 직영 도매가 (1m 컷팅)"
+    },
+    {
+      "id": "bodaq-blc06",
+      "code": "BLC06",
+      "series": "프리미엄솔리드",
+      "image": "/images/materials/bodaq/BLC06.webp",
+      "price1m": null,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "1F 직영 도매가 (1m 컷팅)"
+    },
+    {
+      "id": "bodaq-blc07",
+      "code": "BLC07",
+      "series": "프리미엄솔리드",
+      "image": "/images/materials/bodaq/BLC07.webp",
+      "price1m": null,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "1F 직영 도매가 (1m 컷팅)"
+    },
+    {
+      "id": "bodaq-cp202",
+      "code": "CP202",
+      "series": "솔리드",
+      "image": "/images/materials/bodaq/CP202.webp",
+      "price1m": null,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "1F 직영 도매가 (1m 컷팅)"
+    },
+    {
+      "id": "bodaq-ecf01",
+      "code": "ECF01",
+      "series": "기타",
+      "image": "/images/materials/bodaq/ECF01.webp",
+      "price1m": null,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "1F 직영 도매가 (1m 컷팅)"
+    },
+    {
+      "id": "bodaq-exf51",
+      "code": "EXF51",
+      "series": "기타",
+      "image": "/images/materials/bodaq/EXF51.webp",
+      "price1m": null,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "1F 직영 도매가 (1m 컷팅)"
+    },
+    {
+      "id": "bodaq-exf52",
+      "code": "EXF52",
+      "series": "기타",
+      "image": "/images/materials/bodaq/EXF52.webp",
+      "price1m": null,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "1F 직영 도매가 (1m 컷팅)"
+    },
+    {
+      "id": "bodaq-exf53",
+      "code": "EXF53",
+      "series": "기타",
+      "image": "/images/materials/bodaq/EXF53.webp",
+      "price1m": null,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "1F 직영 도매가 (1m 컷팅)"
+    },
+    {
+      "id": "bodaq-exf54",
+      "code": "EXF54",
+      "series": "기타",
+      "image": "/images/materials/bodaq/EXF54.webp",
+      "price1m": null,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "1F 직영 도매가 (1m 컷팅)"
+    },
+    {
+      "id": "bodaq-hs204",
+      "code": "HS204",
+      "series": "솔리드",
+      "image": "/images/materials/bodaq/HS204.webp",
+      "price1m": null,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "1F 직영 도매가 (1m 컷팅)"
+    },
+    {
+      "id": "bodaq-lm202",
+      "code": "LM202",
+      "series": "솔리드",
+      "image": "/images/materials/bodaq/LM202.webp",
+      "price1m": null,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "1F 직영 도매가 (1m 컷팅)"
+    },
+    {
+      "id": "bodaq-ls102",
+      "code": "LS102",
+      "series": "솔리드",
+      "image": "/images/materials/bodaq/LS102.webp",
+      "price1m": null,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "1F 직영 도매가 (1m 컷팅)"
+    },
+    {
+      "id": "bodaq-ls103",
+      "code": "LS103",
+      "series": "솔리드",
+      "image": "/images/materials/bodaq/LS103.webp",
+      "price1m": null,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "1F 직영 도매가 (1m 컷팅)"
+    },
+    {
+      "id": "bodaq-ls104",
+      "code": "LS104",
+      "series": "솔리드",
+      "image": "/images/materials/bodaq/LS104.webp",
+      "price1m": null,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "1F 직영 도매가 (1m 컷팅)"
+    },
+    {
+      "id": "bodaq-ls106",
+      "code": "LS106",
+      "series": "솔리드",
+      "image": "/images/materials/bodaq/LS106.webp",
+      "price1m": null,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "1F 직영 도매가 (1m 컷팅)"
+    },
+    {
+      "id": "bodaq-lw101",
+      "code": "LW101",
+      "series": "프리미엄우드",
+      "image": "/images/materials/bodaq/LW101.webp",
+      "price1m": null,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "1F 직영 도매가 (1m 컷팅)"
+    },
+    {
+      "id": "bodaq-lw102",
+      "code": "LW102",
+      "series": "프리미엄우드",
+      "image": "/images/materials/bodaq/LW102.webp",
+      "price1m": null,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "1F 직영 도매가 (1m 컷팅)"
+    },
+    {
+      "id": "bodaq-lw103",
+      "code": "LW103",
+      "series": "프리미엄우드",
+      "image": "/images/materials/bodaq/LW103.webp",
+      "price1m": null,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "1F 직영 도매가 (1m 컷팅)"
+    },
+    {
+      "id": "bodaq-lw104",
+      "code": "LW104",
+      "series": "프리미엄우드",
+      "image": "/images/materials/bodaq/LW104.webp",
+      "price1m": null,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "1F 직영 도매가 (1m 컷팅)"
+    },
+    {
+      "id": "bodaq-lw105",
+      "code": "LW105",
+      "series": "프리미엄우드",
+      "image": "/images/materials/bodaq/LW105.webp",
+      "price1m": null,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "1F 직영 도매가 (1m 컷팅)"
+    },
+    {
+      "id": "bodaq-lw106",
+      "code": "LW106",
+      "series": "프리미엄우드",
+      "image": "/images/materials/bodaq/LW106.webp",
+      "price1m": null,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "1F 직영 도매가 (1m 컷팅)"
+    },
+    {
+      "id": "bodaq-lw107",
+      "code": "LW107",
+      "series": "프리미엄우드",
+      "image": "/images/materials/bodaq/LW107.webp",
+      "price1m": null,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "1F 직영 도매가 (1m 컷팅)"
+    },
+    {
+      "id": "bodaq-lw108",
+      "code": "LW108",
+      "series": "프리미엄우드",
+      "image": "/images/materials/bodaq/LW108.webp",
+      "price1m": null,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "1F 직영 도매가 (1m 컷팅)"
+    },
+    {
+      "id": "bodaq-lw109",
+      "code": "LW109",
+      "series": "프리미엄우드",
+      "image": "/images/materials/bodaq/LW109.webp",
+      "price1m": null,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "1F 직영 도매가 (1m 컷팅)"
+    },
+    {
+      "id": "bodaq-lw110",
+      "code": "LW110",
+      "series": "프리미엄우드",
+      "image": "/images/materials/bodaq/LW110.webp",
+      "price1m": null,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "1F 직영 도매가 (1m 컷팅)"
+    },
+    {
+      "id": "bodaq-lw111",
+      "code": "LW111",
+      "series": "프리미엄우드",
+      "image": "/images/materials/bodaq/LW111.webp",
+      "price1m": null,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "1F 직영 도매가 (1m 컷팅)"
+    },
+    {
+      "id": "bodaq-lw112",
+      "code": "LW112",
+      "series": "프리미엄우드",
+      "image": "/images/materials/bodaq/LW112.webp",
+      "price1m": null,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "1F 직영 도매가 (1m 컷팅)"
+    },
+    {
+      "id": "bodaq-lw113",
+      "code": "LW113",
+      "series": "프리미엄우드",
+      "image": "/images/materials/bodaq/LW113.webp",
+      "price1m": null,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "1F 직영 도매가 (1m 컷팅)"
+    },
+    {
+      "id": "bodaq-lw114",
+      "code": "LW114",
+      "series": "프리미엄우드",
+      "image": "/images/materials/bodaq/LW114.webp",
+      "price1m": null,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "1F 직영 도매가 (1m 컷팅)"
+    },
+    {
+      "id": "bodaq-lw115",
+      "code": "LW115",
+      "series": "프리미엄우드",
+      "image": "/images/materials/bodaq/LW115.webp",
+      "price1m": null,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "1F 직영 도매가 (1m 컷팅)"
+    },
+    {
+      "id": "bodaq-lw116",
+      "code": "LW116",
+      "series": "프리미엄우드",
+      "image": "/images/materials/bodaq/LW116.webp",
+      "price1m": null,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "1F 직영 도매가 (1m 컷팅)"
+    },
+    {
+      "id": "bodaq-lw117",
+      "code": "LW117",
+      "series": "프리미엄우드",
+      "image": "/images/materials/bodaq/LW117.webp",
+      "price1m": null,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "1F 직영 도매가 (1m 컷팅)"
+    },
+    {
+      "id": "bodaq-lw118",
+      "code": "LW118",
+      "series": "프리미엄우드",
+      "image": "/images/materials/bodaq/LW118.webp",
+      "price1m": null,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "1F 직영 도매가 (1m 컷팅)"
+    },
+    {
+      "id": "bodaq-lw119",
+      "code": "LW119",
+      "series": "프리미엄우드",
+      "image": "/images/materials/bodaq/LW119.webp",
+      "price1m": null,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "1F 직영 도매가 (1m 컷팅)"
+    },
+    {
+      "id": "bodaq-lw120",
+      "code": "LW120",
+      "series": "프리미엄우드",
+      "image": "/images/materials/bodaq/LW120.webp",
+      "price1m": null,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "1F 직영 도매가 (1m 컷팅)"
+    },
+    {
+      "id": "bodaq-lw121",
+      "code": "LW121",
+      "series": "프리미엄우드",
+      "image": "/images/materials/bodaq/LW121.webp",
+      "price1m": null,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "1F 직영 도매가 (1m 컷팅)"
+    },
+    {
+      "id": "bodaq-lw122",
+      "code": "LW122",
+      "series": "프리미엄우드",
+      "image": "/images/materials/bodaq/LW122.webp",
+      "price1m": null,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "1F 직영 도매가 (1m 컷팅)"
+    },
+    {
+      "id": "bodaq-lw123",
+      "code": "LW123",
+      "series": "프리미엄우드",
+      "image": "/images/materials/bodaq/LW123.webp",
+      "price1m": null,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "1F 직영 도매가 (1m 컷팅)"
+    },
+    {
+      "id": "bodaq-lw201",
+      "code": "LW201",
+      "series": "프리미엄우드",
+      "image": "/images/materials/bodaq/LW201.webp",
+      "price1m": null,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "1F 직영 도매가 (1m 컷팅)"
+    },
+    {
+      "id": "bodaq-lw202",
+      "code": "LW202",
+      "series": "프리미엄우드",
+      "image": "/images/materials/bodaq/LW202.webp",
+      "price1m": null,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "1F 직영 도매가 (1m 컷팅)"
+    },
+    {
+      "id": "bodaq-lw203",
+      "code": "LW203",
+      "series": "프리미엄우드",
+      "image": "/images/materials/bodaq/LW203.webp",
+      "price1m": null,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "1F 직영 도매가 (1m 컷팅)"
+    },
+    {
+      "id": "bodaq-nf901",
+      "code": "NF901",
+      "series": "내추럴서피스",
+      "image": "/images/materials/bodaq/NF901.webp",
+      "price1m": null,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "1F 직영 도매가 (1m 컷팅)"
+    },
+    {
+      "id": "bodaq-nf902",
+      "code": "NF902",
+      "series": "내추럴서피스",
+      "image": "/images/materials/bodaq/NF902.webp",
+      "price1m": null,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "1F 직영 도매가 (1m 컷팅)"
+    },
+    {
+      "id": "bodaq-nf903",
+      "code": "NF903",
+      "series": "내추럴서피스",
+      "image": "/images/materials/bodaq/NF903.webp",
+      "price1m": null,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "1F 직영 도매가 (1m 컷팅)"
+    },
+    {
+      "id": "bodaq-nf904",
+      "code": "NF904",
+      "series": "내추럴서피스",
+      "image": "/images/materials/bodaq/NF904.webp",
+      "price1m": null,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "1F 직영 도매가 (1m 컷팅)"
+    },
+    {
+      "id": "bodaq-nf905",
+      "code": "NF905",
+      "series": "내추럴서피스",
+      "image": "/images/materials/bodaq/NF905.webp",
+      "price1m": null,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "1F 직영 도매가 (1m 컷팅)"
+    },
+    {
+      "id": "bodaq-nf906",
+      "code": "NF906",
+      "series": "내추럴서피스",
+      "image": "/images/materials/bodaq/NF906.webp",
+      "price1m": null,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "1F 직영 도매가 (1m 컷팅)"
+    },
+    {
+      "id": "bodaq-ns118",
+      "code": "NS118",
+      "series": "스톤&마블",
+      "image": "/images/materials/bodaq/NS118.webp",
+      "price1m": null,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "1F 직영 도매가 (1m 컷팅)"
+    },
+    {
+      "id": "bodaq-ns119",
+      "code": "NS119",
+      "series": "스톤&마블",
+      "image": "/images/materials/bodaq/NS119.webp",
+      "price1m": null,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "1F 직영 도매가 (1m 컷팅)"
+    },
+    {
+      "id": "bodaq-ns120",
+      "code": "NS120",
+      "series": "스톤&마블",
+      "image": "/images/materials/bodaq/NS120.webp",
+      "price1m": null,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "1F 직영 도매가 (1m 컷팅)"
+    },
+    {
+      "id": "bodaq-ns121",
+      "code": "NS121",
+      "series": "스톤&마블",
+      "image": "/images/materials/bodaq/NS121.webp",
+      "price1m": null,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "1F 직영 도매가 (1m 컷팅)"
+    },
+    {
+      "id": "bodaq-ns122",
+      "code": "NS122",
+      "series": "스톤&마블",
+      "image": "/images/materials/bodaq/NS122.webp",
+      "price1m": null,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "1F 직영 도매가 (1m 컷팅)"
+    },
+    {
+      "id": "bodaq-ns123",
+      "code": "NS123",
+      "series": "스톤&마블",
+      "image": "/images/materials/bodaq/NS123.webp",
+      "price1m": null,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "1F 직영 도매가 (1m 컷팅)"
+    },
+    {
+      "id": "bodaq-ns201",
+      "code": "NS201",
+      "series": "스톤&마블",
+      "image": "/images/materials/bodaq/NS201.webp",
+      "price1m": null,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "1F 직영 도매가 (1m 컷팅)"
+    },
+    {
+      "id": "bodaq-ns202",
+      "code": "NS202",
+      "series": "스톤&마블",
+      "image": "/images/materials/bodaq/NS202.webp",
+      "price1m": null,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "1F 직영 도매가 (1m 컷팅)"
+    },
+    {
+      "id": "bodaq-ns401",
+      "code": "NS401",
+      "series": "스톤&마블",
+      "image": "/images/materials/bodaq/NS401.webp",
+      "price1m": null,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "1F 직영 도매가 (1m 컷팅)"
+    },
+    {
+      "id": "bodaq-ns403",
+      "code": "NS403",
+      "series": "스톤&마블",
+      "image": "/images/materials/bodaq/NS403.webp",
+      "price1m": null,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "1F 직영 도매가 (1m 컷팅)"
+    },
+    {
+      "id": "bodaq-ns601",
+      "code": "NS601",
+      "series": "내추럴서피스",
+      "image": "/images/materials/bodaq/NS601.webp",
+      "price1m": null,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "1F 직영 도매가 (1m 컷팅)"
+    },
+    {
+      "id": "bodaq-ns602",
+      "code": "NS602",
+      "series": "내추럴서피스",
+      "image": "/images/materials/bodaq/NS602.webp",
+      "price1m": null,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "1F 직영 도매가 (1m 컷팅)"
+    },
+    {
+      "id": "bodaq-ns703",
+      "code": "NS703",
+      "series": "스톤&마블",
+      "image": "/images/materials/bodaq/NS703.webp",
+      "price1m": null,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "1F 직영 도매가 (1m 컷팅)"
+    },
+    {
+      "id": "bodaq-ns710",
+      "code": "NS710",
+      "series": "스톤&마블",
+      "image": "/images/materials/bodaq/NS710.webp",
+      "price1m": null,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "1F 직영 도매가 (1m 컷팅)"
+    },
+    {
+      "id": "bodaq-ns711",
+      "code": "NS711",
+      "series": "스톤&마블",
+      "image": "/images/materials/bodaq/NS711.webp",
+      "price1m": null,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "1F 직영 도매가 (1m 컷팅)"
+    },
+    {
+      "id": "bodaq-ns715",
+      "code": "NS715",
+      "series": "스톤&마블",
+      "image": "/images/materials/bodaq/NS715.webp",
+      "price1m": null,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "1F 직영 도매가 (1m 컷팅)"
+    },
+    {
+      "id": "bodaq-ns717",
+      "code": "NS717",
+      "series": "스톤&마블",
+      "image": "/images/materials/bodaq/NS717.webp",
+      "price1m": null,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "1F 직영 도매가 (1m 컷팅)"
+    },
+    {
+      "id": "bodaq-ns804",
+      "code": "NS804",
+      "series": "스톤&마블",
+      "image": "/images/materials/bodaq/NS804.webp",
+      "price1m": null,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "1F 직영 도매가 (1m 컷팅)"
+    },
+    {
+      "id": "bodaq-ns806",
+      "code": "NS806",
+      "series": "스톤&마블",
+      "image": "/images/materials/bodaq/NS806.webp",
+      "price1m": null,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "1F 직영 도매가 (1m 컷팅)"
+    },
+    {
+      "id": "bodaq-ns814",
+      "code": "NS814",
+      "series": "스톤&마블",
+      "image": "/images/materials/bodaq/NS814.webp",
+      "price1m": null,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "1F 직영 도매가 (1m 컷팅)"
+    },
+    {
+      "id": "bodaq-ns822",
+      "code": "NS822",
+      "series": "스톤&마블",
+      "image": "/images/materials/bodaq/NS822.webp",
+      "price1m": null,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "1F 직영 도매가 (1m 컷팅)"
+    },
+    {
+      "id": "bodaq-ns823",
+      "code": "NS823",
+      "series": "스톤&마블",
+      "image": "/images/materials/bodaq/NS823.webp",
+      "price1m": null,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "1F 직영 도매가 (1m 컷팅)"
+    },
+    {
+      "id": "bodaq-ns898",
+      "code": "NS898",
+      "series": "스톤&마블",
+      "image": "/images/materials/bodaq/NS898.webp",
+      "price1m": null,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "1F 직영 도매가 (1m 컷팅)"
+    },
+    {
+      "id": "bodaq-ogw01",
+      "code": "OGW01",
+      "series": "프리미엄우드",
+      "image": "/images/materials/bodaq/OGW01.webp",
+      "price1m": null,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "1F 직영 도매가 (1m 컷팅)"
+    },
+    {
+      "id": "bodaq-ogw02",
+      "code": "OGW02",
+      "series": "프리미엄우드",
+      "image": "/images/materials/bodaq/OGW02.webp",
+      "price1m": null,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "1F 직영 도매가 (1m 컷팅)"
+    },
+    {
+      "id": "bodaq-ogw03",
+      "code": "OGW03",
+      "series": "프리미엄우드",
+      "image": "/images/materials/bodaq/OGW03.webp",
+      "price1m": null,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "1F 직영 도매가 (1m 컷팅)"
+    },
+    {
+      "id": "bodaq-ogw04",
+      "code": "OGW04",
+      "series": "프리미엄우드",
+      "image": "/images/materials/bodaq/OGW04.webp",
+      "price1m": null,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "1F 직영 도매가 (1m 컷팅)"
+    },
+    {
+      "id": "bodaq-ogw05",
+      "code": "OGW05",
+      "series": "프리미엄우드",
+      "image": "/images/materials/bodaq/OGW05.webp",
+      "price1m": null,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "1F 직영 도매가 (1m 컷팅)"
+    },
+    {
+      "id": "bodaq-ogw06",
+      "code": "OGW06",
+      "series": "프리미엄우드",
+      "image": "/images/materials/bodaq/OGW06.webp",
+      "price1m": null,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "1F 직영 도매가 (1m 컷팅)"
+    },
+    {
+      "id": "bodaq-pm003",
+      "code": "PM003",
+      "series": "스톤&마블",
+      "image": "/images/materials/bodaq/PM003.webp",
+      "price1m": null,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "1F 직영 도매가 (1m 컷팅)"
+    },
+    {
+      "id": "bodaq-pm004",
+      "code": "PM004",
+      "series": "스톤&마블",
+      "image": "/images/materials/bodaq/PM004.webp",
+      "price1m": null,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "1F 직영 도매가 (1m 컷팅)"
+    },
+    {
+      "id": "bodaq-pm006",
+      "code": "PM006",
+      "series": "스톤&마블",
+      "image": "/images/materials/bodaq/PM006.webp",
+      "price1m": null,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "1F 직영 도매가 (1m 컷팅)"
+    },
+    {
+      "id": "bodaq-pm007",
+      "code": "PM007",
+      "series": "스톤&마블",
+      "image": "/images/materials/bodaq/PM007.webp",
+      "price1m": null,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "1F 직영 도매가 (1m 컷팅)"
+    },
+    {
+      "id": "bodaq-pm008",
+      "code": "PM008",
+      "series": "스톤&마블",
+      "image": "/images/materials/bodaq/PM008.webp",
+      "price1m": null,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "1F 직영 도매가 (1m 컷팅)"
+    },
+    {
+      "id": "bodaq-pm009",
+      "code": "PM009",
+      "series": "스톤&마블",
+      "image": "/images/materials/bodaq/PM009.webp",
+      "price1m": null,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "1F 직영 도매가 (1m 컷팅)"
+    },
+    {
+      "id": "bodaq-pm010",
+      "code": "PM010",
+      "series": "스톤&마블",
+      "image": "/images/materials/bodaq/PM010.webp",
+      "price1m": null,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "1F 직영 도매가 (1m 컷팅)"
+    },
+    {
+      "id": "bodaq-pm014",
+      "code": "PM014",
+      "series": "스톤&마블",
+      "image": "/images/materials/bodaq/PM014.webp",
+      "price1m": null,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "1F 직영 도매가 (1m 컷팅)"
+    },
+    {
+      "id": "bodaq-pm016",
+      "code": "PM016",
+      "series": "스톤&마블",
+      "image": "/images/materials/bodaq/PM016.webp",
+      "price1m": null,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "1F 직영 도매가 (1m 컷팅)"
+    },
+    {
+      "id": "bodaq-pm017",
+      "code": "PM017",
+      "series": "스톤&마블",
+      "image": "/images/materials/bodaq/PM017.webp",
+      "price1m": null,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "1F 직영 도매가 (1m 컷팅)"
+    },
+    {
+      "id": "bodaq-pm019",
+      "code": "PM019",
+      "series": "스톤&마블",
+      "image": "/images/materials/bodaq/PM019.webp",
+      "price1m": null,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "1F 직영 도매가 (1m 컷팅)"
+    },
+    {
+      "id": "bodaq-pnc41",
+      "code": "PNC41",
+      "series": "프리미엄솔리드",
+      "image": "/images/materials/bodaq/PNC41.webp",
+      "price1m": 14000,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "단가 문의 (1F 직영 도매가)"
+    },
+    {
+      "id": "bodaq-pnc42",
+      "code": "PNC42",
+      "series": "프리미엄솔리드",
+      "image": "/images/materials/bodaq/PNC42.webp",
+      "price1m": 14000,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "단가 문의 (1F 직영 도매가)"
+    },
+    {
+      "id": "bodaq-pnc43",
+      "code": "PNC43",
+      "series": "프리미엄솔리드",
+      "image": "/images/materials/bodaq/PNC43.webp",
+      "price1m": 14000,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "단가 문의 (1F 직영 도매가)"
+    },
+    {
+      "id": "bodaq-pnc44",
+      "code": "PNC44",
+      "series": "프리미엄솔리드",
+      "image": "/images/materials/bodaq/PNC44.webp",
+      "price1m": 14000,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "단가 문의 (1F 직영 도매가)"
+    },
+    {
+      "id": "bodaq-pnc45",
+      "code": "PNC45",
+      "series": "프리미엄솔리드",
+      "image": "/images/materials/bodaq/PNC45.webp",
+      "price1m": 14000,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "단가 문의 (1F 직영 도매가)"
+    },
+    {
+      "id": "bodaq-pnc46",
+      "code": "PNC46",
+      "series": "프리미엄솔리드",
+      "image": "/images/materials/bodaq/PNC46.webp",
+      "price1m": 14000,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "단가 문의 (1F 직영 도매가)"
+    },
+    {
+      "id": "bodaq-pnc47",
+      "code": "PNC47",
+      "series": "프리미엄솔리드",
+      "image": "/images/materials/bodaq/PNC47.webp",
+      "price1m": 14000,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "단가 문의 (1F 직영 도매가)"
+    },
+    {
+      "id": "bodaq-pnc49",
+      "code": "PNC49",
+      "series": "프리미엄솔리드",
+      "image": "/images/materials/bodaq/PNC49.webp",
+      "price1m": 14000,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "단가 문의 (1F 직영 도매가)"
+    },
+    {
+      "id": "bodaq-pnc50",
+      "code": "PNC50",
+      "series": "프리미엄솔리드",
+      "image": "/images/materials/bodaq/PNC50.webp",
+      "price1m": 14000,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "단가 문의 (1F 직영 도매가)"
+    },
+    {
+      "id": "bodaq-pnc51",
+      "code": "PNC51",
+      "series": "프리미엄솔리드",
+      "image": "/images/materials/bodaq/PNC51.webp",
+      "price1m": 14000,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "단가 문의 (1F 직영 도매가)"
+    },
+    {
+      "id": "bodaq-pnc52",
+      "code": "PNC52",
+      "series": "프리미엄솔리드",
+      "image": "/images/materials/bodaq/PNC52.webp",
+      "price1m": 14000,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "단가 문의 (1F 직영 도매가)"
+    },
+    {
+      "id": "bodaq-pnc53",
+      "code": "PNC53",
+      "series": "프리미엄솔리드",
+      "image": "/images/materials/bodaq/PNC53.webp",
+      "price1m": 14000,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "단가 문의 (1F 직영 도매가)"
+    },
+    {
+      "id": "bodaq-pnc54",
+      "code": "PNC54",
+      "series": "프리미엄솔리드",
+      "image": "/images/materials/bodaq/PNC54.webp",
+      "price1m": 14000,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "단가 문의 (1F 직영 도매가)"
+    },
+    {
+      "id": "bodaq-pnc55",
+      "code": "PNC55",
+      "series": "프리미엄솔리드",
+      "image": "/images/materials/bodaq/PNC55.webp",
+      "price1m": 14000,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "단가 문의 (1F 직영 도매가)"
+    },
+    {
+      "id": "bodaq-pnc56",
+      "code": "PNC56",
+      "series": "프리미엄솔리드",
+      "image": "/images/materials/bodaq/PNC56.webp",
+      "price1m": 14000,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "단가 문의 (1F 직영 도매가)"
+    },
+    {
+      "id": "bodaq-pnc57",
+      "code": "PNC57",
+      "series": "프리미엄솔리드",
+      "image": "/images/materials/bodaq/PNC57.webp",
+      "price1m": 14000,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "단가 문의 (1F 직영 도매가)"
+    },
+    {
+      "id": "bodaq-pnc58",
+      "code": "PNC58",
+      "series": "프리미엄솔리드",
+      "image": "/images/materials/bodaq/PNC58.webp",
+      "price1m": 14000,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "단가 문의 (1F 직영 도매가)"
+    },
+    {
+      "id": "bodaq-pnc59",
+      "code": "PNC59",
+      "series": "프리미엄솔리드",
+      "image": "/images/materials/bodaq/PNC59.webp",
+      "price1m": 14000,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "단가 문의 (1F 직영 도매가)"
+    },
+    {
+      "id": "bodaq-pnt01",
+      "code": "PNT01",
+      "series": "프리미엄솔리드",
+      "image": "/images/materials/bodaq/PNT01.webp",
+      "price1m": null,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "1F 직영 도매가 (1m 컷팅)"
+    },
+    {
+      "id": "bodaq-pnt02",
+      "code": "PNT02",
+      "series": "프리미엄솔리드",
+      "image": "/images/materials/bodaq/PNT02.webp",
+      "price1m": null,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "1F 직영 도매가 (1m 컷팅)"
+    },
+    {
+      "id": "bodaq-pnt03",
+      "code": "PNT03",
+      "series": "프리미엄솔리드",
+      "image": "/images/materials/bodaq/PNT03.webp",
+      "price1m": null,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "1F 직영 도매가 (1m 컷팅)"
+    },
+    {
+      "id": "bodaq-pnt04",
+      "code": "PNT04",
+      "series": "프리미엄솔리드",
+      "image": "/images/materials/bodaq/PNT04.webp",
+      "price1m": null,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "1F 직영 도매가 (1m 컷팅)"
+    },
+    {
+      "id": "bodaq-pnt05",
+      "code": "PNT05",
+      "series": "프리미엄솔리드",
+      "image": "/images/materials/bodaq/PNT05.webp",
+      "price1m": null,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "1F 직영 도매가 (1m 컷팅)"
+    },
+    {
+      "id": "bodaq-pnt07",
+      "code": "PNT07",
+      "series": "프리미엄솔리드",
+      "image": "/images/materials/bodaq/PNT07.webp",
+      "price1m": null,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "1F 직영 도매가 (1m 컷팅)"
+    },
+    {
+      "id": "bodaq-pnt09",
+      "code": "PNT09",
+      "series": "프리미엄솔리드",
+      "image": "/images/materials/bodaq/PNT09.webp",
+      "price1m": null,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "1F 직영 도매가 (1m 컷팅)"
+    },
+    {
+      "id": "bodaq-pnt10",
+      "code": "PNT10",
+      "series": "프리미엄솔리드",
+      "image": "/images/materials/bodaq/PNT10.webp",
+      "price1m": null,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "1F 직영 도매가 (1m 컷팅)"
+    },
+    {
+      "id": "bodaq-ptw01",
+      "code": "PTW01",
+      "series": "프리미엄솔리드",
+      "image": "/images/materials/bodaq/PTW01.webp",
+      "price1m": null,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "1F 직영 도매가 (1m 컷팅)"
+    },
+    {
+      "id": "bodaq-ptw02",
+      "code": "PTW02",
+      "series": "프리미엄솔리드",
+      "image": "/images/materials/bodaq/PTW02.webp",
+      "price1m": null,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "1F 직영 도매가 (1m 컷팅)"
+    },
+    {
+      "id": "bodaq-ptw04",
+      "code": "PTW04",
+      "series": "프리미엄솔리드",
+      "image": "/images/materials/bodaq/PTW04.webp",
+      "price1m": null,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "1F 직영 도매가 (1m 컷팅)"
+    },
+    {
+      "id": "bodaq-ptw05",
+      "code": "PTW05",
+      "series": "프리미엄솔리드",
+      "image": "/images/materials/bodaq/PTW05.webp",
+      "price1m": null,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "1F 직영 도매가 (1m 컷팅)"
+    },
+    {
+      "id": "bodaq-ptw06",
+      "code": "PTW06",
+      "series": "프리미엄솔리드",
+      "image": "/images/materials/bodaq/PTW06.webp",
+      "price1m": null,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "1F 직영 도매가 (1m 컷팅)"
+    },
+    {
+      "id": "bodaq-ptw07",
+      "code": "PTW07",
+      "series": "프리미엄솔리드",
+      "image": "/images/materials/bodaq/PTW07.webp",
+      "price1m": null,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "1F 직영 도매가 (1m 컷팅)"
+    },
+    {
+      "id": "bodaq-ptw08",
+      "code": "PTW08",
+      "series": "프리미엄솔리드",
+      "image": "/images/materials/bodaq/PTW08.webp",
+      "price1m": null,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "1F 직영 도매가 (1m 컷팅)"
+    },
+    {
+      "id": "bodaq-ptw09",
+      "code": "PTW09",
+      "series": "프리미엄솔리드",
+      "image": "/images/materials/bodaq/PTW09.webp",
+      "price1m": null,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "1F 직영 도매가 (1m 컷팅)"
+    },
+    {
+      "id": "bodaq-ptw10",
+      "code": "PTW10",
+      "series": "프리미엄솔리드",
+      "image": "/images/materials/bodaq/PTW10.webp",
+      "price1m": null,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "1F 직영 도매가 (1m 컷팅)"
+    },
+    {
+      "id": "bodaq-ptw11",
+      "code": "PTW11",
+      "series": "프리미엄솔리드",
+      "image": "/images/materials/bodaq/PTW11.webp",
+      "price1m": null,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "1F 직영 도매가 (1m 컷팅)"
+    },
+    {
+      "id": "bodaq-ptw12",
+      "code": "PTW12",
+      "series": "프리미엄솔리드",
+      "image": "/images/materials/bodaq/PTW12.webp",
+      "price1m": null,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "1F 직영 도매가 (1m 컷팅)"
+    },
+    {
+      "id": "bodaq-ptw14",
+      "code": "PTW14",
+      "series": "프리미엄솔리드",
+      "image": "/images/materials/bodaq/PTW14.webp",
+      "price1m": null,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "1F 직영 도매가 (1m 컷팅)"
+    },
+    {
+      "id": "bodaq-ptw15",
+      "code": "PTW15",
+      "series": "프리미엄솔리드",
+      "image": "/images/materials/bodaq/PTW15.webp",
+      "price1m": null,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "1F 직영 도매가 (1m 컷팅)"
+    },
+    {
+      "id": "bodaq-ptw16",
+      "code": "PTW16",
+      "series": "프리미엄솔리드",
+      "image": "/images/materials/bodaq/PTW16.webp",
+      "price1m": null,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "1F 직영 도매가 (1m 컷팅)"
+    },
+    {
+      "id": "bodaq-rf001",
+      "code": "RF001",
+      "series": "내추럴서피스",
+      "image": "/images/materials/bodaq/RF001.webp",
+      "price1m": null,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "1F 직영 도매가 (1m 컷팅)"
+    },
+    {
+      "id": "bodaq-rf008",
+      "code": "RF008",
+      "series": "내추럴서피스",
+      "image": "/images/materials/bodaq/RF008.webp",
+      "price1m": null,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "1F 직영 도매가 (1m 컷팅)"
+    },
+    {
+      "id": "bodaq-rf010",
+      "code": "RF010",
+      "series": "내추럴서피스",
+      "image": "/images/materials/bodaq/RF010.webp",
+      "price1m": null,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "1F 직영 도매가 (1m 컷팅)"
+    },
+    {
+      "id": "bodaq-rf011",
+      "code": "RF011",
+      "series": "내추럴서피스",
+      "image": "/images/materials/bodaq/RF011.webp",
+      "price1m": null,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "1F 직영 도매가 (1m 컷팅)"
+    },
+    {
+      "id": "bodaq-rm002",
+      "code": "RM002",
+      "series": "내추럴서피스",
+      "image": "/images/materials/bodaq/RM002.webp",
+      "price1m": null,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "1F 직영 도매가 (1m 컷팅)"
+    },
+    {
+      "id": "bodaq-rm003",
+      "code": "RM003",
+      "series": "내추럴서피스",
+      "image": "/images/materials/bodaq/RM003.webp",
+      "price1m": null,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "1F 직영 도매가 (1m 컷팅)"
+    },
+    {
+      "id": "bodaq-rm004",
+      "code": "RM004",
+      "series": "내추럴서피스",
+      "image": "/images/materials/bodaq/RM004.webp",
+      "price1m": null,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "1F 직영 도매가 (1m 컷팅)"
+    },
+    {
+      "id": "bodaq-rm005",
+      "code": "RM005",
+      "series": "내추럴서피스",
+      "image": "/images/materials/bodaq/RM005.webp",
+      "price1m": null,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "1F 직영 도매가 (1m 컷팅)"
+    },
+    {
+      "id": "bodaq-rm007",
+      "code": "RM007",
+      "series": "내추럴서피스",
+      "image": "/images/materials/bodaq/RM007.webp",
+      "price1m": null,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "1F 직영 도매가 (1m 컷팅)"
+    },
+    {
+      "id": "bodaq-rm008",
+      "code": "RM008",
+      "series": "내추럴서피스",
+      "image": "/images/materials/bodaq/RM008.webp",
+      "price1m": null,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "1F 직영 도매가 (1m 컷팅)"
+    },
+    {
+      "id": "bodaq-rm009",
+      "code": "RM009",
+      "series": "내추럴서피스",
+      "image": "/images/materials/bodaq/RM009.webp",
+      "price1m": null,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "1F 직영 도매가 (1m 컷팅)"
+    },
+    {
+      "id": "bodaq-rm011",
+      "code": "RM011",
+      "series": "내추럴서피스",
+      "image": "/images/materials/bodaq/RM011.webp",
+      "price1m": null,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "1F 직영 도매가 (1m 컷팅)"
+    },
+    {
+      "id": "bodaq-rm012",
+      "code": "RM012",
+      "series": "내추럴서피스",
+      "image": "/images/materials/bodaq/RM012.webp",
+      "price1m": null,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "1F 직영 도매가 (1m 컷팅)"
+    },
+    {
+      "id": "bodaq-rm015",
+      "code": "RM015",
+      "series": "내추럴서피스",
+      "image": "/images/materials/bodaq/RM015.webp",
+      "price1m": null,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "1F 직영 도매가 (1m 컷팅)"
+    },
+    {
+      "id": "bodaq-rm051",
+      "code": "RM051",
+      "series": "내추럴서피스",
+      "image": "/images/materials/bodaq/RM051.webp",
+      "price1m": null,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "1F 직영 도매가 (1m 컷팅)"
+    },
+    {
+      "id": "bodaq-s115",
+      "code": "S115",
+      "series": "솔리드",
+      "image": "/images/materials/bodaq/S115.webp",
+      "price1m": 8100,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "비방염 8,100원/m · 방염 12,500원/m"
+    },
+    {
+      "id": "bodaq-s126",
+      "code": "S126",
+      "series": "솔리드",
+      "image": "/images/materials/bodaq/S126.webp",
+      "price1m": 8100,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "비방염 8,100원/m · 방염 12,500원/m"
+    },
+    {
+      "id": "bodaq-s127",
+      "code": "S127",
+      "series": "솔리드",
+      "image": "/images/materials/bodaq/S127.webp",
+      "price1m": 8100,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "비방염 8,100원/m · 방염 12,500원/m"
+    },
+    {
+      "id": "bodaq-s128",
+      "code": "S128",
+      "series": "솔리드",
+      "image": "/images/materials/bodaq/S128.webp",
+      "price1m": 8100,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "비방염 8,100원/m · 방염 12,500원/m"
+    },
+    {
+      "id": "bodaq-s140",
+      "code": "S140",
+      "series": "솔리드",
+      "image": "/images/materials/bodaq/S140.webp",
+      "price1m": 8100,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "비방염 8,100원/m · 방염 12,500원/m"
+    },
+    {
+      "id": "bodaq-s141",
+      "code": "S141",
+      "series": "솔리드",
+      "image": "/images/materials/bodaq/S141.webp",
+      "price1m": 8100,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "비방염 8,100원/m · 방염 12,500원/m"
+    },
+    {
+      "id": "bodaq-s143",
+      "code": "S143",
+      "series": "솔리드",
+      "image": "/images/materials/bodaq/S143.webp",
+      "price1m": 8100,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "비방염 8,100원/m · 방염 12,500원/m"
+    },
+    {
+      "id": "bodaq-s145",
+      "code": "S145",
+      "series": "솔리드",
+      "image": "/images/materials/bodaq/S145.webp",
+      "price1m": 8100,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "비방염 8,100원/m · 방염 12,500원/m"
+    },
+    {
+      "id": "bodaq-s146",
+      "code": "S146",
+      "series": "솔리드",
+      "image": "/images/materials/bodaq/S146.webp",
+      "price1m": 8100,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "비방염 8,100원/m · 방염 12,500원/m"
+    },
+    {
+      "id": "bodaq-s147",
+      "code": "S147",
+      "series": "솔리드",
+      "image": "/images/materials/bodaq/S147.webp",
+      "price1m": 8100,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "비방염 8,100원/m · 방염 12,500원/m"
+    },
+    {
+      "id": "bodaq-s149",
+      "code": "S149",
+      "series": "솔리드",
+      "image": "/images/materials/bodaq/S149.webp",
+      "price1m": 8100,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "비방염 8,100원/m · 방염 12,500원/m"
+    },
+    {
+      "id": "bodaq-s150",
+      "code": "S150",
+      "series": "솔리드",
+      "image": "/images/materials/bodaq/S150.webp",
+      "price1m": 8100,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "비방염 8,100원/m · 방염 12,500원/m"
+    },
+    {
+      "id": "bodaq-s153",
+      "code": "S153",
+      "series": "솔리드",
+      "image": "/images/materials/bodaq/S153.webp",
+      "price1m": 8100,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "비방염 8,100원/m · 방염 12,500원/m"
+    },
+    {
+      "id": "bodaq-s156",
+      "code": "S156",
+      "series": "솔리드",
+      "image": "/images/materials/bodaq/S156.webp",
+      "price1m": 8100,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "비방염 8,100원/m · 방염 12,500원/m"
+    },
+    {
+      "id": "bodaq-s157",
+      "code": "S157",
+      "series": "솔리드",
+      "image": "/images/materials/bodaq/S157.webp",
+      "price1m": 8100,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "비방염 8,100원/m · 방염 12,500원/m"
+    },
+    {
+      "id": "bodaq-s158",
+      "code": "S158",
+      "series": "솔리드",
+      "image": "/images/materials/bodaq/S158.webp",
+      "price1m": 8100,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "비방염 8,100원/m · 방염 12,500원/m"
+    },
+    {
+      "id": "bodaq-s159",
+      "code": "S159",
+      "series": "솔리드",
+      "image": "/images/materials/bodaq/S159.webp",
+      "price1m": 8100,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "비방염 8,100원/m · 방염 12,500원/m"
+    },
+    {
+      "id": "bodaq-s166",
+      "code": "S166",
+      "series": "솔리드",
+      "image": "/images/materials/bodaq/S166.webp",
+      "price1m": 8100,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "비방염 8,100원/m · 방염 12,500원/m"
+    },
+    {
+      "id": "bodaq-s169",
+      "code": "S169",
+      "series": "솔리드",
+      "image": "/images/materials/bodaq/S169.webp",
+      "price1m": 8100,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "비방염 8,100원/m · 방염 12,500원/m"
+    },
+    {
+      "id": "bodaq-s173",
+      "code": "S173",
+      "series": "솔리드",
+      "image": "/images/materials/bodaq/S173.webp",
+      "price1m": 8100,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "비방염 8,100원/m · 방염 12,500원/m"
+    },
+    {
+      "id": "bodaq-s175",
+      "code": "S175",
+      "series": "솔리드",
+      "image": "/images/materials/bodaq/S175.webp",
+      "price1m": 8100,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "비방염 8,100원/m · 방염 12,500원/m"
+    },
+    {
+      "id": "bodaq-s176",
+      "code": "S176",
+      "series": "솔리드",
+      "image": "/images/materials/bodaq/S176.webp",
+      "price1m": 8100,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "비방염 8,100원/m · 방염 12,500원/m"
+    },
+    {
+      "id": "bodaq-s177",
+      "code": "S177",
+      "series": "솔리드",
+      "image": "/images/materials/bodaq/S177.webp",
+      "price1m": 8100,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "비방염 8,100원/m · 방염 12,500원/m"
+    },
+    {
+      "id": "bodaq-s178",
+      "code": "S178",
+      "series": "솔리드",
+      "image": "/images/materials/bodaq/S178.webp",
+      "price1m": 8100,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "비방염 8,100원/m · 방염 12,500원/m"
+    },
+    {
+      "id": "bodaq-s179",
+      "code": "S179",
+      "series": "솔리드",
+      "image": "/images/materials/bodaq/S179.webp",
+      "price1m": 8100,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "비방염 8,100원/m · 방염 12,500원/m"
+    },
+    {
+      "id": "bodaq-s181",
+      "code": "S181",
+      "series": "솔리드",
+      "image": "/images/materials/bodaq/S181.webp",
+      "price1m": 8100,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "비방염 8,100원/m · 방염 12,500원/m"
+    },
+    {
+      "id": "bodaq-s183",
+      "code": "S183",
+      "series": "솔리드",
+      "image": "/images/materials/bodaq/S183.webp",
+      "price1m": 8100,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "비방염 8,100원/m · 방염 12,500원/m"
+    },
+    {
+      "id": "bodaq-s185",
+      "code": "S185",
+      "series": "솔리드",
+      "image": "/images/materials/bodaq/S185.webp",
+      "price1m": 8100,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "비방염 8,100원/m · 방염 12,500원/m"
+    },
+    {
+      "id": "bodaq-s186",
+      "code": "S186",
+      "series": "솔리드",
+      "image": "/images/materials/bodaq/S186.webp",
+      "price1m": 8100,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "비방염 8,100원/m · 방염 12,500원/m"
+    },
+    {
+      "id": "bodaq-s188",
+      "code": "S188",
+      "series": "솔리드",
+      "image": "/images/materials/bodaq/S188.webp",
+      "price1m": 8100,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "비방염 8,100원/m · 방염 12,500원/m"
+    },
+    {
+      "id": "bodaq-s189",
+      "code": "S189",
+      "series": "솔리드",
+      "image": "/images/materials/bodaq/S189.webp",
+      "price1m": 8100,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "비방염 8,100원/m · 방염 12,500원/m"
+    },
+    {
+      "id": "bodaq-s194",
+      "code": "S194",
+      "series": "솔리드",
+      "image": "/images/materials/bodaq/S194.webp",
+      "price1m": 8100,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "비방염 8,100원/m · 방염 12,500원/m"
+    },
+    {
+      "id": "bodaq-s195",
+      "code": "S195",
+      "series": "솔리드",
+      "image": "/images/materials/bodaq/S195.webp",
+      "price1m": 8100,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "비방염 8,100원/m · 방염 12,500원/m"
+    },
+    {
+      "id": "bodaq-s197",
+      "code": "S197",
+      "series": "솔리드",
+      "image": "/images/materials/bodaq/S197.webp",
+      "price1m": 8100,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "비방염 8,100원/m · 방염 12,500원/m"
+    },
+    {
+      "id": "bodaq-s198",
+      "code": "S198",
+      "series": "솔리드",
+      "image": "/images/materials/bodaq/S198.webp",
+      "price1m": 8100,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "비방염 8,100원/m · 방염 12,500원/m"
+    },
+    {
+      "id": "bodaq-s200",
+      "code": "S200",
+      "series": "솔리드",
+      "image": "/images/materials/bodaq/S200.webp",
+      "price1m": 8100,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "비방염 8,100원/m · 방염 12,500원/m"
+    },
+    {
+      "id": "bodaq-s201",
+      "code": "S201",
+      "series": "솔리드",
+      "image": "/images/materials/bodaq/S201.webp",
+      "price1m": 8100,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "비방염 8,100원/m · 방염 12,500원/m"
+    },
+    {
+      "id": "bodaq-s202",
+      "code": "S202",
+      "series": "솔리드",
+      "image": "/images/materials/bodaq/S202.webp",
+      "price1m": 8100,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "비방염 8,100원/m · 방염 12,500원/m"
+    },
+    {
+      "id": "bodaq-s204",
+      "code": "S204",
+      "series": "솔리드",
+      "image": "/images/materials/bodaq/S204.webp",
+      "price1m": 8100,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "비방염 8,100원/m · 방염 12,500원/m"
+    },
+    {
+      "id": "bodaq-s208",
+      "code": "S208",
+      "series": "솔리드",
+      "image": "/images/materials/bodaq/S208.webp",
+      "price1m": 8100,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "비방염 8,100원/m · 방염 12,500원/m"
+    },
+    {
+      "id": "bodaq-s209",
+      "code": "S209",
+      "series": "솔리드",
+      "image": "/images/materials/bodaq/S209.webp",
+      "price1m": 8100,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "비방염 8,100원/m · 방염 12,500원/m"
+    },
+    {
+      "id": "bodaq-s210",
+      "code": "S210",
+      "series": "솔리드",
+      "image": "/images/materials/bodaq/S210.webp",
+      "price1m": 8100,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "비방염 8,100원/m · 방염 12,500원/m"
+    },
+    {
+      "id": "bodaq-s211",
+      "code": "S211",
+      "series": "솔리드",
+      "image": "/images/materials/bodaq/S211.webp",
+      "price1m": 8100,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "비방염 8,100원/m · 방염 12,500원/m"
+    },
+    {
+      "id": "bodaq-s212",
+      "code": "S212",
+      "series": "솔리드",
+      "image": "/images/materials/bodaq/S212.webp",
+      "price1m": 8100,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "비방염 8,100원/m · 방염 12,500원/m"
+    },
+    {
+      "id": "bodaq-s213",
+      "code": "S213",
+      "series": "솔리드",
+      "image": "/images/materials/bodaq/S213.webp",
+      "price1m": 8100,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "비방염 8,100원/m · 방염 12,500원/m"
+    },
+    {
+      "id": "bodaq-s214",
+      "code": "S214",
+      "series": "솔리드",
+      "image": "/images/materials/bodaq/S214.webp",
+      "price1m": 8100,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "비방염 8,100원/m · 방염 12,500원/m"
+    },
+    {
+      "id": "bodaq-s215",
+      "code": "S215",
+      "series": "솔리드",
+      "image": "/images/materials/bodaq/S215.webp",
+      "price1m": 8100,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "비방염 8,100원/m · 방염 12,500원/m"
+    },
+    {
+      "id": "bodaq-s216",
+      "code": "S216",
+      "series": "솔리드",
+      "image": "/images/materials/bodaq/S216.webp",
+      "price1m": 8100,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "비방염 8,100원/m · 방염 12,500원/m"
+    },
+    {
+      "id": "bodaq-s217",
+      "code": "S217",
+      "series": "솔리드",
+      "image": "/images/materials/bodaq/S217.webp",
+      "price1m": 8100,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "비방염 8,100원/m · 방염 12,500원/m"
+    },
+    {
+      "id": "bodaq-s218",
+      "code": "S218",
+      "series": "솔리드",
+      "image": "/images/materials/bodaq/S218.webp",
+      "price1m": 8100,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "비방염 8,100원/m · 방염 12,500원/m"
+    },
+    {
+      "id": "bodaq-s219",
+      "code": "S219",
+      "series": "솔리드",
+      "image": "/images/materials/bodaq/S219.webp",
+      "price1m": 8100,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "비방염 8,100원/m · 방염 12,500원/m"
+    },
+    {
+      "id": "bodaq-s230",
+      "code": "S230",
+      "series": "솔리드",
+      "image": "/images/materials/bodaq/S230.webp",
+      "price1m": 8100,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "비방염 8,100원/m · 방염 12,500원/m"
+    },
+    {
+      "id": "bodaq-s231",
+      "code": "S231",
+      "series": "솔리드",
+      "image": "/images/materials/bodaq/S231.webp",
+      "price1m": 8100,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "비방염 8,100원/m · 방염 12,500원/m"
+    },
+    {
+      "id": "bodaq-s232",
+      "code": "S232",
+      "series": "솔리드",
+      "image": "/images/materials/bodaq/S232.webp",
+      "price1m": 8100,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "비방염 8,100원/m · 방염 12,500원/m"
+    },
+    {
+      "id": "bodaq-s233",
+      "code": "S233",
+      "series": "솔리드",
+      "image": "/images/materials/bodaq/S233.webp",
+      "price1m": 8100,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "비방염 8,100원/m · 방염 12,500원/m"
+    },
+    {
+      "id": "bodaq-s234",
+      "code": "S234",
+      "series": "솔리드",
+      "image": "/images/materials/bodaq/S234.webp",
+      "price1m": 8100,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "비방염 8,100원/m · 방염 12,500원/m"
+    },
+    {
+      "id": "bodaq-s235",
+      "code": "S235",
+      "series": "솔리드",
+      "image": "/images/materials/bodaq/S235.webp",
+      "price1m": 8100,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "비방염 8,100원/m · 방염 12,500원/m"
+    },
+    {
+      "id": "bodaq-s236",
+      "code": "S236",
+      "series": "솔리드",
+      "image": "/images/materials/bodaq/S236.webp",
+      "price1m": 8100,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "비방염 8,100원/m · 방염 12,500원/m"
+    },
+    {
+      "id": "bodaq-s237",
+      "code": "S237",
+      "series": "솔리드",
+      "image": "/images/materials/bodaq/S237.webp",
+      "price1m": 8100,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "비방염 8,100원/m · 방염 12,500원/m"
+    },
+    {
+      "id": "bodaq-s238",
+      "code": "S238",
+      "series": "솔리드",
+      "image": "/images/materials/bodaq/S238.webp",
+      "price1m": 8100,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "비방염 8,100원/m · 방염 12,500원/m"
+    },
+    {
+      "id": "bodaq-s239",
+      "code": "S239",
+      "series": "솔리드",
+      "image": "/images/materials/bodaq/S239.webp",
+      "price1m": 8100,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "비방염 8,100원/m · 방염 12,500원/m"
+    },
+    {
+      "id": "bodaq-s240",
+      "code": "S240",
+      "series": "솔리드",
+      "image": "/images/materials/bodaq/S240.webp",
+      "price1m": 8100,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "비방염 8,100원/m · 방염 12,500원/m"
+    },
+    {
+      "id": "bodaq-s241",
+      "code": "S241",
+      "series": "솔리드",
+      "image": "/images/materials/bodaq/S241.webp",
+      "price1m": 8100,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "비방염 8,100원/m · 방염 12,500원/m"
+    },
+    {
+      "id": "bodaq-s242",
+      "code": "S242",
+      "series": "솔리드",
+      "image": "/images/materials/bodaq/S242.webp",
+      "price1m": 8100,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "비방염 8,100원/m · 방염 12,500원/m"
+    },
+    {
+      "id": "bodaq-s243",
+      "code": "S243",
+      "series": "솔리드",
+      "image": "/images/materials/bodaq/S243.webp",
+      "price1m": 8100,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "비방염 8,100원/m · 방염 12,500원/m"
+    },
+    {
+      "id": "bodaq-s244",
+      "code": "S244",
+      "series": "솔리드",
+      "image": "/images/materials/bodaq/S244.webp",
+      "price1m": 8100,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "비방염 8,100원/m · 방염 12,500원/m"
+    },
+    {
+      "id": "bodaq-s245",
+      "code": "S245",
+      "series": "솔리드",
+      "image": "/images/materials/bodaq/S245.webp",
+      "price1m": 8100,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "비방염 8,100원/m · 방염 12,500원/m"
+    },
+    {
+      "id": "bodaq-s246",
+      "code": "S246",
+      "series": "솔리드",
+      "image": "/images/materials/bodaq/S246.webp",
+      "price1m": 8100,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "비방염 8,100원/m · 방염 12,500원/m"
+    },
+    {
+      "id": "bodaq-s247",
+      "code": "S247",
+      "series": "솔리드",
+      "image": "/images/materials/bodaq/S247.webp",
+      "price1m": 8100,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "비방염 8,100원/m · 방염 12,500원/m"
+    },
+    {
+      "id": "bodaq-s248",
+      "code": "S248",
+      "series": "솔리드",
+      "image": "/images/materials/bodaq/S248.webp",
+      "price1m": 8100,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "비방염 8,100원/m · 방염 12,500원/m"
+    },
+    {
+      "id": "bodaq-s249",
+      "code": "S249",
+      "series": "솔리드",
+      "image": "/images/materials/bodaq/S249.webp",
+      "price1m": 8100,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "비방염 8,100원/m · 방염 12,500원/m"
+    },
+    {
+      "id": "bodaq-s250",
+      "code": "S250",
+      "series": "솔리드",
+      "image": "/images/materials/bodaq/S250.webp",
+      "price1m": 8100,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "비방염 8,100원/m · 방염 12,500원/m"
+    },
+    {
+      "id": "bodaq-s251",
+      "code": "S251",
+      "series": "솔리드",
+      "image": "/images/materials/bodaq/S251.webp",
+      "price1m": 8100,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "비방염 8,100원/m · 방염 12,500원/m"
+    },
+    {
+      "id": "bodaq-s252",
+      "code": "S252",
+      "series": "솔리드",
+      "image": "/images/materials/bodaq/S252.webp",
+      "price1m": 8100,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "비방염 8,100원/m · 방염 12,500원/m"
+    },
+    {
+      "id": "bodaq-s253",
+      "code": "S253",
+      "series": "솔리드",
+      "image": "/images/materials/bodaq/S253.webp",
+      "price1m": 8100,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "비방염 8,100원/m · 방염 12,500원/m"
+    },
+    {
+      "id": "bodaq-s254",
+      "code": "S254",
+      "series": "솔리드",
+      "image": "/images/materials/bodaq/S254.webp",
+      "price1m": 8100,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "비방염 8,100원/m · 방염 12,500원/m"
+    },
+    {
+      "id": "bodaq-s255",
+      "code": "S255",
+      "series": "솔리드",
+      "image": "/images/materials/bodaq/S255.webp",
+      "price1m": 8100,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "비방염 8,100원/m · 방염 12,500원/m"
+    },
+    {
+      "id": "bodaq-s256",
+      "code": "S256",
+      "series": "솔리드",
+      "image": "/images/materials/bodaq/S256.webp",
+      "price1m": 8100,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "비방염 8,100원/m · 방염 12,500원/m"
+    },
+    {
+      "id": "bodaq-s257",
+      "code": "S257",
+      "series": "솔리드",
+      "image": "/images/materials/bodaq/S257.webp",
+      "price1m": 8100,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "비방염 8,100원/m · 방염 12,500원/m"
+    },
+    {
+      "id": "bodaq-s258",
+      "code": "S258",
+      "series": "솔리드",
+      "image": "/images/materials/bodaq/S258.webp",
+      "price1m": 8100,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "비방염 8,100원/m · 방염 12,500원/m"
+    },
+    {
+      "id": "bodaq-s259",
+      "code": "S259",
+      "series": "솔리드",
+      "image": "/images/materials/bodaq/S259.webp",
+      "price1m": 8100,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "비방염 8,100원/m · 방염 12,500원/m"
+    },
+    {
+      "id": "bodaq-s260",
+      "code": "S260",
+      "series": "솔리드",
+      "image": "/images/materials/bodaq/S260.webp",
+      "price1m": 8100,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "비방염 8,100원/m · 방염 12,500원/m"
+    },
+    {
+      "id": "bodaq-s261",
+      "code": "S261",
+      "series": "솔리드",
+      "image": "/images/materials/bodaq/S261.webp",
+      "price1m": 8100,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "비방염 8,100원/m · 방염 12,500원/m"
+    },
+    {
+      "id": "bodaq-s262",
+      "code": "S262",
+      "series": "솔리드",
+      "image": "/images/materials/bodaq/S262.webp",
+      "price1m": 8100,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "비방염 8,100원/m · 방염 12,500원/m"
+    },
+    {
+      "id": "bodaq-s263",
+      "code": "S263",
+      "series": "솔리드",
+      "image": "/images/materials/bodaq/S263.webp",
+      "price1m": 8100,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "비방염 8,100원/m · 방염 12,500원/m"
+    },
+    {
+      "id": "bodaq-s264",
+      "code": "S264",
+      "series": "솔리드",
+      "image": "/images/materials/bodaq/S264.webp",
+      "price1m": 8100,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "비방염 8,100원/m · 방염 12,500원/m"
+    },
+    {
+      "id": "bodaq-s265",
+      "code": "S265",
+      "series": "솔리드",
+      "image": "/images/materials/bodaq/S265.webp",
+      "price1m": 8100,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "비방염 8,100원/m · 방염 12,500원/m"
+    },
+    {
+      "id": "bodaq-s266",
+      "code": "S266",
+      "series": "솔리드",
+      "image": "/images/materials/bodaq/S266.webp",
+      "price1m": 8100,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "비방염 8,100원/m · 방염 12,500원/m"
+    },
+    {
+      "id": "bodaq-sf801",
+      "code": "SF801",
+      "series": "내추럴서피스",
+      "image": "/images/materials/bodaq/SF801.webp",
+      "price1m": null,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "1F 직영 도매가 (1m 컷팅)"
+    },
+    {
+      "id": "bodaq-sf802",
+      "code": "SF802",
+      "series": "내추럴서피스",
+      "image": "/images/materials/bodaq/SF802.webp",
+      "price1m": null,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "1F 직영 도매가 (1m 컷팅)"
+    },
+    {
+      "id": "bodaq-sf803",
+      "code": "SF803",
+      "series": "내추럴서피스",
+      "image": "/images/materials/bodaq/SF803.webp",
+      "price1m": null,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "1F 직영 도매가 (1m 컷팅)"
+    },
+    {
+      "id": "bodaq-sf804",
+      "code": "SF804",
+      "series": "내추럴서피스",
+      "image": "/images/materials/bodaq/SF804.webp",
+      "price1m": null,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "1F 직영 도매가 (1m 컷팅)"
+    },
+    {
+      "id": "bodaq-sl401",
+      "code": "SL401",
+      "series": "내추럴서피스",
+      "image": "/images/materials/bodaq/SL401.webp",
+      "price1m": null,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "1F 직영 도매가 (1m 컷팅)"
+    },
+    {
+      "id": "bodaq-sl402",
+      "code": "SL402",
+      "series": "내추럴서피스",
+      "image": "/images/materials/bodaq/SL402.webp",
+      "price1m": null,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "1F 직영 도매가 (1m 컷팅)"
+    },
+    {
+      "id": "bodaq-sl403",
+      "code": "SL403",
+      "series": "내추럴서피스",
+      "image": "/images/materials/bodaq/SL403.webp",
+      "price1m": null,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "1F 직영 도매가 (1m 컷팅)"
+    },
+    {
+      "id": "bodaq-sl404",
+      "code": "SL404",
+      "series": "내추럴서피스",
+      "image": "/images/materials/bodaq/SL404.webp",
+      "price1m": null,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "1F 직영 도매가 (1m 컷팅)"
+    },
+    {
+      "id": "bodaq-smt01",
+      "code": "SMT01",
+      "series": "프리미엄솔리드",
+      "image": "/images/materials/bodaq/SMT01.webp",
+      "price1m": null,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "방염 12,500원/m (1F 직영)"
+    },
+    {
+      "id": "bodaq-smt02",
+      "code": "SMT02",
+      "series": "프리미엄솔리드",
+      "image": "/images/materials/bodaq/SMT02.webp",
+      "price1m": null,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "방염 12,500원/m (1F 직영)"
+    },
+    {
+      "id": "bodaq-smt03",
+      "code": "SMT03",
+      "series": "프리미엄솔리드",
+      "image": "/images/materials/bodaq/SMT03.webp",
+      "price1m": null,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "방염 12,500원/m (1F 직영)"
+    },
+    {
+      "id": "bodaq-smt04",
+      "code": "SMT04",
+      "series": "프리미엄솔리드",
+      "image": "/images/materials/bodaq/SMT04.webp",
+      "price1m": null,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "방염 12,500원/m (1F 직영)"
+    },
+    {
+      "id": "bodaq-smt05",
+      "code": "SMT05",
+      "series": "프리미엄솔리드",
+      "image": "/images/materials/bodaq/SMT05.webp",
+      "price1m": null,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "방염 12,500원/m (1F 직영)"
+    },
+    {
+      "id": "bodaq-smt06",
+      "code": "SMT06",
+      "series": "프리미엄솔리드",
+      "image": "/images/materials/bodaq/SMT06.webp",
+      "price1m": null,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "방염 12,500원/m (1F 직영)"
+    },
+    {
+      "id": "bodaq-smt07",
+      "code": "SMT07",
+      "series": "프리미엄솔리드",
+      "image": "/images/materials/bodaq/SMT07.webp",
+      "price1m": null,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "방염 12,500원/m (1F 직영)"
+    },
+    {
+      "id": "bodaq-smt10",
+      "code": "SMT10",
+      "series": "프리미엄솔리드",
+      "image": "/images/materials/bodaq/SMT10.webp",
+      "price1m": null,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "방염 12,500원/m (1F 직영)"
+    },
+    {
+      "id": "bodaq-smt11",
+      "code": "SMT11",
+      "series": "프리미엄솔리드",
+      "image": "/images/materials/bodaq/SMT11.webp",
+      "price1m": null,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "방염 12,500원/m (1F 직영)"
+    },
+    {
+      "id": "bodaq-smt12",
+      "code": "SMT12",
+      "series": "프리미엄솔리드",
+      "image": "/images/materials/bodaq/SMT12.webp",
+      "price1m": null,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "방염 12,500원/m (1F 직영)"
+    },
+    {
+      "id": "bodaq-smt13",
+      "code": "SMT13",
+      "series": "프리미엄솔리드",
+      "image": "/images/materials/bodaq/SMT13.webp",
+      "price1m": null,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "방염 12,500원/m (1F 직영)"
+    },
+    {
+      "id": "bodaq-smt14",
+      "code": "SMT14",
+      "series": "프리미엄솔리드",
+      "image": "/images/materials/bodaq/SMT14.webp",
+      "price1m": null,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "방염 12,500원/m (1F 직영)"
+    },
+    {
+      "id": "bodaq-smt15",
+      "code": "SMT15",
+      "series": "프리미엄솔리드",
+      "image": "/images/materials/bodaq/SMT15.webp",
+      "price1m": null,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "방염 12,500원/m (1F 직영)"
+    },
+    {
+      "id": "bodaq-smt16",
+      "code": "SMT16",
+      "series": "프리미엄솔리드",
+      "image": "/images/materials/bodaq/SMT16.webp",
+      "price1m": null,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "방염 12,500원/m (1F 직영)"
+    },
+    {
+      "id": "bodaq-smt17",
+      "code": "SMT17",
+      "series": "프리미엄솔리드",
+      "image": "/images/materials/bodaq/SMT17.webp",
+      "price1m": null,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "방염 12,500원/m (1F 직영)"
+    },
+    {
+      "id": "bodaq-smt18",
+      "code": "SMT18",
+      "series": "프리미엄솔리드",
+      "image": "/images/materials/bodaq/SMT18.webp",
+      "price1m": null,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "방염 12,500원/m (1F 직영)"
+    },
+    {
+      "id": "bodaq-smt20",
+      "code": "SMT20",
+      "series": "프리미엄솔리드",
+      "image": "/images/materials/bodaq/SMT20.webp",
+      "price1m": null,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "방염 12,500원/m (1F 직영)"
+    },
+    {
+      "id": "bodaq-smt21",
+      "code": "SMT21",
+      "series": "프리미엄솔리드",
+      "image": "/images/materials/bodaq/SMT21.webp",
+      "price1m": null,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "방염 12,500원/m (1F 직영)"
+    },
+    {
+      "id": "bodaq-smt24",
+      "code": "SMT24",
+      "series": "프리미엄솔리드",
+      "image": "/images/materials/bodaq/SMT24.webp",
+      "price1m": null,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "방염 12,500원/m (1F 직영)"
+    },
+    {
+      "id": "bodaq-spw01",
+      "code": "SPW01",
+      "series": "프리미엄우드",
+      "image": "/images/materials/bodaq/SPW01.webp",
+      "price1m": 14700,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "14,700원/m (VAT 별도)"
+    },
+    {
+      "id": "bodaq-spw03",
+      "code": "SPW03",
+      "series": "프리미엄우드",
+      "image": "/images/materials/bodaq/SPW03.webp",
+      "price1m": 14700,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "14,700원/m (VAT 별도)"
+    },
+    {
+      "id": "bodaq-spw05",
+      "code": "SPW05",
+      "series": "프리미엄우드",
+      "image": "/images/materials/bodaq/SPW05.webp",
+      "price1m": 14700,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "14,700원/m (VAT 별도)"
+    },
+    {
+      "id": "bodaq-spw09",
+      "code": "SPW09",
+      "series": "프리미엄우드",
+      "image": "/images/materials/bodaq/SPW09.webp",
+      "price1m": 14700,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "14,700원/m (VAT 별도)"
+    },
+    {
+      "id": "bodaq-spw10",
+      "code": "SPW10",
+      "series": "프리미엄우드",
+      "image": "/images/materials/bodaq/SPW10.webp",
+      "price1m": 14700,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "14,700원/m (VAT 별도)"
+    },
+    {
+      "id": "bodaq-spw11",
+      "code": "SPW11",
+      "series": "프리미엄우드",
+      "image": "/images/materials/bodaq/SPW11.webp",
+      "price1m": 14700,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "14,700원/m (VAT 별도)"
+    },
+    {
+      "id": "bodaq-spw12",
+      "code": "SPW12",
+      "series": "프리미엄우드",
+      "image": "/images/materials/bodaq/SPW12.webp",
+      "price1m": 14700,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "14,700원/m (VAT 별도)"
+    },
+    {
+      "id": "bodaq-spw13",
+      "code": "SPW13",
+      "series": "프리미엄우드",
+      "image": "/images/materials/bodaq/SPW13.webp",
+      "price1m": 14700,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "14,700원/m (VAT 별도)"
+    },
+    {
+      "id": "bodaq-spw14",
+      "code": "SPW14",
+      "series": "프리미엄우드",
+      "image": "/images/materials/bodaq/SPW14.webp",
+      "price1m": 14700,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "14,700원/m (VAT 별도)"
+    },
+    {
+      "id": "bodaq-spw15",
+      "code": "SPW15",
+      "series": "프리미엄우드",
+      "image": "/images/materials/bodaq/SPW15.webp",
+      "price1m": 14700,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "14,700원/m (VAT 별도)"
+    },
+    {
+      "id": "bodaq-spw16",
+      "code": "SPW16",
+      "series": "프리미엄우드",
+      "image": "/images/materials/bodaq/SPW16.webp",
+      "price1m": 14700,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "14,700원/m (VAT 별도)"
+    },
+    {
+      "id": "bodaq-spw17",
+      "code": "SPW17",
+      "series": "프리미엄우드",
+      "image": "/images/materials/bodaq/SPW17.webp",
+      "price1m": 14700,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "14,700원/m (VAT 별도)"
+    },
+    {
+      "id": "bodaq-spw18",
+      "code": "SPW18",
+      "series": "프리미엄우드",
+      "image": "/images/materials/bodaq/SPW18.webp",
+      "price1m": 14700,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "14,700원/m (VAT 별도)"
+    },
+    {
+      "id": "bodaq-spw19",
+      "code": "SPW19",
+      "series": "프리미엄우드",
+      "image": "/images/materials/bodaq/SPW19.webp",
+      "price1m": 14700,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "14,700원/m (VAT 별도)"
+    },
+    {
+      "id": "bodaq-spw20",
+      "code": "SPW20",
+      "series": "프리미엄우드",
+      "image": "/images/materials/bodaq/SPW20.webp",
+      "price1m": 14700,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "14,700원/m (VAT 별도)"
+    },
+    {
+      "id": "bodaq-spw22",
+      "code": "SPW22",
+      "series": "프리미엄우드",
+      "image": "/images/materials/bodaq/SPW22.webp",
+      "price1m": 14700,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "14,700원/m (VAT 별도)"
+    },
+    {
+      "id": "bodaq-spw23",
+      "code": "SPW23",
+      "series": "프리미엄우드",
+      "image": "/images/materials/bodaq/SPW23.webp",
+      "price1m": 14700,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "14,700원/m (VAT 별도)"
+    },
+    {
+      "id": "bodaq-spw24",
+      "code": "SPW24",
+      "series": "프리미엄우드",
+      "image": "/images/materials/bodaq/SPW24.webp",
+      "price1m": 14700,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "14,700원/m (VAT 별도)"
+    },
+    {
+      "id": "bodaq-spw25",
+      "code": "SPW25",
+      "series": "프리미엄우드",
+      "image": "/images/materials/bodaq/SPW25.webp",
+      "price1m": 14700,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "14,700원/m (VAT 별도)"
+    },
+    {
+      "id": "bodaq-spw26",
+      "code": "SPW26",
+      "series": "프리미엄우드",
+      "image": "/images/materials/bodaq/SPW26.webp",
+      "price1m": 14700,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "14,700원/m (VAT 별도)"
+    },
+    {
+      "id": "bodaq-spw27",
+      "code": "SPW27",
+      "series": "프리미엄우드",
+      "image": "/images/materials/bodaq/SPW27.webp",
+      "price1m": 14700,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "14,700원/m (VAT 별도)"
+    },
+    {
+      "id": "bodaq-spw28",
+      "code": "SPW28",
+      "series": "프리미엄우드",
+      "image": "/images/materials/bodaq/SPW28.webp",
+      "price1m": 14700,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "14,700원/m (VAT 별도)"
+    },
+    {
+      "id": "bodaq-spw29",
+      "code": "SPW29",
+      "series": "프리미엄우드",
+      "image": "/images/materials/bodaq/SPW29.webp",
+      "price1m": 14700,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "14,700원/m (VAT 별도)"
+    },
+    {
+      "id": "bodaq-spw30",
+      "code": "SPW30",
+      "series": "프리미엄우드",
+      "image": "/images/materials/bodaq/SPW30.webp",
+      "price1m": 14700,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "14,700원/m (VAT 별도)"
+    },
+    {
+      "id": "bodaq-spw38",
+      "code": "SPW38",
+      "series": "프리미엄우드",
+      "image": "/images/materials/bodaq/SPW38.webp",
+      "price1m": 14700,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "14,700원/m (VAT 별도)"
+    },
+    {
+      "id": "bodaq-spw39",
+      "code": "SPW39",
+      "series": "프리미엄우드",
+      "image": "/images/materials/bodaq/SPW39.webp",
+      "price1m": 14700,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "14,700원/m (VAT 별도)"
+    },
+    {
+      "id": "bodaq-spw40",
+      "code": "SPW40",
+      "series": "프리미엄우드",
+      "image": "/images/materials/bodaq/SPW40.webp",
+      "price1m": 14700,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "14,700원/m (VAT 별도)"
+    },
+    {
+      "id": "bodaq-spw41",
+      "code": "SPW41",
+      "series": "프리미엄우드",
+      "image": "/images/materials/bodaq/SPW41.webp",
+      "price1m": 14700,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "14,700원/m (VAT 별도)"
+    },
+    {
+      "id": "bodaq-spw42",
+      "code": "SPW42",
+      "series": "프리미엄우드",
+      "image": "/images/materials/bodaq/SPW42.webp",
+      "price1m": 14700,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "14,700원/m (VAT 별도)"
+    },
+    {
+      "id": "bodaq-spw43",
+      "code": "SPW43",
+      "series": "프리미엄우드",
+      "image": "/images/materials/bodaq/SPW43.webp",
+      "price1m": 14700,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "14,700원/m (VAT 별도)"
+    },
+    {
+      "id": "bodaq-spw44",
+      "code": "SPW44",
+      "series": "프리미엄우드",
+      "image": "/images/materials/bodaq/SPW44.webp",
+      "price1m": 14700,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "14,700원/m (VAT 별도)"
+    },
+    {
+      "id": "bodaq-spw45",
+      "code": "SPW45",
+      "series": "프리미엄우드",
+      "image": "/images/materials/bodaq/SPW45.webp",
+      "price1m": 14700,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "14,700원/m (VAT 별도)"
+    },
+    {
+      "id": "bodaq-spw46",
+      "code": "SPW46",
+      "series": "프리미엄우드",
+      "image": "/images/materials/bodaq/SPW46.webp",
+      "price1m": 14700,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "14,700원/m (VAT 별도)"
+    },
+    {
+      "id": "bodaq-spw47",
+      "code": "SPW47",
+      "series": "프리미엄우드",
+      "image": "/images/materials/bodaq/SPW47.webp",
+      "price1m": 14700,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "14,700원/m (VAT 별도)"
+    },
+    {
+      "id": "bodaq-spw48",
+      "code": "SPW48",
+      "series": "프리미엄우드",
+      "image": "/images/materials/bodaq/SPW48.webp",
+      "price1m": 14700,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "14,700원/m (VAT 별도)"
+    },
+    {
+      "id": "bodaq-spw49",
+      "code": "SPW49",
+      "series": "프리미엄우드",
+      "image": "/images/materials/bodaq/SPW49.webp",
+      "price1m": 14700,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "14,700원/m (VAT 별도)"
+    },
+    {
+      "id": "bodaq-spw50",
+      "code": "SPW50",
+      "series": "프리미엄우드",
+      "image": "/images/materials/bodaq/SPW50.webp",
+      "price1m": 14700,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "14,700원/m (VAT 별도)"
+    },
+    {
+      "id": "bodaq-spw52",
+      "code": "SPW52",
+      "series": "프리미엄우드",
+      "image": "/images/materials/bodaq/SPW52.webp",
+      "price1m": 14700,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "14,700원/m (VAT 별도)"
+    },
+    {
+      "id": "bodaq-spw53",
+      "code": "SPW53",
+      "series": "프리미엄우드",
+      "image": "/images/materials/bodaq/SPW53.webp",
+      "price1m": 14700,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "14,700원/m (VAT 별도)"
+    },
+    {
+      "id": "bodaq-spw54",
+      "code": "SPW54",
+      "series": "프리미엄우드",
+      "image": "/images/materials/bodaq/SPW54.webp",
+      "price1m": 14700,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "14,700원/m (VAT 별도)"
+    },
+    {
+      "id": "bodaq-spw55",
+      "code": "SPW55",
+      "series": "프리미엄우드",
+      "image": "/images/materials/bodaq/SPW55.webp",
+      "price1m": 14700,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "14,700원/m (VAT 별도)"
+    },
+    {
+      "id": "bodaq-spw56",
+      "code": "SPW56",
+      "series": "프리미엄우드",
+      "image": "/images/materials/bodaq/SPW56.webp",
+      "price1m": 14700,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "14,700원/m (VAT 별도)"
+    },
+    {
+      "id": "bodaq-spw57",
+      "code": "SPW57",
+      "series": "프리미엄우드",
+      "image": "/images/materials/bodaq/SPW57.webp",
+      "price1m": 14700,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "14,700원/m (VAT 별도)"
+    },
+    {
+      "id": "bodaq-spw60",
+      "code": "SPW60",
+      "series": "프리미엄우드",
+      "image": "/images/materials/bodaq/SPW60.webp",
+      "price1m": 14700,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "14,700원/m (VAT 별도)"
+    },
+    {
+      "id": "bodaq-spw61",
+      "code": "SPW61",
+      "series": "프리미엄우드",
+      "image": "/images/materials/bodaq/SPW61.webp",
+      "price1m": 14700,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "14,700원/m (VAT 별도)"
+    },
+    {
+      "id": "bodaq-spw62",
+      "code": "SPW62",
+      "series": "프리미엄우드",
+      "image": "/images/materials/bodaq/SPW62.webp",
+      "price1m": 14700,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "14,700원/m (VAT 별도)"
+    },
+    {
+      "id": "bodaq-spw63",
+      "code": "SPW63",
+      "series": "프리미엄우드",
+      "image": "/images/materials/bodaq/SPW63.webp",
+      "price1m": 14700,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "14,700원/m (VAT 별도)"
+    },
+    {
+      "id": "bodaq-spw64",
+      "code": "SPW64",
+      "series": "프리미엄우드",
+      "image": "/images/materials/bodaq/SPW64.webp",
+      "price1m": 14700,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "14,700원/m (VAT 별도)"
+    },
+    {
+      "id": "bodaq-spw65",
+      "code": "SPW65",
+      "series": "프리미엄우드",
+      "image": "/images/materials/bodaq/SPW65.webp",
+      "price1m": 14700,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "14,700원/m (VAT 별도)"
+    },
+    {
+      "id": "bodaq-spw66",
+      "code": "SPW66",
+      "series": "프리미엄우드",
+      "image": "/images/materials/bodaq/SPW66.webp",
+      "price1m": 14700,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "14,700원/m (VAT 별도)"
+    },
+    {
+      "id": "bodaq-spw67",
+      "code": "SPW67",
+      "series": "프리미엄우드",
+      "image": "/images/materials/bodaq/SPW67.webp",
+      "price1m": 14700,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "14,700원/m (VAT 별도)"
+    },
+    {
+      "id": "bodaq-spw68",
+      "code": "SPW68",
+      "series": "프리미엄우드",
+      "image": "/images/materials/bodaq/SPW68.webp",
+      "price1m": 14700,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "14,700원/m (VAT 별도)"
+    },
+    {
+      "id": "bodaq-spw69",
+      "code": "SPW69",
+      "series": "프리미엄우드",
+      "image": "/images/materials/bodaq/SPW69.webp",
+      "price1m": 14700,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "14,700원/m (VAT 별도)"
+    },
+    {
+      "id": "bodaq-spw70",
+      "code": "SPW70",
+      "series": "프리미엄우드",
+      "image": "/images/materials/bodaq/SPW70.webp",
+      "price1m": 14700,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "14,700원/m (VAT 별도)"
+    },
+    {
+      "id": "bodaq-spw71",
+      "code": "SPW71",
+      "series": "프리미엄우드",
+      "image": "/images/materials/bodaq/SPW71.webp",
+      "price1m": 14700,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "14,700원/m (VAT 별도)"
+    },
+    {
+      "id": "bodaq-spw72",
+      "code": "SPW72",
+      "series": "프리미엄우드",
+      "image": "/images/materials/bodaq/SPW72.webp",
+      "price1m": 14700,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "14,700원/m (VAT 별도)"
+    },
+    {
+      "id": "bodaq-spw73",
+      "code": "SPW73",
+      "series": "프리미엄우드",
+      "image": "/images/materials/bodaq/SPW73.webp",
+      "price1m": 14700,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "14,700원/m (VAT 별도)"
+    },
+    {
+      "id": "bodaq-spw88",
+      "code": "SPW88",
+      "series": "프리미엄우드",
+      "image": "/images/materials/bodaq/SPW88.webp",
+      "price1m": 14700,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "14,700원/m (VAT 별도)"
+    },
+    {
+      "id": "bodaq-spw89",
+      "code": "SPW89",
+      "series": "프리미엄우드",
+      "image": "/images/materials/bodaq/SPW89.webp",
+      "price1m": 14700,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "14,700원/m (VAT 별도)"
+    },
+    {
+      "id": "bodaq-spw90",
+      "code": "SPW90",
+      "series": "프리미엄우드",
+      "image": "/images/materials/bodaq/SPW90.webp",
+      "price1m": 14700,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "14,700원/m (VAT 별도)"
+    },
+    {
+      "id": "bodaq-spw91",
+      "code": "SPW91",
+      "series": "프리미엄우드",
+      "image": "/images/materials/bodaq/SPW91.webp",
+      "price1m": 14700,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "14,700원/m (VAT 별도)"
+    },
+    {
+      "id": "bodaq-spw92",
+      "code": "SPW92",
+      "series": "프리미엄우드",
+      "image": "/images/materials/bodaq/SPW92.webp",
+      "price1m": 14700,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "14,700원/m (VAT 별도)"
+    },
+    {
+      "id": "bodaq-spw94",
+      "code": "SPW94",
+      "series": "프리미엄우드",
+      "image": "/images/materials/bodaq/SPW94.webp",
+      "price1m": 14700,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "14,700원/m (VAT 별도)"
+    },
+    {
+      "id": "bodaq-spw95",
+      "code": "SPW95",
+      "series": "프리미엄우드",
+      "image": "/images/materials/bodaq/SPW95.webp",
+      "price1m": 14700,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "14,700원/m (VAT 별도)"
+    },
+    {
+      "id": "bodaq-spw96",
+      "code": "SPW96",
+      "series": "프리미엄우드",
+      "image": "/images/materials/bodaq/SPW96.webp",
+      "price1m": 14700,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "14,700원/m (VAT 별도)"
+    },
+    {
+      "id": "bodaq-spw97",
+      "code": "SPW97",
+      "series": "프리미엄우드",
+      "image": "/images/materials/bodaq/SPW97.webp",
+      "price1m": 14700,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "14,700원/m (VAT 별도)"
+    },
+    {
+      "id": "bodaq-spw98",
+      "code": "SPW98",
+      "series": "프리미엄우드",
+      "image": "/images/materials/bodaq/SPW98.webp",
+      "price1m": 14700,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "14,700원/m (VAT 별도)"
+    },
+    {
+      "id": "bodaq-spw99",
+      "code": "SPW99",
+      "series": "프리미엄우드",
+      "image": "/images/materials/bodaq/SPW99.webp",
+      "price1m": 14700,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "14,700원/m (VAT 별도)"
+    },
+    {
+      "id": "bodaq-umi01",
+      "code": "UMI01",
+      "series": "내추럴서피스",
+      "image": "/images/materials/bodaq/UMI01.webp",
+      "price1m": null,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "1F 직영 도매가 (1m 컷팅)"
+    },
+    {
+      "id": "bodaq-umi02",
+      "code": "UMI02",
+      "series": "내추럴서피스",
+      "image": "/images/materials/bodaq/UMI02.webp",
+      "price1m": null,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "1F 직영 도매가 (1m 컷팅)"
+    },
+    {
+      "id": "bodaq-umi05",
+      "code": "UMI05",
+      "series": "내추럴서피스",
+      "image": "/images/materials/bodaq/UMI05.webp",
+      "price1m": null,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "1F 직영 도매가 (1m 컷팅)"
+    },
+    {
+      "id": "bodaq-umi06",
+      "code": "UMI06",
+      "series": "내추럴서피스",
+      "image": "/images/materials/bodaq/UMI06.webp",
+      "price1m": null,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "1F 직영 도매가 (1m 컷팅)"
+    },
+    {
+      "id": "bodaq-vm901",
+      "code": "VM901",
+      "series": "내추럴서피스",
+      "image": "/images/materials/bodaq/VM901.webp",
+      "price1m": null,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "1F 직영 도매가 (1m 컷팅)"
+    },
+    {
+      "id": "bodaq-vm902",
+      "code": "VM902",
+      "series": "내추럴서피스",
+      "image": "/images/materials/bodaq/VM902.webp",
+      "price1m": null,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "1F 직영 도매가 (1m 컷팅)"
+    },
+    {
+      "id": "bodaq-vm903",
+      "code": "VM903",
+      "series": "내추럴서피스",
+      "image": "/images/materials/bodaq/VM903.webp",
+      "price1m": null,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "1F 직영 도매가 (1m 컷팅)"
+    },
+    {
+      "id": "bodaq-vm904",
+      "code": "VM904",
+      "series": "내추럴서피스",
+      "image": "/images/materials/bodaq/VM904.webp",
+      "price1m": null,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "1F 직영 도매가 (1m 컷팅)"
+    },
+    {
+      "id": "bodaq-vm905",
+      "code": "VM905",
+      "series": "내추럴서피스",
+      "image": "/images/materials/bodaq/VM905.webp",
+      "price1m": null,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "1F 직영 도매가 (1m 컷팅)"
+    },
+    {
+      "id": "bodaq-vm906",
+      "code": "VM906",
+      "series": "내추럴서피스",
+      "image": "/images/materials/bodaq/VM906.webp",
+      "price1m": null,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "1F 직영 도매가 (1m 컷팅)"
+    },
+    {
+      "id": "bodaq-vm907",
+      "code": "VM907",
+      "series": "내추럴서피스",
+      "image": "/images/materials/bodaq/VM907.webp",
+      "price1m": null,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "1F 직영 도매가 (1m 컷팅)"
+    },
+    {
+      "id": "bodaq-vm908",
+      "code": "VM908",
+      "series": "내추럴서피스",
+      "image": "/images/materials/bodaq/VM908.webp",
+      "price1m": null,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "1F 직영 도매가 (1m 컷팅)"
+    },
+    {
+      "id": "bodaq-vm909",
+      "code": "VM909",
+      "series": "내추럴서피스",
+      "image": "/images/materials/bodaq/VM909.webp",
+      "price1m": null,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "1F 직영 도매가 (1m 컷팅)"
+    },
+    {
+      "id": "bodaq-vm910",
+      "code": "VM910",
+      "series": "내추럴서피스",
+      "image": "/images/materials/bodaq/VM910.webp",
+      "price1m": null,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "1F 직영 도매가 (1m 컷팅)"
+    },
+    {
+      "id": "bodaq-vm911",
+      "code": "VM911",
+      "series": "내추럴서피스",
+      "image": "/images/materials/bodaq/VM911.webp",
+      "price1m": null,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "1F 직영 도매가 (1m 컷팅)"
+    },
+    {
+      "id": "bodaq-w011",
+      "code": "W011",
+      "series": "우드",
+      "image": "/images/materials/bodaq/W011.webp",
+      "price1m": 8100,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "비방염 8,100원/m · 방염 12,500원/m"
+    },
+    {
+      "id": "bodaq-w012",
+      "code": "W012",
+      "series": "우드",
+      "image": "/images/materials/bodaq/W012.webp",
+      "price1m": 8100,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "비방염 8,100원/m · 방염 12,500원/m"
+    },
+    {
+      "id": "bodaq-w015",
+      "code": "W015",
+      "series": "우드",
+      "image": "/images/materials/bodaq/W015.webp",
+      "price1m": 8100,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "비방염 8,100원/m · 방염 12,500원/m"
+    },
+    {
+      "id": "bodaq-w016",
+      "code": "W016",
+      "series": "우드",
+      "image": "/images/materials/bodaq/W016.webp",
+      "price1m": 8100,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "비방염 8,100원/m · 방염 12,500원/m"
+    },
+    {
+      "id": "bodaq-w017",
+      "code": "W017",
+      "series": "우드",
+      "image": "/images/materials/bodaq/W017.webp",
+      "price1m": 8100,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "비방염 8,100원/m · 방염 12,500원/m"
+    },
+    {
+      "id": "bodaq-w018",
+      "code": "W018",
+      "series": "우드",
+      "image": "/images/materials/bodaq/W018.webp",
+      "price1m": 8100,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "비방염 8,100원/m · 방염 12,500원/m"
+    },
+    {
+      "id": "bodaq-w134",
+      "code": "W134",
+      "series": "우드",
+      "image": "/images/materials/bodaq/W134.webp",
+      "price1m": 8100,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "비방염 8,100원/m · 방염 12,500원/m"
+    },
+    {
+      "id": "bodaq-w141",
+      "code": "W141",
+      "series": "우드",
+      "image": "/images/materials/bodaq/W141.webp",
+      "price1m": 8100,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "비방염 8,100원/m · 방염 12,500원/m"
+    },
+    {
+      "id": "bodaq-w171",
+      "code": "W171",
+      "series": "우드",
+      "image": "/images/materials/bodaq/W171.webp",
+      "price1m": 8100,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "비방염 8,100원/m · 방염 12,500원/m"
+    },
+    {
+      "id": "bodaq-w177",
+      "code": "W177",
+      "series": "우드",
+      "image": "/images/materials/bodaq/W177.webp",
+      "price1m": 8100,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "비방염 8,100원/m · 방염 12,500원/m"
+    },
+    {
+      "id": "bodaq-w183",
+      "code": "W183",
+      "series": "우드",
+      "image": "/images/materials/bodaq/W183.webp",
+      "price1m": 8100,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "비방염 8,100원/m · 방염 12,500원/m"
+    },
+    {
+      "id": "bodaq-w189",
+      "code": "W189",
+      "series": "우드",
+      "image": "/images/materials/bodaq/W189.webp",
+      "price1m": 8100,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "비방염 8,100원/m · 방염 12,500원/m"
+    },
+    {
+      "id": "bodaq-w192",
+      "code": "W192",
+      "series": "우드",
+      "image": "/images/materials/bodaq/W192.webp",
+      "price1m": 8100,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "비방염 8,100원/m · 방염 12,500원/m"
+    },
+    {
+      "id": "bodaq-w196",
+      "code": "W196",
+      "series": "우드",
+      "image": "/images/materials/bodaq/W196.webp",
+      "price1m": 8100,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "비방염 8,100원/m · 방염 12,500원/m"
+    },
+    {
+      "id": "bodaq-w198",
+      "code": "W198",
+      "series": "우드",
+      "image": "/images/materials/bodaq/W198.webp",
+      "price1m": 8100,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "비방염 8,100원/m · 방염 12,500원/m"
+    },
+    {
+      "id": "bodaq-w200",
+      "code": "W200",
+      "series": "우드",
+      "image": "/images/materials/bodaq/W200.webp",
+      "price1m": 8100,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "비방염 8,100원/m · 방염 12,500원/m"
+    },
+    {
+      "id": "bodaq-w206",
+      "code": "W206",
+      "series": "우드",
+      "image": "/images/materials/bodaq/W206.webp",
+      "price1m": 8100,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "비방염 8,100원/m · 방염 12,500원/m"
+    },
+    {
+      "id": "bodaq-w207",
+      "code": "W207",
+      "series": "우드",
+      "image": "/images/materials/bodaq/W207.webp",
+      "price1m": 8100,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "비방염 8,100원/m · 방염 12,500원/m"
+    },
+    {
+      "id": "bodaq-w260",
+      "code": "W260",
+      "series": "우드",
+      "image": "/images/materials/bodaq/W260.webp",
+      "price1m": 8100,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "비방염 8,100원/m · 방염 12,500원/m"
+    },
+    {
+      "id": "bodaq-w301",
+      "code": "W301",
+      "series": "우드",
+      "image": "/images/materials/bodaq/W301.webp",
+      "price1m": 8100,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "비방염 8,100원/m · 방염 12,500원/m"
+    },
+    {
+      "id": "bodaq-w302",
+      "code": "W302",
+      "series": "우드",
+      "image": "/images/materials/bodaq/W302.webp",
+      "price1m": 8100,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "비방염 8,100원/m · 방염 12,500원/m"
+    },
+    {
+      "id": "bodaq-w351",
+      "code": "W351",
+      "series": "우드",
+      "image": "/images/materials/bodaq/W351.webp",
+      "price1m": 8100,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "비방염 8,100원/m · 방염 12,500원/m"
+    },
+    {
+      "id": "bodaq-w357",
+      "code": "W357",
+      "series": "우드",
+      "image": "/images/materials/bodaq/W357.webp",
+      "price1m": 8100,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "비방염 8,100원/m · 방염 12,500원/m"
+    },
+    {
+      "id": "bodaq-w375",
+      "code": "W375",
+      "series": "우드",
+      "image": "/images/materials/bodaq/W375.webp",
+      "price1m": 8100,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "비방염 8,100원/m · 방염 12,500원/m"
+    },
+    {
+      "id": "bodaq-w376",
+      "code": "W376",
+      "series": "우드",
+      "image": "/images/materials/bodaq/W376.webp",
+      "price1m": 8100,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "비방염 8,100원/m · 방염 12,500원/m"
+    },
+    {
+      "id": "bodaq-w388",
+      "code": "W388",
+      "series": "우드",
+      "image": "/images/materials/bodaq/W388.webp",
+      "price1m": 8100,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "비방염 8,100원/m · 방염 12,500원/m"
+    },
+    {
+      "id": "bodaq-w389",
+      "code": "W389",
+      "series": "우드",
+      "image": "/images/materials/bodaq/W389.webp",
+      "price1m": 8100,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "비방염 8,100원/m · 방염 12,500원/m"
+    },
+    {
+      "id": "bodaq-w390",
+      "code": "W390",
+      "series": "우드",
+      "image": "/images/materials/bodaq/W390.webp",
+      "price1m": 8100,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "비방염 8,100원/m · 방염 12,500원/m"
+    },
+    {
+      "id": "bodaq-w401",
+      "code": "W401",
+      "series": "우드",
+      "image": "/images/materials/bodaq/W401.webp",
+      "price1m": 8100,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "비방염 8,100원/m · 방염 12,500원/m"
+    },
+    {
+      "id": "bodaq-w402",
+      "code": "W402",
+      "series": "우드",
+      "image": "/images/materials/bodaq/W402.webp",
+      "price1m": 8100,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "비방염 8,100원/m · 방염 12,500원/m"
+    },
+    {
+      "id": "bodaq-w403",
+      "code": "W403",
+      "series": "우드",
+      "image": "/images/materials/bodaq/W403.webp",
+      "price1m": 8100,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "비방염 8,100원/m · 방염 12,500원/m"
+    },
+    {
+      "id": "bodaq-w504",
+      "code": "W504",
+      "series": "우드",
+      "image": "/images/materials/bodaq/W504.webp",
+      "price1m": 8100,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "비방염 8,100원/m · 방염 12,500원/m"
+    },
+    {
+      "id": "bodaq-w508",
+      "code": "W508",
+      "series": "우드",
+      "image": "/images/materials/bodaq/W508.webp",
+      "price1m": 8100,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "비방염 8,100원/m · 방염 12,500원/m"
+    },
+    {
+      "id": "bodaq-w528",
+      "code": "W528",
+      "series": "우드",
+      "image": "/images/materials/bodaq/W528.webp",
+      "price1m": 8100,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "비방염 8,100원/m · 방염 12,500원/m"
+    },
+    {
+      "id": "bodaq-w531",
+      "code": "W531",
+      "series": "우드",
+      "image": "/images/materials/bodaq/W531.webp",
+      "price1m": 8100,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "비방염 8,100원/m · 방염 12,500원/m"
+    },
+    {
+      "id": "bodaq-w538",
+      "code": "W538",
+      "series": "우드",
+      "image": "/images/materials/bodaq/W538.webp",
+      "price1m": 8100,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "비방염 8,100원/m · 방염 12,500원/m"
+    },
+    {
+      "id": "bodaq-w632",
+      "code": "W632",
+      "series": "우드",
+      "image": "/images/materials/bodaq/W632.webp",
+      "price1m": 8100,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "비방염 8,100원/m · 방염 12,500원/m"
+    },
+    {
+      "id": "bodaq-w638",
+      "code": "W638",
+      "series": "우드",
+      "image": "/images/materials/bodaq/W638.webp",
+      "price1m": 8100,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "비방염 8,100원/m · 방염 12,500원/m"
+    },
+    {
+      "id": "bodaq-w681",
+      "code": "W681",
+      "series": "우드",
+      "image": "/images/materials/bodaq/W681.webp",
+      "price1m": 8100,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "비방염 8,100원/m · 방염 12,500원/m"
+    },
+    {
+      "id": "bodaq-w705",
+      "code": "W705",
+      "series": "우드",
+      "image": "/images/materials/bodaq/W705.webp",
+      "price1m": 8100,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "비방염 8,100원/m · 방염 12,500원/m"
+    },
+    {
+      "id": "bodaq-w722",
+      "code": "W722",
+      "series": "우드",
+      "image": "/images/materials/bodaq/W722.webp",
+      "price1m": 8100,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "비방염 8,100원/m · 방염 12,500원/m"
+    },
+    {
+      "id": "bodaq-w727",
+      "code": "W727",
+      "series": "우드",
+      "image": "/images/materials/bodaq/W727.webp",
+      "price1m": 8100,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "비방염 8,100원/m · 방염 12,500원/m"
+    },
+    {
+      "id": "bodaq-w741",
+      "code": "W741",
+      "series": "우드",
+      "image": "/images/materials/bodaq/W741.webp",
+      "price1m": 8100,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "비방염 8,100원/m · 방염 12,500원/m"
+    },
+    {
+      "id": "bodaq-w742",
+      "code": "W742",
+      "series": "우드",
+      "image": "/images/materials/bodaq/W742.webp",
+      "price1m": 8100,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "비방염 8,100원/m · 방염 12,500원/m"
+    },
+    {
+      "id": "bodaq-w816",
+      "code": "W816",
+      "series": "우드",
+      "image": "/images/materials/bodaq/W816.webp",
+      "price1m": 8100,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "비방염 8,100원/m · 방염 12,500원/m"
+    },
+    {
+      "id": "bodaq-w823",
+      "code": "W823",
+      "series": "우드",
+      "image": "/images/materials/bodaq/W823.webp",
+      "price1m": 8100,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "비방염 8,100원/m · 방염 12,500원/m"
+    },
+    {
+      "id": "bodaq-w842",
+      "code": "W842",
+      "series": "우드",
+      "image": "/images/materials/bodaq/W842.webp",
+      "price1m": 8100,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "비방염 8,100원/m · 방염 12,500원/m"
+    },
+    {
+      "id": "bodaq-w845",
+      "code": "W845",
+      "series": "우드",
+      "image": "/images/materials/bodaq/W845.webp",
+      "price1m": 8100,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "비방염 8,100원/m · 방염 12,500원/m"
+    },
+    {
+      "id": "bodaq-w863",
+      "code": "W863",
+      "series": "우드",
+      "image": "/images/materials/bodaq/W863.webp",
+      "price1m": 8100,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "비방염 8,100원/m · 방염 12,500원/m"
+    },
+    {
+      "id": "bodaq-w864",
+      "code": "W864",
+      "series": "우드",
+      "image": "/images/materials/bodaq/W864.webp",
+      "price1m": 8100,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "비방염 8,100원/m · 방염 12,500원/m"
+    },
+    {
+      "id": "bodaq-w867",
+      "code": "W867",
+      "series": "우드",
+      "image": "/images/materials/bodaq/W867.webp",
+      "price1m": 8100,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "비방염 8,100원/m · 방염 12,500원/m"
+    },
+    {
+      "id": "bodaq-w870",
+      "code": "W870",
+      "series": "우드",
+      "image": "/images/materials/bodaq/W870.webp",
+      "price1m": 8100,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "비방염 8,100원/m · 방염 12,500원/m"
+    },
+    {
+      "id": "bodaq-w871",
+      "code": "W871",
+      "series": "우드",
+      "image": "/images/materials/bodaq/W871.webp",
+      "price1m": 8100,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "비방염 8,100원/m · 방염 12,500원/m"
+    },
+    {
+      "id": "bodaq-w874",
+      "code": "W874",
+      "series": "우드",
+      "image": "/images/materials/bodaq/W874.webp",
+      "price1m": 8100,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "비방염 8,100원/m · 방염 12,500원/m"
+    },
+    {
+      "id": "bodaq-w877",
+      "code": "W877",
+      "series": "우드",
+      "image": "/images/materials/bodaq/W877.webp",
+      "price1m": 8100,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "비방염 8,100원/m · 방염 12,500원/m"
+    },
+    {
+      "id": "bodaq-w878",
+      "code": "W878",
+      "series": "우드",
+      "image": "/images/materials/bodaq/W878.webp",
+      "price1m": 8100,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "비방염 8,100원/m · 방염 12,500원/m"
+    },
+    {
+      "id": "bodaq-w879",
+      "code": "W879",
+      "series": "우드",
+      "image": "/images/materials/bodaq/W879.webp",
+      "price1m": 8100,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "비방염 8,100원/m · 방염 12,500원/m"
+    },
+    {
+      "id": "bodaq-w880",
+      "code": "W880",
+      "series": "우드",
+      "image": "/images/materials/bodaq/W880.webp",
+      "price1m": 8100,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "비방염 8,100원/m · 방염 12,500원/m"
+    },
+    {
+      "id": "bodaq-w881",
+      "code": "W881",
+      "series": "우드",
+      "image": "/images/materials/bodaq/W881.webp",
+      "price1m": 8100,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "비방염 8,100원/m · 방염 12,500원/m"
+    },
+    {
+      "id": "bodaq-w882",
+      "code": "W882",
+      "series": "우드",
+      "image": "/images/materials/bodaq/W882.webp",
+      "price1m": 8100,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "비방염 8,100원/m · 방염 12,500원/m"
+    },
+    {
+      "id": "bodaq-w883",
+      "code": "W883",
+      "series": "우드",
+      "image": "/images/materials/bodaq/W883.webp",
+      "price1m": 8100,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "비방염 8,100원/m · 방염 12,500원/m"
+    },
+    {
+      "id": "bodaq-w933",
+      "code": "W933",
+      "series": "우드",
+      "image": "/images/materials/bodaq/W933.webp",
+      "price1m": 8100,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "비방염 8,100원/m · 방염 12,500원/m"
+    },
+    {
+      "id": "bodaq-w935",
+      "code": "W935",
+      "series": "우드",
+      "image": "/images/materials/bodaq/W935.webp",
+      "price1m": 8100,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "비방염 8,100원/m · 방염 12,500원/m"
+    },
+    {
+      "id": "bodaq-w937",
+      "code": "W937",
+      "series": "우드",
+      "image": "/images/materials/bodaq/W937.webp",
+      "price1m": 8100,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "비방염 8,100원/m · 방염 12,500원/m"
+    },
+    {
+      "id": "bodaq-w942",
+      "code": "W942",
+      "series": "우드",
+      "image": "/images/materials/bodaq/W942.webp",
+      "price1m": 8100,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "비방염 8,100원/m · 방염 12,500원/m"
+    },
+    {
+      "id": "bodaq-w943",
+      "code": "W943",
+      "series": "우드",
+      "image": "/images/materials/bodaq/W943.webp",
+      "price1m": 8100,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "비방염 8,100원/m · 방염 12,500원/m"
+    },
+    {
+      "id": "bodaq-w946",
+      "code": "W946",
+      "series": "우드",
+      "image": "/images/materials/bodaq/W946.webp",
+      "price1m": 8100,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "비방염 8,100원/m · 방염 12,500원/m"
+    },
+    {
+      "id": "bodaq-w949",
+      "code": "W949",
+      "series": "우드",
+      "image": "/images/materials/bodaq/W949.webp",
+      "price1m": 8100,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "비방염 8,100원/m · 방염 12,500원/m"
+    },
+    {
+      "id": "bodaq-w952",
+      "code": "W952",
+      "series": "우드",
+      "image": "/images/materials/bodaq/W952.webp",
+      "price1m": 8100,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "비방염 8,100원/m · 방염 12,500원/m"
+    },
+    {
+      "id": "bodaq-w953",
+      "code": "W953",
+      "series": "우드",
+      "image": "/images/materials/bodaq/W953.webp",
+      "price1m": 8100,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "비방염 8,100원/m · 방염 12,500원/m"
+    },
+    {
+      "id": "bodaq-w954",
+      "code": "W954",
+      "series": "우드",
+      "image": "/images/materials/bodaq/W954.webp",
+      "price1m": 8100,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "비방염 8,100원/m · 방염 12,500원/m"
+    },
+    {
+      "id": "bodaq-w955",
+      "code": "W955",
+      "series": "우드",
+      "image": "/images/materials/bodaq/W955.webp",
+      "price1m": 8100,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "비방염 8,100원/m · 방염 12,500원/m"
+    },
+    {
+      "id": "bodaq-w956",
+      "code": "W956",
+      "series": "우드",
+      "image": "/images/materials/bodaq/W956.webp",
+      "price1m": 8100,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "비방염 8,100원/m · 방염 12,500원/m"
+    },
+    {
+      "id": "bodaq-w957",
+      "code": "W957",
+      "series": "우드",
+      "image": "/images/materials/bodaq/W957.webp",
+      "price1m": 8100,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "비방염 8,100원/m · 방염 12,500원/m"
+    },
+    {
+      "id": "bodaq-w958",
+      "code": "W958",
+      "series": "우드",
+      "image": "/images/materials/bodaq/W958.webp",
+      "price1m": 8100,
+      "flamePrice1m": 12500,
+      "flameType": "both",
+      "priceLabel": "비방염 8,100원/m · 방염 12,500원/m"
+    },
+    {
+      "id": "bodaq-zsw04",
+      "code": "ZSW04",
+      "series": "프리미엄솔리드",
+      "image": "/images/materials/bodaq/ZSW04.webp",
+      "price1m": null,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "1F 직영 도매가 (1m 컷팅)"
+    },
+    {
+      "id": "bodaq-zx102(bz113)",
+      "code": "ZX102(BZ113)",
+      "series": "우드",
+      "image": "/images/materials/bodaq/ZX102_BZ113_.webp",
+      "price1m": 11000,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "11,000원/m (VAT 별도)"
+    },
+    {
+      "id": "bodaq-zx103(bz122)",
+      "code": "ZX103(BZ122)",
+      "series": "우드",
+      "image": "/images/materials/bodaq/ZX103_BZ122_.webp",
+      "price1m": 11000,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "11,000원/m (VAT 별도)"
+    },
+    {
+      "id": "bodaq-zx104(bz793)",
+      "code": "ZX104(BZ793)",
+      "series": "우드",
+      "image": "/images/materials/bodaq/ZX104_BZ793_.webp",
+      "price1m": 11000,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "11,000원/m (VAT 별도)"
+    },
+    {
+      "id": "bodaq-zx107(bz884)",
+      "code": "ZX107(BZ884)",
+      "series": "우드",
+      "image": "/images/materials/bodaq/ZX107_BZ884_.webp",
+      "price1m": 11000,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "11,000원/m (VAT 별도)"
+    },
+    {
+      "id": "bodaq-zx108(bz885)",
+      "code": "ZX108(BZ885)",
+      "series": "우드",
+      "image": "/images/materials/bodaq/ZX108_BZ885_.webp",
+      "price1m": 11000,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "11,000원/m (VAT 별도)"
+    },
+    {
+      "id": "bodaq-zx109(bz904)",
+      "code": "ZX109(BZ904)",
+      "series": "우드",
+      "image": "/images/materials/bodaq/ZX109_BZ904_.webp",
+      "price1m": 11000,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "11,000원/m (VAT 별도)"
+    },
+    {
+      "id": "bodaq-zx110(bz905)",
+      "code": "ZX110(BZ905)",
+      "series": "우드",
+      "image": "/images/materials/bodaq/ZX110_BZ905_.webp",
+      "price1m": 11000,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "11,000원/m (VAT 별도)"
+    },
+    {
+      "id": "bodaq-zx113(bz914)",
+      "code": "ZX113(BZ914)",
+      "series": "우드",
+      "image": "/images/materials/bodaq/ZX113_BZ914_.webp",
+      "price1m": 11000,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "11,000원/m (VAT 별도)"
+    },
+    {
+      "id": "bodaq-zx114(bz915)",
+      "code": "ZX114(BZ915)",
+      "series": "우드",
+      "image": "/images/materials/bodaq/ZX114_BZ915_.webp",
+      "price1m": 11000,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "11,000원/m (VAT 별도)"
+    },
+    {
+      "id": "bodaq-zx116(hz002)",
+      "code": "ZX116(HZ002)",
+      "series": "우드",
+      "image": "/images/materials/bodaq/ZX116_HZ002_.webp",
+      "price1m": 11000,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "11,000원/m (VAT 별도)"
+    },
+    {
+      "id": "bodaq-zx118(hz004)",
+      "code": "ZX118(HZ004)",
+      "series": "우드",
+      "image": "/images/materials/bodaq/ZX118_HZ004_.webp",
+      "price1m": 11000,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "11,000원/m (VAT 별도)"
+    },
+    {
+      "id": "bodaq-zx119(hz005)",
+      "code": "ZX119(HZ005)",
+      "series": "우드",
+      "image": "/images/materials/bodaq/ZX119_HZ005_.webp",
+      "price1m": 11000,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "11,000원/m (VAT 별도)"
+    },
+    {
+      "id": "bodaq-zx124(pz009)",
+      "code": "ZX124(PZ009)",
+      "series": "우드",
+      "image": "/images/materials/bodaq/ZX124_PZ009_.webp",
+      "price1m": 11000,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "11,000원/m (VAT 별도)"
+    },
+    {
+      "id": "bodaq-zx125(pz010)",
+      "code": "ZX125(PZ010)",
+      "series": "우드",
+      "image": "/images/materials/bodaq/ZX125_PZ010_.webp",
+      "price1m": 11000,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "11,000원/m (VAT 별도)"
+    },
+    {
+      "id": "bodaq-zx126(pz013)",
+      "code": "ZX126(PZ013)",
+      "series": "우드",
+      "image": "/images/materials/bodaq/ZX126_PZ013_.webp",
+      "price1m": 11000,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "11,000원/m (VAT 별도)"
+    },
+    {
+      "id": "bodaq-zx130(pz103)",
+      "code": "ZX130(PZ103)",
+      "series": "우드",
+      "image": "/images/materials/bodaq/ZX130_PZ103_.webp",
+      "price1m": 11000,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "11,000원/m (VAT 별도)"
+    },
+    {
+      "id": "bodaq-zx133(pz612)",
+      "code": "ZX133(PZ612)",
+      "series": "우드",
+      "image": "/images/materials/bodaq/ZX133_PZ612_.webp",
+      "price1m": 11000,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "11,000원/m (VAT 별도)"
+    },
+    {
+      "id": "bodaq-zx134(pz613)",
+      "code": "ZX134(PZ613)",
+      "series": "우드",
+      "image": "/images/materials/bodaq/ZX134_PZ613_.webp",
+      "price1m": 11000,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "11,000원/m (VAT 별도)"
+    },
+    {
+      "id": "bodaq-zx141(pz915)",
+      "code": "ZX141(PZ915)",
+      "series": "우드",
+      "image": "/images/materials/bodaq/ZX141_PZ915_.webp",
+      "price1m": 11000,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "11,000원/m (VAT 별도)"
+    },
+    {
+      "id": "bodaq-zx144(xp104)",
+      "code": "ZX144(XP104)",
+      "series": "우드",
+      "image": "/images/materials/bodaq/ZX144_XP104_.webp",
+      "price1m": 11000,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "11,000원/m (VAT 별도)"
+    },
+    {
+      "id": "bodaq-zx145(xp105)",
+      "code": "ZX145(XP105)",
+      "series": "우드",
+      "image": "/images/materials/bodaq/ZX145_XP105_.webp",
+      "price1m": 11000,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "11,000원/m (VAT 별도)"
+    },
+    {
+      "id": "bodaq-zx149(xp118)",
+      "code": "ZX149(XP118)",
+      "series": "우드",
+      "image": "/images/materials/bodaq/ZX149_XP118_.webp",
+      "price1m": 11000,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "11,000원/m (VAT 별도)"
+    },
+    {
+      "id": "bodaq-zx152(z421s)",
+      "code": "ZX152(Z421S)",
+      "series": "우드",
+      "image": "/images/materials/bodaq/ZX152_Z421S_.webp",
+      "price1m": 11000,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "11,000원/m (VAT 별도)"
+    },
+    {
+      "id": "bodaq-zx153(z805s)",
+      "code": "ZX153(Z805S)",
+      "series": "우드",
+      "image": "/images/materials/bodaq/ZX153_Z805S_.webp",
+      "price1m": 11000,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "11,000원/m (VAT 별도)"
+    },
+    {
+      "id": "bodaq-zx154(z807s)",
+      "code": "ZX154(Z807S)",
+      "series": "우드",
+      "image": "/images/materials/bodaq/ZX154_Z807S_.webp",
+      "price1m": 11000,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "11,000원/m (VAT 별도)"
+    },
+    {
+      "id": "bodaq-zx155(z828s)",
+      "code": "ZX155(Z828S)",
+      "series": "우드",
+      "image": "/images/materials/bodaq/ZX155_Z828S_.webp",
+      "price1m": 11000,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "11,000원/m (VAT 별도)"
+    },
+    {
+      "id": "bodaq-zx156(z830s)",
+      "code": "ZX156(Z830S)",
+      "series": "우드",
+      "image": "/images/materials/bodaq/ZX156_Z830S_.webp",
+      "price1m": 11000,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "11,000원/m (VAT 별도)"
+    },
+    {
+      "id": "bodaq-zx157(z836s)",
+      "code": "ZX157(Z836S)",
+      "series": "우드",
+      "image": "/images/materials/bodaq/ZX157_Z836S_.webp",
+      "price1m": 11000,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "11,000원/m (VAT 별도)"
+    },
+    {
+      "id": "bodaq-zx158(z842s)",
+      "code": "ZX158(Z842S)",
+      "series": "우드",
+      "image": "/images/materials/bodaq/ZX158_Z842S_.webp",
+      "price1m": 11000,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "11,000원/m (VAT 별도)"
+    },
+    {
+      "id": "bodaq-zx159(z844s)",
+      "code": "ZX159(Z844S)",
+      "series": "우드",
+      "image": "/images/materials/bodaq/ZX159_Z844S_.webp",
+      "price1m": 11000,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "11,000원/m (VAT 별도)"
+    },
+    {
+      "id": "bodaq-zx161(z850s)",
+      "code": "ZX161(Z850S)",
+      "series": "우드",
+      "image": "/images/materials/bodaq/ZX161_Z850S_.webp",
+      "price1m": 11000,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "11,000원/m (VAT 별도)"
+    },
+    {
+      "id": "bodaq-zx162(z851s)",
+      "code": "ZX162(Z851S)",
+      "series": "우드",
+      "image": "/images/materials/bodaq/ZX162_Z851S_.webp",
+      "price1m": 11000,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "11,000원/m (VAT 별도)"
+    },
+    {
+      "id": "bodaq-zx163(z853s)",
+      "code": "ZX163(Z853S)",
+      "series": "우드",
+      "image": "/images/materials/bodaq/ZX163_Z853S_.webp",
+      "price1m": 11000,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "11,000원/m (VAT 별도)"
+    },
+    {
+      "id": "bodaq-zx165(z858s)",
+      "code": "ZX165(Z858S)",
+      "series": "우드",
+      "image": "/images/materials/bodaq/ZX165_Z858S_.webp",
+      "price1m": 11000,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "11,000원/m (VAT 별도)"
+    },
+    {
+      "id": "bodaq-zx166(z859s)",
+      "code": "ZX166(Z859S)",
+      "series": "우드",
+      "image": "/images/materials/bodaq/ZX166_Z859S_.webp",
+      "price1m": 11000,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "11,000원/m (VAT 별도)"
+    },
+    {
+      "id": "bodaq-zx169",
+      "code": "ZX169",
+      "series": "우드",
+      "image": "/images/materials/bodaq/ZX169.webp",
+      "price1m": 11000,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "11,000원/m (VAT 별도)"
+    },
+    {
+      "id": "bodaq-zx171",
+      "code": "ZX171",
+      "series": "우드",
+      "image": "/images/materials/bodaq/ZX171.webp",
+      "price1m": 11000,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "11,000원/m (VAT 별도)"
+    },
+    {
+      "id": "bodaq-zx172",
+      "code": "ZX172",
+      "series": "우드",
+      "image": "/images/materials/bodaq/ZX172.webp",
+      "price1m": 11000,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "11,000원/m (VAT 별도)"
+    },
+    {
+      "id": "bodaq-zx174",
+      "code": "ZX174",
+      "series": "우드",
+      "image": "/images/materials/bodaq/ZX174.webp",
+      "price1m": 11000,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "11,000원/m (VAT 별도)"
+    },
+    {
+      "id": "bodaq-zx175",
+      "code": "ZX175",
+      "series": "우드",
+      "image": "/images/materials/bodaq/ZX175.webp",
+      "price1m": 11000,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "11,000원/m (VAT 별도)"
+    },
+    {
+      "id": "bodaq-zx176",
+      "code": "ZX176",
+      "series": "우드",
+      "image": "/images/materials/bodaq/ZX176.webp",
+      "price1m": 11000,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "11,000원/m (VAT 별도)"
+    },
+    {
+      "id": "bodaq-zx178",
+      "code": "ZX178",
+      "series": "우드",
+      "image": "/images/materials/bodaq/ZX178.webp",
+      "price1m": 11000,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "11,000원/m (VAT 별도)"
+    },
+    {
+      "id": "bodaq-zx179",
+      "code": "ZX179",
+      "series": "우드",
+      "image": "/images/materials/bodaq/ZX179.webp",
+      "price1m": 11000,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "11,000원/m (VAT 별도)"
+    },
+    {
+      "id": "bodaq-zx180",
+      "code": "ZX180",
+      "series": "우드",
+      "image": "/images/materials/bodaq/ZX180.webp",
+      "price1m": 11000,
+      "flamePrice1m": null,
+      "flameType": "both",
+      "priceLabel": "11,000원/m (VAT 별도)"
+    }
+  ]
+}
