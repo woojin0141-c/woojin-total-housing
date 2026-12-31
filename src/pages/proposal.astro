@@ -520,7 +520,7 @@ const initialBootData = {
             >
               <img
                 id="shop-photo-main-img"
-                src=""
+                src={SEED_PHOTO_TAGS[0]?.imageUrl || '/images/projects/busan-bukgu-hwamyeong-kolon-45py/cover.webp'}
                 alt="우진 시공 현장 사진"
                 class="h-full w-full object-cover"
               />
@@ -2315,9 +2315,14 @@ const initialBootData = {
       document.getElementById('btn-filter-favorites')?.addEventListener('click', (e) => {
         favoritesOnly = !favoritesOnly;
         const btn = e.currentTarget as HTMLButtonElement;
+        btn.setAttribute('aria-pressed', favoritesOnly ? 'true' : 'false');
         btn.classList.toggle('bg-studio-charcoal', favoritesOnly);
         btn.classList.toggle('text-studio-white', favoritesOnly);
         btn.classList.toggle('border-studio-charcoal', favoritesOnly);
+        btn.classList.toggle('bg-studio-white', !favoritesOnly);
+        btn.classList.toggle('text-studio-charcoal', !favoritesOnly);
+        btn.classList.toggle('border-studio-line', !favoritesOnly);
+        btn.classList.toggle('hover:border-studio-charcoal', !favoritesOnly);
         renderExplore();
       });
 
