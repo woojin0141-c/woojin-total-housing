@@ -13,7 +13,7 @@ const catalog = hydrateCatalogWithDiskImages(rawCatalog);
 const settingGallery = buildSettingGalleryIndex(allProjects);
 
 const baseUrl = company.siteUrl.replace(/\/+$/, '');
-const pageUrl = `${baseUrl}/estimate`;
+const pageUrl = `${baseUrl}/estimate/`;
 const isPublicEstimator = company.featureFlags?.visualEstimatorEnabled !== false;
 
 const estimatorFaqs = [
@@ -92,6 +92,7 @@ const bootstrapPayload = {
     name: company.name,
     ceoName: company.ceoName,
     businessNumber: company.businessNumber,
+    constructionLicense: company.constructionLicense || '실내건축공사업 면허 보유',
     phone: company.phone,
     addressFull: company.address.full,
   },
@@ -546,17 +547,57 @@ const bootstrapPayload = {
         <!-- 저장된 고객별 견적서 목록 패널 -->
         <div id="saved-quotes-panel" class="mt-4 hidden border-t border-studio-line pt-4">
           <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
-            <input
-              id="saved-quotes-search"
-              type="search"
-              placeholder="고객명 · 현장명 · 날짜로 검색..."
-              class="w-full max-w-xs border border-studio-line bg-studio-white px-3 py-1.5 text-xs text-studio-charcoal focus:border-studio-charcoal focus:outline-none"
-            />
+            <div class="flex flex-wrap items-center gap-2">
+              <input
+                id="saved-quotes-search"
+                type="search"
+                placeholder="고객명 · 현장명 · 날짜로 검색..."
+                class="w-full max-w-xs border border-studio-line bg-studio-white px-3 py-1.5 text-xs text-studio-charcoal focus:border-studio-charcoal focus:outline-none"
+              />
+              <button
+                type="button"
+                id="clear-saved-quotes-btn"
+                class="cursor-pointer border border-studio-line bg-studio-white px-2.5 py-1.5 text-[11px] font-medium text-studio-muted transition-colors hover:border-studio-charcoal hover:text-studio-charcoal"
+              >
+                보관함 전체 비우기
+              </button>
+            </div>
             <p class="text-[11px] text-studio-muted">
-              최종 확정된 상담 견적서에서 <strong>[계약서로 사용]</strong>을 누르면 선택한 모든 공정·자재 내역이 계약서에 자동 반영됩니다.
+              개인정보 보호: 연락처는 브라우저에 저장되지 않으며 견적 스냅샷은 30일 후 자동 파기됩니다.
             </p>
           </div>
           <div id="saved-quotes-list" class="space-y-2"></div>
+        </div>
+      </div>
+
+      <!-- VAT 별도 정책 및 실내건축공사업 면허 안내 + VAT 토글 바 -->
+      <div class="mt-6 flex flex-wrap items-center justify-between gap-3 border border-studio-line bg-studio-ivory px-4 py-3 text-xs">
+        <div class="flex flex-wrap items-center gap-2 text-studio-muted">
+          <span class="border border-studio-charcoal bg-studio-white px-2 py-0.5 text-[10px] font-semibold text-studio-charcoal">
+            실내건축공사업 면허 보유
+          </span>
+          <span class="border border-studio-line bg-studio-white px-2 py-0.5 text-[10px] font-semibold text-studio-charcoal">
+            공사비 VAT 별도 기준
+          </span>
+          <span>모든 표시 금액은 부가가치세(VAT 10%) 별도 기준이며, 세금계산서·현금영수증 발행 시 10%가 가산됩니다.</span>
+        </div>
+        <div class="flex shrink-0 items-center border border-studio-charcoal bg-studio-white" role="group" aria-label="부가세 표시 전환">
+          <button
+            type="button"
+            id="vat-toggle-excl"
+            aria-pressed="true"
+            class="cursor-pointer bg-studio-charcoal px-3 py-1 text-[11px] font-semibold text-studio-white transition-colors"
+          >
+            VAT 별도 (기본)
+          </button>
+          <button
+            type="button"
+            id="vat-toggle-incl"
+            aria-pressed="false"
+            class="cursor-pointer bg-studio-white px-3 py-1 text-[11px] font-medium text-studio-charcoal transition-colors hover:bg-studio-ivory"
+          >
+            VAT 포함 (+10%)
+          </button>
         </div>
       </div>
 
@@ -864,7 +905,7 @@ const bootstrapPayload = {
         <div class="overflow-x-auto border border-studio-line bg-studio-white">
           <table class="w-full border-collapse text-left text-xs sm:text-sm">
             <caption class="border-b border-studio-line bg-studio-ivory px-4 py-3 text-left text-xs font-semibold text-studio-charcoal">
-              욕실 리모델링 5등급별 기준표 (1개소 · 2027년 기준)
+              욕실 리모델링 5등급별 기준표 (1개소 · 2027년 VAT 별도 기준)
             </caption>
             <thead>
               <tr class="border-b border-studio-charcoal bg-studio-white text-[11px] font-semibold text-studio-charcoal">
@@ -886,7 +927,7 @@ const bootstrapPayload = {
         <div class="overflow-x-auto border border-studio-line bg-studio-white">
           <table class="w-full border-collapse text-left text-xs sm:text-sm">
             <caption class="border-b border-studio-line bg-studio-ivory px-4 py-3 text-left text-xs font-semibold text-studio-charcoal">
-              2027 신축 입주 패키지 요약표 (엄궁 더샵 리오몬트 · 에코델타시티 · 대연디아이엘)
+              2027 신축 입주 패키지 요약표 (VAT 별도 · 전용면적 59/72/84㎡ 기준)
             </caption>
             <thead>
               <tr class="border-b border-studio-charcoal bg-studio-white text-[11px] font-semibold text-studio-charcoal">
@@ -1231,10 +1272,19 @@ const bootstrapPayload = {
           </div>
         </div>
         <div class="mt-3 flex flex-wrap items-center justify-between gap-3">
-          <label class="flex cursor-pointer items-center gap-2 text-xs font-medium text-studio-charcoal">
-            <input id="ct-vat-check" type="checkbox" class="h-3.5 w-3.5 accent-[#181818]" />
-            <span>부가세(VAT 10%) 별도 가산 포함하여 계약금액 산출</span>
-          </label>
+          <div class="flex flex-wrap items-center gap-4">
+            <label class="flex cursor-pointer items-center gap-2 text-xs font-medium text-studio-charcoal">
+              <input id="ct-vat-check" type="checkbox" class="h-3.5 w-3.5 accent-[#181818]" />
+              <span>부가세(VAT 10%) 가산 포함하여 계약금액 산출</span>
+            </label>
+            <label class="flex items-center gap-2 text-xs font-medium text-studio-charcoal">
+              <span class="text-[11px] text-studio-muted">대금 지급 조건:</span>
+              <select id="ct-payment-preset" class="border border-studio-line bg-studio-white px-2 py-1 text-xs text-studio-charcoal focus:border-studio-charcoal focus:outline-none">
+                <option value="standard_4step" selected>주거 올수리 권장 (10 / 30 / 40 / 20 · 공정위 제10079호 준용)</option>
+                <option value="short_3step">단기 부분시공 (10 / 60 / 30 · 최종 검수 후 7일)</option>
+              </select>
+            </label>
+          </div>
           <p id="ct-portal-toast" class="hidden text-xs font-semibold text-studio-charcoal"></p>
         </div>
         <div class="mt-3">
@@ -1284,9 +1334,11 @@ const bootstrapPayload = {
       getDefaultProcessState,
       calculateProcessEstimate,
       calculateCartTotal,
+      applyVatToRange,
       matchSettingPhotos,
       buildInquiryHandoff,
       createSavedQuoteRecord,
+      sanitizeQuoteForLocalStorage,
       buildContractDraft,
       DEFAULT_CONTRACT_SPECIAL_NOTES,
     } from '../lib/estimatorEngine.mjs';
@@ -1299,8 +1351,9 @@ const bootstrapPayload = {
       const companyInfo = payload.companyInfo || {};
       const { optionById, optionsByProcessStep, processById } = indexCatalog(catalog);
 
-      // 상태 관리: 각 공정별 선택값 + 다중 공정 장바구니
+      // 상태 관리: 각 공정별 선택값 + 다중 공정 장바구니 + VAT 표시 모드(기본: VAT 별도)
       let activeProcessId = 'bathroom';
+      let displayIncludeVat = false;
       const stateByProcess: Record<string, Record<string, any>> = {};
       for (const proc of catalog.processes) {
         stateByProcess[proc.id] = getDefaultProcessState(catalog, proc.id);
@@ -1828,11 +1881,13 @@ const bootstrapPayload = {
           stepsContainer.innerHTML = stepsHtml;
         }
 
-        // 6) 우측 Sticky 패널 & 모바일 바/드로어 동기화
+        // 6) 우측 Sticky 패널 & 모바일 바/드로어 동기화 (VAT 별도/포함 토글 반영)
         const cartEntries = Array.from(cartMap.values());
         const cartTotal = calculateCartTotal(cartEntries);
+        const displayEst = applyVatToRange(estimate.minAmount, estimate.maxAmount, displayIncludeVat);
+        const displayCart = applyVatToRange(cartTotal.minAmount, cartTotal.maxAmount, displayIncludeVat);
 
-        setTxt('pc-range-output', estimate.formattedRange);
+        setTxt('pc-range-output', displayEst.formattedRange);
         setTxt('pc-moodboard-count', `${estimate.selectedOptions.length}건`);
         setTxt(
           'mob-bar-label',
@@ -1841,7 +1896,7 @@ const bootstrapPayload = {
             : `${proc.tabLabel} 예상 범위`
         );
         const barRangeText =
-          cartEntries.length > 0 ? cartTotal.formattedRange : estimate.formattedRange;
+          cartEntries.length > 0 ? displayCart.formattedRange : displayEst.formattedRange;
         setTxt('mob-bar-range', barRangeText);
         setTxt('mob-drawer-range', barRangeText);
 
@@ -2278,7 +2333,13 @@ const bootstrapPayload = {
         try {
           const raw = window.localStorage.getItem(STORAGE_KEY);
           const parsed = raw ? JSON.parse(raw) : [];
-          return Array.isArray(parsed) ? parsed : [];
+          if (!Array.isArray(parsed)) return [];
+          const now = Date.now();
+          const valid = parsed.filter((q) => !q?.expiresAt || Date.parse(q.expiresAt) > now);
+          if (valid.length !== parsed.length) {
+            window.localStorage.setItem(STORAGE_KEY, JSON.stringify(valid));
+          }
+          return valid;
         } catch {
           return [];
         }
@@ -2286,11 +2347,39 @@ const bootstrapPayload = {
 
       const persistSavedQuotes = (list: any[]) => {
         try {
-          window.localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+          const sanitized = list.map((item) => sanitizeQuoteForLocalStorage(item, 30));
+          window.localStorage.setItem(STORAGE_KEY, JSON.stringify(sanitized));
         } catch {
           // ignore quota error
         }
       };
+
+      const vatExclBtn = document.getElementById('vat-toggle-excl');
+      const vatInclBtn = document.getElementById('vat-toggle-incl');
+      const setVatMode = (includeVat: boolean) => {
+        displayIncludeVat = includeVat;
+        if (vatExclBtn && vatInclBtn) {
+          vatExclBtn.setAttribute('aria-pressed', includeVat ? 'false' : 'true');
+          vatInclBtn.setAttribute('aria-pressed', includeVat ? 'true' : 'false');
+          vatExclBtn.className = includeVat
+            ? 'cursor-pointer bg-studio-white px-3 py-1 text-[11px] font-medium text-studio-charcoal transition-colors hover:bg-studio-ivory'
+            : 'cursor-pointer bg-studio-charcoal px-3 py-1 text-[11px] font-semibold text-studio-white transition-colors';
+          vatInclBtn.className = includeVat
+            ? 'cursor-pointer bg-studio-charcoal px-3 py-1 text-[11px] font-semibold text-studio-white transition-colors'
+            : 'cursor-pointer bg-studio-white px-3 py-1 text-[11px] font-medium text-studio-charcoal transition-colors hover:bg-studio-ivory';
+        }
+        renderAll();
+      };
+      vatExclBtn?.addEventListener('click', () => setVatMode(false));
+      vatInclBtn?.addEventListener('click', () => setVatMode(true));
+
+      document.getElementById('clear-saved-quotes-btn')?.addEventListener('click', () => {
+        if (!window.confirm('이 브라우저에 저장된 상담 견적서 보관함을 모두 비우시겠습니까?')) return;
+        window.localStorage.removeItem(STORAGE_KEY);
+        currentQuoteId = null;
+        renderSavedQuotesList();
+        showQuoteToast('✓ 브라우저 보관함이 안전하게 비워졌습니다.');
+      });
 
       const showQuoteToast = (msg: string) => {
         if (!feedbackLine) return;
@@ -2419,6 +2508,7 @@ const bootstrapPayload = {
       const ctStartInput = document.getElementById('ct-start-date') as HTMLInputElement | null;
       const ctEndInput = document.getElementById('ct-end-date') as HTMLInputElement | null;
       const ctVatCheck = document.getElementById('ct-vat-check') as HTMLInputElement | null;
+      const ctPaymentPreset = document.getElementById('ct-payment-preset') as HTMLSelectElement | null;
       const ctNotesArea = document.getElementById('ct-special-notes') as HTMLTextAreaElement | null;
       const ctPrintArea = document.getElementById('contract-print-area');
       const ctToast = document.getElementById('ct-portal-toast');
@@ -2433,11 +2523,13 @@ const bootstrapPayload = {
             name: companyInfo.name,
             ceoName: companyInfo.ceoName,
             businessNumber: companyInfo.businessNumber,
+            constructionLicense: companyInfo.constructionLicense || '실내건축공사업 면허 보유',
             phone: companyInfo.phone,
             address: { full: companyInfo.addressFull },
           },
           finalAmountWon: Number(ctAmountInput?.value) || 0,
           vatIncluded: Boolean(ctVatCheck?.checked),
+          paymentPreset: ctPaymentPreset?.value || 'standard_4step',
           startDate: ctStartInput?.value || '',
           endDate: ctEndInput?.value || '',
           siteAddress: ctAddrInput?.value || '',
@@ -2501,7 +2593,7 @@ const bootstrapPayload = {
               </tr>
               <tr class="border-b border-[#E5E3DD]">
                 <th class="bg-[#F8F7F4] px-3 py-2 text-left font-semibold">수급인 (시공사)</th>
-                <td class="px-3 py-2 font-semibold">${esc(d.contractor.name)} (대표 ${esc(d.contractor.ceoName)})</td>
+                <td class="px-3 py-2 font-semibold">${esc(d.contractor.name)} (대표 ${esc(d.contractor.ceoName)}) · ${esc(d.contractor.constructionLicense)}</td>
                 <th class="border-l border-[#E5E3DD] bg-[#F8F7F4] px-3 py-2 text-left font-semibold">사업자번호 / 전화</th>
                 <td class="px-3 py-2">${esc(d.contractor.businessNumber)} / ${esc(d.contractor.phone)}</td>
               </tr>
@@ -2514,53 +2606,51 @@ const bootstrapPayload = {
             </tbody>
           </table>
 
-          <!-- 공사 대금 및 지급 조건 (10% / 60% / 30%) -->
+          <!-- 공사 대금 및 지급 조건 (공정위 제10079호 준용 프리셋) -->
           <div class="mt-5 border border-[#181818]">
             <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[#181818] bg-[#F8F7F4] px-4 py-2.5 text-xs">
-              <span class="font-semibold">총 확정 공사대금 (${d.pricing.vatIncluded ? '부가세 10% 포함' : '부가세 별도'})</span>
+              <span class="font-semibold">총 확정 공사대금 (${d.pricing.vatIncluded ? '부가세 10% 포함' : '부가세 별도 · 세금계산서 발행 시 +10%'})</span>
               <span class="font-mono text-base font-semibold">${fmtWon(d.pricing.totalContractAmount)}</span>
             </div>
-            <div class="grid divide-y divide-[#E5E3DD] text-xs sm:grid-cols-3 sm:divide-x sm:divide-y-0">
-              <div class="p-3">
-                <p class="text-[10px] font-semibold text-[#6B6A66]">1차 계약금 (10% · 계약 체결 시)</p>
-                <p class="mt-1 font-mono text-sm font-semibold">${fmtWon(d.pricing.deposit10)}</p>
-              </div>
-              <div class="p-3">
-                <p class="text-[10px] font-semibold text-[#6B6A66]">2차 중도금 (60% · 공사 당일)</p>
-                <p class="mt-1 font-mono text-sm font-semibold">${fmtWon(d.pricing.progress60)}</p>
-              </div>
-              <div class="p-3">
-                <p class="text-[10px] font-semibold text-[#6B6A66]">3차 잔금 (30% · 공사 후 7일 이내)</p>
-                <p class="mt-1 font-mono text-sm font-semibold">${fmtWon(d.pricing.balance30)}</p>
-              </div>
+            <div class="grid divide-y divide-[#E5E3DD] text-xs ${d.pricing.schedule.length === 4 ? 'sm:grid-cols-4' : 'sm:grid-cols-3'} sm:divide-x sm:divide-y-0">
+              ${d.pricing.schedule
+                .map(
+                  (row: any) => `
+                <div class="p-3">
+                  <p class="text-[10px] font-semibold text-[#6B6A66]">${esc(row.step)} (${row.ratio}% · ${esc(row.timing)})</p>
+                  <p class="mt-1 font-mono text-sm font-semibold">${fmtWon(row.amount)}</p>
+                </div>
+              `
+                )
+                .join('')}
             </div>
           </div>
 
-          <!-- 계약 조항 (제1조~제7조 · 우진 표준 확정본) -->
+          <!-- 계약 조항 (제1조~제7조 · 공정위 실내건축·창호 공사 표준계약서 제10079호 준용) -->
           <div class="mt-6 space-y-3 text-xs leading-[1.75] text-[#181818]">
             <div>
               <p class="font-semibold">제1조 (목적)</p>
-              <p class="text-[#3A3A38]">본 계약은 발주자(이하 "고객")와 수급인 ${esc(d.contractor.name)}(대표 ${esc(d.contractor.ceoName)}, 사업자등록번호 ${esc(d.contractor.businessNumber)}, 이하 "시공사") 간의 인테리어 리모델링 공사 범위, 자재 사양, 공사 대금 및 사후 관리 기준을 명확히 정함을 목적으로 한다.</p>
+              <p class="text-[#3A3A38]">본 계약은 발주자(이하 "고객")와 수급인 ${esc(d.contractor.name)}(대표 ${esc(d.contractor.ceoName)}, 사업자등록번호 ${esc(d.contractor.businessNumber)}, ${esc(d.contractor.constructionLicense)}, 이하 "시공사") 간의 인테리어 리모델링 공사 범위, 자재 사양, 공사 대금 및 사후 관리 기준을 공정거래위원회 표준약관 제10079호 취지에 맞춰 명확히 정함을 목적으로 한다.</p>
             </div>
             <div>
               <p class="font-semibold">제2조 (공사 범위 및 자재 기준)</p>
-              <p class="text-[#3A3A38]">1. 세부 공사 내역 및 자재 스펙은 본 계약서에 첨부된 최종 확정 견적서와 현장 실측 확정 내용에 따른다.<br/>2. 마감재는 정품 자재를 원칙으로 하며, 제조사 단종·수급 변동 시 양측 협의 하에 동급 이상 자재로 대체할 수 있다.</p>
+              <p class="text-[#3A3A38]">1. 세부 공사 내역 및 자재 스펙은 본 계약서에 첨부된 최종 확정 견적서와 현장 실측 확정 내용에 따른다.<br/>2. 마감재는 정품 자재를 원칙으로 하며, 제조사 단종·수급 불가 시 사전 서면 동의 하에 동질·동가 이상(추가금 없음) 자재로 교체한다.</p>
             </div>
             <div>
-              <p class="font-semibold">제3조 (공사 기간 및 일정 조정)</p>
-              <p class="text-[#3A3A38]">천재지변, 관리사무소 공사 제한, 자재 수급 지연, 고객 요청에 의한 추가·변경 공정 발생 시 공사 기간을 합리적으로 연장·조정하며 이에 따른 지체상금은 면제된다.</p>
+              <p class="font-semibold">제3조 (공사 기간 및 지체상금)</p>
+              <p class="text-[#3A3A38]">1. 천재지변, 관리사무소 공사 제한, 자재 수급 불가항력, 고객 요청에 의한 추가·변경 공정 발생 시 공사 기간을 상호 합의로 연장한다.<br/>2. 시공사의 귀책사유로 약정 준공일을 초과한 경우 지체일수 1일당 계약금액의 0.1%(1/1,000)를 지체상금으로 정산한다.</p>
             </div>
             <div>
               <p class="font-semibold">제4조 (공사 대금 지급)</p>
-              <p class="text-[#3A3A38]">1. 계약금(10%): 계약 체결 시 지급 (자재 발주 및 공정 예약 확정, 고객 변심 취소 시 기발주 자재·실비 공제)<br/>2. 중도금(60%): 공사 착공 당일 지급<br/>3. 잔금(30%): 공사 완료 후 7일 이내 지급 (지연 시 지연이자 및 하자 보수 지원이 보류될 수 있음)</p>
+              <p class="text-[#3A3A38]">${d.pricing.schedule.map((row: any, idx: number) => `${idx + 1}. ${esc(row.step)}(${row.ratio}%): ${esc(row.timing)} 지급 (${fmtWon(row.amount)})`).join('<br/>')}</p>
             </div>
             <div>
-              <p class="font-semibold">제5조 (추가 공사 및 현장 변동)</p>
-              <p class="text-[#3A3A38]">철거 후 확인되는 누수·배관 노후·단열 불량·바탕 평탄화 등 불가피한 추가 공정 및 고객 요청 변경 사항은 사전 단가 안내 후 별도 정산한다.</p>
+              <p class="font-semibold">제5조 (추가 공사 및 서면 변경 합의)</p>
+              <p class="text-[#3A3A38]">철거 후 확인되는 누수·배관 노후·단열 불량 등 불가피한 추가 공정 및 고객 요청 변경 사항은 사전 단가 안내 및 서면(전자문서 포함) 합의 후 별도 정산하며, 단순 원자재가 변동을 이유로 임의 증액하지 않는다.</p>
             </div>
             <div>
-              <p class="font-semibold">제6조 (하자 보수 및 A/S)</p>
-              <p class="text-[#3A3A38]">1. 시공상 명백한 하자에 대하여 잔금 완납 기준 준공일로부터 1년간 무상 보수를 지원한다(현대리바트 본사 직영 시공 품목은 제조사 보증 기준 적용).<br/>2. 고객 부주의, 소모품 자연 마모, 기존 건축물 구조적 누수·결로, 외부 타 업체 시공 연계 부위는 무상 범위에서 제외한다.</p>
+              <p class="font-semibold">제6조 (공종별 법정 하자담보책임 및 A/S)</p>
+              <p class="text-[#3A3A38]">1. 시공상 하자에 대하여 건설산업기본법 시행령 별표 4를 준용하여 <strong>실내건축 일반 마감 1년 · 창호 프레임 2년(유리 1년) · 방수 공사 3년</strong> 무상 보수를 지원한다(현대리바트 본사 직영 시공 품목은 제조사 최대 3년 보증 기준 적용).<br/>2. 고객 부주의, 소모품 자연 마모, 기존 건축물 구조적 누수·결로, 외부 타 업체 시공 연계 부위는 무상 범위에서 제외한다.</p>
             </div>
             <div>
               <p class="font-semibold">제7조 (전자문서 및 기록 효력)</p>
@@ -2621,10 +2711,11 @@ const bootstrapPayload = {
         contractModal?.classList.remove('flex');
       };
 
-      [ctNameInput, ctPhoneInput, ctAddrInput, ctAmountInput, ctStartInput, ctEndInput, ctVatCheck, ctNotesArea].forEach(
+      [ctNameInput, ctPhoneInput, ctAddrInput, ctAmountInput, ctStartInput, ctEndInput, ctVatCheck, ctPaymentPreset, ctNotesArea].forEach(
         (el) => el?.addEventListener('input', renderContractPreview)
       );
       ctVatCheck?.addEventListener('change', renderContractPreview);
+      ctPaymentPreset?.addEventListener('change', renderContractPreview);
 
       document.getElementById('contract-close-btn')?.addEventListener('click', closeContractModal);
       contractModal?.addEventListener('click', (e) => {
@@ -2654,9 +2745,7 @@ const bootstrapPayload = {
           `현장 주소: ${d.siteAddress || '-'}`,
           `공사 기간: ${d.startDate || '협의'} ~ ${d.endDate || '협의'}`,
           `총 확정 공사대금: ${fmtWon(d.pricing.totalContractAmount)} (${d.pricing.vatIncluded ? '부가세 포함' : '부가세 별도'})`,
-          `- 계약금(10%, 계약 시): ${fmtWon(d.pricing.deposit10)}`,
-          `- 중도금(60%, 공사 당일): ${fmtWon(d.pricing.progress60)}`,
-          `- 잔금(30%, 공사 후 7일 이내): ${fmtWon(d.pricing.balance30)}`,
+          ...d.pricing.schedule.map((row: any) => `- ${row.step}(${row.ratio}%, ${row.timing}): ${fmtWon(row.amount)}`),
           `\n[최종 확정 공정 및 자재 내역]\n${itemLines}`,
           `\n[특약 사항]\n${d.specialNotes.map((s: string) => `- ${s}`).join('\n')}`,
         ].join('\n');

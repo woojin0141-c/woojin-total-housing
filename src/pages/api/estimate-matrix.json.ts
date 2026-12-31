@@ -6,24 +6,34 @@ export const prerender = true;
 export const GET: APIRoute = () => {
   const baseUrl = company.siteUrl.replace(/\/+$/, '');
   const payload = {
-    schemaVersion: '1.0',
-    updatedAt: '2026-12-28',
+    schemaVersion: '2.1',
+    updatedAt: '2026-12-31',
     currency: 'KRW',
+    taxPolicy: {
+      mode: 'VAT_EXCLUDED',
+      vatRate: 0.1,
+      notice: '모든 표시 공사비 및 1층 자재 직공급 단가는 부가가치세(VAT) 별도 기준입니다. 세금계산서·현금영수증 발행 시 10%가 가산됩니다.',
+    },
+    areaBasis: {
+      fullRemodeling: '공급면적(평형) 기준 (전용면적 병기)',
+      newApartmentPackages2027: '전용면적(㎡) 기준 (공급 평형 병기)',
+    },
     provider: {
       name: company.fullName,
       businessNumber: company.businessNumber,
+      constructionLicense: company.constructionLicense || '실내건축공사업 면허 보유',
       phone: company.phone,
       address: company.address.full,
       hours: company.hours.summary,
       reservationEndpoint: `${baseUrl}/api/inquiry`,
       reservationPage: `${baseUrl}/#reservation`,
-      estimatorPage: `${baseUrl}/estimate`,
-      materialsPage: `${baseUrl}/materials`,
+      estimatorPage: `${baseUrl}/estimate/`,
+      materialsPage: `${baseUrl}/materials/`,
     },
     fullRemodeling: [
-      { area: '20평대 (59~82㎡)', economy: '2,500만~3,200만 원', standard: '3,300만~4,200만 원', premium: '4,200만~5,200만 원', sashAddOn: '+640만~930만 원' },
-      { area: '30평대 (84~115㎡)', economy: '3,200만~4,000만 원', standard: '4,300만~5,300만 원', premium: '5,500만~6,800만 원', sashAddOn: '+850만~1,320만 원' },
-      { area: '40평대 이상 (129㎡+)', economy: '4,400만~5,600만 원', standard: '5,800만~7,500만 원', premium: '7,500만~9,500만 원', sashAddOn: '+1,230만~1,780만 원' },
+      { area: '20평대 (공급 20~26평 · 전용 59㎡)', economy: '2,500만~3,200만 원', standard: '3,300만~4,200만 원', premium: '4,200만~5,200만 원', sashAddOn: '+640만~930만 원' },
+      { area: '30평대 (공급 30~35평 · 전용 74~84㎡)', economy: '3,200만~4,000만 원', standard: '4,300만~5,300만 원', premium: '5,500만~6,800만 원', sashAddOn: '+850만~1,320만 원' },
+      { area: '40평대 이상 (공급 40평+ · 전용 102㎡+)', economy: '4,400만~5,600만 원', standard: '5,800만~7,500만 원', premium: '7,500만~9,500만 원', sashAddOn: '+1,230만~1,780만 원' },
     ],
     bathroomGrades: [
       { grade: '부분 교체 (도기·수전·악세서리)', priceRange: '150만 원대~', duration: '1일' },

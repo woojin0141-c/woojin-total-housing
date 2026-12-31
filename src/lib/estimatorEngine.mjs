@@ -49,6 +49,25 @@ export function formatWonRange(minAmount, maxAmount) {
 }
 
 /**
+ * VAT 별도(기본) / VAT 포함(+10%) 범위 변환 유틸
+ */
+export function applyVatToRange(minAmount, maxAmount, includeVat = false) {
+  const factor = includeVat ? 1.1 : 1.0;
+  const minVal = roundDisplayWon((Number(minAmount) || 0) * factor);
+  const maxVal = roundDisplayWon((Number(maxAmount) || 0) * factor);
+  const baseText = formatWonRange(minVal, maxVal);
+  if (minVal <= 0 && maxVal <= 0) {
+    return { minAmount: 0, maxAmount: 0, includeVat: Boolean(includeVat), formattedRange: baseText };
+  }
+  return {
+    minAmount: minVal,
+    maxAmount: maxVal,
+    includeVat: Boolean(includeVat),
+    formattedRange: `${baseText} (${includeVat ? 'VAT 포함' : 'VAT 별도'})`,
+  };
+}
+
+/**
  * 카탈로그에서 공정/옵션 조회 헬퍼
  */
 export function indexCatalog(catalog) {
@@ -563,13 +582,38 @@ export function buildInquiryHandoff({ activeEstimate, cartEntries = [], catalogD
 }
 
 export const DEFAULT_CONTRACT_SPECIAL_NOTES = [
-  '현장 최종 실측 결과에 따라 공사 금액 및 물량이 변동될 수 있습니다.',
-  '인테리어 필름은 외부에서 보이는 면 시공을 기준으로 합니다.',
-  '소방(감지기·스프링클러) 및 통신(인터폰·네트워크) 관련 공사는 별도입니다.',
+  '표시된 모든 공사비 및 자재 단가는 부가가치세(VAT 10%) 별도 기준이며, 세금계산서·현금영수증 발행 시 10%가 가산됩니다.',
+  '현장 최종 실측 결과에 따라 공사 금액 및 물량이 변동될 수 있으며, 모든 추가·변경 공사는 서면 합의 후 정산합니다(공정위 표준약관 제10079호 준용).',
+  '자재 단종·제조사 수급 불가 시 사전 서면 동의 하에 동질·동가 이상(추가금 없음) 자재로 교체합니다.',
+  '인테리어 필름은 외부에서 보이는 면 시공을 기준으로 하며, 소방(감지기·스프링클러)·통신(인터폰·네트워크)·각 방 온도조절기/배선 공사는 별도입니다.',
   '관리사무소 공사 신고, 승강기(엘리베이터) 사용료 및 보양 예치금은 발주자 별도 부담입니다.',
-  '공사 시점 제조사 자재 수급 상황에 따라 동급 이상 자재로 협의 변동될 수 있습니다.',
-  '각 방 온도조절기 교체 및 배선 공사는 별도입니다.',
+  '건설폐기물은 관련 법령에 따라 적법 처리하며, 구축·상가 내부 철거 시 필요할 경우 석면 사전 조사 여부를 협의 확인합니다.',
 ];
+
+export const DEFAULT_WARRANTY_SCHEDULE = [
+  { category: '실내건축 일반 마감 (도배·바닥·목공·필름)', period: '준공일로부터 1년', basis: '건산법 시행령 별표 4 준용' },
+  { category: '창호 (샷시 프레임) / 유리', period: '창호 2년 · 유리 1년', basis: '건산법 시행령 별표 4 준용' },
+  { category: '욕실·발코니 방수 공사', period: '준공일로부터 3년', basis: '건산법 시행령 별표 4 준용' },
+  { category: '현대리바트 본사 직영 시공 품목 (주방·바스·창호·더룸)', period: '최대 3년 무상 A/S', basis: '현대리바트 본사 보증 기준' },
+];
+
+/**
+ * 공용 쇼룸 PC 브라우저 localStorage 저장용 개인정보(PII) 분리 · 30일 자동 만료(TTL) 정제
+ */
+export function sanitizeQuoteForLocalStorage(record, ttlDays = 30) {
+  if (!record || typeof record !== 'object') return record;
+  const now = Date.now();
+  const expiresAt = new Date(now + Math.max(1, Number(ttlDays) || 30) * 86400000).toISOString();
+  const safeCode =
+    record.code ||
+    `WJ-${String(record.date || new Date(now).toISOString().slice(0, 10)).replace(/-/g, '')}-${String(record.id || '').slice(-4).toUpperCase()}`;
+  return {
+    ...record,
+    code: safeCode,
+    phone: '', // 개인정보 보호법 준수: 공용 브라우저 localStorage에 연락처 평문 저장 금지
+    expiresAt,
+  };
+}
 
 /**
  * 고객별 상담 견적서 저장 레코드 생성 (날짜/고객명 지정 다중 저장용)
@@ -643,13 +687,17 @@ export function createSavedQuoteRecord({
 
 /**
  * 최종 확정 견적서 → 우진토탈하우징 인테리어 표준 계약서 초안 생성
- * (계약금 10% / 중도금 60%(공사 당일) / 잔금 30%(공사 후 7일 이내) + 우진 유리 조항 반영)
+ * - 공정위 표준약관 제10079호 준용:
+ *   · standard_4step(주거 올수리 권장): 계약금 10% / 1차 중도금 30%(철거·자재입고) / 2차 중도금 40%(목공·주요마감) / 잔금 20%(입주 전 최종 검수 후)
+ *   · short_3step(단기 부분시공·자재 선발주): 계약금 10% / 중도금 60%(공사 착공 당일) / 잔금 30%(최종 검수 완료 후 7일 이내)
+ * - 실내건축공사업 면허 보유 표기, 공종별 법정 하자담보책임기간(1/2/3년), 지체상금(0.1%/일) 반영
  */
 export function buildContractDraft({
   quote,
   company = {},
   finalAmountWon = 0,
   vatIncluded = false,
+  paymentPreset = 'standard_4step',
   startDate = '',
   endDate = '',
   siteAddress = '',
@@ -669,6 +717,26 @@ export function buildContractDraft({
   const progress60 = Math.round(totalContractAmount * 0.6);
   const balance30 = Math.max(0, totalContractAmount - deposit10 - progress60);
 
+  const presetKey = paymentPreset === 'short_3step' ? 'short_3step' : 'standard_4step';
+  let paymentSchedule;
+  if (presetKey === 'short_3step') {
+    paymentSchedule = [
+      { step: '1차 계약금', ratio: 10, timing: '계약 체결 시', amount: deposit10 },
+      { step: '2차 중도금', ratio: 60, timing: '공사 착공 당일', amount: progress60 },
+      { step: '3차 잔금', ratio: 30, timing: '최종 검수 완료 후 7일 이내', amount: balance30 },
+    ];
+  } else {
+    const mid30 = Math.round(totalContractAmount * 0.3);
+    const mid40 = Math.round(totalContractAmount * 0.4);
+    const bal20 = Math.max(0, totalContractAmount - deposit10 - mid30 - mid40);
+    paymentSchedule = [
+      { step: '1차 계약금', ratio: 10, timing: '계약 체결 시', amount: deposit10 },
+      { step: '2차 1차 중도금', ratio: 30, timing: '철거 완료 · 자재 입고 시', amount: mid30 },
+      { step: '3차 2차 중도금', ratio: 40, timing: '목공 · 주요 마감 착수 시', amount: mid40 },
+      { step: '4차 잔금', ratio: 20, timing: '입주 전 최종 검수 완료 후', amount: bal20 },
+    ];
+  }
+
   const notesList = Array.isArray(specialNotes)
     ? specialNotes.map((s) => String(s || '').trim()).filter(Boolean)
     : String(specialNotes || '')
@@ -680,6 +748,9 @@ export function buildContractDraft({
     quoteId: quote?.id || '',
     quoteName: quote?.name || '최종 상담 견적',
     contractDate: new Date().toISOString().slice(0, 10),
+    contractStandard: '공정거래위원회 실내건축·창호 공사 표준계약서(제10079호) 준용',
+    paymentPreset: presetKey,
+    delayPenaltyRate: 0.001,
     customerName: String(customerName || quote?.name || '').trim(),
     customerPhone: String(customerPhone || quote?.phone || '').trim(),
     siteAddress: String(siteAddress || '').trim(),
@@ -689,6 +760,7 @@ export function buildContractDraft({
       name: company.name || '우진토탈하우징',
       ceoName: company.ceoName || '구순진',
       businessNumber: company.businessNumber || '606-33-07774',
+      constructionLicense: company.constructionLicense || '실내건축공사업 면허 보유',
       phone: company.phone || '051-311-0141',
       address: company.address?.full || '부산광역시 사상구 강변대로 570, D동 7호 (부산건축자재판매단지)',
     },
@@ -700,7 +772,9 @@ export function buildContractDraft({
       deposit10,
       progress60,
       balance30,
+      schedule: paymentSchedule,
     },
+    warrantySchedule: DEFAULT_WARRANTY_SCHEDULE,
     itemsSnapshot: quote?.itemsSnapshot || [],
     specialNotes: notesList.length > 0 ? notesList : DEFAULT_CONTRACT_SPECIAL_NOTES,
   };

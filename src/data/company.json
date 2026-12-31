@@ -8,7 +8,13 @@
   "mediaBaseUrl": "",
   "ceoName": "구순진",
   "businessNumber": "606-33-07774",
+  "constructionLicense": "실내건축공사업 면허 보유",
   "foundingDate": "2011-10-15",
+  "taxPolicy": {
+    "mode": "VAT_EXCLUDED",
+    "vatRate": 0.1,
+    "notice": "모든 표시 공사비 및 자재 단가는 부가가치세(VAT) 별도 기준입니다. 세금계산서·현금영수증 발행 시 10%가 가산됩니다."
+  },
   "phone": "051-311-0141",
   "phoneInternational": "+82-51-311-0141",
   "email": "woojin0141@naver.com",

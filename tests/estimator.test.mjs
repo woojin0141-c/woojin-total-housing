@@ -8,10 +8,12 @@ import {
   getDefaultProcessState,
   calculateProcessEstimate,
   calculateCartTotal,
+  applyVatToRange,
   matchSettingPhotos,
   buildInquiryHandoff,
   formatWonRange,
   createSavedQuoteRecord,
+  sanitizeQuoteForLocalStorage,
   buildContractDraft,
 } from '../src/lib/estimatorEngine.mjs';
 import { validateCatalog, mapSheetRowsToOptions } from '../scripts/sync-estimator-sheet.mjs';
@@ -291,5 +293,43 @@ test('고객별 상담 견적서 다중 저장 레코드 및 최종 확정 계�
   assert.equal(contract.pricing.balance30, 3300000);
   assert.equal(contract.specialNotes.length, 6);
   assert.equal(contract.itemsSnapshot.length, 2);
+});
+
+test('v2.1 VAT 토글 · 공정위 제10079호 계약(10/30/40/20) · 실내건축공사업 면허 · PII 분리 검증', () => {
+  const excl = applyVatToRange(43000000, 53000000, false);
+  const incl = applyVatToRange(43000000, 53000000, true);
+  assert.match(excl.formattedRange, /VAT 별도/);
+  assert.match(incl.formattedRange, /VAT 포함/);
+  assert.equal(incl.minAmount, 47300000);
+  assert.equal(incl.maxAmount, 58300000);
+
+  const sanitized = sanitizeQuoteForLocalStorage(
+    {
+      id: 'quote-abc1234',
+      name: '홍OO · 명지 34평',
+      date: '2026-12-31',
+      phone: '010-9999-8888',
+      memo: '1안',
+    },
+    30
+  );
+  assert.equal(sanitized.phone, '');
+  assert.match(sanitized.code, /^WJ-20261231-/);
+  assert.ok(Date.parse(sanitized.expiresAt) > Date.now());
+
+  const ftcDraft = buildContractDraft({
+    quote: { id: 'q1', name: '34평 올수리', minAmount: 43000000, maxAmount: 53000000, itemsSnapshot: [] },
+    finalAmountWon: 50000000,
+    vatIncluded: false,
+    paymentPreset: 'standard_4step',
+  });
+  assert.equal(ftcDraft.contractor.constructionLicense, '실내건축공사업 면허 보유');
+  assert.equal(ftcDraft.delayPenaltyRate, 0.001);
+  assert.equal(ftcDraft.pricing.schedule.length, 4);
+  assert.deepEqual(
+    ftcDraft.pricing.schedule.map((r) => r.amount),
+    [5000000, 15000000, 20000000, 10000000]
+  );
+  assert.equal(ftcDraft.warrantySchedule.length, 4);
 });
 
