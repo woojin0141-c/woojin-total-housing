@@ -194,6 +194,7 @@ export const AREA_HUBS: AreaHubItem[] = [
       'busan-suyeong-gwang-an-beach-green-22py',
     ],
     relatedGuideSlugs: [
+      'busan-suyeong-haeundae-namgu-livart-total-showroom',
       'busan-gijang-bathroom-kitchen-field-checklist',
       'busan-myeongji-bathroom-remodeling',
       'busan-old-apartment-window-remodeling',
