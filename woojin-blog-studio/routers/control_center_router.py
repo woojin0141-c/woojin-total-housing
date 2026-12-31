@@ -28,6 +28,7 @@ from core.db import (
     STUDIO_DIR,
     compute_w_index,
     get_conn,
+    get_database_footprint,
     write_tx,
 )
 from core.keyword_api import get_api_config
@@ -903,12 +904,17 @@ def run_system_self_check():
         total_cnt = int(conn.execute("SELECT COUNT(*) FROM posts").fetchone()[0])
     finally:
         conn.close()
+    db_fp = get_database_footprint()
 
     checks.append({
         "name": "SQLite DB 무결성 · WAL",
         "ok": integrity == "ok" and jmode == "wal",
         "level": "GREEN" if (integrity == "ok" and jmode == "wal") else "RED",
-        "detail": f"integrity={integrity}, mode={jmode}, 전체 {total_cnt}편 / 보호잠금 {locked_cnt}편",
+        "detail": (
+            f"integrity={integrity}, mode={jmode}, "
+            f"DB {db_fp['dbSizeMb']}MB + WAL {db_fp['walSizeMb']}MB, "
+            f"전체 {total_cnt}편 / 보호잠금 {locked_cnt}편"
+        ),
     })
 
     # 2) Rolling backups
@@ -921,17 +927,24 @@ def run_system_self_check():
         "detail": f"보관 백업 {len(backup_files)}개 (최대 14일 롤링)",
     })
 
-    # 3) Live homepage + estimate + contract portal probes (parallel)
+    # 3) Live homepage + estimate + contract portal + Meta Muse Open Catalog probes (parallel)
     hp_url = f"{HOMEPAGE_BASE_URL}/"
     est_url = f"{HOMEPAGE_BASE_URL}/estimate/"
-    with ThreadPoolExecutor(max_workers=3) as pool:
-        hp_res, est_res, pt_res = list(pool.map(lambda u: _http_probe(u, force=True), [hp_url, est_url, CONTRACT_PORTAL_URL]))
+    catalog_url = f"{HOMEPAGE_BASE_URL}/api/meta-catalog-feed.csv"
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        hp_res, est_res, pt_res, cat_res = list(
+            pool.map(lambda u: _http_probe(u, force=True), [hp_url, est_url, CONTRACT_PORTAL_URL, catalog_url])
+        )
 
     checks.append({
-        "name": "공식 홈페이지 · 셀프견적기",
-        "ok": bool(hp_res.get("ok") and est_res.get("ok")),
-        "level": "GREEN" if (hp_res.get("ok") and est_res.get("ok")) else "RED",
-        "detail": f"메인 HTTP {hp_res.get('statusCode')} · /estimate HTTP {est_res.get('statusCode')}",
+        "name": "공식 홈페이지 · 셀프견적기 · 메타카탈로그",
+        "ok": bool(hp_res.get("ok") and est_res.get("ok") and cat_res.get("ok")),
+        "level": "GREEN" if (hp_res.get("ok") and est_res.get("ok") and cat_res.get("ok")) else "RED",
+        "detail": (
+            f"메인 HTTP {hp_res.get('statusCode')} · "
+            f"/estimate HTTP {est_res.get('statusCode')} · "
+            f"메타카탈로그 HTTP {cat_res.get('statusCode')}"
+        ),
     })
     checks.append({
         "name": "직원 견적 · 계약 포털",
@@ -940,7 +953,7 @@ def run_system_self_check():
         "detail": f"HTTP {pt_res.get('statusCode')} ({pt_res.get('latencyMs', '-')}ms)",
     })
 
-    # 4) 4-channel API token readiness
+    # 4) 4-channel API token readiness (+ Dual-IG accounts)
     yt_cfg = YouTubeCollector().is_configured()
     ig_cfg = InstagramCollector().is_configured()
     fb_cfg = FacebookCollector().is_configured()
@@ -951,15 +964,18 @@ def run_system_self_check():
         or yt_cfg.get("analyticsOAuthConfigured")
         or os.path.isfile(yt_tok_file)
     )
+    from services.oneclick_publisher import resolve_instagram_targets
+    dual_ig_targets = resolve_instagram_targets("both")
+    dual_ig_handles = [t.get("handle", "") for t in dual_ig_targets if t.get("handle")]
 
     checks.append({
-        "name": "4채널 공식 API 연동 상태",
+        "name": "4채널 공식 API · 듀얼 인스타 연동 상태",
         "ok": bool(has_youtube or fb_cfg.get("hasToken")),
         "level": "GREEN" if (fb_cfg.get("hasToken") and has_naver_ad and has_youtube) else "YELLOW",
         "detail": (
             f"네이버광고 {'ON' if has_naver_ad else 'OFF'} · "
             f"유튜브 {'ON' if has_youtube else 'OFF'} · "
-            f"인스타 {'ON' if ig_cfg.get('graphApiConfigured') else 'OFF'} · "
+            f"인스타 {'ON' if ig_cfg.get('graphApiConfigured') else 'OFF'} ({'/'.join(dual_ig_handles) or 'single'}) · "
             f"페이스북 {'ON' if fb_cfg.get('hasToken') else 'OFF'}"
         ),
     })
@@ -972,5 +988,14 @@ def run_system_self_check():
         "passed": passed,
         "total": len(checks),
         "allGreen": passed == len(checks),
+        "dbFootprint": db_fp,
+        "metaMuseCatalog": {
+            "url": catalog_url,
+            "ok": bool(cat_res.get("ok")),
+            "statusCode": cat_res.get("statusCode", 0),
+            "contentLength": cat_res.get("contentLength", 0),
+        },
+        "dualIgAccounts": dual_ig_handles or ["@woojin_totalhousing", "@insil_van"],
+        "godhand": {"brand": "갓핸드 (GodHand)", "protocol": "v2.0-batch-720p"},
         "checks": checks,
     }

@@ -27,6 +27,52 @@ def _apply_pragmas(conn: sqlite3.Connection) -> None:
     conn.execute("PRAGMA busy_timeout=5000;")
     conn.execute("PRAGMA synchronous=NORMAL;")
     conn.execute("PRAGMA foreign_keys=ON;")
+    conn.execute("PRAGMA cache_size=-8000;")
+    conn.execute("PRAGMA temp_store=MEMORY;")
+
+
+def get_database_footprint(db_path: str = None) -> dict:
+    """Fast O(1) disk footprint check for SQLite DB + WAL/SHM sidecars."""
+    target = db_path or DB_PATH
+    db_bytes = os.path.getsize(target) if os.path.exists(target) else 0
+    wal_path = f"{target}-wal"
+    shm_path = f"{target}-shm"
+    wal_bytes = os.path.getsize(wal_path) if os.path.exists(wal_path) else 0
+    shm_bytes = os.path.getsize(shm_path) if os.path.exists(shm_path) else 0
+    total_bytes = db_bytes + wal_bytes + shm_bytes
+    return {
+        "dbSizeMb": round(db_bytes / (1024 * 1024), 2),
+        "walSizeMb": round(wal_bytes / (1024 * 1024), 2),
+        "totalSizeMb": round(total_bytes / (1024 * 1024), 2),
+    }
+
+
+def optimize_database(db_path: str = None) -> dict:
+    """
+    Non-destructive 24/7 SQLite maintenance:
+    - PRAGMA wal_checkpoint(PASSIVE): flushes completed WAL frames without blocking readers/writers
+    - PRAGMA optimize: refreshes SQLite query planner statistics
+    """
+    target = db_path or DB_PATH
+    conn = get_conn(target)
+    try:
+        ckpt = conn.execute("PRAGMA wal_checkpoint(PASSIVE);").fetchone()
+        conn.execute("PRAGMA optimize;")
+        jmode = str(conn.execute("PRAGMA journal_mode;").fetchone()[0]).upper()
+    finally:
+        conn.close()
+    fp = get_database_footprint(target)
+    return {
+        "ok": True,
+        "journalMode": jmode,
+        "walCheckpoint": {
+            "busy": int(ckpt[0]) if ckpt else 0,
+            "logPages": int(ckpt[1]) if ckpt else 0,
+            "checkpointedPages": int(ckpt[2]) if ckpt else 0,
+        },
+        **fp,
+        "optimizedAt": datetime.now(KST).isoformat(),
+    }
 
 
 def get_conn(db_path: str = None):

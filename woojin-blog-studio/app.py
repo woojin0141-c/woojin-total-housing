@@ -24,7 +24,9 @@ from core.db import (
     bootstrap_database,
     compute_w_index,
     get_conn,
+    get_database_footprint,
     ingest_stats_excel,
+    optimize_database,
     STATS_UPLOADS_DIR,
     STUDIO_DIR,
     STYLE_DNA_PATH,
@@ -116,6 +118,10 @@ def _startup_initialize():
     global analyzer
     bootstrap_database()
     init_editor_bridge_schema()
+    try:
+        optimize_database()
+    except Exception:
+        logger.warning("[DB] Startup PRAGMA optimize skipped.", exc_info=True)
     kiwi_inst, _ = init_kiwi_singleton()
     analyzer = BlogStudioAnalyzer(kiwi_instance=kiwi_inst, load_on_init=True)
     try:
@@ -330,6 +336,15 @@ def create_app() -> FastAPI:
     def serve_index():
         return FileResponse(os.path.join(STATIC_DIR, "index.html"))
 
+    def _safe_style_benchmarks_count(conn) -> int:
+        try:
+            row = conn.execute(
+                "SELECT COUNT(*) FROM style_benchmarks"
+            ).fetchone()
+            return int(row[0]) if row else 0
+        except Exception:
+            return 0
+
     @application.get("/health")
     def health_root():
         az = _get_analyzer()
@@ -338,9 +353,11 @@ def create_app() -> FastAPI:
             journal_mode = conn.execute("PRAGMA journal_mode;").fetchone()[0]
             total = conn.execute("SELECT COUNT(*) FROM posts").fetchone()[0]
             locked = conn.execute("SELECT COUNT(*) FROM posts WHERE is_locked = 1").fetchone()[0]
+            benchmarks_cnt = _safe_style_benchmarks_count(conn)
         finally:
             conn.close()
         bridge_st = get_drive_bridge_status()
+        db_fp = get_database_footprint()
         return {
             "ok": True,
             "app": "woojin-blog-studio",
@@ -350,10 +367,16 @@ def create_app() -> FastAPI:
             "lastPollAt": bridge_st["lastPollAt"],
             "env": (os.getenv("STUDIO_ENV") or "development").strip().lower(),
             "sqliteJournalMode": str(journal_mode).upper(),
+            "dbSizeMb": db_fp["dbSizeMb"],
+            "walSizeMb": db_fp["walSizeMb"],
             "defusedxml": bool(getattr(openpyxl, "DEFUSEDXML", False)),
             "morphEngine": az.morph_engine,
             "postsCount": total,
             "lockedCount": locked,
+            "styleBenchmarksCount": benchmarks_cnt,
+            "dualIgAccounts": ["@woojin_totalhousing", "@insil_van"],
+            "metaCatalogSkus": 14,
+            "godhand": {"brand": "갓핸드 (GodHand)", "protocol": "v2.0-batch-720p"},
         }
 
     @application.get("/api/health")
@@ -366,11 +389,13 @@ def create_app() -> FastAPI:
             uploads = conn.execute("SELECT COUNT(*) FROM stats_uploads").fetchone()[0]
             plans_cnt = conn.execute("SELECT COUNT(*) FROM content_plans WHERE status != '발행완료'").fetchone()[0]
             drafts_cnt = conn.execute("SELECT COUNT(*) FROM saved_drafts").fetchone()[0]
+            benchmarks_cnt = _safe_style_benchmarks_count(conn)
             journal_mode = conn.execute("PRAGMA journal_mode;").fetchone()[0]
             settings_map = {r["key"]: r["value"] for r in conn.execute("SELECT key, value FROM settings").fetchall()}
         finally:
             conn.close()
         cfg = get_api_config()
+        db_fp = get_database_footprint()
         cur_port = request.url.port or int(os.getenv("STUDIO_PORT", "8766"))
         cur_lan_ip = get_lan_ip()
         cur_ts_ip = get_tailscale_ip()
@@ -388,10 +413,16 @@ def create_app() -> FastAPI:
             "officeShareUrl": ts_url or lan_url,
             "morphEngine": az.morph_engine,
             "sqliteJournalMode": str(journal_mode).upper(),
+            "dbSizeMb": db_fp["dbSizeMb"],
+            "walSizeMb": db_fp["walSizeMb"],
             "defusedxml": bool(getattr(openpyxl, "DEFUSEDXML", False)),
             "tokenAuthEnabled": bool(get_configured_access_token()),
             "postsCount": total,
             "lockedCount": locked,
+            "styleBenchmarksCount": benchmarks_cnt,
+            "dualIgAccounts": ["@woojin_totalhousing", "@insil_van"],
+            "metaCatalogSkus": 14,
+            "godhand": {"brand": "갓핸드 (GodHand)", "protocol": "v2.0-batch-720p"},
             "homepageDocsCount": len(az.hp_docs),
             "statsUploadsCount": uploads,
             "openPlansCount": plans_cnt,
@@ -410,10 +441,14 @@ def create_app() -> FastAPI:
             },
         }
 
-    # --- System Backup & Quota Endpoints ---
+    # --- System Backup, Optimization & Quota Endpoints ---
     @application.post("/api/system/backup")
     def system_backup_endpoint():
         return backup_database(keep_latest=14)
+
+    @application.post("/api/system/optimize")
+    def system_optimize_endpoint():
+        return optimize_database()
 
     @application.get("/api/system/quota")
     def system_quota_endpoint():
