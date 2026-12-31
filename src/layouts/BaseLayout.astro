@@ -2,6 +2,7 @@
 import '../styles/global.css';
 import company from '../data/company.json';
 import { AREA_HUBS } from '../data/areas';
+import NewYear2027Ribbon from '../components/NewYear2027Ribbon.astro';
 
 interface Props {
   title?: string;
@@ -388,6 +389,43 @@ const navItems = [
       href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css"
     />
 
+    <!-- 2027 정미년(붉은 양의 해) 1월 한정 자동 테마 제어 (2027-02-01 00:00 KST 자동 원복) -->
+    <script is:inline>
+      (function () {
+        try {
+          var p = new URLSearchParams(window.location.search).get('preview');
+          var now = Date.now();
+          var start = Date.parse('2027-01-01T00:00:00+09:00');
+          var end = Date.parse('2027-02-01T00:00:00+09:00');
+          var active = p === 'newyear2027' || (p !== 'default' && now >= start && now < end);
+          if (active) {
+            document.documentElement.classList.add('theme-newyear-2027');
+          }
+        } catch (_) {}
+      })();
+    </script>
+    <style is:global>
+      .ny2027-only {
+        display: none;
+      }
+      html.theme-newyear-2027 .ny2027-only {
+        display: block;
+      }
+      html.theme-newyear-2027 #scroll-progress-bar {
+        background-color: #8c1d2e !important;
+      }
+      html.theme-newyear-2027 header {
+        border-bottom-color: rgba(197, 160, 89, 0.6);
+      }
+      html.theme-newyear-2027 footer {
+        border-top-color: #c5a059;
+      }
+      html.theme-newyear-2027 ::selection {
+        background-color: #8c1d2e;
+        color: #ffffff;
+      }
+    </style>
+
     <!-- GEO: LocalBusiness (HomeAndConstructionBusiness) JSON-LD -->
     <script
       is:inline
@@ -466,6 +504,8 @@ const navItems = [
     >
       본문 바로가기
     </a>
+
+    <NewYear2027Ribbon />
 
     <header class="sticky top-0 z-40 border-b border-studio-line bg-studio-white/95 backdrop-blur-xs">
       <div class="mx-auto flex max-w-[1320px] items-center justify-between gap-2 px-4 py-3.5 sm:gap-6 sm:px-10 sm:py-5">

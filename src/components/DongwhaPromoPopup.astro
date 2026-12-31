@@ -1,0 +1,168 @@
+---
+import company from '../data/company.json';
+---
+
+<!-- 동화마루 특별할인 30% 이벤트 팝업 (2027-02-01 00:00 KST 자동 종료) -->
+<div
+  id="dongwha-promo-modal"
+  class="fixed inset-0 z-50 hidden items-center justify-center bg-black/55 p-4"
+  role="dialog"
+  aria-modal="true"
+  aria-labelledby="dongwha-promo-title"
+>
+  <div class="relative w-full max-w-[440px] border border-[#C5A059] bg-[#FFFFFF] text-[#181818]">
+    <!-- Top Crimson Accent Header -->
+    <div class="border-b border-[#C5A059]/70 bg-[#8C1D2E] px-6 py-4 text-[#FBF9F5]">
+      <div class="flex items-center justify-between gap-2">
+        <span class="inline-flex items-center gap-1.5 border border-[#C5A059]/80 bg-[#731524] px-2 py-0.5 text-[10px] font-semibold tracking-[0.12em] text-[#F4D99E] uppercase">
+          2027 丁未年 · 1월 한정 특별전
+        </span>
+        <button
+          type="button"
+          id="dongwha-promo-close-x"
+          aria-label="팝업 닫기"
+          class="flex h-7 w-7 cursor-pointer items-center justify-center border border-white/30 text-xs text-white transition-colors hover:bg-white hover:text-[#8C1D2E]"
+        >
+          ✕
+        </button>
+      </div>
+      <p class="mt-2.5 text-[11px] font-medium tracking-[0.14em] text-[#F4D99E] uppercase">
+        DONGWHA NATURE FLOORING · 우진 직영 특가
+      </p>
+      <h2 id="dongwha-promo-title" class="mt-1 text-2xl font-bold tracking-[-0.03em] text-white sm:text-[26px]">
+        동화마루 특별할인 <span class="text-[#F4D99E]">30%</span>
+      </h2>
+    </div>
+
+    <!-- Body -->
+    <div class="bg-[#FBF9F5] px-6 py-5">
+      <p class="text-[13px] leading-relaxed text-[#333333]">
+        2027년 붉은 양의 해 새해를 맞아 <strong>우진토탈하우징 1층 건자재 직영 매장 · 2층 쇼룸</strong>에서
+        <strong>동화자연마루(강마루·광폭마루·스톤마루) 30% 특별할인</strong>을 진행합니다.
+      </p>
+
+      <ul class="mt-4 space-y-2 border border-[#E5E3DD] bg-white p-3.5 text-xs text-[#333333]">
+        <li class="flex items-start gap-2">
+          <span class="mt-0.5 font-bold text-[#8C1D2E]">·</span>
+          <span><strong>할인 혜택:</strong> 동화마루 주요 라인업(나투스진 · 그란데 등) <strong>30% 특별할인</strong></span>
+        </li>
+        <li class="flex items-start gap-2">
+          <span class="mt-0.5 font-bold text-[#8C1D2E]">·</span>
+          <span><strong>이용 방법:</strong> 자재 단독 도소매 구매 및 우진 직영 책임 시공 모두 적용</span>
+        </li>
+        <li class="flex items-start gap-2">
+          <span class="mt-0.5 font-bold text-[#8C1D2E]">·</span>
+          <span><strong>실물 확인:</strong> 부산 사상구 강변대로 570, D동 7호 (1F 매장 · 2F 쇼룸)</span>
+        </li>
+        <li class="flex items-start gap-2">
+          <span class="mt-0.5 font-bold text-[#8C1D2E]">·</span>
+          <span><strong>진행 기간:</strong> ~ 2027년 1월 31일(일)까지 (재고 소진 시 조기 마감)</span>
+        </li>
+      </ul>
+
+      <div class="mt-5 flex flex-col gap-2">
+        <button
+          type="button"
+          id="dongwha-promo-cta"
+          class="w-full cursor-pointer border border-[#8C1D2E] bg-[#8C1D2E] py-3 text-xs font-semibold tracking-[0.02em] text-white transition-colors hover:bg-white hover:text-[#8C1D2E]"
+        >
+          동화마루 30% 할인 견적 · 재고 문의하기 &rarr;
+        </button>
+        <a
+          href={`tel:${company.phone}`}
+          class="block w-full border border-[#181818] bg-white py-2.5 text-center text-xs font-semibold text-[#181818] transition-colors hover:bg-[#181818] hover:text-white"
+        >
+          전화 바로 문의 ({company.phone})
+        </a>
+      </div>
+    </div>
+
+    <!-- Bottom Dismiss Bar -->
+    <div class="flex items-center justify-between border-t border-[#E5E3DD] bg-white px-5 py-2.5 text-[11px] text-[#737373]">
+      <button
+        type="button"
+        id="dongwha-promo-hide-today"
+        class="cursor-pointer underline underline-offset-2 transition-colors hover:text-[#181818]"
+      >
+        오늘 하루 보지 않기
+      </button>
+      <button
+        type="button"
+        id="dongwha-promo-close-btn"
+        class="cursor-pointer font-semibold text-[#181818] hover:underline"
+      >
+        닫기
+      </button>
+    </div>
+  </div>
+</div>
+
+<script is:inline>
+  (function () {
+    try {
+      var modal = document.getElementById('dongwha-promo-modal');
+      if (!modal) return;
+
+      var params = new URLSearchParams(window.location.search);
+      var preview = params.get('preview');
+      var now = Date.now();
+      var endMs = Date.parse('2027-02-01T00:00:00+09:00');
+      var storageKey = 'woojin_dongwha30_hide_date';
+      var todayStr = new Date(now + 9 * 3600 * 1000).toISOString().slice(0, 10);
+
+      var forceOpen = preview === 'newyear2027' || preview === 'popup';
+      var forceOff = preview === 'default';
+      var hiddenToday = false;
+      try {
+        hiddenToday = localStorage.getItem(storageKey) === todayStr;
+      } catch (_) {}
+
+      var shouldShow = !forceOff && (forceOpen || (now < endMs && !hiddenToday));
+
+      function closeModal() {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+
+      function openModal() {
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      }
+
+      if (shouldShow) {
+        openModal();
+      }
+
+      document.getElementById('dongwha-promo-close-x')?.addEventListener('click', closeModal);
+      document.getElementById('dongwha-promo-close-btn')?.addEventListener('click', closeModal);
+      document.getElementById('dongwha-promo-hide-today')?.addEventListener('click', function () {
+        try {
+          localStorage.setItem(storageKey, todayStr);
+        } catch (_) {}
+        closeModal();
+      });
+
+      modal.addEventListener('click', function (e) {
+        if (e.target === modal) closeModal();
+      });
+
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && !modal.classList.contains('hidden')) closeModal();
+      });
+
+      document.getElementById('dongwha-promo-cta')?.addEventListener('click', function () {
+        closeModal();
+        var msgInput = document.querySelector('#reservation textarea[name="message"], #reservation textarea');
+        if (msgInput && !msgInput.value.includes('동화마루 30%')) {
+          msgInput.value = '[동화마루 특별할인 30% 문의] 평형 / 희망 제품(나투스진·그란데 등) / 시공 또는 자재 구매 여부를 남겨주세요.\n' + (msgInput.value || '');
+        }
+        var target = document.getElementById('reservation');
+        if (target) {
+          target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        } else {
+          window.location.href = '/?ref=dongwha30_popup#reservation';
+        }
+      });
+    } catch (_) {}
+  })();
+</script>
