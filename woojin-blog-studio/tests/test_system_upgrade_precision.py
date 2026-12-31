@@ -51,7 +51,7 @@ def test_health_and_optimize_endpoints(monkeypatch, tmp_path):
         assert d["version"] == APP_VERSION == "v5.0.0"
         assert d["sqliteJournalMode"] == "WAL"
         assert isinstance(d["dbSizeMb"], (int, float))
-        assert d["metaCatalogSkus"] == 14
+        assert d["metaCatalogSkus"] == 18
         assert "@woojin_totalhousing" in d["dualIgAccounts"]
         assert "@insil_van" in d["dualIgAccounts"]
         assert d["godhand"]["protocol"] == "v2.0-batch-720p"
@@ -60,7 +60,7 @@ def test_health_and_optimize_endpoints(monkeypatch, tmp_path):
         assert r_api.status_code == 200
         da = r_api.json()
         assert da["version"] == "v5.0.0"
-        assert da["metaCatalogSkus"] == 14
+        assert da["metaCatalogSkus"] == 18
         assert da["godhand"]["brand"] == "갓핸드 (GodHand)"
 
         with patch("app.optimize_database", side_effect=lambda: optimize_database(iso_db)):

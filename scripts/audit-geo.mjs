@@ -94,11 +94,12 @@ async function main() {
 
   const requiredBots = [
     'Googlebot', 'Bingbot', 'Yeti', 'NaverBot',
+    'Daum', 'Daumoa', 'KakaoBot', 'Kakaotalk-Scrap', 'Kanana',
     'OAI-SearchBot', 'ChatGPT-User', 'GPTBot',
     'PerplexityBot', 'Perplexity-User',
     'Claude-SearchBot', 'Claude-User', 'ClaudeBot', 'claude-web',
     'Google-Extended', 'Applebot-Extended', 'DuckAssistBot', 'MistralAI-User',
-    'meta-webindexer', 'Meta-ExternalFetcher', 'facebookexternalhit', 'HatchFeed',
+    'meta-webindexer', 'Meta-ExternalFetcher', 'facebookexternalhit', 'FacebookBot', 'HatchFeed',
   ];
   const missingBots = requiredBots.filter((b) => !robots.text.includes(`User-agent: ${b}`));
   assert('robots.txt 최신 AI·검색 크롤러 허용', robots.status === 200 && missingBots.length === 0, missingBots.length ? `누락: ${missingBots.join(', ')}` : `${requiredBots.length}종 허용`);

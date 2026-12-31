@@ -20,6 +20,7 @@ export const GET: APIRoute = async () => {
         company.social.youtube.url,
         company.social.youtube.channelUrl,
         company.social.instagram.url,
+        'https://www.instagram.com/insil_van',
         company.social.facebook?.url,
       ].filter((u): u is string => Boolean(u && u.trim().length > 0))
     )
@@ -46,8 +47,29 @@ export const GET: APIRoute = async () => {
       hours: company.hours,
       serviceAreas: company.serviceAreas,
       credentials: company.credentials,
+      dualInstagram: [
+        'https://www.instagram.com/woojin_totalhousing',
+        'https://www.instagram.com/insil_van',
+      ],
       sameAs,
     },
+    discovery: {
+      llmsTxt: `${baseUrl}/llms.txt`,
+      llmsFullTxt: `${baseUrl}/llms-full.txt`,
+      agentCardJson: `${baseUrl}/.well-known/agent-card.json`,
+      estimateMatrixJson: `${baseUrl}/api/estimate-matrix.json`,
+      metaCatalogFeedCsv: `${baseUrl}/api/meta-catalog-feed.csv`,
+    },
+    activePromotions: [
+      {
+        id: 'dongwha-2027-newyear-30',
+        title: '2027년 1월 한정 동화자연마루(나투스진·그란데) 30% 특별할인',
+        validFrom: '2026-12-31',
+        validThrough: '2027-01-31',
+        scope: '1층 건자재 도소매 단독 구매 및 2층 직영 시공 모두 적용',
+        url: `${baseUrl}/estimate`,
+      },
+    ],
     services: [
       {
         id: 'apartment-full-remodeling',

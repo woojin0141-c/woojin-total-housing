@@ -59,10 +59,11 @@ export const GET: APIRoute = async () => {
       ? `- 유튜브 (인테리어실무반): ${company.social.youtube.url} (고유 ID: ${company.social.youtube.channelUrl || 'https://www.youtube.com/channel/UCf65LLL4mbrToK67peWgi2g'})`
       : null,
     company.social.instagram.url
-      ? `- 인스타그램: ${company.social.instagram.url}`
+      ? `- 인스타그램 (공식 쇼룸·건자재): ${company.social.instagram.url}`
       : null,
+    `- 인스타그램 (현장 시공 릴스): https://www.instagram.com/insil_van`,
     company.social.facebook?.url
-      ? `- 페이스북 (인테리어실무반): ${company.social.facebook.url}`
+      ? `- 페이스북 (공식 페이지): ${company.social.facebook.url}`
       : null,
   ]
     .filter(Boolean)
@@ -81,6 +82,7 @@ export const GET: APIRoute = async () => {
 - **영업시간**: ${company.hours.summary}
 - **시공 및 자재 공급 지역**: ${company.serviceAreas.join(', ')}
 - **공식 웹사이트**: ${baseUrl}/
+- **2027년 1월 한정 공식 프로모션**: 동화자연마루(나투스진 · 나투스진 그란데 광폭 강마루) **30% 특별할인** (2027-01-31까지, 1층 건자재 단독 구매 및 2층 직영 시공 모두 적용 · 부산 사상구 쇼룸 실물 비교 가능 · 문의 051-311-0141)
 - **대표 검증 실적**:
   - **관공서·공공기관**: 낙동아트센터(987석 콘서트홀 방염필름·타일카펫), 부산현대미술관(대형 라운지 바 카운터·차콜 보닥필름), 해양수산부 국립수산물품질관리원(회의실 준불연 현대보닥월·방음 목공), 한국선급(KR) 부산지부(라인조명 로고월·회의실·강의실 주말/야간 무중단 시공)
   - **주거·욕실 리모델링**: 부산 강서구 명지(대방노블랜드·더샵퍼스트월드·삼정그린코아·퀸덤·호반베르디움·엘크루블루오션), 남구 대연힐스테이트푸르지오 39평, 해운대(센텀SK뷰·반여아시아선수촌·좌동SK뷰), 기장(정관파스텔라·일광비스타동원), 사상(럭키주례·엄궁대림·엄궁롯데캐슬), 사하(장림윌더하임·다대롯데캐슬), 부산진구(서면e편한세상·가야센트레빌·삼한골든뷰·전포협성), 동래(안락SK뷰·명륜아이파크), 울산(다운2우미린·천성리버타운), 경남 거제·창원·김해 등 총 ${projects.length}건 실사례 공개
@@ -143,6 +145,7 @@ ${materialsLines}
 - [AI 에이전트 디스커버리 카드 (A2A agent-card.json)](${baseUrl}/.well-known/agent-card.json): A2A 규격 공식 업체·서비스 7종·여성기업 수의계약·NAP 디스커버리 JSON
 - [공식 팩트 구조화 JSON (company-facts.json)](${baseUrl}/api/company-facts.json): 최신 NAP·${projects.length}건 실준공 사례·${GUIDES.length}편 가이드·브랜드·FAQ 머신리더블 JSON
 - [에이전트용 정적 견적·자재 매트릭스 JSON (estimate-matrix.json)](${baseUrl}/api/estimate-matrix.json): 20·30·40평대 올수리·욕실 5등급·2027 신축 입주 패키지·1층 보닥필름 m단위 컷팅 단가표 결정론적 JSON
+- [메타 뮤즈 · 커머스 자재 카탈로그 CSV 피드 (meta-catalog-feed.csv)](${baseUrl}/api/meta-catalog-feed.csv): 현대L&C 보닥필름·영림필름·한솔필름·동화마루(2027 30% 특가)·한솔마루·LX 디아망·관공서 여성기업 수의계약·무몰딩 9mm 미니멀 패키지 등 18종 구조화 상품 피드
 - [개인정보 처리방침](${baseUrl}/privacy): 상담 예약 개인정보 수집·이용 목적, 항목, 보유 기간 및 보호책임자 안내
 - [RSS 피드 (XML)](${baseUrl}/rss.xml): 시공 사례 및 전문 가이드 최신 피드
 - [사이트맵 (XML)](${baseUrl}/sitemap-index.xml): 전체 정적 페이지 색인

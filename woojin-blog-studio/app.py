@@ -375,7 +375,7 @@ def create_app() -> FastAPI:
             "lockedCount": locked,
             "styleBenchmarksCount": benchmarks_cnt,
             "dualIgAccounts": ["@woojin_totalhousing", "@insil_van"],
-            "metaCatalogSkus": 14,
+            "metaCatalogSkus": 18,
             "godhand": {"brand": "갓핸드 (GodHand)", "protocol": "v2.0-batch-720p"},
         }
 
@@ -421,7 +421,7 @@ def create_app() -> FastAPI:
             "lockedCount": locked,
             "styleBenchmarksCount": benchmarks_cnt,
             "dualIgAccounts": ["@woojin_totalhousing", "@insil_van"],
-            "metaCatalogSkus": 14,
+            "metaCatalogSkus": 18,
             "godhand": {"brand": "갓핸드 (GodHand)", "protocol": "v2.0-batch-720p"},
             "homepageDocsCount": len(az.hp_docs),
             "statsUploadsCount": uploads,
