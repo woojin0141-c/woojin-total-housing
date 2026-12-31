@@ -61,7 +61,8 @@ function resolveBodaqPrice1m(entry: BodaqEntry): number {
   if (['W', 'S', 'LS', 'LM', 'ZSW', 'PTW'].includes(prefix)) return 8100;
   if (['ZX', 'M', 'DM', 'PNT', 'SMT', 'HD', 'HS'].includes(prefix)) return 11000;
   if (prefix === 'CP') return 10500;
-  if (['RM', 'NS', 'TNS', 'PNC'].includes(prefix)) return 11600;
+  if (['RM', 'NS', 'TNS'].includes(prefix)) return 11600;
+  if (prefix === 'PNC') return 14000;
   if (prefix === 'VM') return 12700;
   if (prefix === 'PM') return 13800;
   if (prefix === 'SPW') return 14700;
@@ -93,7 +94,7 @@ export const GET: APIRoute = () => {
       id: 'WJ-BODAQ-NF-SOLID-1M',
       title: '현대L&C 보닥필름 비방염 솔리드(S)·우드(W) 인테리어 필름 1m 단위 재단 컷팅 폭 1220mm (주거 창호·문틀·가구 리폼용)',
       description:
-        '부산 사상구 강변대로 570 D동 7호 현대L&C 경남 공식 총판 우진토탈하우징 1층 직영 공급. S 솔리드·W 우드 비방염 정품 인테리어 필름 1m 단위 소매 재단(8,100원/m, VAT 별도) 및 롤(30~50m) 도매 출고. 평일 08:30-18:00/토 08:30-16:00 당일 픽업 및 부산·경남 화물 출고.',
+        '부산 사상구 강변대로 570 D동 7호 현대L&C 경남 공식 총판 우진토탈하우징 1층 직영 공급. S 솔리드·W 우드 비방염 정품 인테리어 필름 1m 단위 소매 재단(8,100원/m, VAT 포함 · 인테리어 업자·일반 소비자 동일가) 및 롤(30~50m) 도매 출고. 평일 08:30-18:00/토 08:30-16:00 당일 픽업 및 부산·경남 화물 출고.',
       availability: 'in stock',
       condition: 'new',
       price: '8100 KRW',
@@ -110,7 +111,7 @@ export const GET: APIRoute = () => {
       id: 'WJ-BODAQ-NF-MATTE-1M',
       title: '현대L&C 보닥필름 비방염 ZX 우드·슈퍼매트·페인트 질감 인테리어 필름 1m 단위 컷팅 폭 1220mm (싱크대·붙박이장 무광 리폼)',
       description:
-        '현대L&C 정품 ZX 우드·PNT 페인트·SMT 슈퍼매트 인테리어 필름 1m 단위 소매 재단(11,000원/m, VAT 별도). 부산건축자재판매단지 D동 7호 1층 우진토탈하우징 직공급, 당일 현장 픽업 및 평일 15시 이전 발주 부산·경남 화물 당일 출고.',
+        '현대L&C 정품 ZX 우드·PNT 페인트·SMT 슈퍼매트 인테리어 필름 1m 단위 소매 재단(11,000원/m, PNC 페인팅 콘크리트 14,000원/m, VAT 포함 · 인테리어 업자·일반 소비자 동일가). 부산건축자재판매단지 D동 7호 1층 우진토탈하우징 직공급, 당일 현장 픽업 및 평일 15시 이전 발주 부산·경남 화물 당일 출고.',
       availability: 'in stock',
       condition: 'new',
       price: '11000 KRW',
@@ -127,7 +128,7 @@ export const GET: APIRoute = () => {
       id: 'WJ-BODAQ-FR-SOLID-1M',
       title: '현대L&C 방염 보닥필름 솔리드·기본 우드 1m 단위 재단 컷팅 폭 1220mm (상가·학원·오피스·관공서 방염필증 성적서 지원)',
       description:
-        '소방법·다중이용업소법 대응 현대L&C 방염 인테리어 필름(솔리드·기본 우드 12,500원/m, VAT 별도) 1m 단위 소매 컷팅 및 롤 도매 공급. 정품 방염성능검사 성적서(방염필증) 발급 지원. 중소벤처기업부 여성기업확인서 보유 우진토탈하우징(부산 사상구 D동 7호) 직영 출고.',
+        '소방법·다중이용업소법 대응 현대L&C 방염 인테리어 필름(솔리드·기본 우드 12,500원/m, VAT 포함 · 인테리어 업자·일반 소비자 동일가) 1m 단위 소매 컷팅 및 롤 도매 공급. 정품 방염성능검사 성적서(방염필증) 발급 지원. 중소벤처기업부 여성기업확인서 보유 우진토탈하우징(부산 사상구 D동 7호) 직영 출고.',
       availability: 'in stock',
       condition: 'new',
       price: '12500 KRW',
@@ -144,7 +145,7 @@ export const GET: APIRoute = () => {
       id: 'WJ-YOUNGLIM-NF-1M',
       title: '영림 인테리어 필름 비방염 PS 솔리드·PW 우드·PX 발렌·페인팅 1m 단위 재단 컷팅 폭 1220mm (문틀·샤시·가구 리폼 도소매)',
       description:
-        '영림 정품 인테리어 필름 PS 솔리드·PW 우드·PX 발렌시리즈·페인팅 1m 단위 소매 컷팅(8,100원/m, PWE 프리미엄우드 17,000원/m, 방염 12,500원/m, VAT 별도). 부산 사상구 강변대로 570 D동 7호 우진토탈하우징 1층 매장 당일 픽업 및 경남 화물 출고.',
+        '영림 정품 인테리어 필름 PS 솔리드·PW 우드·PX 발렌시리즈·페인팅 1m 단위 소매 컷팅(8,100원/m, PWE 프리미엄우드 17,000원/m, 방염 12,500원/m, VAT 포함 · 인테리어 업자·일반 소비자 동일가). 부산 사상구 강변대로 570 D동 7호 우진토탈하우징 1층 매장 당일 픽업 및 경남 화물 출고.',
       availability: 'in stock',
       condition: 'new',
       price: '8100 KRW',
@@ -161,7 +162,7 @@ export const GET: APIRoute = () => {
       id: 'WJ-COINTEC-NF-1M',
       title: '코인텍 인테리어 필름 비방염 실속형 ITA·SD·IT·EB 1m 단위 재단 컷팅 폭 1220mm (가성비 DIY·현장 시공 도소매)',
       description:
-        '코인텍 인테리어 필름 비방염·방염 전 라인업 1m 단위 소매 컷팅 및 롤 도매 공급(6,700원/m~, VAT 별도). 부산건축자재판매단지 D동 7호 1층 우진토탈하우징 당일 픽업.',
+        '코인텍 인테리어 필름 비방염·방염 전 라인업 1m 단위 소매 컷팅 및 롤 도매 공급(6,700원/m~, VAT 포함 · 인테리어 업자·일반 소비자 동일가). 부산건축자재판매단지 D동 7호 1층 우진토탈하우징 당일 픽업.',
       availability: 'in stock',
       condition: 'new',
       price: '6700 KRW',
@@ -229,7 +230,7 @@ export const GET: APIRoute = () => {
       id: 'WJ-HANSOL-FILM-1M',
       title: '한솔홈데코 한솔필름 인테리어 필름 솔리드·우드·매트 1m 단위 재단 컷팅 폭 1220mm (부산 사상구 1층 쇼룸 직공급)',
       description:
-        '한솔홈데코 정품 한솔필름(인테리어 필름) 1m 단위 소매 재단 및 롤 도매 공급(8,100원/m~, VAT 별도). 영림필름·현대 보닥필름과 부산 사상구 강변대로 570 D동 7호 우진토탈하우징 1층 쇼룸에서 실물 컬러 비교 후 당일 픽업·부산 경남 화물 출고 가능.',
+        '한솔홈데코 정품 한솔필름(인테리어 필름) 1m 단위 소매 재단 및 롤 도매 공급(8,100원/m~, VAT 포함 · 인테리어 업자·일반 소비자 동일가). 영림필름·현대 보닥필름과 부산 사상구 강변대로 570 D동 7호 우진토탈하우징 1층 쇼룸에서 실물 컬러 비교 후 당일 픽업·부산 경남 화물 출고 가능.',
       availability: 'in stock',
       condition: 'new',
       price: '8100 KRW',
@@ -407,7 +408,7 @@ export const GET: APIRoute = () => {
     return {
       id: `WJ-BODAQ-${entry.code.toUpperCase()}`,
       title: `현대L&C 보닥필름 ${entry.code} (${entry.series}) 인테리어 필름 1m 단위 재단 컷팅 폭 1220mm`,
-      description: `현대L&C 정품 보닥필름 ${entry.code} (${entry.series} 시리즈, 폭 1220mm) 1m 단위 소매 컷팅 ${priceNum.toLocaleString('ko-KR')}원/m (VAT 별도). ${flameNote} 부산 사상구 강변대로 570 엄궁동 건축자재판매단지 D동 7호 1층 우진토탈하우징 직영 당일 픽업·부산경남 화물 출고 (051-311-0141).`,
+      description: `현대L&C 정품 보닥필름 ${entry.code} (${entry.series} 시리즈, 폭 1220mm) 1m 단위 소매 컷팅 ${priceNum.toLocaleString('ko-KR')}원/m (VAT 포함 · 인테리어 업자·일반 소비자 동일가). ${flameNote} 부산 사상구 강변대로 570 엄궁동 건축자재판매단지 D동 7호 1층 우진토탈하우징 직영 당일 픽업·부산경남 화물 출고 (051-311-0141).`,
       availability: 'in stock',
       condition: 'new',
       price: `${priceNum} KRW`,
@@ -433,7 +434,7 @@ export const GET: APIRoute = () => {
     return {
       id: `WJ-YL-${entry.code.toUpperCase()}`,
       title: `영림 인테리어 필름 ${entry.code}${displayName} (${entry.series}) 1m 단위 재단 컷팅 폭 1220mm`,
-      description: `영림 정품 인테리어 필름 ${entry.code}${displayName} (${entry.series} 시리즈, 폭 1220mm) 1m 단위 소매 컷팅 ${priceNum.toLocaleString('ko-KR')}원/m (VAT 별도). ${flameNote} 부산 사상구 강변대로 570 엄궁동 건축자재판매단지 D동 7호 1층 우진토탈하우징 직영 당일 픽업·부산경남 화물 출고 (051-311-0141).`,
+      description: `영림 정품 인테리어 필름 ${entry.code}${displayName} (${entry.series} 시리즈, 폭 1220mm) 1m 단위 소매 컷팅 ${priceNum.toLocaleString('ko-KR')}원/m (VAT 포함 · 인테리어 업자·일반 소비자 동일가). ${flameNote} 부산 사상구 강변대로 570 엄궁동 건축자재판매단지 D동 7호 1층 우진토탈하우징 직영 당일 픽업·부산경남 화물 출고 (051-311-0141).`,
       availability: 'in stock',
       condition: 'new',
       price: `${priceNum} KRW`,

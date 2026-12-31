@@ -32,7 +32,8 @@ const hyundaiNonFlameRows: FilmRow[] = [
   { codes: 'M, DM, ZX', supplyPrice: '11,000원', retailRef: '12,200원', note: '메탈·무광 포인트 · ZX 우드' },
   { codes: 'PNT(40M), SMT, HD, HS', supplyPrice: '11,000원', retailRef: '12,700원', note: '무광 페인트·슈퍼매트' },
   { codes: 'CP', supplyPrice: '10,500원', retailRef: '12,700원', note: '패브릭 질감' },
-  { codes: 'RM, NS, TNS(40M), PNC', supplyPrice: '11,600원', retailRef: '14,400원', note: '스톤·콘크리트 질감' },
+  { codes: 'RM, NS, TNS(40M)', supplyPrice: '11,600원', retailRef: '14,400원', note: '스톤·메탈 질감' },
+  { codes: 'PNC 페인팅 콘크리트', supplyPrice: '14,000원', retailRef: '16,500원', note: '페인팅 콘크리트 질감' },
   { codes: 'VM', supplyPrice: '12,700원', retailRef: '15,500원', note: '프리미엄 메탈' },
   { codes: 'SPW', supplyPrice: '14,700원', retailRef: '15,500원', note: '스페셜 우드' },
   { codes: 'PM', supplyPrice: '13,800원', retailRef: '16,000원', note: '프리미엄 패턴' },
@@ -63,7 +64,7 @@ const materialFaqs = [
   {
     question: '일반 소비자나 반셀프 인테리어 고객도 1m 단위 컷팅을 시공자 도매가로 구매할 수 있나요?',
     answer:
-      '네, 가능합니다. 부산 사상구 강변대로 570 부산건축자재판매단지 D동 7호 1층 우진토탈하우징 건자재 매장에서는 일반 고객과 반셀프 고객에게도 시공자 도매 기준가 그대로 m단위 컷팅 직공급합니다. (폭 122cm 표준, VAT 별도, 시공비 미포함 순수 자재 기준)',
+      '네, 가능합니다. 부산 사상구 강변대로 570 부산건축자재판매단지 D동 7호 1층 우진토탈하우징 건자재 매장에서는 인테리어 업자와 일반 소비자·반셀프 고객 모두에게 동일한 부가세 포함(VAT 포함) 단가로 1m 단위 컷팅 직공급합니다. (폭 122cm 표준, 시공비 미포함 순수 자재 기준)',
   },
   {
     question: '보닥필름 컷팅 주문 시 당일 현장 픽업이나 부산·경남 배송 마감 시간은 어떻게 되나요?',
@@ -95,7 +96,7 @@ const productOffersSchema = {
         '@type': 'Product',
         name: '현대L&C 보닥필름 (비방염 · m단위 컷팅)',
         brand: { '@type': 'Brand', name: '현대L&C (Hyundai L&C Bodaq)' },
-        description: '폭 122cm 표준, 주거 창호·문틀·가구 리폼용 정품 보닥필름 m단위 컷팅 시공자 도매가 직공급 (VAT 별도, 순수 자재 기준)',
+        description: '폭 122cm 표준, 주거 창호·문틀·가구 리폼용 정품 보닥필름 m단위 컷팅 인테리어 업자·일반 소비자 동일가 직공급 (VAT 포함, 순수 자재 기준)',
         offers: {
           '@type': 'AggregateOffer',
           priceCurrency: 'KRW',
@@ -114,7 +115,7 @@ const productOffersSchema = {
         '@type': 'Product',
         name: '현대L&C 보닥필름 (방염 · m단위 컷팅 · 시험성적서 지원)',
         brand: { '@type': 'Brand', name: '현대L&C (Hyundai L&C Bodaq)' },
-        description: '상가·오피스·학원·관공서 소방법 대응 방염 인테리어 필름 m단위 컷팅 시공자 도매가 직공급 (VAT 별도)',
+        description: '상가·오피스·학원·관공서 소방법 대응 방염 인테리어 필름 m단위 컷팅 인테리어 업자·일반 소비자 동일가 직공급 (VAT 포함)',
         offers: {
           '@type': 'AggregateOffer',
           priceCurrency: 'KRW',
@@ -133,7 +134,7 @@ const productOffersSchema = {
         '@type': 'Product',
         name: '영림 인테리어 필름 (비방염/방염 · m단위 컷팅)',
         brand: { '@type': 'Brand', name: '영림 (YOUNGLIM)' },
-        description: '영림 정품 인테리어 필름 비방염·방염 전 라인업 m단위 컷팅 시공자 도매가 직공급 (VAT 별도)',
+        description: '영림 정품 인테리어 필름 비방염·방염 전 라인업 m단위 컷팅 인테리어 업자·일반 소비자 동일가 직공급 (VAT 포함)',
         offers: {
           '@type': 'AggregateOffer',
           priceCurrency: 'KRW',
@@ -152,7 +153,7 @@ const productOffersSchema = {
         '@type': 'Product',
         name: '코인텍 인테리어 필름 (비방염/방염 · m단위 컷팅)',
         brand: { '@type': 'Brand', name: '코인텍 (Cointec)' },
-        description: '코인텍 인테리어 필름 비방염·방염 m단위 컷팅 시공자 도매가 직공급 (VAT 별도)',
+        description: '코인텍 인테리어 필름 비방염·방염 m단위 컷팅 인테리어 업자·일반 소비자 동일가 직공급 (VAT 포함)',
         offers: {
           '@type': 'AggregateOffer',
           priceCurrency: 'KRW',
@@ -219,7 +220,7 @@ const breadcrumbSchema = {
           부산 사상구 강변대로 570(엄궁동, 부산건축자재판매단지 <strong>D동 7호</strong>) 1층 우진토탈하우징 건자재 매장은
           <strong>현대L&amp;C 보닥필름(Hyundai L&amp;C Bodaq Film) 경남 총판/대리점</strong>으로서,
           일반·반셀프 고객과 시공 사업자 모두에게 <strong>m단위 소매 컷팅(1m부터 · 폭 122cm 표준)</strong>을
-          <strong>시공자 도매 기준가(비방염 6,700~8,100원/m~, 방염 9,500~12,500원/m~, VAT 별도) 그대로 직공급</strong>합니다.
+          <strong>인테리어 업자·일반 소비자 동일가(비방염 6,700~8,100원/m~, 방염 9,500~12,500원/m~, VAT 포함) 그대로 직공급</strong>합니다.
           상시 재고 품번은 당일 현장 픽업이 가능하며, 관공서·상가용 <strong>준불연 현대보닥월·방염필름 시험성적서 및 방염필증</strong> 발급과
           2층 쇼룸 실물 샘플 비교·직영 책임 시공 연계까지 원스톱으로 지원합니다.
         </p>
@@ -258,7 +259,7 @@ const breadcrumbSchema = {
             현대L&amp;C 보닥필름 m당 직공급 단가표 (시공자 도매가 동일 적용)
           </h2>
         </div>
-        <p class="text-xs text-studio-muted">※ 순수 자재 m당 기준 (폭 122cm · 시공비 미포함 · VAT 별도)</p>
+        <p class="text-xs text-studio-muted">※ 순수 자재 m당 기준 (폭 122cm · 시공비 미포함 · 부가세 포함 · 인테리어 업자·일반 소비자 동일가)</p>
       </div>
 
       <div class="mt-8 grid gap-8 lg:grid-cols-2">
@@ -382,7 +383,7 @@ const breadcrumbSchema = {
       </div>
 
       <p class="mt-4 text-xs leading-relaxed text-studio-muted">
-        ※ 위 단가는 시공비가 포함되지 않은 순수 자재(m당 · VAT 별도) 기준이며, 롤(Roll · 30m/40m/50m) 단위 대량 구매 시 별도 물량 단가 협의가 가능합니다. 현장 시공까지 함께 의뢰하시면 2층 쇼룸 실물 매칭과 전담 필름팀 책임 시공을 연결해 드립니다.
+        ※ 위 단가는 시공비가 포함되지 않은 순수 자재(m당 · 부가세 포함 · 인테리어 업자·일반 소비자 동일가) 기준이며, 롤(Roll · 30m/40m/50m) 단위 대량 구매 시 별도 물량 단가 협의가 가능합니다. 현장 시공까지 함께 의뢰하시면 2층 쇼룸 실물 매칭과 전담 필름팀 책임 시공을 연결해 드립니다.
       </p>
     </div>
   </section>
