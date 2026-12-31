@@ -52,6 +52,7 @@ from services.oneclick_publisher import (
     check_channel_cooldown,
     check_youtube_upload_quota_guard,
     execute_channel_publish,
+    resolve_instagram_targets,
     run_homepage_deploy_safe,
     sanitize_gbp_text,
     validate_local_folder_whitelist,
@@ -70,6 +71,7 @@ class PublishExecuteRequest(BaseModel):
     local_image_paths: Optional[List[str]] = None
     hashtags: Optional[List[str]] = None
     project_slug: str = ""
+    ig_account: Optional[str] = None
     dry_run: bool = False
     enhance_photo: bool = True
     add_watermark: bool = False
@@ -587,10 +589,18 @@ def api_publish_execute(req: PublishExecuteRequest):
         local_image_paths=eff_local_paths or None,
         hashtags=req.hashtags,
         project_slug=inferred_slug or req.project_slug,
+        ig_account=req.ig_account,
         dry_run=req.dry_run,
         enhance_photo=req.enhance_photo,
         add_watermark=req.add_watermark,
     )
+
+
+@router.get("/api/publish/ig-accounts")
+def get_publish_ig_accounts() -> Dict[str, Any]:
+    """List configured Instagram auto-upload accounts (@woojin_totalhousing and @insil_van)."""
+    accounts = resolve_instagram_targets("both")
+    return {"ok": True, "defaultAccount": "woojin_totalhousing", "accounts": accounts}
 
 
 @router.post("/api/publish/homepage-deploy")

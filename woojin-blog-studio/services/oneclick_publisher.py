@@ -368,6 +368,37 @@ def check_channel_cooldown(channel: str, *, now_kst: Optional[datetime] = None) 
     return {"ok": True, "blocked": False, "publishedToday": cnt}
 
 
+def resolve_instagram_targets(target: Optional[str] = None) -> List[Dict[str, str]]:
+    """
+    Resolve target Instagram account(s) for dual-account auto-upload:
+    - default / 'woojin_totalhousing': @woojin_totalhousing (official)
+    - 'insil_van': @insil_van (legacy)
+    - 'both' / 'all': both configured accounts
+    """
+    t = str(target or "").strip().lower().lstrip("@")
+    woojin_id = (os.getenv("META_IG_BUSINESS_ID_WOOJIN") or os.getenv("META_IG_BUSINESS_ID") or "").strip()
+    woojin_handle = (os.getenv("IG_WOOJIN_HANDLE") or os.getenv("IG_HANDLE") or "@woojin_totalhousing").strip()
+    insil_id = (os.getenv("META_IG_BUSINESS_ID_INSILVAN") or "").strip()
+    insil_handle = (os.getenv("IG_INSILVAN_HANDLE") or "@insil_van").strip()
+
+    accounts: List[Dict[str, str]] = []
+    if t in ("", "default", "woojin", "woojin_totalhousing"):
+        if woojin_id:
+            accounts.append({"key": "woojin_totalhousing", "handle": woojin_handle, "ig_user_id": woojin_id})
+    elif t in ("insil", "insil_van", "insilvan"):
+        if insil_id:
+            accounts.append({"key": "insil_van", "handle": insil_handle, "ig_user_id": insil_id})
+    elif t in ("both", "all"):
+        if woojin_id:
+            accounts.append({"key": "woojin_totalhousing", "handle": woojin_handle, "ig_user_id": woojin_id})
+        if insil_id and insil_id != woojin_id:
+            accounts.append({"key": "insil_van", "handle": insil_handle, "ig_user_id": insil_id})
+    else:
+        if woojin_id:
+            accounts.append({"key": "woojin_totalhousing", "handle": woojin_handle, "ig_user_id": woojin_id})
+    return accounts
+
+
 def execute_channel_publish(
     *,
     channel: str,
@@ -379,6 +410,7 @@ def execute_channel_publish(
     local_image_paths: Optional[List[str]] = None,
     project_slug: str = "",
     hashtags: Optional[List[str]] = None,
+    ig_account: Optional[str] = None,
     dry_run: bool = False,
     enhance_photo: bool = True,
     add_watermark: bool = False,
@@ -481,16 +513,43 @@ def execute_channel_publish(
             }
         from collectors.instagram_collector import InstagramCollector
 
-        col = InstagramCollector()
-        res = (
-            col.publish_carousel_post(image_urls=target_urls, caption=effective_body)
-            if len(target_urls) >= 2
-            else col.publish_image_post(image_url=target_urls[0], caption=effective_body)
-        )
-        post_id = str(res.get("postId") or res.get("id") or "")
-        permalink = str(res.get("permalink") or "")
-        _record_publish_audit(ch, "PUBLISHED" if res.get("ok") else "ERROR", project_slug=project_slug, post_id=post_id, permalink=permalink, detail={"res": res, "photoCount": len(target_urls), "enhancedApplied": bool(enhanced_info and enhanced_info.get("ok"))})
-        return {"ok": bool(res.get("ok")), "channel": ch, "postId": post_id, "permalink": permalink, "photoCount": len(target_urls), "enhancedApplied": bool(enhanced_info and enhanced_info.get("ok")), "result": res}
+        targets = resolve_instagram_targets(ig_account)
+        if not targets:
+            targets = [{"key": "woojin_totalhousing", "handle": os.getenv("IG_HANDLE") or "@woojin_totalhousing", "ig_user_id": os.getenv("META_IG_BUSINESS_ID") or ""}]
+
+        results_by_account: List[Dict[str, Any]] = []
+        for acct in targets:
+            col = InstagramCollector(ig_user_id=acct["ig_user_id"] or None)
+            r = (
+                col.publish_carousel_post(image_urls=target_urls, caption=effective_body)
+                if len(target_urls) >= 2
+                else col.publish_image_post(image_url=target_urls[0], caption=effective_body)
+            )
+            pid = str(r.get("postId") or r.get("id") or "")
+            plink = str(r.get("permalink") or "")
+            _record_publish_audit(
+                ch,
+                "PUBLISHED" if r.get("ok") else "ERROR",
+                project_slug=project_slug,
+                post_id=pid,
+                permalink=plink,
+                detail={"account": acct["handle"], "igUserId": acct["ig_user_id"], "res": r, "photoCount": len(target_urls), "enhancedApplied": bool(enhanced_info and enhanced_info.get("ok"))},
+            )
+            results_by_account.append({"account": acct["handle"], "igUserId": acct["ig_user_id"], "ok": bool(r.get("ok")), "postId": pid, "permalink": plink, "result": r})
+
+        primary = results_by_account[0]
+        all_ok = any(x["ok"] for x in results_by_account) if len(results_by_account) > 1 else primary["ok"]
+        return {
+            "ok": bool(all_ok),
+            "channel": ch,
+            "account": primary["account"],
+            "accounts": results_by_account,
+            "postId": primary["postId"],
+            "permalink": primary["permalink"],
+            "photoCount": len(target_urls),
+            "enhancedApplied": bool(enhanced_info and enhanced_info.get("ok")),
+            "result": primary["result"],
+        }
 
     if ch == "facebook":
         if dry_run:
