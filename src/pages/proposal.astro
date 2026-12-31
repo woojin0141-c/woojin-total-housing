@@ -1210,6 +1210,7 @@ const initialBootData = {
           btn.classList.toggle('text-studio-white', active);
           btn.classList.toggle('bg-studio-white', !active);
           btn.classList.toggle('text-studio-charcoal', !active);
+          btn.classList.toggle('hover:bg-studio-ivory', !active);
         };
 
         exploreEl?.classList.toggle('hidden', mode !== 'explore');
@@ -1317,11 +1318,17 @@ const initialBootData = {
           hintEl.classList.toggle('border-studio-charcoal', photoEditMode);
           hintEl.classList.toggle('bg-studio-charcoal', photoEditMode);
           hintEl.classList.toggle('text-studio-white', photoEditMode);
+          hintEl.classList.toggle('border-studio-line', !photoEditMode);
+          hintEl.classList.toggle('bg-studio-ivory', !photoEditMode);
+          hintEl.classList.toggle('text-studio-charcoal', !photoEditMode);
         }
         if (editBtn) {
           editBtn.textContent = photoEditMode ? '✎ 직원 태그 편집 ON (클릭해 핀 추가)' : '✎ 직원 태그 편집 OFF';
           editBtn.classList.toggle('bg-studio-charcoal', photoEditMode);
           editBtn.classList.toggle('text-studio-white', photoEditMode);
+          editBtn.classList.toggle('bg-studio-white', !photoEditMode);
+          editBtn.classList.toggle('text-studio-charcoal', !photoEditMode);
+          editBtn.classList.toggle('hover:bg-studio-ivory', !photoEditMode);
         }
 
         const pinsLayer = document.getElementById('shop-photo-pins-layer');
