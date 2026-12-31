@@ -77,57 +77,38 @@ const initialBootData = {
   extraJsonLd={[webAppSchema, breadcrumbSchema]}
 >
   <div id="proposal-studio-root" class="min-h-[82vh] bg-studio-ivory text-studio-charcoal">
-    <!-- Top Workspace Bar -->
-    <section class="no-print border-b border-studio-line bg-studio-white">
-      <div class="mx-auto max-w-[1380px] px-4 py-6 sm:px-8">
-        <div class="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-          <div>
-            <p class="text-[11px] font-semibold tracking-[0.18em] text-studio-muted uppercase">
-              WOOJIN MATERIAL LIBRARY &amp; PROPOSAL SYSTEM
-            </p>
-            <h1 class="mt-1.5 text-2xl font-semibold tracking-[-0.03em] text-studio-charcoal sm:text-[28px]">
+    <!-- Top Workspace Bar (Redesigned 2-Tier Architectural Studio Header) -->
+    <section class="no-print border-b border-studio-line bg-studio-white shadow-[0_1px_0_rgba(24,24,24,0.04)]">
+      <div class="mx-auto max-w-[1380px] px-4 pt-5 pb-0 sm:px-8">
+        <!-- Row 1: Identity + Active Project Pill + Export Actions -->
+        <div class="flex flex-col gap-4 pb-4 lg:flex-row lg:items-center lg:justify-between">
+          <div class="min-w-0">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="border border-studio-charcoal bg-studio-charcoal px-2 py-0.5 text-[10px] font-semibold tracking-[0.14em] text-studio-white uppercase">
+                WOOJIN STUDIO
+              </span>
+              <span class="text-[11px] font-medium tracking-[0.12em] text-studio-muted uppercase">
+                MATERIAL LIBRARY · PROPOSAL · SHOPPABLE PHOTO
+              </span>
+            </div>
+            <h1 class="mt-2 text-xl font-semibold tracking-[-0.03em] text-studio-charcoal sm:text-[26px]">
               마감재 큐레이션 · 고객용 인테리어 제안서 빌더
             </h1>
-            <p class="mt-1.5 text-sm text-studio-muted">
-              자재를 고르면 공간별 제안서와 자재·제품 리스트가 자동 완성됩니다. 렌더링 이미지 추가, 인라인 자재 교체, 가로 PDF·PPTX 내보내기를 지원합니다.
-            </p>
+            <div class="mt-1.5 flex flex-wrap items-center gap-2 text-xs text-studio-muted">
+              <span class="inline-flex items-center gap-1.5 border border-studio-line bg-studio-ivory px-2.5 py-0.5 text-[11px] font-medium text-studio-charcoal">
+                <span class="h-1.5 w-1.5 rounded-full bg-emerald-600"></span>
+                활성 프로젝트: <strong id="header-active-project-label">김우진 고객님 · 34평형</strong>
+              </span>
+              <span class="hidden sm:inline text-studio-line">|</span>
+              <span class="hidden sm:inline text-[11px]">실내건축공사업 면허 보유 · 1F 건자재 직영 · 2F 쇼룸</span>
+            </div>
           </div>
 
           <div class="flex flex-wrap items-center gap-2">
-            <div class="inline-flex border border-studio-charcoal bg-studio-white" role="tablist" aria-label="작업 화면 전환">
-              <button
-                type="button"
-                id="btn-mode-explore"
-                role="tab"
-                aria-selected="true"
-                class="cursor-pointer px-3.5 py-2.5 text-xs font-semibold tracking-[0.03em] bg-studio-charcoal text-studio-white transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-studio-charcoal"
-              >
-                01. EXPLORE 자재
-              </button>
-              <button
-                type="button"
-                id="btn-mode-proposal"
-                role="tab"
-                aria-selected="false"
-                class="cursor-pointer border-l border-studio-charcoal px-3.5 py-2.5 text-xs font-semibold tracking-[0.03em] bg-studio-white text-studio-charcoal hover:bg-studio-ivory transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-studio-charcoal"
-              >
-                02. 제안서 편집
-              </button>
-              <button
-                type="button"
-                id="btn-mode-shop-photo"
-                role="tab"
-                aria-selected="false"
-                class="cursor-pointer border-l border-studio-charcoal px-3.5 py-2.5 text-xs font-semibold tracking-[0.03em] bg-studio-white text-studio-charcoal hover:bg-studio-ivory transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-studio-charcoal"
-              >
-                03. 현장사진 태그
-              </button>
-            </div>
-
             <button
               type="button"
               id="btn-open-projects"
-              class="border border-studio-line bg-studio-white px-3.5 py-2.5 text-xs font-semibold text-studio-charcoal transition-colors hover:border-studio-charcoal"
+              class="cursor-pointer border border-studio-line bg-studio-white px-3.5 py-2 text-xs font-semibold text-studio-charcoal transition-colors hover:border-studio-charcoal hover:bg-studio-ivory"
             >
               고객 프로젝트 (<span id="projects-count-badge">2</span>)
             </button>
@@ -135,19 +116,53 @@ const initialBootData = {
             <button
               type="button"
               id="btn-export-pdf"
-              class="border border-studio-line bg-studio-white px-3.5 py-2.5 text-xs font-semibold text-studio-charcoal transition-colors hover:border-studio-charcoal"
+              class="cursor-pointer border border-studio-line bg-studio-white px-3.5 py-2 text-xs font-semibold text-studio-charcoal transition-colors hover:border-studio-charcoal hover:bg-studio-ivory"
             >
-              PDF 인쇄 / 저장
+              PDF 인쇄
             </button>
 
             <button
               type="button"
               id="btn-export-pptx"
-              class="border border-studio-charcoal bg-studio-charcoal px-4 py-2.5 text-xs font-semibold text-studio-white transition-colors hover:bg-studio-white hover:text-studio-charcoal"
+              class="cursor-pointer border border-studio-charcoal bg-studio-charcoal px-4 py-2 text-xs font-semibold text-studio-white transition-colors hover:bg-studio-white hover:text-studio-charcoal"
             >
               PPTX 다운로드
             </button>
           </div>
+        </div>
+
+        <!-- Row 2: Full-Width Architectural Segmented Workspace Tabs -->
+        <div class="grid grid-cols-3 border-t border-studio-line" role="tablist" aria-label="작업 화면 전환">
+          <button
+            type="button"
+            id="btn-mode-explore"
+            role="tab"
+            aria-selected="true"
+            class="cursor-pointer flex flex-col sm:flex-row sm:items-center sm:justify-center gap-0.5 sm:gap-2 border-b-2 border-studio-charcoal bg-studio-charcoal px-3 py-3 text-center text-xs font-semibold tracking-[0.02em] text-studio-white transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-studio-charcoal"
+          >
+            <span class="font-mono text-[10px] opacity-75">01</span>
+            <span>EXPLORE 자재 라이브러리</span>
+          </button>
+          <button
+            type="button"
+            id="btn-mode-proposal"
+            role="tab"
+            aria-selected="false"
+            class="cursor-pointer flex flex-col sm:flex-row sm:items-center sm:justify-center gap-0.5 sm:gap-2 border-l border-b-2 border-studio-line bg-studio-white px-3 py-3 text-center text-xs font-semibold tracking-[0.02em] text-studio-charcoal hover:bg-studio-ivory transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-studio-charcoal"
+          >
+            <span class="font-mono text-[10px] opacity-75">02</span>
+            <span>고객용 제안서 편집</span>
+          </button>
+          <button
+            type="button"
+            id="btn-mode-shop-photo"
+            role="tab"
+            aria-selected="false"
+            class="cursor-pointer flex flex-col sm:flex-row sm:items-center sm:justify-center gap-0.5 sm:gap-2 border-l border-b-2 border-studio-line bg-studio-white px-3 py-3 text-center text-xs font-semibold tracking-[0.02em] text-studio-charcoal hover:bg-studio-ivory transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-studio-charcoal"
+          >
+            <span class="font-mono text-[10px] opacity-75">03</span>
+            <span>현장사진 태그 (오늘의집형)</span>
+          </button>
         </div>
       </div>
     </section>
@@ -448,10 +463,10 @@ const initialBootData = {
       <div class="mb-4 flex flex-col gap-3 border border-studio-line bg-studio-white p-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <p class="text-[10px] font-semibold tracking-[0.16em] text-studio-muted uppercase">
-            SHOP THE PROJECT · 오늘의집 스타일 현장 자재 태깅
+            SHOP THE PROJECT · 오늘의집 스타일 현장 사진 자재 태깅
           </p>
           <h2 class="mt-0.5 text-base font-semibold text-studio-charcoal">
-            우진 실제 시공 사진 위 <span class="border border-studio-charcoal px-1.5 py-0.5 text-[11px]">+</span> 핀을 눌러 사용된 자재를 바로 확인하고 제안서에 담으세요
+            우진 실제 시공 사진 위 <span class="border border-studio-charcoal px-1.5 py-0.5 text-[11px]">+</span> 핀을 눌러 자재를 확인하고 제안서에 바로 담으세요
           </h2>
         </div>
         <div class="flex flex-wrap items-center gap-2">
@@ -463,7 +478,7 @@ const initialBootData = {
             ✎ 직원 태그 편집 OFF
           </button>
           <label class="cursor-pointer border border-studio-line bg-studio-ivory px-3 py-2 text-xs font-medium text-studio-charcoal hover:border-studio-charcoal">
-            + 새 현장 사진 올리기
+            + 새 현장 사진 추가
             <input type="file" id="input-upload-tagged-photo" accept="image/*" class="hidden" />
           </label>
           <button
@@ -481,14 +496,14 @@ const initialBootData = {
       </div>
 
       <!-- Photo Selector Strip (Woojin 51 projects + custom uploaded) -->
-      <div class="mb-4 border border-studio-line bg-studio-white p-3">
-        <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
+      <div class="mb-4 border border-studio-line bg-studio-white p-3.5">
+        <div class="mb-2.5 flex flex-wrap items-center justify-between gap-2">
           <span class="text-[11px] font-semibold tracking-[0.1em] text-studio-muted uppercase">
-            시공 현장 사진 선택 (태그된 핀 수 표시)
+            시공 현장 사진 선택 (우진 실준공 · 핀 수 표시)
           </span>
           <select
             id="select-add-woojin-photo"
-            class="max-w-xs border border-studio-line bg-studio-ivory px-2.5 py-1 text-xs text-studio-charcoal focus:border-studio-charcoal focus:outline-none"
+            class="max-w-xs border border-studio-line bg-studio-ivory px-2.5 py-1.5 text-xs text-studio-charcoal focus:border-studio-charcoal focus:outline-none"
           >
             <option value="">+ 우진 51개 현장 사진 중 새로 불러와 태깅...</option>
           </select>
@@ -496,13 +511,69 @@ const initialBootData = {
         <div id="shop-photo-thumbs" class="flex gap-2.5 overflow-x-auto pb-1"></div>
       </div>
 
+      <!-- Staff Photo Metadata & Image Replacement Bar (Visible ONLY when Edit Mode is ON) -->
+      <div id="shop-photo-meta-editor" class="mb-4 hidden border border-studio-charcoal bg-studio-white p-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-studio-line pb-2.5">
+          <p class="text-xs font-semibold text-studio-charcoal">
+            📷 현재 현장 사진 정보 · 이미지 교체 (직원 전용)
+          </p>
+          <div class="flex flex-wrap items-center gap-2">
+            <label class="cursor-pointer border border-studio-charcoal bg-studio-ivory px-2.5 py-1 text-[11px] font-semibold text-studio-charcoal hover:bg-studio-charcoal hover:text-studio-white transition-colors">
+              이 사진 파일 교체 (핀 유지)
+              <input type="file" id="input-replace-current-photo" accept="image/*" class="hidden" />
+            </label>
+            <select
+              id="select-replace-woojin-photo"
+              class="max-w-[200px] border border-studio-line bg-studio-white px-2 py-1 text-[11px] text-studio-charcoal focus:border-studio-charcoal focus:outline-none"
+            >
+              <option value="">우진 51현장 사진으로 교체...</option>
+            </select>
+            <button
+              type="button"
+              id="btn-delete-current-photo"
+              class="cursor-pointer border border-red-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-red-700 hover:bg-red-50"
+            >
+              이 사진 삭제
+            </button>
+          </div>
+        </div>
+        <div class="mt-3 grid gap-2.5 sm:grid-cols-12">
+          <div class="sm:col-span-6">
+            <label for="edit-photo-title" class="block text-[10px] font-semibold text-studio-muted uppercase">현장 사진 제목</label>
+            <input
+              id="edit-photo-title"
+              type="text"
+              class="mt-1 w-full border border-studio-line bg-studio-ivory px-2.5 py-1.5 text-xs text-studio-charcoal focus:border-studio-charcoal focus:bg-studio-white focus:outline-none"
+            />
+          </div>
+          <div class="sm:col-span-3">
+            <label for="edit-photo-location" class="block text-[10px] font-semibold text-studio-muted uppercase">지역</label>
+            <input
+              id="edit-photo-location"
+              type="text"
+              placeholder="예: 부산 해운대구"
+              class="mt-1 w-full border border-studio-line bg-studio-ivory px-2.5 py-1.5 text-xs text-studio-charcoal focus:border-studio-charcoal focus:bg-studio-white focus:outline-none"
+            />
+          </div>
+          <div class="sm:col-span-3">
+            <label for="edit-photo-area" class="block text-[10px] font-semibold text-studio-muted uppercase">평형</label>
+            <input
+              id="edit-photo-area"
+              type="text"
+              placeholder="예: 34평"
+              class="mt-1 w-full border border-studio-line bg-studio-ivory px-2.5 py-1.5 text-xs text-studio-charcoal focus:border-studio-charcoal focus:bg-studio-white focus:outline-none"
+            />
+          </div>
+        </div>
+      </div>
+
       <!-- Main Split: Interactive Hotspot Photo (Left) + Tagged Material List (Right) -->
       <div class="grid gap-5 lg:grid-cols-12 lg:items-start">
         <div class="lg:col-span-8">
-          <div class="border border-studio-charcoal/25 bg-studio-white p-3 sm:p-4">
+          <div class="border border-studio-charcoal/25 bg-studio-white p-3.5 sm:p-4 shadow-sm">
             <div class="mb-2.5 flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <h3 id="shop-photo-title" class="text-sm font-semibold text-studio-charcoal"></h3>
+              <div class="min-w-0">
+                <h3 id="shop-photo-title" class="truncate text-sm font-semibold text-studio-charcoal"></h3>
                 <p id="shop-photo-meta" class="text-[11px] text-studio-muted"></p>
               </div>
               <span
@@ -513,39 +584,42 @@ const initialBootData = {
               </span>
             </div>
 
-            <!-- Hotspot Canvas -->
+            <!-- Hotspot Canvas (Supports Drag & Drop Pin Positioning in Edit Mode) -->
             <div
               id="shop-photo-canvas"
-              class="relative aspect-[16/10] w-full overflow-hidden border border-studio-line bg-studio-ivory select-none"
+              class="relative aspect-[16/10] w-full overflow-hidden border border-studio-line bg-studio-ivory select-none touch-none"
             >
               <img
                 id="shop-photo-main-img"
                 src={SEED_PHOTO_TAGS[0]?.imageUrl || '/images/projects/busan-bukgu-hwamyeong-kolon-45py/cover.webp'}
                 alt="우진 시공 현장 사진"
-                class="h-full w-full object-cover"
+                draggable="false"
+                class="pointer-events-none h-full w-full object-cover"
               />
+              <div id="shop-photo-drag-coords" class="pointer-events-none absolute top-2.5 left-2.5 z-30 hidden bg-studio-charcoal/90 px-2.5 py-1 font-mono text-[11px] font-semibold text-white"></div>
               <div id="shop-photo-pins-layer" class="absolute inset-0"></div>
-              <div id="shop-photo-popover" class="pointer-events-auto absolute z-30 hidden w-64 border border-studio-charcoal bg-studio-white p-3 shadow-lg"></div>
+              <div id="shop-photo-popover" class="pointer-events-auto absolute z-30 hidden w-68 border border-studio-charcoal bg-studio-white p-3.5 shadow-xl"></div>
             </div>
 
-            <!-- Inline Pin Creator Panel (shown in Staff Edit Mode when clicking the photo) -->
-            <div id="shop-pin-editor-box" class="mt-3 hidden border border-studio-charcoal bg-studio-ivory p-4">
+            <!-- Inline Pin Creator & Editor Panel (Create NEW or EDIT EXISTING pin + Fine X/Y control) -->
+            <div id="shop-pin-editor-box" class="mt-3 hidden border-2 border-studio-charcoal bg-studio-ivory p-4">
               <div class="flex items-center justify-between border-b border-studio-line pb-2">
                 <p class="text-xs font-semibold text-studio-charcoal">
-                  새 자재 핀 등록 <span id="shop-pin-coords-label" class="ml-1 font-mono text-[11px] text-studio-muted"></span>
+                  <span id="shop-pin-editor-heading">새 자재 핀 등록</span>
+                  <span id="shop-pin-coords-label" class="ml-1.5 font-mono text-[11px] text-studio-muted"></span>
                 </p>
-                <button type="button" id="btn-cancel-pin-edit" class="text-xs text-studio-muted hover:text-studio-charcoal">취소 ✕</button>
+                <button type="button" id="btn-cancel-pin-edit" class="cursor-pointer text-xs text-studio-muted hover:text-studio-charcoal">닫기 ✕</button>
               </div>
-              <div class="mt-3 grid gap-2.5 sm:grid-cols-3">
+              <div class="mt-3 grid gap-2.5 sm:grid-cols-6">
                 <input
                   id="pin-search-material"
                   type="search"
-                  placeholder="자재명·브랜드 검색 (예: 디아망, 건메탈)"
-                  class="border border-studio-line bg-studio-white px-2.5 py-1.5 text-xs text-studio-charcoal focus:border-studio-charcoal focus:outline-none sm:col-span-2"
+                  placeholder="자재명·브랜드 검색 (예: 디아망, 건메탈, 마그네틱)"
+                  class="border border-studio-line bg-studio-white px-2.5 py-1.5 text-xs text-studio-charcoal focus:border-studio-charcoal focus:outline-none sm:col-span-4"
                 />
                 <select
                   id="pin-space-select"
-                  class="border border-studio-line bg-studio-white px-2.5 py-1.5 text-xs font-medium text-studio-charcoal focus:border-studio-charcoal focus:outline-none"
+                  class="border border-studio-line bg-studio-white px-2.5 py-1.5 text-xs font-medium text-studio-charcoal focus:border-studio-charcoal focus:outline-none sm:col-span-2"
                 >
                   {PROPOSAL_SPACE_LIST.map((sp) => (
                     <option value={sp}>{sp}</option>
@@ -553,21 +627,40 @@ const initialBootData = {
                 </select>
                 <select
                   id="pin-item-select"
-                  class="border border-studio-charcoal bg-studio-white px-2.5 py-1.5 text-xs font-medium text-studio-charcoal focus:outline-none sm:col-span-3"
+                  class="border border-studio-charcoal bg-studio-white px-2.5 py-1.5 text-xs font-medium text-studio-charcoal focus:outline-none sm:col-span-6"
                 ></select>
                 <input
                   id="pin-label-note"
                   type="text"
                   placeholder="현장 적용 메모 (예: 천장 매립 3000K 라인조명)"
-                  class="border border-studio-line bg-studio-white px-2.5 py-1.5 text-xs text-studio-charcoal focus:border-studio-charcoal focus:outline-none sm:col-span-2"
+                  class="border border-studio-line bg-studio-white px-2.5 py-1.5 text-xs text-studio-charcoal focus:border-studio-charcoal focus:outline-none sm:col-span-4"
                 />
-                <button
-                  type="button"
-                  id="btn-save-new-pin"
-                  class="cursor-pointer border border-studio-charcoal bg-studio-charcoal px-3 py-1.5 text-xs font-semibold text-studio-white hover:bg-studio-white hover:text-studio-charcoal"
-                >
-                  + 이 위치에 핀 저장
-                </button>
+                <div class="flex items-center gap-1.5 sm:col-span-2">
+                  <label class="flex flex-1 items-center gap-1 border border-studio-line bg-studio-white px-2 py-1 text-[10px] text-studio-muted">
+                    <span>X%</span>
+                    <input id="pin-coord-x" type="number" min="3" max="97" step="0.5" class="w-full font-mono text-xs font-semibold text-studio-charcoal focus:outline-none" />
+                  </label>
+                  <label class="flex flex-1 items-center gap-1 border border-studio-line bg-studio-white px-2 py-1 text-[10px] text-studio-muted">
+                    <span>Y%</span>
+                    <input id="pin-coord-y" type="number" min="3" max="97" step="0.5" class="w-full font-mono text-xs font-semibold text-studio-charcoal focus:outline-none" />
+                  </label>
+                </div>
+                <div class="flex flex-wrap items-center justify-end gap-2 sm:col-span-6">
+                  <button
+                    type="button"
+                    id="btn-delete-editing-pin"
+                    class="hidden cursor-pointer border border-red-300 bg-white px-3 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-50"
+                  >
+                    이 핀 삭제
+                  </button>
+                  <button
+                    type="button"
+                    id="btn-save-new-pin"
+                    class="cursor-pointer border border-studio-charcoal bg-studio-charcoal px-4 py-1.5 text-xs font-semibold text-studio-white hover:bg-studio-white hover:text-studio-charcoal"
+                  >
+                    + 핀 저장
+                  </button>
+                </div>
               </div>
             </div>
           </div>
@@ -575,7 +668,7 @@ const initialBootData = {
 
         <!-- Right: Used Materials List (One-click Add to Proposal) -->
         <aside class="lg:col-span-4">
-          <div class="sticky top-24 border border-studio-charcoal bg-studio-white p-4">
+          <div class="sticky top-24 border border-studio-charcoal bg-studio-white p-4 shadow-sm">
             <div class="flex items-center justify-between border-b border-studio-line pb-2.5">
               <div>
                 <p class="text-[10px] font-semibold tracking-[0.14em] text-studio-muted uppercase">USED IN THIS PHOTO</p>
@@ -586,12 +679,12 @@ const initialBootData = {
               <button
                 type="button"
                 id="btn-add-all-photo-items"
-                class="cursor-pointer border border-studio-charcoal bg-studio-charcoal px-2.5 py-1.5 text-[11px] font-semibold text-studio-white hover:bg-studio-white hover:text-studio-charcoal"
+                class="cursor-pointer border border-studio-charcoal bg-studio-charcoal px-3 py-1.5 text-[11px] font-semibold text-studio-white hover:bg-studio-white hover:text-studio-charcoal"
               >
                 전체 담기
               </button>
             </div>
-            <div id="shop-photo-used-list" class="mt-3 max-h-[520px] space-y-2.5 overflow-y-auto pr-1"></div>
+            <div id="shop-photo-used-list" class="mt-3 max-h-[540px] space-y-2.5 overflow-y-auto pr-1"></div>
           </div>
         </aside>
       </div>
@@ -1058,7 +1151,15 @@ const initialBootData = {
       let activePhotoSlug: string = taggedPhotos[0]?.slug || '';
       let photoEditMode = false;
       let activePinId: string | null = null;
+      let editingPinId: string | null = null;
       let pendingPinCoords: { xPct: number; yPct: number } | null = null;
+      let draggingPinState: {
+        pinId: string;
+        startX: number;
+        startY: number;
+        moved: boolean;
+      } | null = null;
+      let suppressNextCanvasClick = false;
 
       function persistTaggedPhotos(): void {
         try {
@@ -1084,6 +1185,12 @@ const initialBootData = {
         } catch (_) {}
         const badge = document.getElementById('projects-count-badge');
         if (badge) badge.textContent = String(projects.length);
+        const headerLbl = document.getElementById('header-active-project-label');
+        if (headerLbl) {
+          const p = getActiveProject();
+          const cnt = p.spaces.reduce((acc, s) => acc + s.itemIds.length, 0);
+          headerLbl.textContent = `${p.clientName || '상담 고객님'} · ${p.area || '평형 미입력'} · ${cnt}건`;
+        }
       }
 
       function persistFavorites(): void {
@@ -1208,8 +1315,10 @@ const initialBootData = {
           btn.setAttribute('aria-selected', active ? 'true' : 'false');
           btn.classList.toggle('bg-studio-charcoal', active);
           btn.classList.toggle('text-studio-white', active);
+          btn.classList.toggle('border-b-studio-charcoal', active);
           btn.classList.toggle('bg-studio-white', !active);
           btn.classList.toggle('text-studio-charcoal', !active);
+          btn.classList.toggle('border-b-studio-line', !active);
           btn.classList.toggle('hover:bg-studio-ivory', !active);
         };
 
@@ -1263,18 +1372,69 @@ const initialBootData = {
         }
       }
 
+      function openPinEditorForExisting(pin: PhotoTagPin, pinIndex: number): void {
+        editingPinId = pin.id;
+        pendingPinCoords = { xPct: pin.xPct, yPct: pin.yPct };
+        const headingEl = document.getElementById('shop-pin-editor-heading');
+        if (headingEl) headingEl.textContent = `기존 자재 핀 #${pinIndex + 1} 수정`;
+        const coordsEl = document.getElementById('shop-pin-coords-label');
+        if (coordsEl) coordsEl.textContent = `(X ${pin.xPct}% · Y ${pin.yPct}%)`;
+        const srch = document.getElementById('pin-search-material') as HTMLInputElement | null;
+        if (srch) srch.value = '';
+        populatePinMaterialSelect('');
+        const itemSel = document.getElementById('pin-item-select') as HTMLSelectElement | null;
+        if (itemSel) itemSel.value = pin.itemId;
+        const spaceSel = document.getElementById('pin-space-select') as HTMLSelectElement | null;
+        if (spaceSel) spaceSel.value = pin.spaceName;
+        const noteIn = document.getElementById('pin-label-note') as HTMLInputElement | null;
+        if (noteIn) noteIn.value = pin.labelNote || '';
+        const xIn = document.getElementById('pin-coord-x') as HTMLInputElement | null;
+        const yIn = document.getElementById('pin-coord-y') as HTMLInputElement | null;
+        if (xIn) xIn.value = String(pin.xPct);
+        if (yIn) yIn.value = String(pin.yPct);
+        const saveBtn = document.getElementById('btn-save-new-pin');
+        if (saveBtn) saveBtn.textContent = '✓ 핀 수정 반영';
+        document.getElementById('btn-delete-editing-pin')?.classList.remove('hidden');
+        document.getElementById('shop-pin-editor-box')?.classList.remove('hidden');
+      }
+
+      function openPinEditorForNew(xPct: number, yPct: number): void {
+        editingPinId = null;
+        pendingPinCoords = { xPct, yPct };
+        const headingEl = document.getElementById('shop-pin-editor-heading');
+        if (headingEl) headingEl.textContent = '새 자재 핀 등록';
+        const coordsEl = document.getElementById('shop-pin-coords-label');
+        if (coordsEl) coordsEl.textContent = `(X ${xPct}% · Y ${yPct}%)`;
+        const srch = document.getElementById('pin-search-material') as HTMLInputElement | null;
+        if (srch) srch.value = '';
+        populatePinMaterialSelect('');
+        const noteIn = document.getElementById('pin-label-note') as HTMLInputElement | null;
+        if (noteIn) noteIn.value = '';
+        const xIn = document.getElementById('pin-coord-x') as HTMLInputElement | null;
+        const yIn = document.getElementById('pin-coord-y') as HTMLInputElement | null;
+        if (xIn) xIn.value = String(xPct);
+        if (yIn) yIn.value = String(yPct);
+        const saveBtn = document.getElementById('btn-save-new-pin');
+        if (saveBtn) saveBtn.textContent = '+ 이 위치에 핀 저장';
+        document.getElementById('btn-delete-editing-pin')?.classList.add('hidden');
+        document.getElementById('shop-pin-editor-box')?.classList.remove('hidden');
+      }
+
       function renderShopPhotoView(): void {
-        // Populate Woojin 51 projects dropdown once
+        // Populate Woojin 51 projects dropdowns once
         const addSel = document.getElementById('select-add-woojin-photo') as HTMLSelectElement | null;
+        const repSel = document.getElementById('select-replace-woojin-photo') as HTMLSelectElement | null;
+        const woojinOptsHtml = BOOT.woojinPhotos
+          .map(
+            (w) =>
+              `<option value="${escapeHtml(w.slug)}">${escapeHtml(w.location)} · ${escapeHtml(w.area)} — ${escapeHtml(w.title.slice(0, 32))}</option>`
+          )
+          .join('');
         if (addSel && addSel.options.length <= 1) {
-          addSel.innerHTML =
-            '<option value="">+ 우진 51개 현장 사진 중 새로 불러와 태깅...</option>' +
-            BOOT.woojinPhotos
-              .map(
-                (w) =>
-                  `<option value="${escapeHtml(w.slug)}">${escapeHtml(w.location)} · ${escapeHtml(w.area)} — ${escapeHtml(w.title.slice(0, 32))}</option>`
-              )
-              .join('');
+          addSel.innerHTML = '<option value="">+ 우진 51개 현장 사진 중 새로 불러와 태깅...</option>' + woojinOptsHtml;
+        }
+        if (repSel && repSel.options.length <= 1) {
+          repSel.innerHTML = '<option value="">우진 51현장 사진으로 교체...</option>' + woojinOptsHtml;
         }
 
         const photo = getActiveTaggedPhoto();
@@ -1284,7 +1444,7 @@ const initialBootData = {
             .map((tp) => {
               const isAct = tp.slug === photo?.slug;
               return `<button type="button" data-shop-photo-slug="${escapeHtml(tp.slug)}" class="group relative shrink-0 w-36 cursor-pointer border text-left transition-colors ${
-                isAct ? 'border-studio-charcoal bg-studio-ivory' : 'border-studio-line bg-studio-white hover:border-studio-charcoal'
+                isAct ? 'border-studio-charcoal bg-studio-ivory ring-1 ring-studio-charcoal' : 'border-studio-line bg-studio-white hover:border-studio-charcoal'
               }">
                 <div class="relative aspect-[16/10] w-full overflow-hidden bg-studio-ivory">
                   <img src="${escapeHtml(tp.imageUrl)}" alt="${escapeHtml(tp.title)}" class="h-full w-full object-cover" />
@@ -1296,7 +1456,19 @@ const initialBootData = {
             .join('');
         }
 
+        const metaEditor = document.getElementById('shop-photo-meta-editor');
+        if (metaEditor) {
+          metaEditor.classList.toggle('hidden', !photoEditMode || !photo);
+        }
+
         if (!photo) return;
+        const editTitle = document.getElementById('edit-photo-title') as HTMLInputElement | null;
+        const editLoc = document.getElementById('edit-photo-location') as HTMLInputElement | null;
+        const editArea = document.getElementById('edit-photo-area') as HTMLInputElement | null;
+        if (editTitle && document.activeElement !== editTitle) editTitle.value = photo.title || '';
+        if (editLoc && document.activeElement !== editLoc) editLoc.value = photo.location || '';
+        if (editArea && document.activeElement !== editArea) editArea.value = photo.area || '';
+
         const titleEl = document.getElementById('shop-photo-title');
         const metaEl = document.getElementById('shop-photo-meta');
         const imgEl = document.getElementById('shop-photo-main-img') as HTMLImageElement | null;
@@ -1313,7 +1485,7 @@ const initialBootData = {
         if (countEl) countEl.textContent = String(photo.pins.length);
         if (hintEl) {
           hintEl.textContent = photoEditMode
-            ? '편집 모드: 사진의 자재 위치를 클릭하면 새 핀(+)이 생성됩니다'
+            ? '편집 모드: 핀 드래그=위치 이동 · 핀 클릭=수정 · 빈 곳 클릭=새 핀 추가'
             : '핀(+)을 클릭해 자재 스펙 확인 · 바로 제안서에 담기';
           hintEl.classList.toggle('border-studio-charcoal', photoEditMode);
           hintEl.classList.toggle('bg-studio-charcoal', photoEditMode);
@@ -1323,7 +1495,7 @@ const initialBootData = {
           hintEl.classList.toggle('text-studio-charcoal', !photoEditMode);
         }
         if (editBtn) {
-          editBtn.textContent = photoEditMode ? '✎ 직원 태그 편집 ON (클릭해 핀 추가)' : '✎ 직원 태그 편집 OFF';
+          editBtn.textContent = photoEditMode ? '✎ 직원 태그 편집 ON (드래그·클릭 수정)' : '✎ 직원 태그 편집 OFF';
           editBtn.classList.toggle('bg-studio-charcoal', photoEditMode);
           editBtn.classList.toggle('text-studio-white', photoEditMode);
           editBtn.classList.toggle('bg-studio-white', !photoEditMode);
@@ -1340,26 +1512,31 @@ const initialBootData = {
 
         if (pinsLayer) {
           const pinButtons = photo.pins
-            .map((pin) => {
-              const isSel = pin.id === activePinId;
-              return `<button type="button" data-pin-id="${escapeHtml(pin.id)}" style="left:${pin.xPct}%; top:${pin.yPct}%;" class="absolute -translate-x-1/2 -translate-y-1/2 flex h-7 w-7 cursor-pointer items-center justify-center rounded-full border-2 border-white text-sm font-bold shadow-md transition-transform hover:scale-110 ${
-                isSel ? 'bg-studio-charcoal text-white scale-110 z-20' : 'bg-black/75 text-white z-10'
-              }" aria-label="${escapeHtml(pin.labelNote || '자재 핀')}">+</button>`;
+            .map((pin, idx) => {
+              const isSel = pin.id === activePinId || pin.id === editingPinId;
+              const badgeContent = photoEditMode ? String(idx + 1) : '+';
+              return `<button type="button" data-pin-id="${escapeHtml(pin.id)}" style="left:${pin.xPct}%; top:${pin.yPct}%;" class="absolute -translate-x-1/2 -translate-y-1/2 flex h-7 w-7 items-center justify-center rounded-full border-2 border-white text-xs font-bold shadow-md transition-transform ${
+                photoEditMode ? 'cursor-grab active:cursor-grabbing' : 'cursor-pointer hover:scale-110'
+              } ${
+                isSel ? 'bg-studio-charcoal text-white scale-115 ring-2 ring-studio-charcoal/40 z-20' : 'bg-black/80 text-white z-10'
+              }" aria-label="${escapeHtml(pin.labelNote || '자재 핀')}">${badgeContent}</button>`;
             })
             .join('');
-          const pendingHtml = pendingPinCoords
-            ? `<div style="left:${pendingPinCoords.xPct}%; top:${pendingPinCoords.yPct}%;" class="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 flex h-8 w-8 items-center justify-center rounded-full border-2 border-studio-charcoal bg-white text-sm font-bold text-studio-charcoal shadow-lg animate-pulse">●</div>`
-            : '';
+          const pendingHtml =
+            pendingPinCoords && !editingPinId
+              ? `<div style="left:${pendingPinCoords.xPct}%; top:${pendingPinCoords.yPct}%;" class="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 flex h-8 w-8 items-center justify-center rounded-full border-2 border-studio-charcoal bg-white text-sm font-bold text-studio-charcoal shadow-lg animate-pulse">●</div>`
+              : '';
           pinsLayer.innerHTML = pinButtons + pendingHtml;
         }
 
         // Popover for selected pin
         if (popEl) {
-          const selPin = photo.pins.find((p) => p.id === activePinId);
+          const selPinIdx = photo.pins.findIndex((p) => p.id === activePinId);
+          const selPin = selPinIdx >= 0 ? photo.pins[selPinIdx] : undefined;
           const selItem = selPin ? findItemById(selPin.itemId) : undefined;
-          if (selPin && selItem) {
-            const leftPos = selPin.xPct > 62 ? Math.max(4, selPin.xPct - 36) : Math.min(62, selPin.xPct + 4);
-            const topPos = selPin.yPct > 65 ? Math.max(4, selPin.yPct - 38) : Math.min(58, selPin.yPct + 4);
+          if (selPin && selItem && !draggingPinState) {
+            const leftPos = selPin.xPct > 58 ? Math.max(3, selPin.xPct - 38) : Math.min(58, selPin.xPct + 4);
+            const topPos = selPin.yPct > 62 ? Math.max(3, selPin.yPct - 38) : Math.min(56, selPin.yPct + 4);
             popEl.style.left = `${leftPos}%`;
             popEl.style.top = `${topPos}%`;
             popEl.classList.remove('hidden');
@@ -1373,7 +1550,7 @@ const initialBootData = {
                     <p class="line-clamp-2 text-[10px] text-studio-muted">${escapeHtml(selPin.labelNote || selItem.name)}</p>
                   </div>
                 </div>
-                <button type="button" data-close-popover class="text-xs text-studio-muted hover:text-studio-charcoal">✕</button>
+                <button type="button" data-close-popover class="cursor-pointer text-xs text-studio-muted hover:text-studio-charcoal">✕</button>
               </div>
               <div class="mt-2.5 flex gap-1.5">
                 <button type="button" data-pin-add-item="${escapeHtml(selItem.id)}" data-pin-add-space="${escapeHtml(selPin.spaceName)}" class="flex-1 cursor-pointer border border-studio-charcoal bg-studio-charcoal py-1.5 text-[11px] font-semibold text-white hover:bg-white hover:text-studio-charcoal">
@@ -1381,7 +1558,8 @@ const initialBootData = {
                 </button>
                 ${
                   photoEditMode
-                    ? `<button type="button" data-delete-pin="${escapeHtml(selPin.id)}" class="cursor-pointer border border-red-300 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-red-700 hover:bg-red-50">삭제</button>`
+                    ? `<button type="button" data-edit-pin="${escapeHtml(selPin.id)}" class="cursor-pointer border border-studio-charcoal bg-white px-2.5 py-1.5 text-[11px] font-semibold text-studio-charcoal hover:bg-studio-ivory">수정</button>
+                       <button type="button" data-delete-pin="${escapeHtml(selPin.id)}" class="cursor-pointer border border-red-300 bg-white px-2 py-1.5 text-[11px] font-semibold text-red-700 hover:bg-red-50">삭제</button>`
                     : ''
                 }
               </div>`;
@@ -1401,22 +1579,28 @@ const initialBootData = {
               .map((pin, idx) => {
                 const it = findItemById(pin.itemId);
                 if (!it) return '';
-                const isSel = pin.id === activePinId;
+                const isSel = pin.id === activePinId || pin.id === editingPinId;
                 return `<div class="border p-2.5 transition-colors ${
-                  isSel ? 'border-studio-charcoal bg-studio-ivory' : 'border-studio-line bg-studio-white'
+                  isSel ? 'border-studio-charcoal bg-studio-ivory' : 'border-studio-line bg-studio-white hover:border-studio-charcoal/60'
                 }">
                   <div class="flex items-start gap-2.5">
-                    <button type="button" data-pin-id="${escapeHtml(pin.id)}" class="h-14 w-14 shrink-0 cursor-pointer">${renderSwatchHtml(it, 'h-14 w-14')}</button>
+                    <button type="button" data-pin-id="${escapeHtml(pin.id)}" class="relative h-14 w-14 shrink-0 cursor-pointer">
+                      ${renderSwatchHtml(it, 'h-14 w-14')}
+                      <span class="absolute top-0.5 left-0.5 flex h-4 w-4 items-center justify-center bg-studio-charcoal text-[9px] font-bold text-white">${idx + 1}</span>
+                    </button>
                     <div class="min-w-0 flex-1">
                       <div class="flex items-center justify-between gap-1">
-                        <span class="text-[10px] font-semibold text-studio-muted">#${idx + 1} · ${escapeHtml(pin.spaceName)} · ${escapeHtml(it.brand)}</span>
+                        <span class="truncate text-[10px] font-semibold text-studio-muted">${escapeHtml(pin.spaceName)} · ${escapeHtml(it.brand)}</span>
                         ${
                           photoEditMode
-                            ? `<button type="button" data-delete-pin="${escapeHtml(pin.id)}" class="text-[10px] text-red-600 hover:underline">삭제</button>`
+                            ? `<div class="flex shrink-0 items-center gap-1.5">
+                                 <button type="button" data-edit-pin="${escapeHtml(pin.id)}" class="cursor-pointer text-[10px] font-semibold text-studio-charcoal underline">수정</button>
+                                 <button type="button" data-delete-pin="${escapeHtml(pin.id)}" class="cursor-pointer text-[10px] text-red-600 hover:underline">삭제</button>
+                               </div>`
                             : ''
                         }
                       </div>
-                      <button type="button" data-pin-id="${escapeHtml(pin.id)}" class="block w-full truncate text-left text-xs font-semibold text-studio-charcoal hover:underline">${escapeHtml(it.modelCode)} — ${escapeHtml(it.name)}</button>
+                      <button type="button" data-pin-id="${escapeHtml(pin.id)}" class="block w-full cursor-pointer truncate text-left text-xs font-semibold text-studio-charcoal hover:underline">${escapeHtml(it.modelCode)} — ${escapeHtml(it.name)}</button>
                       <p class="mt-0.5 truncate text-[10px] text-studio-muted">${escapeHtml(pin.labelNote || it.spec)}</p>
                       <button type="button" data-pin-add-item="${escapeHtml(it.id)}" data-pin-add-space="${escapeHtml(pin.spaceName)}" class="mt-1.5 cursor-pointer border border-studio-charcoal bg-studio-white px-2.5 py-1 text-[10px] font-semibold text-studio-charcoal hover:bg-studio-charcoal hover:text-studio-white">
                         + 제안서에 담기
@@ -1510,10 +1694,10 @@ const initialBootData = {
               .map((item) => {
                 const isFav = favorites.has(item.id);
                 const isAdded = targetIds.has(item.id);
-                return `<article class="flex flex-col justify-between border border-studio-line bg-studio-white p-3.5 transition-colors hover:border-studio-charcoal">
+                return `<article class="group flex flex-col justify-between border border-studio-line bg-studio-white p-3.5 transition-all hover:border-studio-charcoal hover:shadow-sm">
                   <div>
-                    <div class="relative">
-                      ${renderSwatchHtml(item, 'h-32 w-full')}
+                    <div class="relative overflow-hidden">
+                      ${renderSwatchHtml(item, 'aspect-[4/3] w-full transition-transform duration-300 group-hover:scale-[1.03]')}
                       <span class="absolute top-2 left-2 border border-studio-line bg-studio-white/95 px-2 py-0.5 text-[10px] font-semibold text-studio-charcoal">
                         ${escapeHtml(item.categoryLabel)}
                       </span>
@@ -1600,7 +1784,7 @@ const initialBootData = {
                   <span class="truncate text-studio-charcoal">
                     <span class="text-studio-muted">[${escapeHtml(it.categoryLabel)}]</span> ${escapeHtml(it.modelCode)}
                   </span>
-                  <button type="button" data-remove-space="${escapeHtml(sp.name)}" data-remove-id="${escapeHtml(id)}" class="shrink-0 text-studio-muted hover:text-red-600" aria-label="제거">✕</button>
+                  <button type="button" data-remove-space="${escapeHtml(sp.name)}" data-remove-id="${escapeHtml(id)}" class="flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center text-xs text-studio-muted hover:bg-studio-ivory hover:text-red-600" aria-label="제거">✕</button>
                 </li>`;
               })
               .join('');
@@ -2084,12 +2268,82 @@ const initialBootData = {
       document.getElementById('btn-mode-proposal')?.addEventListener('click', () => setMode('proposal'));
       document.getElementById('btn-mode-shop-photo')?.addEventListener('click', () => setMode('shop-photo'));
 
-      // Today's House Photo Tagger Bindings
+      // Today's House Photo Tagger Bindings (Drag & Drop + Pin Edit + Photo Replace)
       document.getElementById('btn-toggle-tag-edit')?.addEventListener('click', () => {
         photoEditMode = !photoEditMode;
+        editingPinId = null;
         pendingPinCoords = null;
         document.getElementById('shop-pin-editor-box')?.classList.add('hidden');
         renderShopPhotoView();
+      });
+
+      // Staff photo metadata inline editing
+      (['edit-photo-title', 'edit-photo-location', 'edit-photo-area'] as const).forEach((id) => {
+        document.getElementById(id)?.addEventListener('input', (e) => {
+          const photo = getActiveTaggedPhoto();
+          if (!photo) return;
+          const val = (e.target as HTMLInputElement).value;
+          if (id === 'edit-photo-title') photo.title = val;
+          if (id === 'edit-photo-location') photo.location = val;
+          if (id === 'edit-photo-area') photo.area = val;
+          persistTaggedPhotos();
+          const titleEl = document.getElementById('shop-photo-title');
+          const metaEl = document.getElementById('shop-photo-meta');
+          if (titleEl) titleEl.textContent = photo.title;
+          if (metaEl) metaEl.textContent = `${photo.location} · ${photo.area} · 등록 자재 핀 ${photo.pins.length}개`;
+        });
+      });
+
+      // Replace current photo's image file while keeping all pins intact
+      document.getElementById('input-replace-current-photo')?.addEventListener('change', (e) => {
+        const file = (e.target as HTMLInputElement).files?.[0];
+        const photo = getActiveTaggedPhoto();
+        if (!file || !photo) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          photo.imageUrl = String(reader.result || photo.imageUrl);
+          persistTaggedPhotos();
+          renderShopPhotoView();
+          showToast('현재 현장 사진의 이미지가 교체되었습니다. (기존 핀 유지)');
+        };
+        reader.readAsDataURL(file);
+        (e.target as HTMLInputElement).value = '';
+      });
+
+      // Replace current photo's image with any of Woojin's 51 official site photos (pins kept)
+      document.getElementById('select-replace-woojin-photo')?.addEventListener('change', (e) => {
+        const slug = (e.target as HTMLSelectElement).value;
+        const photo = getActiveTaggedPhoto();
+        if (!slug || !photo) return;
+        const w = BOOT.woojinPhotos.find((x) => x.slug === slug);
+        if (w) {
+          photo.imageUrl = w.coverImage;
+          if (!photo.title || photo.title === '직접 업로드한 현장 사진') photo.title = w.title;
+          persistTaggedPhotos();
+          renderShopPhotoView();
+          showToast(`배경 사진이 '${w.location} ${w.area}' 현장으로 교체되었습니다.`);
+        }
+        (e.target as HTMLSelectElement).value = '';
+      });
+
+      // Delete current tagged photo entry
+      document.getElementById('btn-delete-current-photo')?.addEventListener('click', () => {
+        const photo = getActiveTaggedPhoto();
+        if (!photo) return;
+        if (taggedPhotos.length <= 1) {
+          showToast('최소 1개의 현장 사진은 유지되어야 합니다.');
+          return;
+        }
+        if (!window.confirm(`'${photo.title}' 사진과 등록된 핀 ${photo.pins.length}개를 목록에서 삭제할까요?`)) return;
+        taggedPhotos = taggedPhotos.filter((p) => p.slug !== photo.slug);
+        activePhotoSlug = taggedPhotos[0]?.slug || '';
+        activePinId = null;
+        editingPinId = null;
+        pendingPinCoords = null;
+        document.getElementById('shop-pin-editor-box')?.classList.add('hidden');
+        persistTaggedPhotos();
+        renderShopPhotoView();
+        showToast('선택한 현장 사진이 삭제되었습니다.');
       });
 
       document.getElementById('select-add-woojin-photo')?.addEventListener('change', (e) => {
@@ -2142,7 +2396,96 @@ const initialBootData = {
         reader.readAsDataURL(file);
       });
 
-      document.getElementById('shop-photo-canvas')?.addEventListener('click', (e) => {
+      // Drag & Drop Pin Positioning (Pointer Events: works on PC mouse & tablet/mobile touch)
+      const shopCanvasEl = document.getElementById('shop-photo-canvas');
+      shopCanvasEl?.addEventListener('pointerdown', (e) => {
+        if (!photoEditMode) return;
+        const pinBtn = (e.target as HTMLElement).closest('[data-pin-id]') as HTMLElement | null;
+        if (!pinBtn) return;
+        const pinId = pinBtn.getAttribute('data-pin-id') || '';
+        if (!pinId) return;
+        e.preventDefault();
+        draggingPinState = {
+          pinId,
+          startX: e.clientX,
+          startY: e.clientY,
+          moved: false,
+        };
+        try {
+          shopCanvasEl.setPointerCapture(e.pointerId);
+        } catch (_) {}
+      });
+
+      shopCanvasEl?.addEventListener('pointermove', (e) => {
+        if (!draggingPinState || !photoEditMode) return;
+        const dx = e.clientX - draggingPinState.startX;
+        const dy = e.clientY - draggingPinState.startY;
+        if (!draggingPinState.moved && Math.hypot(dx, dy) < 5) return;
+        draggingPinState.moved = true;
+
+        const rect = shopCanvasEl.getBoundingClientRect();
+        const xPct = Math.max(3, Math.min(97, Math.round(((e.clientX - rect.left) / rect.width) * 1000) / 10));
+        const yPct = Math.max(3, Math.min(97, Math.round(((e.clientY - rect.top) / rect.height) * 1000) / 10));
+
+        const photo = getActiveTaggedPhoto();
+        const pin = photo?.pins.find((p) => p.id === draggingPinState!.pinId);
+        if (pin) {
+          pin.xPct = xPct;
+          pin.yPct = yPct;
+          const pinDom = shopCanvasEl.querySelector(`[data-pin-id="${CSS.escape(pin.id)}"]`) as HTMLElement | null;
+          if (pinDom) {
+            pinDom.style.left = `${xPct}%`;
+            pinDom.style.top = `${yPct}%`;
+          }
+          const dragBadge = document.getElementById('shop-photo-drag-coords');
+          if (dragBadge) {
+            dragBadge.textContent = `위치 이동 중: X ${xPct}% · Y ${yPct}%`;
+            dragBadge.classList.remove('hidden');
+          }
+          if (editingPinId === pin.id) {
+            const xIn = document.getElementById('pin-coord-x') as HTMLInputElement | null;
+            const yIn = document.getElementById('pin-coord-y') as HTMLInputElement | null;
+            const coordsEl = document.getElementById('shop-pin-coords-label');
+            if (xIn) xIn.value = String(xPct);
+            if (yIn) yIn.value = String(yPct);
+            if (coordsEl) coordsEl.textContent = `(X ${xPct}% · Y ${yPct}%)`;
+          }
+        }
+      });
+
+      const finishPinDrag = (e: PointerEvent) => {
+        if (!draggingPinState) return;
+        const wasMoved = draggingPinState.moved;
+        const draggedId = draggingPinState.pinId;
+        draggingPinState = null;
+        try {
+          shopCanvasEl?.releasePointerCapture(e.pointerId);
+        } catch (_) {}
+        document.getElementById('shop-photo-drag-coords')?.classList.add('hidden');
+        if (wasMoved) {
+          suppressNextCanvasClick = true;
+          window.setTimeout(() => {
+            suppressNextCanvasClick = false;
+          }, 80);
+          persistTaggedPhotos();
+          renderShopPhotoView();
+          showToast('핀 위치가 이동·저장되었습니다.');
+        } else {
+          // Click on existing pin in Edit Mode -> open editor directly
+          const photo = getActiveTaggedPhoto();
+          const idx = photo ? photo.pins.findIndex((p) => p.id === draggedId) : -1;
+          if (photo && idx >= 0) {
+            activePinId = draggedId;
+            openPinEditorForExisting(photo.pins[idx], idx);
+            renderShopPhotoView();
+          }
+        }
+      };
+      shopCanvasEl?.addEventListener('pointerup', finishPinDrag);
+      shopCanvasEl?.addEventListener('pointercancel', finishPinDrag);
+
+      shopCanvasEl?.addEventListener('click', (e) => {
+        if (suppressNextCanvasClick) return;
         const target = e.target as HTMLElement;
         if (target.closest('[data-pin-id]') || target.closest('#shop-photo-popover')) return;
         if (!photoEditMode) {
@@ -2151,18 +2494,9 @@ const initialBootData = {
           return;
         }
         const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
-        const xPct = Math.round(((e.clientX - rect.left) / rect.width) * 1000) / 10;
-        const yPct = Math.round(((e.clientY - rect.top) / rect.height) * 1000) / 10;
-        pendingPinCoords = {
-          xPct: Math.max(3, Math.min(97, xPct)),
-          yPct: Math.max(3, Math.min(97, yPct)),
-        };
-        const coordsEl = document.getElementById('shop-pin-coords-label');
-        if (coordsEl) coordsEl.textContent = `(X ${pendingPinCoords.xPct}% · Y ${pendingPinCoords.yPct}%)`;
-        const srch = document.getElementById('pin-search-material') as HTMLInputElement | null;
-        if (srch) srch.value = '';
-        populatePinMaterialSelect('');
-        document.getElementById('shop-pin-editor-box')?.classList.remove('hidden');
+        const xPct = Math.max(3, Math.min(97, Math.round(((e.clientX - rect.left) / rect.width) * 1000) / 10));
+        const yPct = Math.max(3, Math.min(97, Math.round(((e.clientY - rect.top) / rect.height) * 1000) / 10));
+        openPinEditorForNew(xPct, yPct);
         renderShopPhotoView();
       });
 
@@ -2171,35 +2505,72 @@ const initialBootData = {
       });
 
       document.getElementById('btn-cancel-pin-edit')?.addEventListener('click', () => {
+        editingPinId = null;
         pendingPinCoords = null;
         document.getElementById('shop-pin-editor-box')?.classList.add('hidden');
         renderShopPhotoView();
       });
 
-      document.getElementById('btn-save-new-pin')?.addEventListener('click', () => {
+      document.getElementById('btn-delete-editing-pin')?.addEventListener('click', () => {
         const photo = getActiveTaggedPhoto();
-        if (!photo || !pendingPinCoords) return;
-        const itemId = (document.getElementById('pin-item-select') as HTMLSelectElement | null)?.value || '';
-        const spaceName = (document.getElementById('pin-space-select') as HTMLSelectElement | null)?.value || '거실';
-        const labelNote = (document.getElementById('pin-label-note') as HTMLInputElement | null)?.value.trim() || '';
-        if (!itemId) return;
-        const newPin: PhotoTagPin = {
-          id: `pin-${Date.now()}`,
-          xPct: pendingPinCoords.xPct,
-          yPct: pendingPinCoords.yPct,
-          itemId,
-          spaceName,
-          labelNote,
-        };
-        photo.pins.push(newPin);
-        activePinId = newPin.id;
+        if (!photo || !editingPinId) return;
+        photo.pins = photo.pins.filter((p) => p.id !== editingPinId);
+        if (activePinId === editingPinId) activePinId = null;
+        editingPinId = null;
         pendingPinCoords = null;
-        const noteInput = document.getElementById('pin-label-note') as HTMLInputElement | null;
-        if (noteInput) noteInput.value = '';
         document.getElementById('shop-pin-editor-box')?.classList.add('hidden');
         persistTaggedPhotos();
         renderShopPhotoView();
-        showToast('자재 핀(+)이 사진에 저장되었습니다.');
+        showToast('자재 핀이 삭제되었습니다.');
+      });
+
+      document.getElementById('btn-save-new-pin')?.addEventListener('click', () => {
+        const photo = getActiveTaggedPhoto();
+        if (!photo) return;
+        const itemId = (document.getElementById('pin-item-select') as HTMLSelectElement | null)?.value || '';
+        const spaceName = (document.getElementById('pin-space-select') as HTMLSelectElement | null)?.value || '거실';
+        const labelNote = (document.getElementById('pin-label-note') as HTMLInputElement | null)?.value.trim() || '';
+        const xVal = Number((document.getElementById('pin-coord-x') as HTMLInputElement | null)?.value);
+        const yVal = Number((document.getElementById('pin-coord-y') as HTMLInputElement | null)?.value);
+        const xPct = Math.max(3, Math.min(97, Number.isFinite(xVal) ? xVal : pendingPinCoords?.xPct || 50));
+        const yPct = Math.max(3, Math.min(97, Number.isFinite(yVal) ? yVal : pendingPinCoords?.yPct || 50));
+        if (!itemId) return;
+
+        if (editingPinId) {
+          const targetPin = photo.pins.find((p) => p.id === editingPinId);
+          if (targetPin) {
+            targetPin.itemId = itemId;
+            targetPin.spaceName = spaceName;
+            targetPin.labelNote = labelNote;
+            targetPin.xPct = xPct;
+            targetPin.yPct = yPct;
+            activePinId = targetPin.id;
+          }
+          editingPinId = null;
+          pendingPinCoords = null;
+          document.getElementById('shop-pin-editor-box')?.classList.add('hidden');
+          persistTaggedPhotos();
+          renderShopPhotoView();
+          showToast('기존 자재 핀이 수정되었습니다.');
+        } else {
+          const newPin: PhotoTagPin = {
+            id: `pin-${Date.now()}`,
+            xPct,
+            yPct,
+            itemId,
+            spaceName,
+            labelNote,
+          };
+          photo.pins.push(newPin);
+          activePinId = newPin.id;
+          pendingPinCoords = null;
+          const noteInput = document.getElementById('pin-label-note') as HTMLInputElement | null;
+          if (noteInput) noteInput.value = '';
+          document.getElementById('shop-pin-editor-box')?.classList.add('hidden');
+          persistTaggedPhotos();
+          renderShopPhotoView();
+          showToast('새 자재 핀(+)이 사진에 저장되었습니다.');
+        }
       });
 
       document.getElementById('btn-add-all-photo-items')?.addEventListener('click', () => {
@@ -2284,6 +2655,18 @@ const initialBootData = {
           const itemId = addBtn.getAttribute('data-pin-add-item') || '';
           const spaceName = addBtn.getAttribute('data-pin-add-space') || '거실';
           if (itemId) addItemToProposalSpace(itemId, spaceName);
+          return;
+        }
+        const editPinBtn = t.closest('[data-edit-pin]') as HTMLElement | null;
+        if (editPinBtn) {
+          const pinId = editPinBtn.getAttribute('data-edit-pin') || '';
+          const photo = getActiveTaggedPhoto();
+          const idx = photo ? photo.pins.findIndex((p) => p.id === pinId) : -1;
+          if (photo && idx >= 0) {
+            activePinId = pinId;
+            openPinEditorForExisting(photo.pins[idx], idx);
+            renderShopPhotoView();
+          }
           return;
         }
         const delBtn = t.closest('[data-delete-pin]') as HTMLElement | null;
