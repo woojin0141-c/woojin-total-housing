@@ -13,7 +13,37 @@ import { buildSettingGalleryIndex } from '../lib/estimatorMaterials';
 
 const allProjects = await getCollection('projects');
 const catalogItems = getProposalCatalog();
-const woojinPhotos = buildSettingGalleryIndex(allProjects).slice(0, 51);
+const woojinPhotos = [
+  ...buildSettingGalleryIndex(allProjects).slice(0, 51),
+  {
+    slug: 'ref-bath-hotel-600-beige',
+    title: '[고해상도 레퍼런스] 600각 웜베이지 포세린 호텔식 욕실 (졸리컷 · 브론즈 파티션)',
+    category: '욕실 레퍼런스',
+    location: '호텔식 욕실',
+    area: '공용·안방욕실',
+    coverImage: '/images/materials/ref-renders/bath-hotel-600-beige.webp',
+    coverAlt: '600각 웜베이지 포세린 호텔식 욕실',
+    galleryImages: [],
+    materials: ['600각 포세린', '졸리컷', '브론즈 파티션'],
+    summary: '고해상도 호텔식 600각 포세린 욕실 레퍼런스',
+    order: 998,
+    searchText: '욕실 호텔 600각 포세린',
+  },
+  {
+    slug: 'ref-bath-dark-masonry-tub',
+    title: '[고해상도 레퍼런스] 다크 차콜 포세린 조적욕조 · 매립수전 하이엔드 욕실',
+    category: '욕실 레퍼런스',
+    location: '하이엔드 욕실',
+    area: '조적욕조·매립수전',
+    coverImage: '/images/materials/ref-renders/bath-dark-masonry-tub.webp',
+    coverAlt: '다크 차콜 포세린 조적욕조 매립수전 욕실',
+    galleryImages: [],
+    materials: ['이태리 포세린', '조적욕조', '매립수전'],
+    summary: '고해상도 다크 차콜 조적욕조 하이엔드 욕실 레퍼런스',
+    order: 999,
+    searchText: '욕실 조적욕조 매립수전 다크 포세린',
+  },
+];
 
 const baseUrl = company.siteUrl.replace(/\/+$/, '');
 const pageUrl = `${baseUrl}/proposal/`;
@@ -194,6 +224,19 @@ const initialBootData = {
               </div>
 
               <div class="flex flex-wrap items-center gap-2">
+                <!-- 방염 / 비방염 체크 선택박스 -->
+                <div class="flex items-center gap-2.5 border border-studio-line bg-studio-ivory px-2.5 py-1.5 text-xs">
+                  <label class="flex cursor-pointer items-center gap-1 font-semibold text-studio-charcoal">
+                    <input id="filter-flame-check" type="checkbox" checked class="h-3.5 w-3.5 accent-[#181818]" />
+                    <span>방염</span>
+                  </label>
+                  <span class="text-studio-line">|</span>
+                  <label class="flex cursor-pointer items-center gap-1 font-semibold text-studio-charcoal">
+                    <input id="filter-nonflame-check" type="checkbox" checked class="h-3.5 w-3.5 accent-[#181818]" />
+                    <span>비방염</span>
+                  </label>
+                </div>
+
                 <label class="flex items-center gap-1.5 text-xs text-studio-muted">
                   <span>담을 공간:</span>
                   <select
@@ -948,6 +991,7 @@ const initialBootData = {
       imageExists?: boolean;
       defaultSpaces: string[];
       showroomFloor: string;
+      flameType?: 'flame' | 'non-flame' | 'both' | 'na';
       note?: string;
     }
 
@@ -968,6 +1012,7 @@ const initialBootData = {
       updatedAt: string;
       spaces: SpaceEntry[];
       customItems: CatalogItem[];
+      itemFlameChoices?: Record<string, '방염' | '비방염'>;
     }
 
     interface PhotoTagPin {
@@ -1132,6 +1177,8 @@ const initialBootData = {
       let activeSubCategory = 'all';
       let searchQuery = '';
       let favoritesOnly = false;
+      let filterShowFlame = true;
+      let filterShowNonFlame = true;
       let targetSpace = BOOT.spaces[0] || '거실';
       let activeSlideIndex = 0;
 
@@ -1217,7 +1264,14 @@ const initialBootData = {
       }
 
       function findItemById(id: string): CatalogItem | undefined {
-        return getAllCatalogItems().find((it) => it.id === id);
+        const base = getAllCatalogItems().find((it) => it.id === id);
+        if (!base) return undefined;
+        const proj = getActiveProject();
+        const choice = proj.itemFlameChoices?.[id];
+        if (choice && base.flameType === 'both') {
+          return { ...base, modelCode: `${base.modelCode} [${choice}]` };
+        }
+        return base;
       }
 
       function renderSwatchHtml(item: CatalogItem, sizeClass = 'h-24 w-full'): string {
@@ -1667,11 +1721,21 @@ const initialBootData = {
             .join('');
         }
 
-        // Filter items
+        // Filter items (including 방염 / 비방염 checkboxes)
         const q = searchQuery.trim().toLowerCase();
         const visibleItems = catFiltered.filter((item) => {
           if (activeSubCategory !== 'all' && item.subCategory !== activeSubCategory) return false;
           if (favoritesOnly && !favorites.has(item.id)) return false;
+          if (!filterShowFlame || !filterShowNonFlame) {
+            const ft = item.flameType || 'na';
+            if (filterShowFlame && !filterShowNonFlame) {
+              if (ft !== 'flame' && ft !== 'both') return false;
+            } else if (!filterShowFlame && filterShowNonFlame) {
+              if (ft === 'flame') return false;
+            } else {
+              return false;
+            }
+          }
           if (q) {
             const hay = `${item.name} ${item.brand} ${item.modelCode} ${item.spec} ${item.categoryLabel} ${item.subCategory}`.toLowerCase();
             if (!hay.includes(q)) return false;
@@ -1694,6 +1758,23 @@ const initialBootData = {
               .map((item) => {
                 const isFav = favorites.has(item.id);
                 const isAdded = targetIds.has(item.id);
+                const currentChoice = proj.itemFlameChoices?.[item.id] || '비방염';
+                const flameSelectorHtml =
+                  item.flameType === 'both'
+                    ? `<div class="mt-2 flex items-center gap-2 border border-studio-line bg-studio-ivory/70 px-2 py-1 text-[11px]">
+                        <span class="text-[10px] font-semibold text-studio-muted">옵션:</span>
+                        <label class="flex cursor-pointer items-center gap-1 font-medium text-studio-charcoal">
+                          <input type="checkbox" data-flame-choice="${escapeHtml(item.id)}" data-flame-val="방염" ${currentChoice === '방염' ? 'checked' : ''} class="h-3 w-3 accent-[#181818]" />
+                          <span>방염</span>
+                        </label>
+                        <label class="flex cursor-pointer items-center gap-1 font-medium text-studio-charcoal">
+                          <input type="checkbox" data-flame-choice="${escapeHtml(item.id)}" data-flame-val="비방염" ${currentChoice === '비방염' ? 'checked' : ''} class="h-3 w-3 accent-[#181818]" />
+                          <span>비방염</span>
+                        </label>
+                      </div>`
+                    : item.flameType === 'flame'
+                      ? `<div class="mt-2 inline-flex items-center border border-studio-charcoal bg-studio-charcoal px-2 py-0.5 text-[10px] font-semibold text-studio-white">✓ 방염 · 준불연 전용</div>`
+                      : '';
                 return `<article class="group flex flex-col justify-between border border-studio-line bg-studio-white p-3.5 transition-all hover:border-studio-charcoal hover:shadow-sm">
                   <div>
                     <div class="relative overflow-hidden">
@@ -1709,6 +1790,7 @@ const initialBootData = {
                     <h3 class="mt-0.5 text-sm font-semibold tracking-[-0.01em] text-studio-charcoal">${escapeHtml(item.modelCode)}</h3>
                     <p class="mt-0.5 text-xs text-studio-charcoal/85">${escapeHtml(item.name)}</p>
                     <p class="mt-1 text-[11px] text-studio-muted">${escapeHtml(item.spec)}</p>
+                    ${flameSelectorHtml}
                   </div>
                   <div class="mt-3 flex items-center justify-between gap-2 border-t border-studio-line pt-2.5">
                     <button
@@ -2712,6 +2794,29 @@ const initialBootData = {
       document.getElementById('explore-search-input')?.addEventListener('input', (e) => {
         searchQuery = (e.target as HTMLInputElement).value;
         renderExplore();
+      });
+
+      document.getElementById('filter-flame-check')?.addEventListener('change', (e) => {
+        filterShowFlame = (e.target as HTMLInputElement).checked;
+        renderExplore();
+      });
+
+      document.getElementById('filter-nonflame-check')?.addEventListener('change', (e) => {
+        filterShowNonFlame = (e.target as HTMLInputElement).checked;
+        renderExplore();
+      });
+
+      document.getElementById('explore-catalog-grid')?.addEventListener('change', (e) => {
+        const t = e.target as HTMLInputElement;
+        if (!t.hasAttribute('data-flame-choice')) return;
+        const itemId = t.getAttribute('data-flame-choice') || '';
+        const val = (t.getAttribute('data-flame-val') || '비방염') as '방염' | '비방염';
+        const proj = getActiveProject();
+        if (!proj.itemFlameChoices) proj.itemFlameChoices = {};
+        proj.itemFlameChoices[itemId] = val;
+        persistProjects();
+        renderExplore();
+        showToast(`선택 옵션이 [${val}]으로 설정되었습니다.`);
       });
 
       // Client intake bindings
