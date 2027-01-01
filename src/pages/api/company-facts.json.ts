@@ -48,7 +48,7 @@ export const GET: APIRoute = async () => {
       serviceAreas: company.serviceAreas,
       credentials: company.credentials,
       dualInstagram: [
-        'https://www.instagram.com/woojin_totalhousing',
+        'https://www.instagram.com/dddd.toon',
         'https://www.instagram.com/insil_van',
       ],
       sameAs,
