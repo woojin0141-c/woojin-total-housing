@@ -2289,6 +2289,9 @@ const bootstrapPayload = {
           } catch {
             // sessionStorage 비허용 환경은 URL 파라미터로 폴백
           }
+          if (typeof (window as any).__woojinTrackLead === 'function') {
+            (window as any).__woojinTrackLead('estimator_handoff', 'custom001');
+          }
 
           const params = new URLSearchParams();
           params.set('scope', handoff.scope);

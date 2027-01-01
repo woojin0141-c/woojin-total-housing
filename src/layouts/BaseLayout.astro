@@ -497,9 +497,49 @@ const navItems = [
         if (/^\/(estimate|materials|riomont|guides|projects|proposal)/.test(metaPath)) {
           fbq('track', 'ViewContent', { content_category: metaPath.split('/')[1] || 'home', content_name: document.title });
         }
-        window.__woojinTrackLead = function(source) {
-          try { if (typeof fbq === 'function') fbq('track', 'Lead', { content_name: source || 'reservation' }); } catch (_) {}
-        };
+      </script>
+    )}
+
+    {/* Naver Ads Conversion Script (wcs.trans — wa 공통키 설정 시 자동 발화) */}
+    {!noindex && company.analytics?.naverWcsId && (
+      <>
+        <script is:inline src="//wcs.naver.net/wcslog.js"></script>
+        <script is:inline define:vars={{ naverWcsId: company.analytics.naverWcsId }}>
+          try {
+            if (!window.wcs_add) window.wcs_add = {};
+            window.wcs_add['wa'] = naverWcsId;
+            if (window.wcs) {
+              if (typeof window.wcs.inflow === 'function') window.wcs.inflow('woojin-total-housing.pages.dev');
+              if (typeof window.wcs_do === 'function') window.wcs_do();
+            }
+          } catch (_) {}
+        </script>
+      </>
+    )}
+
+    {/* Unified Conversion Event Dispatcher (Meta Pixel Lead + Naver wcs.trans + tel click) */}
+    {!noindex && (
+      <script is:inline>
+        (function () {
+          window.__woojinTrackLead = function (source, wcsType) {
+            try {
+              if (typeof window.fbq === 'function') {
+                window.fbq('track', 'Lead', { content_name: source || 'reservation' });
+              }
+            } catch (_) {}
+            try {
+              if (window.wcs && typeof window.wcs.trans === 'function' && window.wcs_add && window.wcs_add['wa']) {
+                window.wcs.trans({ type: wcsType || 'lead' });
+              }
+            } catch (_) {}
+          };
+          document.addEventListener('click', function (e) {
+            var a = e.target && e.target.closest ? e.target.closest('a[href^="tel:"]') : null;
+            if (a && typeof window.__woojinTrackLead === 'function') {
+              window.__woojinTrackLead('tel_click', 'custom002');
+            }
+          });
+        })();
       </script>
     )}
   </head>

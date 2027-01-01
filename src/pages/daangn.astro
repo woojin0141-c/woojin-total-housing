@@ -630,6 +630,9 @@ const daangnOfferSchema = {
           });
           const data = await res.json().catch(() => ({}));
           if (res.ok && data.ok) {
+            if (typeof window.__woojinTrackLead === 'function') {
+              window.__woojinTrackLead('daangn_reservation', 'lead');
+            }
             statusBox.className = 'rounded-lg border border-green-200 bg-green-50 p-4 text-sm font-medium text-green-800';
             statusBox.textContent = '무료 실측·쇼룸 상담 예약이 정상 접수되었습니다! 담당자가 영업시간 내 빠르게 연락드리겠습니다. (긴급 문의: 051-311-0141)';
             form.reset();

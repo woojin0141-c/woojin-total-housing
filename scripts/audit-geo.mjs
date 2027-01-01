@@ -95,7 +95,7 @@ async function main() {
   const requiredBots = [
     'Googlebot', 'Bingbot', 'Yeti', 'NaverBot',
     'Daum', 'Daumoa', 'KakaoBot', 'Kakaotalk-Scrap', 'Kanana',
-    'OAI-SearchBot', 'ChatGPT-User', 'GPTBot',
+    'OAI-SearchBot', 'OAI-AdsBot', 'ChatGPT-User', 'GPTBot',
     'PerplexityBot', 'Perplexity-User',
     'Claude-SearchBot', 'Claude-User', 'ClaudeBot', 'claude-web',
     'Google-Extended', 'Applebot-Extended', 'DuckAssistBot', 'MistralAI-User',

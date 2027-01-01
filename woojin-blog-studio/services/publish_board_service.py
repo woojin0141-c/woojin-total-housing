@@ -49,6 +49,16 @@ GUIDE_MEDIA_AND_LINK_MAP: Dict[str, Tuple[str, str, str]] = {
         "",
         "https://woojin-total-housing.pages.dev/guides/busan-entrance-middle-door-tile-guide/?utm_source=facebook&utm_medium=post",
     ),
+    "busan-public-interior-contract": (
+        "busan-gangseo-nakdong-art-center-public",
+        "",
+        "https://woojin-total-housing.pages.dev/guides/busan-public-interior-contract/?utm_source=facebook&utm_medium=post",
+    ),
+    "busan-minimal-interior-molding": (
+        "busan-bukgu-hwamyeong-kolon-45py",
+        "",
+        "https://woojin-total-housing.pages.dev/guides/busan-minimal-interior-molding/?utm_source=facebook&utm_medium=post",
+    ),
 }
 
 

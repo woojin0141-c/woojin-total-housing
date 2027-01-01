@@ -1568,6 +1568,9 @@ const services = [
             });
             const data = await res.json().catch(() => ({}));
             if (res.ok && data && data.delivered !== false) {
+              if (typeof window.__woojinTrackLead === 'function') {
+                window.__woojinTrackLead('home_reservation', 'lead');
+              }
               feedback.innerHTML =
                 `<p class="font-semibold text-studio-charcoal">${name}님의 상담 예약이 정상 접수되었습니다.</p>` +
                 `<p class="mt-1.5 text-xs text-studio-muted">확인 후 담당자가 순차적으로 연락드리겠습니다. 급하신 문의는 ${companyPhone}로 바로 전화해 주세요.</p>`;

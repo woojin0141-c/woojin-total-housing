@@ -70,6 +70,10 @@ User-agent: GPTBot
 Allow: /
 Disallow: /upload
 
+User-agent: OAI-AdsBot
+Allow: /
+Disallow: /upload
+
 User-agent: PerplexityBot
 Allow: /
 Disallow: /upload
