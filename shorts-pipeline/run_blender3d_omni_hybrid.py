@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import argparse
 import os
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -21,7 +22,46 @@ from dotenv import load_dotenv
 
 HERE = Path(__file__).resolve().parent
 RENDER3D_DIR = HERE / "render3d"
-BLENDER_EXE = Path(os.environ.get("LOCALAPPDATA", "")) / "Programs" / "Blender" / "blender-5.3.1-windows-x64" / "blender.exe"
+SHORTS_WORK_ROOT = Path(r"D:\숏츠") if (os.name == "nt" and Path("D:/").exists()) else (HERE / "output" / "blender3d_hybrid")
+
+
+def resolve_blender_exe() -> Path | None:
+    """Cross-platform Blender executable resolver (Linux Ubuntu server + Windows PCs)."""
+    for env_key in ("BLENDER_EXE", "BLENDER_BIN"):
+        val = (os.environ.get(env_key) or "").strip()
+        if val and Path(val).is_file():
+            return Path(val)
+    found = shutil.which("blender")
+    if found and Path(found).is_file():
+        return Path(found)
+    candidates: list[Path] = []
+    if os.name == "nt":
+        pf = Path(os.environ.get("PROGRAMFILES", r"C:\Program Files")) / "Blender Foundation"
+        if pf.is_dir():
+            for d in sorted(pf.glob("Blender*"), reverse=True):
+                candidates.append(d / "blender.exe")
+        local_app = os.environ.get("LOCALAPPDATA", "")
+        if local_app:
+            candidates.append(Path(local_app) / "Programs" / "Blender" / "blender-5.3.1-windows-x64" / "blender.exe")
+            bdir = Path(local_app) / "Programs" / "Blender"
+            if bdir.is_dir():
+                candidates.extend(sorted(bdir.glob("*/blender.exe"), reverse=True))
+    else:
+        candidates.extend([
+            Path("/usr/bin/blender"),
+            Path("/usr/local/bin/blender"),
+            Path("/snap/bin/blender"),
+            Path("/opt/blender/blender"),
+            Path.home() / "blender" / "blender",
+            Path.home() / ".local" / "bin" / "blender",
+        ])
+    for c in candidates:
+        if c.is_file():
+            return c
+    return None
+
+
+BLENDER_EXE = resolve_blender_exe()
 OMNI_GEN_PY = Path.home() / ".gemini" / "config" / "plugins" / "gemini-api" / "skills" / "gemini-omni-flash-api" / "scripts" / "video" / "generate_video.py"
 
 PRESETS = {
@@ -29,9 +69,9 @@ PRESETS = {
         "name": "화명코오롱 45평 매립 블랙 라인조명 (PA-38)",
         "slug": "busan-bukgu-hwamyeong-kolon-45py",
         "blender_script": RENDER3D_DIR / "blender_ep03_pa38_line_led.py",
-        "frames_dir": Path(r"D:\숏츠\_pa38_hwamyeong_3d_20261229\_blender_frames"),
-        "raw_mp4": Path(r"D:\숏츠\_pa38_hwamyeong_3d_20261229\_work\blender_pa38_raw.mp4"),
-        "omni_mp4": Path(r"D:\숏츠\_pa38_hwamyeong_3d_20261229\_work\stage1_pa38_omni_v2v.mp4"),
+        "frames_dir": SHORTS_WORK_ROOT / "_pa38_hwamyeong_3d_20261229" / "_blender_frames",
+        "raw_mp4": SHORTS_WORK_ROOT / "_pa38_hwamyeong_3d_20261229" / "_work" / "blender_pa38_raw.mp4",
+        "omni_mp4": SHORTS_WORK_ROOT / "_pa38_hwamyeong_3d_20261229" / "_work" / "stage1_pa38_omni_v2v.mp4",
         "master_script": HERE / "build_pa38_hwamyeong_blender_master.py",
         "omni_prompt": (
             "Enhance this architectural 3D construction cutaway video into ultra-photorealistic luxury interior cinema footage "
@@ -51,9 +91,9 @@ PRESETS = {
         "slug": "busan-sasang-hakjang-muhak-32py-remodeling",
         "blender_script": RENDER3D_DIR / "blender_ep04_hiddendoor_hakjang.py",
         "blender_duration": "14.5",
-        "frames_dir": Path(r"D:\숏츠\_hiddendoor_hakjang_3d_20261229\_blender_frames_v2"),
-        "raw_mp4": Path(r"D:\숏츠\_hiddendoor_hakjang_3d_20261229\_work\blender_hiddendoor_v2_raw.mp4"),
-        "omni_mp4": Path(r"D:\숏츠\_hiddendoor_hakjang_3d_20261229\_work\stage1_hiddendoor_v2_omni_v2v.mp4"),
+        "frames_dir": SHORTS_WORK_ROOT / "_hiddendoor_hakjang_3d_20261229" / "_blender_frames_v2",
+        "raw_mp4": SHORTS_WORK_ROOT / "_hiddendoor_hakjang_3d_20261229" / "_work" / "blender_hiddendoor_v2_raw.mp4",
+        "omni_mp4": SHORTS_WORK_ROOT / "_hiddendoor_hakjang_3d_20261229" / "_work" / "stage1_hiddendoor_v2_omni_v2v.mp4",
         "master_script": HERE / "build_hiddendoor_hakjang_blender_master.py",
         "omni_prompt": (
             "Enhance this architectural 3D frameless hidden door construction cutaway video into ultra-photorealistic luxury interior cinema footage "
@@ -91,7 +131,7 @@ def main() -> int:
     parser.add_argument("--gemini-voice", default="Charon")
     args = parser.parse_args()
 
-    for env_p in (HERE / ".env", HERE.parent / ".env"):
+    for env_p in (HERE / ".env", HERE.parent / ".env", HERE.parent / "woojin-blog-studio" / ".env"):
         if env_p.exists():
             load_dotenv(env_p, override=False)
     if not os.getenv("GEMINI_API_KEY") and os.getenv("GOOGLE_API_KEY"):
@@ -101,16 +141,26 @@ def main() -> int:
     cfg = PRESETS[preset_key]
     print(f"[BLENDER3D_REAL_100X] preset={preset_key} | {cfg['name']} | pace={args.video_pace} | voice={args.gemini_voice}")
 
-    # 1) Blender 5.3.1 OPTIX rigid 3D render (reuses cached raw MP4 unless --force-blender)
+    # 1) Blender rigid 3D render (reuses cached raw MP4 unless --force-blender)
     raw_mp4: Path = cfg["raw_mp4"]
     if args.force_blender or not raw_mp4.exists() or raw_mp4.stat().st_size < 100_000:
-        assert BLENDER_EXE.exists(), f"Blender 5.3.1 미설치: {BLENDER_EXE}"
+        blender_exe = resolve_blender_exe()
+        if not blender_exe or not blender_exe.is_file():
+            install_hint = (
+                "Ubuntu/Linux 서버에 Blender를 설치해 주세요: "
+                "`sudo snap install blender --classic` 또는 `sudo apt-get update && sudo apt-get install -y blender` "
+                "(또는 BLENDER_EXE 환경변수 지정)"
+                if os.name != "nt"
+                else "Windows에 Blender 5.3+를 설치하거나 BLENDER_EXE 환경변수를 지정해 주세요."
+            )
+            raise FileNotFoundError(f"Blender 실행 파일을 찾을 수 없습니다. {install_hint}")
         frames_dir: Path = cfg["frames_dir"]
         frames_dir.mkdir(parents=True, exist_ok=True)
-        print(f"[1/3] Rendering rigid Blender 5.3.1 OPTIX 3D -> {frames_dir}")
+        dur_str = str(cfg.get("blender_duration", "10.0"))
+        print(f"[1/3] Rendering rigid Blender 3D ({blender_exe}) -> {frames_dir}")
         subprocess.run([
-            str(BLENDER_EXE), "--background", "--python", str(cfg["blender_script"]),
-            "--", "--mode", "full", "--fps", "24", "--duration", "10.0",
+            str(blender_exe), "--background", "--python", str(cfg["blender_script"]),
+            "--", "--mode", "full", "--fps", "24", "--duration", dur_str,
             "--width", "720", "--height", "1280", "--samples", "20", "--out-dir", str(frames_dir),
         ], check=True)
         import imageio_ffmpeg

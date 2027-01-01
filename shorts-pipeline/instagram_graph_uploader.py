@@ -28,7 +28,7 @@ from pathlib import Path
 from typing import Any
 
 import requests
-from dotenv import load_dotenv
+from dotenv import dotenv_values, load_dotenv
 
 HERE = Path(__file__).resolve().parent
 if str(HERE) not in sys.path:
@@ -59,12 +59,36 @@ GRAPH_API_BASE = os.getenv("IG_GRAPH_API_BASE", "https://graph.facebook.com/v22.
 IG_QUEUE_PATH = REPORTS_ROOT / "ig_publish_queue.json"
 
 
-def _load_ig_env() -> tuple[str, str, str]:
-    for env_p in (HERE / ".env", HERE.parent / ".env", HERE.parent / "woojin-blog-studio" / ".env"):
+def _load_ig_env(account: str = "insil_van") -> tuple[str, str, str]:
+    """
+    Load official Instagram Graph API credentials routed strictly by account name:
+      - `woojin` / `woojin_totalhousing` / `우진토탈하우징` -> @dddd.toon (17841401941291738)
+      - `insil_van` / `인실반` (default) -> @insil_van (17841473356926648)
+    """
+    shorts_vals = dotenv_values(HERE / ".env") if (HERE / ".env").exists() else {}
+    studio_p = HERE.parent / "woojin-blog-studio" / ".env"
+    studio_vals = dotenv_values(studio_p) if studio_p.exists() else {}
+    for env_p in (HERE / ".env", HERE.parent / ".env", studio_p):
         if env_p.exists():
             load_dotenv(env_p, override=False)
-    ig_user_id = (os.getenv("IG_USER_ID") or os.getenv("META_IG_BUSINESS_ID") or "").strip()
-    ig_token = (os.getenv("IG_ACCESS_TOKEN") or os.getenv("META_GRAPH_ACCESS_TOKEN") or "").strip()
+
+    acct_norm = (account or "insil_van").strip().lower()
+    if any(k in acct_norm for k in ("woojin", "우진", "total", "dddd", "툰")):
+        raise SafetyBlockError(
+            "[계정 분리 가드] 기존 @woojin_totalhousing 계정은 'DDDD 툰'으로 명칭 변경되어 "
+            "별도 제어 대상입니다. 우진토탈하우징 자동 업로드는 @insil_van 전용으로만 실행합니다."
+        )
+    ig_user_id = str(
+        shorts_vals.get("IG_USER_ID")
+        or studio_vals.get("META_IG_BUSINESS_ID_INSILVAN")
+        or os.getenv("IG_USER_ID")
+        or ""
+    ).strip()
+    ig_token = str(
+        shorts_vals.get("IG_ACCESS_TOKEN")
+        or os.getenv("IG_ACCESS_TOKEN")
+        or ""
+    ).strip()
     public_base = (os.getenv("IG_PUBLIC_VIDEO_BASE_URL") or "").strip().rstrip("/")
     return ig_user_id, ig_token, public_base
 
@@ -116,6 +140,7 @@ def publish_reel_via_graph_api(
     *,
     video_public_url: str | None = None,
     slug: str = "",
+    account: str = "insil_van",
     is_ai_generated: bool = True,
     allow_duplicate: bool = False,
     cooldown_days: int = DEFAULT_SITE_COOLDOWN_DAYS,
@@ -131,7 +156,7 @@ def publish_reel_via_graph_api(
     Publish an Instagram Reel strictly via official `Instagram Graph API` (`media_publish`)
     with full pre-checks, dynamic rolling quota lookup, container FINISHED polling, and Circuit Breaker.
     """
-    env_uid, env_tok, env_pub_base = _load_ig_env()
+    env_uid, env_tok, env_pub_base = _load_ig_env(account=account)
     uid = (ig_user_id or env_uid).strip()
     tok = (access_token or env_tok).strip()
     if not uid or not tok:
@@ -229,7 +254,7 @@ def publish_reel_via_graph_api(
 
     # 4.5) Step A-2 (Resumable only): Stream raw MP4 bytes to Meta rupload endpoint
     if use_resumable:
-        upload_uri = str(d_create.get("uri") or f"https://rupload.facebook.com/ig-api-upload/v22.0/{creation_id}")
+        upload_uri = f"https://rupload.facebook.com/ig-api-upload/v22.0/{creation_id}"
         video_bytes = video_file.read_bytes()
         r_up = http.post(
             upload_uri,
@@ -237,7 +262,6 @@ def publish_reel_via_graph_api(
                 "Authorization": f"OAuth {tok}",
                 "offset": "0",
                 "file_size": str(len(video_bytes)),
-                "Content-Type": "video/mp4",
             },
             data=video_bytes,
             timeout=180,

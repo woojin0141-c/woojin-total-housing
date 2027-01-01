@@ -42,11 +42,12 @@ from sns_safety_guard import (
 )
 
 W, H, FPS = 1080, 1920, 30
-OUT_DIR = Path(r"D:\숏츠\_pa38_hwamyeong_3d_20261229")
+SHORTS_WORK_ROOT = Path(r"D:\숏츠") if (os.name == "nt" and Path("D:/").exists()) else (HERE / "output" / "blender3d_hybrid")
+OUT_DIR = SHORTS_WORK_ROOT / "_pa38_hwamyeong_3d_20261229"
 WORK_DIR = OUT_DIR / "_work"
 PROJ_DIR = REPO_ROOT / "public" / "images" / "projects" / "busan-bukgu-hwamyeong-kolon-45py"
 LOGO_WHITE = HERE / "brand_assets" / "logo_white_transparent.png"
-DRIVE_OUT = Path(r"G:\내 드라이브\woojinhome\_shorts_handoff\pa38_hwamyeong_3d_20261229")
+DRIVE_OUT = Path(r"G:\내 드라이브\woojinhome\_shorts_handoff\pa38_hwamyeong_3d_20261229") if os.name == "nt" else Path("/nonexistent_drive_mirror")
 
 
 def _font(size: int, bold: bool = True) -> ImageFont.FreeTypeFont:
@@ -54,6 +55,9 @@ def _font(size: int, bold: bool = True) -> ImageFont.FreeTypeFont:
     cands = [
         fdir / ("GmarketSansTTFBold.ttf" if bold else "GmarketSansTTFMedium.ttf"),
         Path(r"C:\Windows\Fonts\malgunbd.ttf" if bold else r"C:\Windows\Fonts\malgun.ttf"),
+        Path("/usr/share/fonts/truetype/nanum/NanumGothicBold.ttf" if bold else "/usr/share/fonts/truetype/nanum/NanumGothic.ttf"),
+        Path("/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc" if bold else "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc"),
+        Path("/usr/share/fonts/truetype/noto/NotoSansKR-Bold.ttf" if bold else "/usr/share/fonts/truetype/noto/NotoSansKR-Regular.ttf"),
     ]
     for p in cands:
         if p.exists():

@@ -43,7 +43,33 @@ for env_p in (
     if env_p.exists():
         load_dotenv(env_p, override=False)
 
-BLENDER_EXE = Path(os.environ.get("LOCALAPPDATA", "")) / "Programs" / "Blender" / "blender-5.3.1-windows-x64" / "blender.exe"
+def _resolve_blender_exe() -> Path:
+    import shutil
+    for env_key in ("BLENDER_EXE", "BLENDER_BIN"):
+        val = (os.environ.get(env_key) or "").strip()
+        if val and Path(val).is_file():
+            return Path(val)
+    found = shutil.which("blender")
+    if found and Path(found).is_file():
+        return Path(found)
+    cands: list[Path] = []
+    if os.name == "nt":
+        pf = Path(os.environ.get("PROGRAMFILES", r"C:\Program Files")) / "Blender Foundation"
+        if pf.is_dir():
+            for d in sorted(pf.glob("Blender*"), reverse=True):
+                cands.append(d / "blender.exe")
+        la = os.environ.get("LOCALAPPDATA", "")
+        if la:
+            cands.append(Path(la) / "Programs" / "Blender" / "blender-5.3.1-windows-x64" / "blender.exe")
+    else:
+        cands.extend([Path("/usr/bin/blender"), Path("/usr/local/bin/blender"), Path("/snap/bin/blender"), Path("/opt/blender/blender")])
+    for c in cands:
+        if c.is_file():
+            return c
+    return Path(os.environ.get("LOCALAPPDATA", "")) / "Programs" / "Blender" / "blender-5.3.1-windows-x64" / "blender.exe"
+
+
+BLENDER_EXE = _resolve_blender_exe()
 OUT_ROOT = PIPELINE_DIR / "output" / "physics_ab_3d_samples"
 WORK_ROOT = OUT_ROOT / "_work"
 PREVIEWS_DIR = PIPELINE_DIR / "preview_clips"
