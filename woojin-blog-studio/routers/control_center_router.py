@@ -965,18 +965,18 @@ def run_system_self_check():
         or os.path.isfile(yt_tok_file)
     )
     from services.oneclick_publisher import resolve_instagram_targets
-    dual_ig_targets = resolve_instagram_targets("both")
-    dual_ig_handles = [t.get("handle", "") for t in dual_ig_targets if t.get("handle")]
+    ig_targets = resolve_instagram_targets("insil_van")
+    ig_handles = [t.get("handle", "") for t in ig_targets if t.get("handle")]
 
     checks.append({
-        "name": "4채널 공식 API · 듀얼 인스타 연동 상태",
+        "name": "4채널 공식 API · SNS 분리 발행 정책 상태",
         "ok": bool(has_youtube or fb_cfg.get("hasToken")),
         "level": "GREEN" if (fb_cfg.get("hasToken") and has_naver_ad and has_youtube) else "YELLOW",
         "detail": (
             f"네이버광고 {'ON' if has_naver_ad else 'OFF'} · "
             f"유튜브 {'ON' if has_youtube else 'OFF'} · "
-            f"인스타 {'ON' if ig_cfg.get('graphApiConfigured') else 'OFF'} ({'/'.join(dual_ig_handles) or 'single'}) · "
-            f"페이스북 {'ON' if fb_cfg.get('hasToken') else 'OFF'}"
+            f"인스타(인실반 전용) {'ON' if ig_cfg.get('graphApiConfigured') else 'OFF'} ({'/'.join(ig_handles) or '@insil_van'}) · "
+            f"페이스북(인실반/우진 교차중복차단) {'ON' if fb_cfg.get('hasToken') else 'OFF'}"
         ),
     })
 
@@ -995,7 +995,13 @@ def run_system_self_check():
             "statusCode": cat_res.get("statusCode", 0),
             "contentLength": cat_res.get("contentLength", 0),
         },
-        "dualIgAccounts": dual_ig_handles or ["@woojin_totalhousing", "@insil_van"],
+        "dualIgAccounts": ig_handles or ["@insil_van"],
+        "snsUploadPolicy": {
+            "instagram": "insil_van_only",
+            "instagramHandle": (ig_handles[0] if ig_handles else "@insil_van"),
+            "facebookPages": ["인테리어 실무반", "우진토탈하우징"],
+            "facebookCrossPageDedup": True,
+        },
         "godhand": {"brand": "갓핸드 (GodHand)", "protocol": "v2.0-batch-720p"},
         "checks": checks,
     }

@@ -9,6 +9,7 @@ All-Channel 1-Click Publishing Engine with 5 Runtime Defense Guards (v4.3.2 STEP
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import html
 import json
 import os
@@ -368,35 +369,121 @@ def check_channel_cooldown(channel: str, *, now_kst: Optional[datetime] = None) 
     return {"ok": True, "blocked": False, "publishedToday": cnt}
 
 
+def compute_content_fingerprint(body: str, title: str = "") -> str:
+    """Normalized SHA-256 fingerprint for cross-page Facebook duplicate prevention."""
+    norm_text = re.sub(r"\s+", " ", f"{title or ''} {body or ''}").strip().lower()
+    norm_text = re.sub(r"https?://\S+", "", norm_text).strip()
+    return hashlib.sha256(norm_text.encode("utf-8")).hexdigest()[:24]
+
+
+def resolve_facebook_page_target(fb_page: Optional[str] = None) -> Dict[str, str]:
+    """
+    Resolve Facebook target page between the 2 managed Woojin pages:
+    - 'insilvan' (default): 인테리어 실무반
+    - 'woojin': 우진토탈하우징
+    """
+    raw = str(fb_page or "insilvan").strip().lower()
+    if raw in ("woojin", "woojin_totalhousing", "우진토탈하우징", "우진"):
+        return {
+            "key": "woojin",
+            "name": (os.getenv("FB_PAGE_NAME_WOOJIN") or "우진토탈하우징").strip(),
+            "page_id": (os.getenv("META_FB_PAGE_ID_WOOJIN") or "").strip(),
+            "handle": (os.getenv("FB_PAGE_HANDLE_WOOJIN") or "woojintotalhousing").strip(),
+        }
+    return {
+        "key": "insilvan",
+        "name": (os.getenv("FB_PAGE_NAME") or "인테리어 실무반").strip(),
+        "page_id": (os.getenv("META_FB_PAGE_ID_INSILVAN") or os.getenv("META_FB_PAGE_ID") or "").strip(),
+        "handle": (os.getenv("FB_PAGE_HANDLE") or "insilvan.woojin").strip(),
+    }
+
+
+def check_facebook_cross_page_duplicate(
+    *,
+    fb_page: Optional[str],
+    project_slug: str = "",
+    body: str = "",
+    title: str = "",
+) -> Dict[str, Any]:
+    """
+    Hard Guard: Facebook '인테리어 실무반' and '우진토탈하우징' must NEVER publish duplicate posts.
+    Blocks if the other page already published the same project_slug, normalized title, or content fingerprint.
+    """
+    ensure_publish_audit_table()
+    target = resolve_facebook_page_target(fb_page)
+    target_key = target["key"]
+    slug_norm = (project_slug or "").strip().lower()
+    title_norm = re.sub(r"\s+", " ", (title or "")).strip().lower()
+    fp = compute_content_fingerprint(body, title)
+
+    conn = get_conn()
+    try:
+        rows = conn.execute(
+            "SELECT id, project_slug, detail_json, created_at FROM publish_audit_logs WHERE channel = 'facebook' AND status = 'PUBLISHED' ORDER BY id DESC LIMIT 200"
+        ).fetchall()
+    finally:
+        conn.close()
+
+    for r in rows:
+        try:
+            detail = json.loads(r["detail_json"] or "{}") if isinstance(r["detail_json"], str) else {}
+        except Exception:
+            detail = {}
+        row_page = str(detail.get("fbPageKey") or "insilvan").strip().lower()
+        if row_page == target_key:
+            continue
+        row_page_name = str(detail.get("fbPageName") or ("우진토탈하우징" if row_page == "woojin" else "인테리어 실무반"))
+        row_slug = str(r["project_slug"] or "").strip().lower()
+        row_fp = str(detail.get("contentFingerprint") or "").strip()
+        row_title = str(detail.get("titleNorm") or "").strip().lower()
+
+        dup_reason = ""
+        if slug_norm and row_slug and slug_norm == row_slug:
+            dup_reason = f"동일 현장({slug_norm})"
+        elif fp and row_fp and fp == row_fp:
+            dup_reason = "동일 본문"
+        elif title_norm and row_title and title_norm == row_title:
+            dup_reason = f"동일 제목({title.strip()[:30]})"
+
+        if dup_reason:
+            return {
+                "ok": False,
+                "blocked": True,
+                "reason": "BLOCKED_FB_CROSS_PAGE_DUPLICATE",
+                "targetPage": target["name"],
+                "conflictPage": row_page_name,
+                "conflictAuditId": int(r["id"]),
+                "contentFingerprint": fp,
+                "message": (
+                    f"중복 업로드 차단({dup_reason}): 이미 [{row_page_name}] 페이스북 페이지에 발행된 게시물입니다. "
+                    f"인테리어실무반과 우진토탈하우징 페이스북은 항상 서로 다른 게시물만 업로드해야 합니다."
+                ),
+            }
+
+    return {"ok": True, "blocked": False, "targetPage": target["name"], "targetPageKey": target_key, "contentFingerprint": fp}
+
+
 def resolve_instagram_targets(target: Optional[str] = None) -> List[Dict[str, str]]:
     """
-    Resolve target Instagram account(s) for dual-account auto-upload:
-    - default / 'woojin_totalhousing': @woojin_totalhousing (official)
-    - 'insil_van': @insil_van (legacy)
-    - 'both' / 'all': both configured accounts
+    Official SNS Upload Policy:
+    Instagram uploads are restricted exclusively to 인테리어실무반 (@insil_van).
     """
-    t = str(target or "").strip().lower().lstrip("@")
-    woojin_id = (os.getenv("META_IG_BUSINESS_ID_WOOJIN") or os.getenv("META_IG_BUSINESS_ID") or "").strip()
-    woojin_handle = (os.getenv("IG_WOOJIN_HANDLE") or os.getenv("IG_HANDLE") or "@woojin_totalhousing").strip()
-    insil_id = (os.getenv("META_IG_BUSINESS_ID_INSILVAN") or "").strip()
+    insil_id = (
+        os.getenv("META_IG_BUSINESS_ID_INSILVAN")
+        or os.getenv("META_IG_BUSINESS_ID")
+        or ""
+    ).strip()
     insil_handle = (os.getenv("IG_INSILVAN_HANDLE") or "@insil_van").strip()
-
-    accounts: List[Dict[str, str]] = []
-    if t in ("", "default", "woojin", "woojin_totalhousing"):
-        if woojin_id:
-            accounts.append({"key": "woojin_totalhousing", "handle": woojin_handle, "ig_user_id": woojin_id})
-    elif t in ("insil", "insil_van", "insilvan"):
-        if insil_id:
-            accounts.append({"key": "insil_van", "handle": insil_handle, "ig_user_id": insil_id})
-    elif t in ("both", "all"):
-        if woojin_id:
-            accounts.append({"key": "woojin_totalhousing", "handle": woojin_handle, "ig_user_id": woojin_id})
-        if insil_id and insil_id != woojin_id:
-            accounts.append({"key": "insil_van", "handle": insil_handle, "ig_user_id": insil_id})
-    else:
-        if woojin_id:
-            accounts.append({"key": "woojin_totalhousing", "handle": woojin_handle, "ig_user_id": woojin_id})
-    return accounts
+    if not insil_id:
+        return []
+    return [
+        {
+            "key": "insil_van",
+            "handle": insil_handle,
+            "ig_user_id": insil_id,
+            "policy": "insil_van_only",
+        }
+    ]
 
 
 def execute_channel_publish(
@@ -411,6 +498,7 @@ def execute_channel_publish(
     project_slug: str = "",
     hashtags: Optional[List[str]] = None,
     ig_account: Optional[str] = None,
+    fb_page: Optional[str] = None,
     dry_run: bool = False,
     enhance_photo: bool = True,
     add_watermark: bool = False,
@@ -515,7 +603,7 @@ def execute_channel_publish(
 
         targets = resolve_instagram_targets(ig_account)
         if not targets:
-            targets = [{"key": "woojin_totalhousing", "handle": os.getenv("IG_HANDLE") or "@woojin_totalhousing", "ig_user_id": os.getenv("META_IG_BUSINESS_ID") or ""}]
+            targets = [{"key": "insil_van", "handle": os.getenv("IG_INSILVAN_HANDLE") or "@insil_van", "ig_user_id": os.getenv("META_IG_BUSINESS_ID_INSILVAN") or os.getenv("META_IG_BUSINESS_ID") or "", "policy": "insil_van_only"}]
 
         results_by_account: List[Dict[str, Any]] = []
         for acct in targets:
@@ -552,19 +640,37 @@ def execute_channel_publish(
         }
 
     if ch == "facebook":
+        fb_target = resolve_facebook_page_target(fb_page)
+        dup = check_facebook_cross_page_duplicate(
+            fb_page=fb_target["key"],
+            project_slug=project_slug,
+            body=effective_body,
+            title=title,
+        )
+        if dup["blocked"]:
+            _record_publish_audit(
+                ch,
+                "BLOCKED_FB_CROSS_PAGE_DUPLICATE",
+                project_slug=project_slug,
+                detail={"fbPageKey": fb_target["key"], "fbPageName": fb_target["name"], **dup},
+            )
+            return {"ok": False, "blocked": True, **dup}
+
         if dry_run:
             return {
                 "ok": True,
                 "dryRun": True,
                 "channel": ch,
+                "fbPageKey": fb_target["key"],
+                "fbPageName": fb_target["name"],
                 "photoCount": len(effective_local_paths) or (1 if image_url else 0),
                 "enhancedApplied": bool(enhanced_info and enhanced_info.get("ok")),
                 "enhancedPath": effective_local_path,
-                "message": f"Facebook Page 발행 준비 완료 ({len(effective_local_paths) or 1}장)",
+                "message": f"Facebook [{fb_target['name']}] 발행 준비 완료 · 교차 중복 없음 ({len(effective_local_paths) or 1}장)",
             }
         from collectors.facebook_collector import FacebookCollector
 
-        col = FacebookCollector()
+        col = FacebookCollector(page_key=fb_target["key"])
         if len(effective_local_paths) >= 2 and hasattr(col, "publish_multi_local_photos"):
             res = col.publish_multi_local_photos(message=effective_body, file_paths=effective_local_paths)
         elif effective_local_path and Path(effective_local_path).exists() and hasattr(col, "publish_local_photo"):
@@ -577,8 +683,34 @@ def execute_channel_publish(
             res = {"ok": False, "error": "Facebook publish method unavailable"}
         post_id = str(res.get("id") or res.get("postId") or "")
         permalink = f"https://www.facebook.com/{post_id}" if post_id else ""
-        _record_publish_audit(ch, "PUBLISHED" if res.get("ok") else "ERROR", project_slug=project_slug, post_id=post_id, permalink=permalink, detail={"res": res, "photoCount": len(effective_local_paths) or 1, "enhancedApplied": bool(enhanced_info and enhanced_info.get("ok"))})
-        return {"ok": bool(res.get("ok")), "channel": ch, "postId": post_id, "permalink": permalink, "photoCount": len(effective_local_paths) or 1, "enhancedApplied": bool(enhanced_info and enhanced_info.get("ok")), "result": res}
+        title_norm = re.sub(r"\s+", " ", (title or "")).strip().lower()
+        _record_publish_audit(
+            ch,
+            "PUBLISHED" if res.get("ok") else "ERROR",
+            project_slug=project_slug,
+            post_id=post_id,
+            permalink=permalink,
+            detail={
+                "fbPageKey": fb_target["key"],
+                "fbPageName": fb_target["name"],
+                "contentFingerprint": dup.get("contentFingerprint", ""),
+                "titleNorm": title_norm,
+                "res": res,
+                "photoCount": len(effective_local_paths) or 1,
+                "enhancedApplied": bool(enhanced_info and enhanced_info.get("ok")),
+            },
+        )
+        return {
+            "ok": bool(res.get("ok")),
+            "channel": ch,
+            "fbPageKey": fb_target["key"],
+            "fbPageName": fb_target["name"],
+            "postId": post_id,
+            "permalink": permalink,
+            "photoCount": len(effective_local_paths) or 1,
+            "enhancedApplied": bool(enhanced_info and enhanced_info.get("ok")),
+            "result": res,
+        }
 
     if ch in ("youtube", "youtube_longform", "youtube_shorts"):
         qg = check_youtube_upload_quota_guard(quota_status=quota_status)

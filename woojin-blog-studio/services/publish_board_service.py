@@ -403,13 +403,36 @@ def publish_draft_from_board(
         hashtags_line = " ".join(f"#{str(t).lstrip('#')}" for t in tags[:5])
 
         if ch == "facebook":
+            from services.oneclick_publisher import (
+                check_facebook_cross_page_duplicate,
+                resolve_facebook_page_target,
+            )
+
+            fb_target = resolve_facebook_page_target(meta.get("fb_page") or "insilvan")
             cta_part = f"▶ 상세 가이드·비용표 보기:\n{guide_link}" if guide_link else str(d.get("cta_block") or "")
             message = "\n\n".join(p.strip() for p in (body, cta_part, hashtags_line) if p and p.strip())
+            dup = check_facebook_cross_page_duplicate(
+                fb_page=fb_target["key"],
+                project_slug=mapped_slug or proj_slug,
+                body=message,
+                title=title,
+            )
+            if dup["blocked"]:
+                _record_publish_audit(
+                    "facebook",
+                    "BLOCKED_FB_CROSS_PAGE_DUPLICATE",
+                    project_slug=mapped_slug or proj_slug,
+                    detail={"draftId": int(draft_id), "fbPageKey": fb_target["key"], "fbPageName": fb_target["name"], **dup},
+                )
+                return {"ok": False, "blocked": True, "channel": "facebook", **dup}
+
             if dry_run:
                 return {
                     "ok": True,
                     "dryRun": True,
                     "channel": "facebook",
+                    "fbPageKey": fb_target["key"],
+                    "fbPageName": fb_target["name"],
                     "id": int(draft_id),
                     "mappedProjectSlug": mapped_slug,
                     "mappedRoom": mapped_room,
@@ -420,7 +443,7 @@ def publish_draft_from_board(
             from services.photo_enhancer import enhance_interior_photo
             from services.project_media_resolver import resolve_project_media
 
-            col = FacebookCollector()
+            col = FacebookCollector(page_key=fb_target["key"])
             final_paths: List[str] = []
             if mapped_slug:
                 media = resolve_project_media(
@@ -451,10 +474,19 @@ def publish_draft_from_board(
                     project_slug=mapped_slug or proj_slug,
                     post_id=post_id,
                     permalink=permalink,
-                    detail={"draftId": int(draft_id), "photoCount": photo_cnt, "source": "gemini_agent_board"},
+                    detail={
+                        "draftId": int(draft_id),
+                        "fbPageKey": fb_target["key"],
+                        "fbPageName": fb_target["name"],
+                        "contentFingerprint": dup.get("contentFingerprint", ""),
+                        "titleNorm": " ".join(str(title or "").split()).lower(),
+                        "photoCount": photo_cnt,
+                        "source": "gemini_agent_board",
+                    },
                 )
                 meta.update({
                     "published": True,
+                    "fb_page": fb_target["key"],
                     "postId": post_id,
                     "permalink": permalink,
                     "photoCount": photo_cnt,
@@ -468,21 +500,24 @@ def publish_draft_from_board(
                 return {
                     "ok": True,
                     "channel": "facebook",
+                    "fbPageKey": fb_target["key"],
+                    "fbPageName": fb_target["name"],
                     "id": int(draft_id),
                     "postId": post_id,
                     "permalink": permalink,
                     "photoCount": photo_cnt,
-                    "message": f"페이스북 공식 API 발행 완료 (사진 {photo_cnt}장 첨부)",
+                    "message": f"페이스북 [{fb_target['name']}] 공식 API 발행 완료 (사진 {photo_cnt}장 첨부)",
                 }
             return {"ok": False, "channel": "facebook", "error": str((res or {}).get("error") or "페이스북 발행 실패")}
 
-        # Instagram official API publish
+        # Instagram official API publish (인실반 @insil_van 전용)
         res_ig = execute_channel_publish(
             channel="instagram",
             title=title,
             body=body,
             hashtags=tags[:5],
             project_slug=mapped_slug or proj_slug,
+            ig_account="insil_van",
             enhance_photo=True,
             dry_run=dry_run,
         )

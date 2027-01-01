@@ -36,19 +36,47 @@ def _normalize_with_ssot(text: str) -> tuple[str, List[str], List[str]]:
 
 
 class FacebookCollector:
-    """Official Meta Graph API collector & publisher for Woojin Facebook Page."""
+    """Official Meta Graph API collector & publisher for Woojin Facebook Pages (인테리어 실무반 / 우진토탈하우징)."""
 
-    def __init__(self) -> None:
+    def __init__(
+        self,
+        *,
+        page_key: str = "insilvan",
+        page_id: Optional[str] = None,
+        access_token: Optional[str] = None,
+        page_name: Optional[str] = None,
+    ) -> None:
         # Ensure .env is always loaded even in standalone scripts / background workers
         load_dotenv(os.path.join(STUDIO_DIR, ".env"), override=False)
-        self.access_token = (
-            os.getenv("META_FB_PAGE_ACCESS_TOKEN")
-            or os.getenv("META_GRAPH_ACCESS_TOKEN")
-            or ""
-        ).strip()
-        self.page_id = (os.getenv("META_FB_PAGE_ID") or "").strip()
-        # Fallback: inspect SQLite sns_accounts (FACEBOOK) if env page_id/token missing
-        if not self.page_id or not self.access_token:
+        pk = (page_key or "insilvan").strip().lower()
+        self.page_key = "woojin" if pk in ("woojin", "woojin_totalhousing", "우진토탈하우징") else "insilvan"
+
+        if self.page_key == "woojin":
+            env_tok = (
+                os.getenv("META_FB_PAGE_ACCESS_TOKEN_WOOJIN")
+                or os.getenv("META_GRAPH_ACCESS_TOKEN")
+                or ""
+            ).strip()
+            env_pid = (os.getenv("META_FB_PAGE_ID_WOOJIN") or "").strip()
+            default_name = (os.getenv("FB_PAGE_NAME_WOOJIN") or "우진토탈하우징").strip()
+            default_url = (os.getenv("FB_PAGE_URL_WOOJIN") or "https://www.facebook.com/woojintotalhousing").strip()
+            default_handle = (os.getenv("FB_PAGE_HANDLE_WOOJIN") or "woojintotalhousing").strip()
+        else:
+            env_tok = (
+                os.getenv("META_FB_PAGE_ACCESS_TOKEN_INSILVAN")
+                or os.getenv("META_FB_PAGE_ACCESS_TOKEN")
+                or os.getenv("META_GRAPH_ACCESS_TOKEN")
+                or ""
+            ).strip()
+            env_pid = (os.getenv("META_FB_PAGE_ID_INSILVAN") or os.getenv("META_FB_PAGE_ID") or "").strip()
+            default_name = (os.getenv("FB_PAGE_NAME") or DEFAULT_FB_PAGE_NAME).strip()
+            default_url = (os.getenv("FB_PAGE_URL") or DEFAULT_FB_PAGE_URL).strip()
+            default_handle = (os.getenv("FB_PAGE_HANDLE") or DEFAULT_FB_HANDLE).strip()
+
+        self.access_token = (access_token if access_token is not None else env_tok).strip()
+        self.page_id = (page_id if page_id is not None else env_pid).strip()
+        # Fallback: inspect SQLite sns_accounts (FACEBOOK) if env page_id/token missing for default page
+        if self.page_key == "insilvan" and (not self.page_id or not self.access_token):
             try:
                 conn = get_conn()
                 try:
@@ -67,9 +95,9 @@ class FacebookCollector:
                             self.access_token = tok
             except Exception:
                 pass
-        self.page_url = (os.getenv("FB_PAGE_URL") or DEFAULT_FB_PAGE_URL).strip()
-        self.page_name = (os.getenv("FB_PAGE_NAME") or DEFAULT_FB_PAGE_NAME).strip()
-        self.handle = (os.getenv("FB_PAGE_HANDLE") or DEFAULT_FB_HANDLE).strip()
+        self.page_url = default_url
+        self.page_name = (page_name or default_name).strip()
+        self.handle = default_handle
 
     def publish_local_photo(self, message: str, file_path: str) -> Dict[str, Any]:
         """Upload a locally enhanced JPEG directly to Graph API /{page_id}/photos."""

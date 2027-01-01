@@ -71,7 +71,8 @@ class PublishExecuteRequest(BaseModel):
     local_image_paths: Optional[List[str]] = None
     hashtags: Optional[List[str]] = None
     project_slug: str = ""
-    ig_account: Optional[str] = None
+    ig_account: Optional[str] = "insil_van"
+    fb_page: Optional[str] = "insilvan"
     dry_run: bool = False
     enhance_photo: bool = True
     add_watermark: bool = False
@@ -203,17 +204,19 @@ def exchange_and_persist_meta_tokens(
             return {"ok": False, "stage": "me_accounts", "error": b2.get("error") or "연동된 Facebook 페이지를 찾지 못했습니다."}
 
         target_page = pages[0]
+        woojin_page = None
         for p in pages:
             pname = str(p.get("name") or "")
             plink = str(p.get("link") or "")
             if "실무반" in pname or "insilvan" in plink.lower():
                 target_page = p
-                break
+            elif "우진" in pname or "woojin" in plink.lower():
+                woojin_page = p
 
         page_id = str(target_page.get("id") or "").strip()
         page_name = str(target_page.get("name") or "인테리어 실무반").strip()
         page_token = str(target_page.get("access_token") or "").strip()
-        ig_biz_id = str(((target_page.get("instagram_business_account") or {}).get("id")) or os.getenv("META_IG_BUSINESS_ID") or "").strip()
+        ig_biz_id = str(((target_page.get("instagram_business_account") or {}).get("id")) or os.getenv("META_IG_BUSINESS_ID_INSILVAN") or os.getenv("META_IG_BUSINESS_ID") or "").strip()
         if not page_token:
             return {"ok": False, "stage": "page_token", "error": "페이지 액세스 토큰을 추출하지 못했습니다."}
 
@@ -229,10 +232,16 @@ def exchange_and_persist_meta_tokens(
             "META_APP_SECRET": asec,
             "META_GRAPH_ACCESS_TOKEN": long_user_token,
             "META_FB_PAGE_ACCESS_TOKEN": page_token,
+            "META_FB_PAGE_ACCESS_TOKEN_INSILVAN": page_token,
             "META_FB_PAGE_ID": page_id,
+            "META_FB_PAGE_ID_INSILVAN": page_id,
         }
+        if woojin_page and woojin_page.get("id") and woojin_page.get("access_token"):
+            env_updates["META_FB_PAGE_ID_WOOJIN"] = str(woojin_page["id"]).strip()
+            env_updates["META_FB_PAGE_ACCESS_TOKEN_WOOJIN"] = str(woojin_page["access_token"]).strip()
         if ig_biz_id:
             env_updates["META_IG_BUSINESS_ID"] = ig_biz_id
+            env_updates["META_IG_BUSINESS_ID_INSILVAN"] = ig_biz_id
         _upsert_env_values(target_env, env_updates)
         for k, v in env_updates.items():
             os.environ[k] = v
@@ -589,7 +598,8 @@ def api_publish_execute(req: PublishExecuteRequest):
         local_image_paths=eff_local_paths or None,
         hashtags=req.hashtags,
         project_slug=inferred_slug or req.project_slug,
-        ig_account=req.ig_account,
+        ig_account="insil_van",
+        fb_page=req.fb_page,
         dry_run=req.dry_run,
         enhance_photo=req.enhance_photo,
         add_watermark=req.add_watermark,
@@ -598,7 +608,7 @@ def api_publish_execute(req: PublishExecuteRequest):
 
 @router.get("/api/publish/ig-accounts")
 def get_publish_ig_accounts() -> Dict[str, Any]:
-    """List configured Instagram auto-upload accounts (@woojin_totalhousing and @insil_van)."""
+    """List configured Instagram auto-upload accounts (@dddd.toon and @insil_van)."""
     accounts = resolve_instagram_targets("both")
     return {"ok": True, "defaultAccount": "woojin_totalhousing", "accounts": accounts}
 

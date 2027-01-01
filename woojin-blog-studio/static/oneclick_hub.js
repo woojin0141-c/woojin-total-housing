@@ -627,8 +627,8 @@
 
   const CHANNEL_META = [
     { key: "blog", label: "📝 네이버 블로그 (woojin0141)", mode: "manual_rich_copy" },
-    { key: "instagram", label: "📸 인스타그램 (@woojin_totalhousing)", mode: "api_publish" },
-    { key: "facebook", label: "📘 페이스북 (우진토탈하우징)", mode: "api_publish" },
+    { key: "instagram", label: "📸 인스타그램 (@insil_van · 인실반 전용)", mode: "api_publish" },
+    { key: "facebook", label: "📘 페이스북 (인실반 / 우진 · 중복 자동 차단)", mode: "api_publish" },
     { key: "youtube_shorts", label: "🎬 유튜브 (@인실반)", mode: "api_youtube" },
     { key: "gbp", label: "📍 구글 비즈니스 프로필 (GBP)", mode: "manual_gbp" },
     { key: "geo", label: "🌐 공식 홈페이지 GEO 배포", mode: "homepage_deploy" },
@@ -663,8 +663,18 @@
       } else if (meta.mode === "api_publish") {
         const imgInput =
           meta.key === "instagram"
-            ? `<input id="hubIgImageUrl" type="text" class="mb-8" placeholder="공개 HTTPS JPEG 이미지 URL (예: https://woojin-total-housing.pages.dev/images/...)" style="width:100%; font-size:12px;" />`
-            : "";
+            ? `<div style="font-size:11px; color:#1d4ed8; font-weight:700; margin-bottom:5px;">🔒 정책: 인스타그램은 인실반(@insil_van) 단독 발행만 허용됩니다.</div>
+               <input id="hubIgImageUrl" type="text" class="mb-8" placeholder="공개 HTTPS JPEG 이미지 URL (예: https://woojin-total-housing.pages.dev/images/...)" style="width:100%; font-size:12px;" />`
+            : meta.key === "facebook"
+              ? `<div style="display:flex; gap:6px; align-items:center; margin-bottom:6px; flex-wrap:wrap;">
+                   <label for="hubFbPageSelect" style="font-size:11px; font-weight:700;">발행 페이지:</label>
+                   <select id="hubFbPageSelect" style="font-size:12px; padding:4px 8px;">
+                     <option value="insilvan">📘 인테리어 실무반 (중복 자동 차단)</option>
+                     <option value="woojin">🏢 우진토탈하우징 (중복 자동 차단)</option>
+                   </select>
+                   <span style="font-size:11px; color:#6b7280;">※ 두 페이지는 항상 서로 다른 게시물만 업로드</span>
+                 </div>`
+              : "";
         actionBtns = `
           ${imgInput}
           <div style="display:flex; gap:6px; flex-wrap:wrap;">
@@ -853,6 +863,7 @@
       return;
     }
 
+    const fbPage = channel === "facebook" ? ((document.getElementById("hubFbPageSelect") || {}).value || "insilvan") : undefined;
     if (msgEl) msgEl.textContent = dryRun ? "⏳ 사전 검증 중..." : "⏳ 발행 요청 중...";
     const res = await hubApi("/api/publish/execute", "POST", {
       channel,
@@ -864,6 +875,8 @@
       local_image_paths: localPaths.length ? localPaths : undefined,
       hashtags: item.tags || [],
       project_slug: slug,
+      ig_account: channel === "instagram" ? "insil_van" : undefined,
+      fb_page: fbPage,
       dry_run: Boolean(dryRun),
       enhance_photo: enhOn,
       add_watermark: wmOn,
