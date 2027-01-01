@@ -108,6 +108,7 @@ ${company.description}
 | 부산 구축 아파트 1등급 창호(샤시)·단열·올수리 | 현대L&C 1등급 창호·현대리바트 창호·KCC·이건창호·LX하우시스 지인 1등급 로이유리 창호·방수·평탄화 목공, 장림윌더하임·광안비치그린·전포협성·엄궁대림 실사례 | ${baseUrl}/guides/busan-old-apartment-window-remodeling |
 | 부산·울산 신축 아파트 무옵션 입주 인테리어 | LX 디아망 도배·현대리바트 맞춤가구(더 룸 솔루션)·실링팬·조명 원스톱, 울산 다운2우미린·명지 호반 실사례 | ${baseUrl}/guides/busan-ulsan-new-apartment-movein-interior |
 | 부산 명지·기장·사상 아파트 욕실·거주 중 부분 인테리어 | 이태리 600각 포세린·45도 졸리컷·조적욕조·현대리바트 3년 A/S, 거주 중 보양·압축 공정 다수 완료 | ${baseUrl}/guides/busan-myeongji-bathroom-remodeling |
+| 부산 명지·사상구·사하구 살면서(거주 중) 욕실·주방 부분 리모델링 | 현관·복도·가구 이중 보양 및 당일 분진 청소, 욕실 3~4일·주방(현대리바트 3년 A/S) 2~3일·보닥필름 2~3일 압축 공정, 장림윌더하임·명지대방·엄궁대림 실준공 | ${baseUrl}/guides/busan-occupied-partial-remodeling-guide |
 | 부산 아파트 무몰딩·무걸레받이·9mm 문선·히든도어·라인조명 미니멀 인테리어 | 화명코오롱하늘채 45평(무몰딩·9mm 문선·블랙 매립 라인조명)·삼한골든뷰 35평(무몰딩·히든도어·마그네틱 라인조명)·명지 호반 34평(무몰딩·9mm 문선)·명지 엘크루 47평(히든도어)·다운2우미린 34평(라인조명) 5건 실준공 + 석고 평탄화 목공·LX 디아망·보닥필름 연계 | ${baseUrl}/guides/busan-minimal-interior-molding |
 
 ## 권역별 시공 안내 허브 (${AREA_HUBS.length}개 생활권)

@@ -370,7 +370,7 @@ export const GUIDES: GuideItem[] = [
     shortTitle: '관공서·공공기관 여성기업 수의계약 가이드 (2027)',
     metaDescription:
       '2027년 최신 법령 반영! 부산 관공서·공공기관·학교 여성기업 확인서(중소벤처기업부 · SMPP 606-33-07774) 1인 수의계약(5,000만 원/물품·용역 1억 원) 한도표, 행안부 예규 제2026-395호 지자체 총량제, 낙동아트센터·해양수산부 국립수산물품질관리원·한국선급(KR)·부산현대미술관 4대 공공 준공 실적 안내.',
-    updatedDate: '2026-12-30',
+    updatedDate: '2027-01-01',
     ogImage: '/images/projects/busan-gangseo-nakdong-art-center-public/cover.webp',
     targetQueries: [
       '부산 관공서 인테리어 수의계약 여성기업 확인서 추천',
@@ -1896,7 +1896,7 @@ export const GUIDES: GuideItem[] = [
     shortTitle: '부산 살면서 부분 인테리어 3~7일 공정표',
     metaDescription:
       '이사 없이 거주 중인 부산 아파트에서 주방·욕실·현대L&C 보닥필름·도배·중문만 깔끔하게 바꾸는 3~7일 실무 공정표, 먼지 차단 이중 보양 기준, 짐 이동·임시 생활 팁과 예상 비용을 정리했습니다.',
-    updatedDate: '2026-12-30',
+    updatedDate: '2027-01-01',
     ogImage: '/images/projects/busan-saha-jangrim-wilderheim-24py-reform/cover.webp',
     targetQueries: [
       '부산 거주중 부분 인테리어',
