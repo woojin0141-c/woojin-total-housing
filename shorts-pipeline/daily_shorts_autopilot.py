@@ -196,17 +196,33 @@ def classify_short_format(title: str, description: str, duration: float) -> str:
 
 
 def fetch_channel_shorts_stats(max_items: int = 12) -> list[dict[str, Any]]:
-    """Fetch live public Shorts stats (views, likes, comments, upload date) from @인실반 via yt-dlp."""
-    r = subprocess.run(
-        [
-            sys.executable, "-m", "yt_dlp",
-            "--flat-playlist", "--dump-single-json",
-            "--playlist-end", str(max_items),
-            CHANNEL_SHORTS_URL,
-        ],
-        capture_output=True, text=True, encoding="utf-8", errors="replace", check=True,
-    )
-    pl = json.loads(r.stdout)
+    """Fetch live public Shorts stats (views, likes, comments, upload date) from @인실반 via yt-dlp.
+    Gracefully falls back to cached HISTORY_PATH when yt-dlp is unavailable or blocked.
+    """
+    try:
+        r = subprocess.run(
+            [
+                sys.executable, "-m", "yt_dlp",
+                "--flat-playlist", "--dump-single-json",
+                "--playlist-end", str(max_items),
+                CHANNEL_SHORTS_URL,
+            ],
+            capture_output=True, text=True, encoding="utf-8", errors="replace", check=True, timeout=45,
+        )
+        pl = json.loads(r.stdout)
+    except Exception as exc:
+        print(f"  [통계 수집 폴백] yt-dlp 미설치 또는 조회 불가 ({str(exc)[:120]}) → 최근 저장된 캐시로 계속 진행합니다.")
+        if HISTORY_PATH.exists():
+            try:
+                hist = json.loads(HISTORY_PATH.read_text(encoding="utf-8"))
+                if isinstance(hist, dict) and hist:
+                    latest_key = sorted(hist.keys())[-1]
+                    cached = hist.get(latest_key) or []
+                    if isinstance(cached, list):
+                        return cached
+            except Exception:
+                pass
+        return []
     entries = pl.get("entries") or []
     results: list[dict[str, Any]] = []
     for e in entries[:max_items]:
@@ -1983,7 +1999,7 @@ def main() -> None:
     parser.add_argument("--upload-engine", choices=["api"], default="api", help="업로드 엔진 (규칙 v2026.12: 공식 API 전용, 브라우저 RPA 영구 금지)")
     parser.add_argument("--process-yt-queue", action="store_true", help="3시간 안전 간격이 도래한 유튜브 예약 업로드 큐 처리")
     parser.add_argument("--process-ig-queue", action="store_true", help="교차 시차(+2~4h)가 도래한 인스타 릴스 예약 큐 처리")
-    parser.add_argument("--format", default=None, choices=ALL_AUTOPILOT_FORMATS, help="특정 포맷 강제 지정 (예: before_after_split_reveal)")
+    parser.add_argument("--format", default=None, help="특정 포맷 강제 지정 (16대 전체 포맷 지원, 미구현 파생 포맷은 최적 엔진으로 자동 매핑)")
     parser.add_argument("--slug", default=None, help="특정 현장 slug 강제 지정 (예: busan-sasang-lucky-jurye-28py-remodeling)")
     parser.add_argument(
         "--selection-mode",
@@ -2025,13 +2041,42 @@ def main() -> None:
         if args.mode == "analyze":
             return
 
+    # Normalize extended 16-format IDs from Control Center into core render engines
+    FORMAT_ALIAS_MAP = {
+        "luxury_detail_macro_16s": "luxury_hometour",
+        "before_after_detail_loop": "luxury_hometour",
+        "volka_15s_3d_asmr": "luxury_hometour",
+        "regret_top2_hook": "hiroom_empathy_story",
+        "pro_trade_step_breakdown": "fast_list_tips",
+        "magazine_editorial": "insilvan_vlog",
+        "blueprint_3d_loop": "insilvan_vlog",
+        "blender3d_real_100x": "insilvan_vlog",
+        "physics_ab_3d_loop": "fast_list_tips",
+    }
+    if args.format and args.format not in ALL_AUTOPILOT_FORMATS:
+        mapped_fmt = FORMAT_ALIAS_MAP.get(args.format, "insilvan_vlog")
+        print(f"  [포맷 매핑] 요청 포맷 '{args.format}' → 실사 렌더 엔진 '{mapped_fmt}'으로 자동 적용")
+        args.format = mapped_fmt
+
     today = dt.date.today().isoformat()
     ensure_local_voices_from_drive()
     day_dir = REPORTS_ROOT / today
     day_dir.mkdir(parents=True, exist_ok=True)
 
-    print(f"[1/3] @인실반 유튜브 쇼츠 실시간 조회수·반응 수집 중 ({today})...")
-    stats = fetch_channel_shorts_stats(max_items=12)
+    # For direct single-site renders from Control Center (--slug + --format), skip slow yt-dlp scrape
+    if args.mode == "full" and args.slug and args.format and int(args.count or 1) == 1:
+        print(f"[1/3] 단건 지정 렌더링({args.slug} × {args.format}) — 실시간 통계 스크래핑 생략 후 바로 제작 시작")
+        stats = []
+        if HISTORY_PATH.exists():
+            try:
+                _h = json.loads(HISTORY_PATH.read_text(encoding="utf-8"))
+                if isinstance(_h, dict) and _h:
+                    stats = _h.get(sorted(_h.keys())[-1]) or []
+            except Exception:
+                stats = []
+    else:
+        print(f"[1/3] @인실반 유튜브 쇼츠 실시간 조회수·반응 수집 중 ({today})...")
+        stats = fetch_channel_shorts_stats(max_items=12)
 
     # Evaluate 48h 0-impression early warning (SNS Safety Rules v2026.12 Section 4)
     safety_state = load_safety_state(DEFAULT_STATE_PATH)
