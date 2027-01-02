@@ -421,6 +421,193 @@ export const GET: APIRoute = () => {
       custom_label_0: '현대리바트3년AS',
       custom_label_1: '좁은아이방맞춤가구',
     },
+    {
+      id: 'WJ-LIVART-WIN-L4',
+      title: '현대리바트 리바트 윈도우 L4 30평 1세대 기준 1등급 창호(샷시) 공식 소비자가 (공사비 VAT 별도 · 철거/양중/보양 제외)',
+      description:
+        '현대리바트 공식 대리점 우진토탈하우징의 리바트 윈도우 L4 30평 아파트 1세대 기준 공식 소비자가(비확장 9,124,000원 / 확장 9,067,000원, VAT 별도, 철거·양중·보양 제외). 거실·방 발코니 24mm 유리·자동핸들·주방 터닝도어 포함. 실내건축공사업 면허 보유 직영 시공.',
+      availability: 'in stock',
+      condition: 'new',
+      price: '9124000 KRW',
+      link: `${baseUrl}/guides/busan-apartment-window-sash-comparison`,
+      image_link: `${baseUrl}/images/materials/sash/livart-l3.webp`,
+      brand: '현대리바트 (HYUNDAI LIVART)',
+      google_product_category: 'Hardware > Building Materials > Windows',
+      item_group_id: 'WJ-LIVART-WINDOW',
+      product_type: '건자재 > 창호·샷시 > 현대리바트 리바트 윈도우 L4',
+      custom_label_0: '리바트윈도우L4',
+      custom_label_1: '30평창호공식소비자가',
+    },
+    {
+      id: 'WJ-LIVART-WIN-L4P',
+      title: '현대리바트 리바트 윈도우 L4+ 30평 1세대 기준 고급 단열 창호(샷시) 공식 소비자가 (공사비 VAT 별도 · 철거/양중/보양 제외)',
+      description:
+        '현대리바트 리바트 윈도우 L4+ 30평 1세대 기준 공식 소비자가(비확장 9,759,000원 / 확장 9,889,000원, VAT 별도, 철거·양중·보양 제외). 거실·방 발코니 고단열 L4+ 단창·이중창·자동핸들·터닝도어 구성. 부산·경남 실측 상담 051-311-0141.',
+      availability: 'in stock',
+      condition: 'new',
+      price: '9759000 KRW',
+      link: `${baseUrl}/guides/busan-apartment-window-sash-comparison`,
+      image_link: `${baseUrl}/images/materials/sash/balcony-double.webp`,
+      brand: '현대리바트 (HYUNDAI LIVART)',
+      google_product_category: 'Hardware > Building Materials > Windows',
+      item_group_id: 'WJ-LIVART-WINDOW',
+      product_type: '건자재 > 창호·샷시 > 현대리바트 리바트 윈도우 L4+',
+      custom_label_0: '리바트윈도우L4플러스',
+      custom_label_1: '30평창호공식소비자가',
+    },
+    {
+      id: 'WJ-LIVART-WIN-L6',
+      title: '현대리바트 리바트 윈도우 L6 30평 1세대 기준 프리미엄 창호(샷시) 공식 소비자가 (공사비 VAT 별도 · 철거/양중/보양 제외)',
+      description:
+        '현대리바트 최상위 라인 리바트 윈도우 L6 30평 1세대 기준 공식 소비자가(비확장 10,424,000원 / 확장 10,762,000원, VAT 별도, 철거·양중·보양 제외). 해안가·고층 아파트 풍압·단열·방음 특화 1등급 창호 직영 시공.',
+      availability: 'in stock',
+      condition: 'new',
+      price: '10424000 KRW',
+      link: `${baseUrl}/guides/busan-apartment-window-sash-comparison`,
+      image_link: `${baseUrl}/images/materials/sash/eagon-system.webp`,
+      brand: '현대리바트 (HYUNDAI LIVART)',
+      google_product_category: 'Hardware > Building Materials > Windows',
+      item_group_id: 'WJ-LIVART-WINDOW',
+      product_type: '건자재 > 창호·샷시 > 현대리바트 리바트 윈도우 L6',
+      custom_label_0: '리바트윈도우L6프리미엄',
+      custom_label_1: '30평창호공식소비자가',
+    },
+    {
+      id: 'WJ-KUJEONG-GRANDTEX',
+      title: '구정마루 그랜드텍스쳐 초광폭 원목질감 강마루 1평 기준 자재 (부산 사상구 쇼룸 실물 비교 · 직영 시공)',
+      description:
+        '구정마루 정품 그랜드텍스쳐 초광폭 원목질감 강마루 1평 기준 자재(104,900원/평, 시공 노무비 별도). 부산 사상구 강변대로 570 D동 7호 우진토탈하우징 쇼룸 실물 비교 및 부산·경남 직영 시공.',
+      availability: 'in stock',
+      condition: 'new',
+      price: '104900 KRW',
+      link: `${baseUrl}/proposal/`,
+      image_link: `${baseUrl}/images/materials/flooring/mat-gangmaru.webp`,
+      brand: '구정마루 (KUJEONG)',
+      google_product_category: 'Hardware > Building Materials > Flooring & Carpet',
+      item_group_id: 'WJ-FLOORING',
+      product_type: '건자재 > 바닥재 > 구정마루 그랜드텍스쳐',
+      custom_label_0: '구정마루초광폭',
+      custom_label_1: '부산사상구쇼룸비교',
+    },
+    {
+      id: 'WJ-KUJEONG-MARVELLOUS',
+      title: '구정마루 마뷸러스 프리미엄 대리석·타일 질감 광폭 강마루 1평 기준 자재 (부산 사상구 쇼룸 직영 시공)',
+      description:
+        '구정마루 정품 마뷸러스 대리석·타일 질감 광폭 강마루 1평 기준 자재(115,600원/평, 시공 노무비 별도). 포세린 타일 감성과 마루의 보행감을 결합한 프리미엄 바닥재 직영 시공.',
+      availability: 'in stock',
+      condition: 'new',
+      price: '115600 KRW',
+      link: `${baseUrl}/proposal/`,
+      image_link: `${baseUrl}/images/materials/flooring/mat-editone.webp`,
+      brand: '구정마루 (KUJEONG)',
+      google_product_category: 'Hardware > Building Materials > Flooring & Carpet',
+      item_group_id: 'WJ-FLOORING',
+      product_type: '건자재 > 바닥재 > 구정마루 마뷸러스',
+      custom_label_0: '구정마루마뷸러스',
+      custom_label_1: '부산사상구쇼룸비교',
+    },
+    {
+      id: 'WJ-PKG-24-ECO',
+      title: '부산 24평 아파트 실속형 올수리 표준 패키지 (평당 85만 · 광폭합지·2.2T장판·욕실덧방·일자싱크대 · 공사비 VAT 별도)',
+      description:
+        '실내건축공사업 면허 보유 우진토탈하우징 24평 실속형 올수리 표준 패키지(20,400,000원, 공사비 VAT 별도, 창호·확장 별도). 임대·가성비 리뉴얼 최적화 구성.',
+      availability: 'in stock',
+      condition: 'new',
+      price: '20400000 KRW',
+      link: `${baseUrl}/estimate/`,
+      image_link: `${baseUrl}/images/materials/flooring/mat-sheet.webp`,
+      brand: '우진토탈하우징',
+      google_product_category: 'Home & Garden > Home Improvement',
+      item_group_id: 'WJ-REMODEL-PKG',
+      product_type: '시공 서비스 > 24평 올수리 > 실속형 패키지',
+      custom_label_0: '24평실속형올수리',
+      custom_label_1: '실내건축공사업면허',
+    },
+    {
+      id: 'WJ-PKG-24-STD',
+      title: '부산 24평 아파트 표준형 올수리 패키지 (평당 120만 · 실크벽지·한솔강마루·표준욕실·PET싱크대·3연동중문 · 공사비 VAT 별도)',
+      description:
+        '실내건축공사업 면허 보유 우진토탈하우징 24평 실거주 표준형 올수리 패키지(28,800,000원, 공사비 VAT 별도, 창호·확장 별도). 친환경 실크도배·한솔 강마루·표준 욕실·PET E0 싱크대·초슬림 3연동 중문 포함.',
+      availability: 'in stock',
+      condition: 'new',
+      price: '28800000 KRW',
+      link: `${baseUrl}/estimate/`,
+      image_link: `${baseUrl}/images/materials/mid-door/type-3slide.webp`,
+      brand: '우진토탈하우징',
+      google_product_category: 'Home & Garden > Home Improvement',
+      item_group_id: 'WJ-REMODEL-PKG',
+      product_type: '시공 서비스 > 24평 올수리 > 표준형 패키지',
+      custom_label_0: '24평표준형올수리',
+      custom_label_1: '실내건축공사업면허',
+    },
+    {
+      id: 'WJ-PKG-24-PRO',
+      title: '부산 24평 아파트 고급형 올수리 패키지 (평당 160만 · LX디아망·광폭강마루·600각포세린욕실·9mm문선 · 공사비 VAT 별도)',
+      description:
+        '실내건축공사업 면허 보유 우진토탈하우징 24평 고급형 올수리 패키지(38,400,000원, 공사비 VAT 별도, 창호·확장 별도). LX 디아망·광폭 강마루·600각 포세린 졸리컷 욕실·9mm 문선·우물천장 간접조명 포함.',
+      availability: 'in stock',
+      condition: 'new',
+      price: '38400000 KRW',
+      link: `${baseUrl}/estimate/`,
+      image_link: `${baseUrl}/images/materials/ref-renders/bath-hotel-600-beige.webp`,
+      brand: '우진토탈하우징',
+      google_product_category: 'Home & Garden > Home Improvement',
+      item_group_id: 'WJ-REMODEL-PKG',
+      product_type: '시공 서비스 > 24평 올수리 > 고급형 패키지',
+      custom_label_0: '24평고급형올수리',
+      custom_label_1: '실내건축공사업면허',
+    },
+    {
+      id: 'WJ-PKG-32-ECO',
+      title: '부산 32평 아파트 실속형 올수리 패키지 (평당 85만 · 광폭합지·2.2T장판·욕실2칸기본·싱크대+신발장 · 공사비 VAT 별도)',
+      description:
+        '실내건축공사업 면허 보유 우진토탈하우징 32평 실속형 올수리 패키지(27,200,000원, 공사비 VAT 별도, 창호·확장 별도). 실속 예산으로 30평대 전체 리뉴얼.',
+      availability: 'in stock',
+      condition: 'new',
+      price: '27200000 KRW',
+      link: `${baseUrl}/estimate/`,
+      image_link: `${baseUrl}/images/materials/kitchen/layout-linear.webp`,
+      brand: '우진토탈하우징',
+      google_product_category: 'Home & Garden > Home Improvement',
+      item_group_id: 'WJ-REMODEL-PKG',
+      product_type: '시공 서비스 > 32평 올수리 > 실속형 패키지',
+      custom_label_0: '32평실속형올수리',
+      custom_label_1: '실내건축공사업면허',
+    },
+    {
+      id: 'WJ-PKG-32-STD',
+      title: '부산 32평 아파트 표준형 올인원 올수리 패키지 (평당 120만 · 실크도배·한솔강마루·욕실2칸·PET싱크대/붙박이장 · 공사비 VAT 별도)',
+      description:
+        '실내건축공사업 면허 보유 우진토탈하우징 대표 32평 표준형 올인원 올수리 패키지(38,500,800원, 공사비 VAT 별도, 창호·확장 별도). 친환경 실크도배·한솔 강마루·욕실 2칸 풀셋팅·PET E0 싱크대/붙박이장·3연동 중문 포함.',
+      availability: 'in stock',
+      condition: 'new',
+      price: '38500800 KRW',
+      link: `${baseUrl}/estimate/`,
+      image_link: `${baseUrl}/images/materials/kitchen/layout-island.webp`,
+      brand: '우진토탈하우징',
+      google_product_category: 'Home & Garden > Home Improvement',
+      item_group_id: 'WJ-REMODEL-PKG',
+      product_type: '시공 서비스 > 32평 올수리 > 표준형 패키지',
+      custom_label_0: '32평표준형올수리',
+      custom_label_1: '실내건축공사업면허',
+    },
+    {
+      id: 'WJ-PKG-32-PRO',
+      title: '부산 32평 아파트 고급형 하이엔드 올수리 패키지 (평당 160만 · LX디아망·600각포세린욕실2칸·TV반매립·간접조명 · 공사비 VAT 별도)',
+      description:
+        '실내건축공사업 면허 보유 우진토탈하우징 32평 하이엔드 고급형 올수리 패키지(51,200,000원, 공사비 VAT 별도, 창호·확장 별도). LX 디아망·프리미엄 마루·600각 포세린 욕실 2칸·TV 반매립박스·간접조명 풀구성.',
+      availability: 'in stock',
+      condition: 'new',
+      price: '51200000 KRW',
+      link: `${baseUrl}/estimate/`,
+      image_link: `${baseUrl}/images/materials/wood/tv-artwall.webp`,
+      brand: '우진토탈하우징',
+      google_product_category: 'Home & Garden > Home Improvement',
+      item_group_id: 'WJ-REMODEL-PKG',
+      product_type: '시공 서비스 > 32평 올수리 > 고급형 패키지',
+      custom_label_0: '32평고급형올수리',
+      custom_label_1: '실내건축공사업면허',
+    },
   ];
 
   // 2. 현대L&C 보닥필름 공식 전 컬러 468종 (실물 공식 스와치 + 우진 1m 단가표)
@@ -474,7 +661,7 @@ export const GET: APIRoute = () => {
     };
   });
 
-  // 4. LX하우시스 지인 전체 공식 라인업 724종 (디아망·베스띠·휘앙세·방염벽지·에디톤·강마루·시트바닥재·숨타일·하우스타일)
+  // 4. LX하우시스 지인 전체 공식 라인업 910종 (디아망·베스띠·휘앙세·방염벽지·에디톤·강마루·시트바닥재·상업용바닥재·창호·중문·숨타일·하우스타일)
   const lxGroupMap: Record<string, string> = {
     '디아망': 'WJ-LX-DIAMANT-ALL',
     '베스띠': 'WJ-LX-BESTI-ALL',
@@ -486,10 +673,15 @@ export const GET: APIRoute = () => {
     '강마루': 'WJ-LX-GANGMARU-ALL',
     '시트 바닥재': 'WJ-LX-SHEET-ALL',
     '하우스 데코타일': 'WJ-LX-HOUSETILE-ALL',
+    '상업용 바닥재': 'WJ-LX-COMMERCIAL-FLOOR-ALL',
+    '창호(샷시)': 'WJ-LX-WINDOW-ALL',
+    '중문': 'WJ-LX-MIDDOOR-ALL',
   };
   const lxRows: MetaCatalogRow[] = (lxZinAll.items as LxZinEntry[]).map((entry) => {
     const cleanId = entry.code.replace(/[^A-Za-z0-9_-]+/g, '-').replace(/^-|-$/g, '').toUpperCase();
     const isFloor = entry.category === 'flooring';
+    const isWindow = entry.group === '창호(샷시)';
+    const isDoor = entry.group === '중문';
     const groupId = lxGroupMap[entry.group] || 'WJ-LX-ALL';
     return {
       id: `WJ-LX-${cleanId}`,
@@ -501,13 +693,21 @@ export const GET: APIRoute = () => {
       link: `${proposalUrl}?q=${encodeURIComponent(entry.code)}`,
       image_link: `${baseUrl}${entry.image}`,
       brand: 'LX지인 (LX Z:IN)',
-      google_product_category: isFloor
-        ? 'Hardware > Building Materials > Flooring & Carpet'
-        : 'Hardware > Building Materials > Wall Paneling',
+      google_product_category: isWindow
+        ? 'Hardware > Building Materials > Windows'
+        : isDoor
+          ? 'Hardware > Building Materials > Doors'
+          : isFloor
+            ? 'Hardware > Building Materials > Flooring & Carpet'
+            : 'Hardware > Building Materials > Wall Paneling',
       item_group_id: groupId,
-      product_type: isFloor
-        ? `건자재 > 바닥재 > LX지인 ${entry.group}`
-        : `건자재 > 벽지·벽장재 > LX지인 ${entry.group}`,
+      product_type: isWindow
+        ? '건자재 > 창호·샷시 > LX지인 창호'
+        : isDoor
+          ? '건자재 > 중문 > LX지인 중문'
+          : isFloor
+            ? `건자재 > 바닥재 > LX지인 ${entry.group}`
+            : `건자재 > 벽지·벽장재 > LX지인 ${entry.group}`,
       custom_label_0: `LX-${entry.group}`,
       custom_label_1: entry.group === '방염벽지' ? '소방법방염필증지원' : '부산사상구쇼룸직영시공',
     };

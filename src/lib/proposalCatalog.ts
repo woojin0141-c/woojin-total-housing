@@ -1532,7 +1532,15 @@ export function getProposalCatalog(): ProposalCatalogItem[] {
     .map((lx: any) => ({
       id: String(lx.id),
       kind: 'material' as const,
-      category: (lx.category === 'flooring' ? 'flooring' : lx.category === 'tile' ? 'tile' : 'wallpaper') as ProposalCategoryId,
+      category: (
+        lx.category === 'flooring'
+          ? 'flooring'
+          : lx.category === 'tile'
+            ? 'tile'
+            : lx.category === 'door-window'
+              ? 'door-window'
+              : 'wallpaper'
+      ) as ProposalCategoryId,
       categoryLabel: lx.group === '에디톤' ? '에디톤 마루·스톤' : `LX ${lx.group || '벽지'}`,
       subCategory: `LX ${lx.series || lx.group}`,
       brand: String(lx.brand || 'LX하우시스 지인'),
@@ -1541,7 +1549,12 @@ export function getProposalCatalog(): ProposalCatalogItem[] {
       spec: `${lx.unitLabel || '규격 문의'} · 공식 정품 패턴`,
       swatchColor: '#ECEAE4',
       image: String(lx.image || ''),
-      defaultSpaces: lx.category === 'flooring' ? ['거실', '주방', '안방 · 침실'] : ['거실', '안방 · 침실', '작은방 · 아이방'],
+      defaultSpaces:
+        lx.category === 'door-window'
+          ? ['거실', '현관 · 중문', '안방 · 침실']
+          : lx.category === 'flooring'
+            ? ['거실', '주방', '안방 · 침실']
+            : ['거실', '안방 · 침실', '작은방 · 아이방'],
       showroomFloor: '2F 쇼룸' as const,
       flameType: (lx.flameType || 'na') as FlameRatingType,
       note: lx.flameType === 'flame' ? '상가·관공서 소방법 대응 방염벽지 · 성적서 지원' : '2F 쇼룸 실물 샘플북 비교 및 직영 시공',
