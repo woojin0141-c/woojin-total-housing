@@ -2,6 +2,8 @@ import type { APIRoute } from 'astro';
 import company from '../../data/company.json';
 import bodaqAll from '../../data/bodaq-all-468.json';
 import younglimAll from '../../data/younglim-all-343.json';
+import lxZinAll from '../../data/lx-zin-catalog.json';
+import baekjoAll from '../../data/baekjo-catalog.json';
 
 export const prerender = true;
 
@@ -43,6 +45,28 @@ interface YounglimEntry {
   flamePrice1m: number | null;
   flameType?: string;
   priceLabel?: string;
+}
+
+interface LxZinEntry {
+  id: string;
+  code: string;
+  series: string;
+  group: string;
+  category: string;
+  brand: string;
+  name: string;
+  image: string;
+  priceRef: number;
+  unitLabel: string;
+}
+
+interface BaekjoEntry {
+  id: string;
+  code: string;
+  name: string;
+  series: string;
+  image: string;
+  priceRef: number;
 }
 
 function csvEscape(value: string): string {
@@ -449,7 +473,60 @@ export const GET: APIRoute = () => {
     };
   });
 
-  const items: MetaCatalogRow[] = [...coreItems, ...bodaqRows, ...younglimRows];
+  // 4. LX하우시스 지인 (디아망 139 · 베스띠 135 · 에디톤 18 = 총 292종 공식 전 컬러)
+  const lxRows: MetaCatalogRow[] = (lxZinAll.items as LxZinEntry[]).map((entry) => {
+    const cleanId = entry.code.replace(/[^A-Za-z0-9_-]+/g, '-').replace(/^-|-$/g, '').toUpperCase();
+    const isFloor = entry.category === 'flooring';
+    const groupId =
+      entry.group === '디아망'
+        ? 'WJ-LX-DIAMANT-ALL'
+        : entry.group === '베스띠'
+          ? 'WJ-LX-BESTI-ALL'
+          : 'WJ-LX-EDITONE-ALL';
+    return {
+      id: `WJ-LX-${cleanId}`,
+      title: `${entry.brand} ${entry.name} ${entry.code} (${entry.unitLabel})`,
+      description: `${entry.brand} 정품 ${entry.series} ${entry.name} (${entry.code}, ${entry.unitLabel}). 부산 사상구 강변대로 570 엄궁동 건축자재판매단지 D동 7호 우진토탈하우징 1층 자재 공급 및 2층 쇼룸 실물 샘플 비교·부산/경남 직영 책임 시공 상담 (051-311-0141).`,
+      availability: 'in stock',
+      condition: 'new',
+      price: `${entry.priceRef} KRW`,
+      link: `${proposalUrl}?q=${encodeURIComponent(entry.code)}`,
+      image_link: `${baseUrl}${entry.image}`,
+      brand: 'LX지인 (LX Z:IN)',
+      google_product_category: isFloor
+        ? 'Hardware > Building Materials > Flooring & Carpet'
+        : 'Hardware > Building Materials > Wall Paneling',
+      item_group_id: groupId,
+      product_type: isFloor
+        ? `건자재 > 바닥재 > LX지인 ${entry.group}`
+        : `건자재 > 벽지 > LX지인 ${entry.group}`,
+      custom_label_0: `LX-${entry.group}`,
+      custom_label_1: '부산사상구쇼룸직영시공',
+    };
+  });
+
+  // 5. 백조씽크 깜포르테 공식 전 모델 26종
+  const baekjoRows: MetaCatalogRow[] = (baekjoAll.items as BaekjoEntry[]).map((entry) => {
+    const cleanId = entry.code.replace(/[^A-Za-z0-9_-]+/g, '-').replace(/^-|-$/g, '').toUpperCase();
+    return {
+      id: `WJ-BAEKJO-${cleanId}`,
+      title: `${entry.name} (${entry.code}) SUS 304 엠보 사각 싱크볼`,
+      description: `백조씽크 정품 ${entry.name} (${entry.code}). 스크래치·물때에 강한 SUS 304 엠보 사각 싱크볼. 부산 사상구 강변대로 570 엄궁동 D동 7호 우진토탈하우징 주방 리모델링 직영 시공 및 자재 공급 상담 (051-311-0141).`,
+      availability: 'in stock',
+      condition: 'new',
+      price: `${entry.priceRef} KRW`,
+      link: `${proposalUrl}?q=${encodeURIComponent(entry.code)}`,
+      image_link: `${baseUrl}${entry.image}`,
+      brand: '백조씽크 (BAEKJO)',
+      google_product_category: 'Hardware > Plumbing > Plumbing Fixtures > Sinks > Kitchen & Utility Sinks',
+      item_group_id: 'WJ-BAEKJO-CALMFORTE-ALL',
+      product_type: '건자재 > 주방 싱크볼 > 백조씽크 깜포르테',
+      custom_label_0: '백조씽크깜포르테',
+      custom_label_1: '주방리모델링직영시공',
+    };
+  });
+
+  const items: MetaCatalogRow[] = [...coreItems, ...bodaqRows, ...younglimRows, ...lxRows, ...baekjoRows];
 
   const headers: (keyof MetaCatalogRow)[] = [
     'id',

@@ -2,6 +2,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import bodaqAll from '../data/bodaq-all-468.json';
 import younglimAll from '../data/younglim-all-343.json';
+import lxZinAll from '../data/lx-zin-catalog.json';
+import baekjoAll from '../data/baekjo-catalog.json';
 
 export type ProposalItemKind = 'material' | 'product';
 export type FlameRatingType = 'flame' | 'non-flame' | 'both' | 'na';
@@ -1525,7 +1527,47 @@ export function getProposalCatalog(): ProposalCatalogItem[] {
       note: y.priceLabel || '1F 직영 1m 컷팅 출고',
     }));
 
-  const merged = [...RAW_PROPOSAL_ITEMS, ...bodaqDynamic, ...younglimDynamic];
+  const lxDynamic: ProposalCatalogItem[] = (lxZinAll.items || [])
+    .filter((lx: any) => !existingCodes.has(String(lx.code || '').toUpperCase()))
+    .map((lx: any) => ({
+      id: String(lx.id),
+      kind: 'material' as const,
+      category: (lx.category === 'flooring' ? 'flooring' : 'wallpaper') as ProposalCategoryId,
+      categoryLabel: lx.group === '에디톤' ? '에디톤 마루·스톤' : `LX ${lx.group || '벽지'}`,
+      subCategory: `LX ${lx.series || lx.group}`,
+      brand: String(lx.brand || 'LX하우시스 지인'),
+      name: `${lx.series || lx.group} ${lx.name}`,
+      modelCode: String(lx.code),
+      spec: `${lx.unitLabel || '규격 문의'} · 공식 정품 패턴`,
+      swatchColor: '#ECEAE4',
+      image: String(lx.image || ''),
+      defaultSpaces: lx.category === 'flooring' ? ['거실', '주방', '안방 · 침실'] : ['거실', '안방 · 침실', '작은방 · 아이방'],
+      showroomFloor: '2F 쇼룸' as const,
+      flameType: 'na' as FlameRatingType,
+      note: '2F 쇼룸 실물 샘플북 비교 및 직영 시공',
+    }));
+
+  const baekjoDynamic: ProposalCatalogItem[] = (baekjoAll.items || [])
+    .filter((bk: any) => !existingCodes.has(String(bk.code || '').toUpperCase()))
+    .map((bk: any) => ({
+      id: String(bk.id),
+      kind: 'product' as const,
+      category: 'kitchen' as const,
+      categoryLabel: '싱크볼',
+      subCategory: '백조씽크 깜포르테',
+      brand: '백조씽크 (BAEKJO)',
+      name: String(bk.name || bk.code),
+      modelCode: String(bk.code),
+      spec: 'SUS 304 엠보 사각 싱크볼 · 스크래치·물때 방지',
+      swatchColor: '#C8CACD',
+      image: String(bk.image || ''),
+      defaultSpaces: ['주방'],
+      showroomFloor: '2F 쇼룸' as const,
+      flameType: 'na' as FlameRatingType,
+      note: '백조씽크 공식 깜포르테 라인업 · 주방 직영 시공 연계',
+    }));
+
+  const merged = [...RAW_PROPOSAL_ITEMS, ...bodaqDynamic, ...younglimDynamic, ...lxDynamic, ...baekjoDynamic];
 
   return merged.map((item) => {
     const cleanRel = (item.image || '').split('?')[0].replace(/^\/+/, '');
