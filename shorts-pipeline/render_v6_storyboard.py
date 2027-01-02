@@ -33,7 +33,9 @@ if str(HERE) not in sys.path:
 
 from media_utils import FPS, HEIGHT, WIDTH, get_ffmpeg_exe, pick_font, run_ffmpeg
 
-BRAND_LOGO = HERE / "brand_assets" / "logo.png"
+BRAND_LOGO_BLACK = HERE / "brand_assets" / "logo_black_transparent.png"
+BRAND_LOGO_WHITE = HERE / "brand_assets" / "logo_white_transparent.png"
+BRAND_LOGO_FALLBACK = HERE / "brand_assets" / "logo_transparent.png"
 
 V6_BOLD_FONTS = [
     r"C:\Windows\Fonts\Pretendard-Bold.ttf",
@@ -50,6 +52,14 @@ V6_REG_FONTS = [
     "/usr/share/fonts/truetype/nanum/NanumSquareR.ttf",
     "/usr/share/fonts/truetype/nanum/NanumBarunGothic.ttf",
     "/usr/share/fonts/truetype/nanum/NanumGothic.ttf",
+]
+V6_EN_SANS_FONTS = [
+    r"C:\Windows\Fonts\Pretendard-Medium.ttf",
+    r"C:\Windows\Fonts\Pretendard-Regular.ttf",
+    r"C:\Windows\Fonts\segoeui.ttf",
+    r"C:\Windows\Fonts\arial.ttf",
+    "/usr/share/fonts/truetype/nanum/NanumSquareR.ttf",
+    "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
 ]
 
 PACE_SPEED_MAP = {
@@ -98,130 +108,157 @@ def _wrap_korean_lines(draw: ImageDraw.ImageDraw, text: str, font: ImageFont.Fre
     return lines[:max_lines]
 
 
-def _paste_logo(canvas: Image.Image) -> None:
-    if not BRAND_LOGO.is_file():
-        return
+def _load_en_sans_font(size: int) -> ImageFont.FreeTypeFont:
+    return ImageFont.truetype(pick_font(V6_EN_SANS_FONTS), size)
+
+
+def _sample_region_luminance(photo_path: Path, box_1080: tuple[int, int, int, int]) -> float:
+    """Measure average perceived luminance (0..255) of the fitted 1080x1920 photo under a target region."""
     try:
-        logo = Image.open(BRAND_LOGO).convert("RGBA")
-        lw = 230
+        im = ImageOps.fit(
+            ImageOps.exif_transpose(Image.open(photo_path)).convert("RGB"),
+            (WIDTH, HEIGHT),
+            method=Image.Resampling.BILINEAR,
+        )
+        x1, y1, x2, y2 = box_1080
+        crop = im.crop((max(0, x1), max(0, y1), min(WIDTH, x2), min(HEIGHT, y2))).convert("L")
+        px = list(crop.getdata())
+        return (sum(px) / float(len(px))) if px else 128.0
+    except Exception:
+        return 128.0
+
+
+def _paste_adaptive_english_logo(canvas: Image.Image, photo_path: Path, lw: int = 148, x_right: int = 44, y_top: int = 84) -> str:
+    """Paste pure transparent English-only logo (black on bright bg, white on dark bg) — ZERO box!"""
+    # Estimate logo height (~0.88 aspect ratio for 3-line 'woojin interior design')
+    est_h = int(lw * 0.88)
+    x = WIDTH - lw - x_right
+    y = y_top
+    luma = _sample_region_luminance(photo_path, (x - 10, y - 10, x + lw + 10, y + est_h + 10))
+    use_black = luma >= 132.0
+    logo_path = BRAND_LOGO_BLACK if (use_black and BRAND_LOGO_BLACK.is_file()) else (
+        BRAND_LOGO_WHITE if BRAND_LOGO_WHITE.is_file() else BRAND_LOGO_FALLBACK
+    )
+    if not logo_path.is_file():
+        return "none"
+    try:
+        logo = Image.open(logo_path).convert("RGBA")
         lh = int(logo.height * (lw / max(1, logo.width)))
         logo = logo.resize((lw, lh), Image.Resampling.LANCZOS)
-        # Soft white rounded pill behind logo for crisp legibility
-        pad_x, pad_y = 16, 10
-        pill = Image.new("RGBA", (lw + pad_x * 2, lh + pad_y * 2), (0, 0, 0, 0))
-        pd = ImageDraw.Draw(pill)
-        pd.rounded_rectangle([(0, 0), (pill.width - 1, pill.height - 1)], radius=20, fill=(255, 255, 255, 225))
-        pill.alpha_composite(logo, (pad_x, pad_y))
-        x = WIDTH - pill.width - 36
-        y = 82
-        canvas.alpha_composite(pill, (x, y))
+        # Subtle opacity polish (94%) + soft halo shadow for crispness on mixed backgrounds
+        alpha = logo.split()[3].point(lambda a: int(a * 0.94))
+        logo.putalpha(alpha)
+        shadow_rgb = (255, 255, 255) if use_black else (0, 0, 0)
+        shadow = Image.new("RGBA", logo.size, (*shadow_rgb, 0))
+        shadow.putalpha(alpha.point(lambda a: int(a * (0.28 if use_black else 0.42))))
+        shadow = shadow.filter(ImageFilter.GaussianBlur(radius=3))
+        canvas.alpha_composite(shadow, (x, y + 2))
+        canvas.alpha_composite(logo, (x, y))
+        return "black" if use_black else "white"
     except Exception:
-        pass
+        return "none"
+
+
+def _draw_tracked_en_center(
+    draw: ImageDraw.ImageDraw,
+    y: int,
+    text: str,
+    font: ImageFont.FreeTypeFont,
+    fill: tuple[int, int, int, int],
+    tracking: int = 4,
+    shadow_alpha: int = 135,
+) -> None:
+    widths = [draw.textlength(ch, font=font) for ch in text]
+    total_w = sum(widths) + tracking * max(0, len(text) - 1)
+    cx = (WIDTH - total_w) / 2.0
+    for ch, w in zip(text, widths):
+        draw.text((cx, y + 2), ch, font=font, fill=(0, 0, 0, shadow_alpha))
+        draw.text((cx, y), ch, font=font, fill=fill)
+        cx += w + tracking
 
 
 def _make_cut_overlay(
     out_png: Path,
     *,
+    photo_path: Path,
     cut_index: int,
     total_cuts: int,
     room_tag: str,
     headline: str,
     caption: str,
     minimal_mode: bool = False,
-) -> Path:
-    """Create a 1080x1920 RGBA overlay strictly respecting Shorts/Reels Safe Zones."""
+) -> tuple[Path, str]:
+    """Editorial Safe-Zone overlay:
+    - ZERO top-left AI text box / tag / headline
+    - Top-right: background-adaptive black/white English-only transparent logo
+    - Bottom safe zone: clean centered caption + small centered English brand name (no cursive, no phone)
+    """
     canvas = Image.new("RGBA", (WIDTH, HEIGHT), (0, 0, 0, 0))
     draw = ImageDraw.Draw(canvas)
 
-    # 1) Subtle top & bottom gradient scrims (center Y=240..1280 stays 100% untouched!)
-    for y in range(0, 260):
-        alpha = int(145 * ((260 - y) / 260.0) ** 1.4)
-        draw.line([(0, y), (WIDTH, y)], fill=(10, 12, 16, alpha))
-    for y in range(1260, HEIGHT):
-        ratio = (y - 1260) / float(HEIGHT - 1260)
-        alpha = int(205 * (ratio ** 1.25))
+    # 1) Soft bottom-only gradient scrim so photo top & center stay 100% crisp and untouched
+    for y in range(1290, HEIGHT):
+        ratio = (y - 1290) / float(HEIGHT - 1290)
+        alpha = int(190 * (ratio ** 1.3))
         draw.line([(0, y), (WIDTH, y)], fill=(10, 12, 16, alpha))
 
-    # 2) Top progress bar (subtle champagne gold)
-    bar_w = int(WIDTH * ((cut_index + 1) / max(1, total_cuts)))
-    draw.rectangle([(0, 0), (WIDTH, 8)], fill=(255, 255, 255, 45))
-    draw.rectangle([(0, 0), (bar_w, 8)], fill=(245, 197, 86, 235))
+    # 2) Top-right adaptive English-only transparent logo (black on bright, white on dark)
+    logo_tone = _paste_adaptive_english_logo(canvas, photo_path, lw=148, x_right=44, y_top=84)
 
-    # 3) Top-right official logo badge
-    _paste_logo(canvas)
-
-    # 4) Top-left room tag pill + concise headline (strictly X=44..740 so it never overlaps logo!)
-    f_tag = _load_font(28, bold=True)
-    f_head = _load_font(34, bold=True)
-    tag_txt = (room_tag or f"CUT {cut_index + 1}").strip()[:18]
-    tw = int(draw.textlength(tag_txt, font=f_tag))
-    pill_box = [(44, 86), (44 + tw + 34, 134)]
-    draw.rounded_rectangle(pill_box, radius=14, fill=(245, 197, 86, 235))
-    draw.text((61, 95), tag_txt, font=f_tag, fill=(18, 20, 24, 255))
-
-    if headline and not minimal_mode:
-        head_lines = _wrap_korean_lines(draw, headline, f_head, max_w=690, max_lines=2)
-        hy = 148
-        for ln in head_lines:
-            draw.text((46, hy + 2), ln, font=f_head, fill=(0, 0, 0, 165))
-            draw.text((44, hy), ln, font=f_head, fill=(255, 255, 255, 245))
-            hy += 44
-
-    # 5) Bottom Safe-Zone Caption (Y=1355..1560, X=56..910 — avoids right-side Shorts icons & bottom nav!)
+    # 3) Bottom Safe-Zone main caption (Y=1390..1555, boxless, centered, high contrast)
     if caption:
-        f_cap = _load_font(52 if not minimal_mode else 42, bold=True)
-        cap_lines = _wrap_korean_lines(draw, caption, f_cap, max_w=850, max_lines=2)
-        cy = 1380 if len(cap_lines) == 2 else 1420
+        f_cap = _load_font(50 if not minimal_mode else 40, bold=True)
+        cap_lines = _wrap_korean_lines(draw, caption, f_cap, max_w=860, max_lines=2)
+        cy = 1405 if len(cap_lines) == 2 else 1445
         for ln in cap_lines:
             lw = draw.textlength(ln, font=f_cap)
-            cx = max(52, int((WIDTH - 120 - lw) / 2) + 20)
-            # Clean dark outline + drop shadow for 100% legibility on bright interiors
-            for ox, oy in ((-3, 0), (3, 0), (0, -3), (0, 3), (-2, -2), (2, 2), (0, 5)):
-                draw.text((cx + ox, cy + oy), ln, font=f_cap, fill=(0, 0, 0, 195))
+            cx = int((WIDTH - lw) / 2)
+            for ox, oy in ((-2, 0), (2, 0), (0, -2), (0, 2), (0, 4)):
+                draw.text((cx + ox, cy + oy), ln, font=f_cap, fill=(0, 0, 0, 185))
             draw.text((cx, cy), ln, font=f_cap, fill=(255, 255, 255, 255))
-            cy += 68
+            cy += 64
 
-    # 6) Subtle bottom brand credit (Y=1610, above YouTube bottom title bar)
-    f_sub = _load_font(22, bold=False)
-    credit = "우진토탈하우징 · 부산 사상구 051-311-0141"
-    draw.text((54, 1612), credit, font=f_sub, fill=(0, 0, 0, 150))
-    draw.text((52, 1610), credit, font=f_sub, fill=(240, 238, 232, 205))
+    # 4) Bottom-center ONLY: small clean sans-serif English company name (NO cursive, NO phone number)
+    f_en = _load_en_sans_font(19)
+    _draw_tracked_en_center(
+        draw,
+        1660,
+        "WOOJIN INTERIOR DESIGN",
+        f_en,
+        (255, 255, 255, 215),
+        tracking=4,
+        shadow_alpha=140,
+    )
 
     out_png.parent.mkdir(parents=True, exist_ok=True)
     canvas.save(out_png, format="PNG")
-    return out_png
+    return out_png, logo_tone
 
 
 def _render_cover(photo_path: Path, out_png: Path, title: str, subtitle: str) -> Path:
     im = ImageOps.fit(ImageOps.exif_transpose(Image.open(photo_path)).convert("RGB"), (WIDTH, HEIGHT), Image.Resampling.LANCZOS)
-    im = ImageEnhance.Contrast(im).enhance(1.06)
-    im = ImageEnhance.Brightness(im).enhance(0.92).convert("RGBA")
+    im = ImageEnhance.Contrast(im).enhance(1.05)
+    im = ImageEnhance.Brightness(im).enhance(0.95).convert("RGBA")
     ovl = Image.new("RGBA", (WIDTH, HEIGHT), (0, 0, 0, 0))
     draw = ImageDraw.Draw(ovl)
-    for y in range(0, HEIGHT):
-        if y < 320:
-            a = int(130 * ((320 - y) / 320.0))
-        elif y > 1100:
-            a = int(200 * ((y - 1100) / float(HEIGHT - 1100)))
-        else:
-            a = 18
+    for y in range(1140, HEIGHT):
+        a = int(195 * ((y - 1140) / float(HEIGHT - 1140)) ** 1.25)
         draw.line([(0, y), (WIDTH, y)], fill=(12, 14, 18, a))
     comp = Image.alpha_composite(im, ovl)
-    _paste_logo(comp)
+    _paste_adaptive_english_logo(comp, photo_path, lw=156, x_right=44, y_top=84)
     cd = ImageDraw.Draw(comp)
-    f_sub = _load_font(34, bold=True)
-    f_title = _load_font(68, bold=True)
-    if subtitle:
-        sw = int(cd.textlength(subtitle[:26], font=f_sub))
-        cd.rounded_rectangle([(56, 1210), (56 + sw + 38, 1266)], radius=14, fill=(245, 197, 86, 240))
-        cd.text((75, 1220), subtitle[:26], font=f_sub, fill=(18, 20, 24, 255))
-    t_lines = _wrap_korean_lines(cd, title, f_title, max_w=940, max_lines=2)
-    ty = 1290
+    f_title = _load_font(64, bold=True)
+    t_lines = _wrap_korean_lines(cd, title.replace("#shorts", "").strip(), f_title, max_w=920, max_lines=2)
+    ty = 1320 if len(t_lines) == 2 else 1380
     for ln in t_lines:
-        for ox, oy in ((-3, 0), (3, 0), (0, -3), (0, 3), (0, 6)):
-            cd.text((56 + ox, ty + oy), ln, font=f_title, fill=(0, 0, 0, 210))
-        cd.text((56, ty), ln, font=f_title, fill=(255, 255, 255, 255))
-        ty += 84
+        lw = cd.textlength(ln, font=f_title)
+        cx = int((WIDTH - lw) / 2)
+        for ox, oy in ((-3, 0), (3, 0), (0, -3), (0, 3), (0, 5)):
+            cd.text((cx + ox, ty + oy), ln, font=f_title, fill=(0, 0, 0, 200))
+        cd.text((cx, ty), ln, font=f_title, fill=(255, 255, 255, 255))
+        ty += 80
+    f_en = _load_en_sans_font(20)
+    _draw_tracked_en_center(cd, 1660, "WOOJIN INTERIOR DESIGN", f_en, (255, 255, 255, 220), tracking=4, shadow_alpha=145)
     out_png.parent.mkdir(parents=True, exist_ok=True)
     comp.convert("RGB").save(out_png, format="PNG")
     return out_png
@@ -400,8 +437,9 @@ def render_storyboard(storyboard_path: Path, out_dir: Path) -> dict[str, Any]:
                     desc=f"sil_{i:02d}",
                 )
 
-            ovl_png = _make_cut_overlay(
+            ovl_png, logo_tone = _make_cut_overlay(
                 tmp_dir / f"ovl_{i:02d}.png",
+                photo_path=photo_p,
                 cut_index=i,
                 total_cuts=len(cuts),
                 room_tag=room_tag,
@@ -410,7 +448,7 @@ def render_storyboard(storyboard_path: Path, out_dir: Path) -> dict[str, Any]:
                 minimal_mode=minimal_mode,
             )
             c_mp4 = tmp_dir / f"cut_{i:02d}.mp4"
-            print(f"[2/4] 컷 {i+1}/{len(cuts)} 렌더링: [{room_tag}] {photo_p.name} ({dur:.2f}s) | {caption[:28]}")
+            print(f"[2/4] 컷 {i+1}/{len(cuts)} 렌더링: {photo_p.name} (로고={logo_tone}, {dur:.2f}s) | {caption[:28]}")
             _render_fast_ken_burns_cut(photo_p, ovl_png, c_mp4, dur, i, tmp_dir)
             cut_clips.append(c_mp4)
             cut_wavs.append(v_wav)
