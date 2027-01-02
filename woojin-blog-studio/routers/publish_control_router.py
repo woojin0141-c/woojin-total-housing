@@ -608,9 +608,9 @@ def api_publish_execute(req: PublishExecuteRequest):
 
 @router.get("/api/publish/ig-accounts")
 def get_publish_ig_accounts() -> Dict[str, Any]:
-    """List configured Instagram auto-upload accounts (@dddd.toon and @insil_van)."""
-    accounts = resolve_instagram_targets("both")
-    return {"ok": True, "defaultAccount": "woojin_totalhousing", "accounts": accounts}
+    """List configured official Woojin Instagram account (@insil_van only; DDDD 툰 permanently excluded)."""
+    accounts = resolve_instagram_targets("insil_van")
+    return {"ok": True, "defaultAccount": "insil_van", "accounts": accounts}
 
 
 @router.post("/api/publish/homepage-deploy")

@@ -372,10 +372,17 @@ def generate_blog_draft(
         reference_log_no=reference_log_no or "",
     )
     target_markers = max(20, min(30, int(photo_count or 25)))
+    kh_context = ""
+    try:
+        from services.knowledge_hub import build_ai_context_injection
+        kh_context = build_ai_context_injection(f"{ctx.get('siteName', '')} {ctx.get('topic', '')}", channel="blog", max_chars=700)
+    except Exception:
+        kh_context = ""
 
     system_instruction = (
         f"{WOOJIN_BRAND_SYSTEM_CONTEXT}\n\n"
-        f"{dynamic_style_block}\n\n"
+        + (f"{kh_context}\n\n" if kh_context else "")
+        + f"{dynamic_style_block}\n\n"
         "[네이버 블로그 풀 초안 작성 규칙 — 우진 인기글 49편 실제 양식 100% 복제 + 모바일 가독성]\n"
         "1) title_candidates: 네이버 검색 최적화 제목 3안 (우진 인기글 패턴: `[단지 평형 인테리어] 핵심 자재·공법` 또는 `지역 단지 평형 | 핵심 포인트`, 상업어 0건, 45자 이내).\n"
         f"2) body: 공백 제외 2,400~3,400자 분량. 절대 딱딱한 보고서(`## 1.`, `## 2.`, `**굵게**`, AI 상투어)로 쓰지 말고 위 [필수 5단 우진 블로그 실제 양식]을 정확히 따르세요:\n"

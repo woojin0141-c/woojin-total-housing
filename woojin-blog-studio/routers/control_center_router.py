@@ -36,8 +36,15 @@ from core.rate_limiter import default_limiter
 from engines.instagram_w_index import compute_instagram_overview_from_db
 from engines.youtube_w_index import compute_youtube_overview_from_db
 from jobs.sns_scheduler import get_scheduler_status
+from services.ai_engine_manager import get_engines_snapshot
 from services.gemini_hybrid import get_ai_hybrid_status
+from services.knowledge_hub import (
+    get_knowledge_hub_summary,
+    read_knowledge_doc,
+    search_knowledge_hub,
+)
 from services.project_sync import build_3channel_roi_matrix, load_homepage_projects
+from services.shorts_bridge import SAFETY_STATE_PATH as _BRIDGE_SAFETY_PATH, preflight_shorts_environment
 
 router = APIRouter(prefix="/api/center", tags=["control-center"])
 
@@ -46,7 +53,7 @@ HOMEPAGE_BASE_URL = "https://woojin-total-housing.pages.dev"
 CONTRACT_PORTAL_URL = "https://woojin-contract-portal.a-boss89.workers.dev/staff"
 SHORTS_SAFETY_STATE_PATH = os.getenv(
     "WOOJIN_SHORTS_SAFETY_STATE",
-    r"D:\숏츠\_daily_reports\sns_safety_state.json",
+    str(_BRIDGE_SAFETY_PATH),
 )
 STAFF_GUIDE_PATH = os.path.join(STUDIO_DIR, "docs", "STAFF_QUICK_GUIDE.md")
 
@@ -980,10 +987,59 @@ def run_system_self_check():
         ),
     })
 
+    # 5) Multi-AI Engine & Circuit Breaker health
+    ai_snap = get_engines_snapshot()
+    healthy_ai = [
+        f"{v['label']}({v['model']})"
+        for v in ai_snap.values()
+        if v.get("enabled") and v.get("circuitStatus", "healthy") == "healthy"
+    ]
+    cooled_ai = [
+        f"{v['label']}({v.get('circuitStatus')})"
+        for v in ai_snap.values()
+        if v.get("enabled") and v.get("circuitStatus", "healthy") != "healthy"
+    ]
+    checks.append({
+        "name": "멀티 AI 엔진 · 서킷브레이커 건강도",
+        "ok": len(healthy_ai) >= 1,
+        "level": "GREEN" if len(healthy_ai) >= 2 else ("YELLOW" if len(healthy_ai) == 1 else "RED"),
+        "detail": (
+            f"정상 가동: {', '.join(healthy_ai) or '없음'}"
+            + (f" · 자동 격리(쿨다운): {', '.join(cooled_ai)}" if cooled_ai else "")
+        ),
+    })
+
+    # 6) Shorts Director v6 & 3D Studio Readiness
+    pf = preflight_shorts_environment()
+    checks.append({
+        "name": "숏츠 디렉터 v6 · 3D 렌더링 파이프라인",
+        "ok": bool(pf.get("ffmpegAvailable")),
+        "level": "GREEN" if (pf.get("ffmpegAvailable") and pf.get("blenderInstalled")) else "YELLOW",
+        "detail": (
+            f"FFmpeg {'정상' if pf.get('ffmpegAvailable') else '미설치'} · "
+            f"Blender 3D {'정상' if pf.get('blenderInstalled') else '미설치'} · "
+            f"Omni V2V {'로컬 준비' if pf.get('omniV2vAvailable') else '서버 실사/순수3D 자동모드'}"
+        ),
+    })
+
+    # 7) Unified MD Knowledge Hub & 2026–2027 GEO SSOT
+    kh = get_knowledge_hub_summary()
+    ssot = kh.get("ssotStatus") or {}
+    ssot_ok = bool(ssot.get("qualityRules") and ssot.get("snsSafetyRules") and ssot.get("llmsTxt"))
+    checks.append({
+        "name": "전사 MD 심층지식 허브 · 2026–2027 GEO SSOT",
+        "ok": ssot_ok and int(kh.get("totalDocs", 0)) >= 20,
+        "level": "GREEN" if ssot_ok else "YELLOW",
+        "detail": (
+            f"통합 MD {kh.get('totalDocs', 0)}편 (핵심 전략·규칙 {kh.get('coreKnowledgeDocs', 0)}편 + 시공사례 {kh.get('projectCaseDocs', 0)}편, "
+            f"{kh.get('totalSizeKb', 0)}KB) · llms.txt {'ON' if ssot.get('llmsTxt') else 'OFF'}"
+        ),
+    })
+
     passed = sum(1 for c in checks if c["ok"])
     return {
         "ok": True,
-        "version": "4.5.0",
+        "version": "6.0.0",
         "checkedAt": datetime.now(KST).strftime("%Y-%m-%d %H:%M:%S KST"),
         "passed": passed,
         "total": len(checks),
@@ -1002,6 +1058,36 @@ def run_system_self_check():
             "facebookPages": ["인테리어 실무반", "우진토탈하우징"],
             "facebookCrossPageDedup": True,
         },
+        "knowledgeHub": {
+            "totalDocs": kh.get("totalDocs", 0),
+            "coreKnowledgeDocs": kh.get("coreKnowledgeDocs", 0),
+            "projectCaseDocs": kh.get("projectCaseDocs", 0),
+        },
         "godhand": {"brand": "갓핸드 (GodHand)", "protocol": "v2.0-batch-720p"},
         "checks": checks,
     }
+
+
+# ============================================================
+# 6. Unified MD Knowledge Hub & 2026–2027 GEO Playbook API
+# ============================================================
+@router.get("/knowledge/summary")
+def get_center_knowledge_summary(force: bool = Query(False)):
+    return get_knowledge_hub_summary(force=force)
+
+
+@router.get("/knowledge/search")
+def search_center_knowledge(
+    q: str = Query(""),
+    category: str = Query("all"),
+    limit: int = Query(15, ge=1, le=40),
+):
+    return search_knowledge_hub(query=q, category=category, limit=limit)
+
+
+@router.get("/knowledge/doc")
+def read_center_knowledge_doc(rel_path: str = Query(...)):
+    doc = read_knowledge_doc(rel_path)
+    if not doc:
+        raise HTTPException(status_code=404, detail="지식 문서를 찾을 수 없거나 허용되지 않은 경로입니다.")
+    return doc

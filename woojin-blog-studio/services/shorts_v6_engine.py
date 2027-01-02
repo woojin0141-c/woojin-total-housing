@@ -312,6 +312,12 @@ def _call_gemini_storyboard(
         tag = "[BEFORE] " if p["isBefore"] else ""
         catalog_lines.append(f"P{idx:02d}: {tag}[{p['roomTag']}] ({p['siteName']}) {p['alt']}")
     catalog_txt = "\n".join(catalog_lines)
+    kh_context = ""
+    try:
+        from services.knowledge_hub import build_ai_context_injection
+        kh_context = build_ai_context_injection(topic_or_title, channel="youtube_shorts", max_chars=520)
+    except Exception:
+        kh_context = ""
 
     prompt = f"""당신은 부산 30년 인테리어 전문 '우진토탈하우징(@인실반)'의 최고 숏츠 디렉터입니다.
 아래 제공된 **실제 우진 시공 사진 목록(P00~P{len(candidates[:24])-1:02d})**만 사용해, 사진과 자막·대사가 **100% 정확히 일치하는** {cut_count}컷 숏츠 스토리보드를 JSON으로 작성하세요.
@@ -320,6 +326,7 @@ def _call_gemini_storyboard(
 [주제/현장] {topic_or_title}
 [포맷] {format_id}
 [참고 정보] {context_summary[:600]}
+{kh_context}
 
 [사용 가능한 실제 사진 목록]
 {catalog_txt}

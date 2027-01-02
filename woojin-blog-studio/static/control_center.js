@@ -763,6 +763,9 @@ function renderSafeMarkdownGuide(mdText) {
 }
 
 async function loadSystemOverview() {
+  if (typeof loadKnowledgeHubSummary === "function") {
+    loadKnowledgeHubSummary(false);
+  }
   try {
     const res = await fetch("/api/center/system/overview");
     if (!res.ok) return;
@@ -1317,9 +1320,9 @@ async function runSystemSelfCheck() {
   const panel = document.getElementById("selfCheckPanel");
   if (panel) {
     panel.style.display = "block";
-    panel.innerHTML = '<div class="text-muted">🩺 전체 시스템 자가진단 실행 중 (DB · 백업 · 홈페이지 · 포털 · 4채널 API)...</div>';
+    panel.innerHTML = '<div class="text-muted">🩺 전체 시스템 8대 항목 자가진단 실행 중 (DB · 백업 · 홈페이지 · 포털 · 4채널 API · AI 엔진 · 숏츠 v6 · 지식 허브)...</div>';
   }
-  showGlobalBanner("전체 시스템 자가진단을 실행하고 있습니다...", "yellow");
+  showGlobalBanner("전체 시스템 8대 항목 자가진단을 실행하고 있습니다...", "yellow");
   try {
     const res = await fetch("/api/center/self-check");
     const data = await res.json();
@@ -1334,7 +1337,7 @@ async function runSystemSelfCheck() {
       .join("");
     if (panel) {
       panel.innerHTML = `<div class="card-title">
-        <span>🩺 시스템 자가진단 결과 (${Number(data.passed || 0)}/${Number(data.total || 0)} 정상 · v${escapeHtml(data.version || "4.5.0")})</span>
+        <span>🩺 시스템 자가진단 결과 (${Number(data.passed || 0)}/${Number(data.total || 0)} 정상 · v${escapeHtml(data.version || "6.0.0")})</span>
         <span class="text-muted">${escapeHtml(data.checkedAt || "")}</span>
       </div>${rows}`;
     }
@@ -1344,5 +1347,90 @@ async function runSystemSelfCheck() {
     );
   } catch (err) {
     showGlobalBanner(`✖ 자가진단 오류: ${err.message || err}`, "red");
+  }
+}
+
+async function loadKnowledgeHubSummary(force = false) {
+  const badge = document.getElementById("khSummaryBadge");
+  const geoBox = document.getElementById("khGeoRulesGrid");
+  try {
+    const res = await fetch(`/api/center/knowledge/summary?force=${force ? "true" : "false"}`);
+    if (!res.ok) return;
+    const d = await res.json();
+    if (badge) {
+      badge.textContent = `전체 ${Number(d.totalDocs || 0)}편 (핵심 ${Number(d.coreKnowledgeDocs || 0)} + 시공사례 ${Number(d.projectCaseDocs || 0)} · ${d.totalSizeKb || 0}KB)`;
+    }
+    if (geoBox && Array.isArray(d.geoBestPractices)) {
+      geoBox.innerHTML = d.geoBestPractices
+        .map(
+          (g) => `
+          <div class="card card-surface" style="padding:10px; font-size:12px;">
+            <div style="font-weight:700; margin-bottom:4px;">🌐 ${escapeHtml(g.title || "")}</div>
+            <div class="text-muted" style="line-height:1.45;">${escapeHtml(g.rule || "")}</div>
+          </div>
+        `
+        )
+        .join("");
+    }
+    await searchKnowledgeHubUi();
+  } catch (e) {
+    console.error("Knowledge hub load error:", e);
+  }
+}
+
+async function searchKnowledgeHubUi() {
+  const listEl = document.getElementById("khDocsList");
+  if (!listEl) return;
+  const q = (document.getElementById("khSearchInput")?.value || "").trim();
+  const cat = document.getElementById("khCategoryFilter")?.value || "all";
+  try {
+    const params = new URLSearchParams({ q, category: cat, limit: "24" });
+    const res = await fetch("/api/center/knowledge/search?" + params.toString());
+    if (!res.ok) return;
+    const d = await res.json();
+    const items = d.items || [];
+    if (!items.length) {
+      listEl.innerHTML = `<div class="text-muted" style="padding:10px;">검색 조건에 맞는 MD 지식 문서가 없습니다.</div>`;
+      return;
+    }
+    listEl.innerHTML = items
+      .map(
+        (it) => `
+        <div class="card" onclick="openKnowledgeDocViewer('${escapeHtml(it.relPath)}')" style="padding:10px; cursor:pointer; border:1px solid #e5e3dd; background:#fff;">
+          <div style="display:flex; justify-content:space-between; gap:6px; margin-bottom:4px;">
+            <span class="badge">${escapeHtml(it.category || "")}</span>
+            <span class="text-muted" style="font-size:11px;">${escapeHtml(it.sizeKb)}KB</span>
+          </div>
+          <div style="font-weight:700; font-size:12.5px; margin-bottom:4px; line-height:1.35;">${escapeHtml(it.title || it.fileName)}</div>
+          <div class="text-muted" style="font-size:11px; line-height:1.4; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;">${escapeHtml(it.excerpt || it.relPath)}</div>
+        </div>
+      `
+      )
+      .join("");
+  } catch (e) {
+    listEl.innerHTML = `<div class="alert alert-red">검색 오류: ${escapeHtml(e.message || e)}</div>`;
+  }
+}
+
+async function openKnowledgeDocViewer(relPath) {
+  const box = document.getElementById("khDocPreviewBox");
+  const titleEl = document.getElementById("khDocPreviewTitle");
+  const pre = document.getElementById("khDocPreviewPre");
+  if (!box || !pre) return;
+  box.style.display = "block";
+  if (titleEl) titleEl.textContent = `📄 ${relPath} 불러오는 중...`;
+  pre.textContent = "문서 로딩 중...";
+  try {
+    const res = await fetch("/api/center/knowledge/doc?rel_path=" + encodeURIComponent(relPath));
+    const d = await res.json();
+    if (!res.ok || !d.ok) {
+      pre.textContent = d.detail || "문서를 불러올 수 없습니다.";
+      return;
+    }
+    if (titleEl) titleEl.textContent = `📄 ${d.relPath} (${d.sizeKb}KB${d.truncated ? " · 일부 표시" : ""})`;
+    pre.textContent = d.content || "";
+    box.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  } catch (e) {
+    pre.textContent = "문서 열람 오류: " + (e.message || e);
   }
 }

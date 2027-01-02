@@ -105,7 +105,7 @@ def _build_room_copy(
             f"{hook}\n"
             f"{detail_block}\n"
             f"{cta_q}\n\n"
-            f"전체 시공 사진과 1분 셀프 견적은 프로필 상단 링크(@woojin_totalhousing)에서 확인하실 수 있습니다.\n\n"
+            f"전체 시공 사진과 1분 셀프 견적은 프로필 상단 링크(@insil_van)에서 확인하실 수 있습니다.\n\n"
             f"{' '.join(ig_tags)}"
         )
 

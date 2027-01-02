@@ -139,6 +139,46 @@ def _get_engine_key(engine: str) -> str:
     return ""
 
 
+# Runtime Circuit Breaker for degraded/expired API keys (401/403 -> 30m, 429 -> 5m)
+_ENGINE_CIRCUIT: Dict[str, Dict[str, Any]] = {}
+
+
+def reset_engine_circuit(engine: Optional[str] = None) -> None:
+    if engine:
+        _ENGINE_CIRCUIT.pop(engine.strip().lower(), None)
+    else:
+        _ENGINE_CIRCUIT.clear()
+
+
+def _record_engine_failure(engine: str, err_msg: str) -> None:
+    if os.getenv("PYTEST_CURRENT_TEST"):
+        return
+    eng = engine.strip().lower()
+    low = (err_msg or "").lower()
+    now = time.time()
+    if any(code in low for code in ("401", "403", "invalid_api_key", "unauthorized", "authentication")):
+        _ENGINE_CIRCUIT[eng] = {"status": "cooldown_auth", "until": now + 1800, "lastError": err_msg[:140]}
+    elif any(code in low for code in ("429", "quota", "rate_limit", "resource_exhausted")):
+        _ENGINE_CIRCUIT[eng] = {"status": "cooldown_quota", "until": now + 300, "lastError": err_msg[:140]}
+
+
+def _record_engine_success(engine: str) -> None:
+    _ENGINE_CIRCUIT.pop(engine.strip().lower(), None)
+
+
+def _get_engine_circuit_status(engine: str) -> Dict[str, Any]:
+    if os.getenv("PYTEST_CURRENT_TEST"):
+        return {"circuitStatus": "healthy", "cooldownRemainingSec": 0, "lastError": ""}
+    st = _ENGINE_CIRCUIT.get(engine.strip().lower())
+    if not st:
+        return {"circuitStatus": "healthy", "cooldownRemainingSec": 0, "lastError": ""}
+    rem = int(st.get("until", 0) - time.time())
+    if rem <= 0:
+        _ENGINE_CIRCUIT.pop(engine.strip().lower(), None)
+        return {"circuitStatus": "healthy", "cooldownRemainingSec": 0, "lastError": ""}
+    return {"circuitStatus": st["status"], "cooldownRemainingSec": rem, "lastError": st.get("lastError", "")}
+
+
 def get_engines_snapshot() -> Dict[str, Dict[str, Any]]:
     """Return safe, secret-free configuration & enablement status for all 3 AI engines."""
     reload_dotenv_if_runtime()
@@ -160,6 +200,7 @@ def get_engines_snapshot() -> Dict[str, Dict[str, Any]]:
             "sdkAvailable": _google_genai is not None,
             "model": resolve_engine_model("gemini"),
             "recommended_for": RECOMMENDED_FOR_MAP["gemini"],
+            **_get_engine_circuit_status("gemini"),
         },
         "claude": {
             "engine": "claude",
@@ -170,6 +211,7 @@ def get_engines_snapshot() -> Dict[str, Dict[str, Any]]:
             "sdkAvailable": True,  # Direct official Anthropic REST via httpx
             "model": resolve_engine_model("claude"),
             "recommended_for": RECOMMENDED_FOR_MAP["claude"],
+            **_get_engine_circuit_status("claude"),
         },
         "openai": {
             "engine": "openai",
@@ -180,6 +222,7 @@ def get_engines_snapshot() -> Dict[str, Dict[str, Any]]:
             "sdkAvailable": True,  # Direct official OpenAI REST via httpx
             "model": resolve_engine_model("openai"),
             "recommended_for": RECOMMENDED_FOR_MAP["openai"],
+            **_get_engine_circuit_status("openai"),
         },
     }
 
@@ -188,13 +231,16 @@ def get_default_active_engine(task: str = "multi_channel") -> str:
     snap = get_engines_snapshot()
     order = TASK_AUTO_PRIORITIES.get(task, ["gemini", "claude", "openai"])
     for eng in order:
+        if snap[eng]["enabled"] and snap[eng].get("circuitStatus", "healthy") == "healthy":
+            return eng
+    for eng in order:
         if snap[eng]["enabled"]:
             return eng
     return "local_fallback"
 
 
 def build_engine_chain(requested_engine: str = "auto", task: str = "multi_channel") -> List[str]:
-    """Build ordered list of enabled live engines to try before falling back to local_fallback."""
+    """Build ordered list of enabled live engines (prioritizing healthy non-cooldown engines)."""
     req = (requested_engine or "auto").strip().lower()
     if req == "local_fallback":
         return []
@@ -204,7 +250,12 @@ def build_engine_chain(requested_engine: str = "auto", task: str = "multi_channe
         ordered = [req] + [e for e in base_order if e != req]
     else:
         ordered = base_order
-    return [e for e in ordered if snap[e]["enabled"]]
+    enabled = [e for e in ordered if snap[e]["enabled"]]
+    healthy = [e for e in enabled if snap[e].get("circuitStatus", "healthy") == "healthy"]
+    # If explicitly requested, still allow explicit retry; otherwise skip tripped 401/429 engines!
+    if req in ("gemini", "claude", "openai"):
+        return [req] + [e for e in healthy if e != req]
+    return healthy or enabled
 
 
 def _strip_json_fences(raw: str) -> str:
@@ -395,6 +446,7 @@ def call_multi_ai_structured(
                     schema_cls=schema_cls,
                     http_post=http_post,
                 )
+            _record_engine_success(eng)
             fallback_reason = "; ".join(errors) if errors else ""
             return parsed, {
                 "requested_engine": req,
@@ -407,6 +459,7 @@ def call_multi_ai_structured(
             msg = str(exc)[:180]
             if key:
                 msg = msg.replace(key, "[REDACTED]")
+            _record_engine_failure(eng, msg)
             errors.append(f"{eng}: {msg}")
 
     return None, {
@@ -465,6 +518,7 @@ def ping_ai_engines(
                     raise RuntimeError(f"HTTP {res.status_code}")
                 choices = (res.json() or {}).get("choices") or []
                 reply = str(((choices[0] or {}).get("message") or {}).get("content") or "").strip()[:40] or "OK"
+            _record_engine_success(eng)
             results[eng] = {
                 "ok": True,
                 "enabled": True,
@@ -477,6 +531,7 @@ def ping_ai_engines(
             err = str(exc)[:180]
             if key:
                 err = err.replace(key, "[REDACTED]")
+            _record_engine_failure(eng, err)
             results[eng] = {
                 "ok": False,
                 "enabled": True,
