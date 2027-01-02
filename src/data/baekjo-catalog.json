@@ -259,7 +259,7 @@
     {
       "id": "baekjo-fa-foss-m",
       "code": "FOSS-M",
-      "name": "백조씽크 수전 FOSS-M 수전",
+      "name": "백조씽크 FOSS-M 주방 수전",
       "series": "주방 수전 (FAUCET)",
       "productKind": "수전",
       "image": "/images/materials/baekjo/FA-FOSS-M.webp",
@@ -268,7 +268,7 @@
     {
       "id": "baekjo-fa-ora",
       "code": "ORA",
-      "name": "백조씽크 수전 ORA 수전",
+      "name": "백조씽크 ORA 주방 수전",
       "series": "주방 수전 (FAUCET)",
       "productKind": "수전",
       "image": "/images/materials/baekjo/FA-ORA.webp",
@@ -277,7 +277,7 @@
     {
       "id": "baekjo-fa-foss-i",
       "code": "FOSS-I",
-      "name": "백조씽크 수전 FOSS-I 수전",
+      "name": "백조씽크 FOSS-I 주방 수전",
       "series": "주방 수전 (FAUCET)",
       "productKind": "수전",
       "image": "/images/materials/baekjo/FA-FOSS-I.webp",
@@ -286,7 +286,7 @@
     {
       "id": "baekjo-fa-foss-v",
       "code": "FOSS-V",
-      "name": "백조씽크 수전 FOSS-V 수전",
+      "name": "백조씽크 FOSS-V 주방 수전",
       "series": "주방 수전 (FAUCET)",
       "productKind": "수전",
       "image": "/images/materials/baekjo/FA-FOSS-V.webp",
@@ -295,7 +295,7 @@
     {
       "id": "baekjo-fa-alto-u",
       "code": "ALTO-U",
-      "name": "백조씽크 수전 ALTO-U 수전",
+      "name": "백조씽크 ALTO-U 주방 수전",
       "series": "주방 수전 (FAUCET)",
       "productKind": "수전",
       "image": "/images/materials/baekjo/FA-ALTO-U.webp",
@@ -304,7 +304,7 @@
     {
       "id": "baekjo-fa-alto-o",
       "code": "ALTO-O",
-      "name": "백조씽크 수전 ALTO-O 수전",
+      "name": "백조씽크 ALTO-O 주방 수전",
       "series": "주방 수전 (FAUCET)",
       "productKind": "수전",
       "image": "/images/materials/baekjo/FA-ALTO-O.webp",
@@ -313,7 +313,7 @@
     {
       "id": "baekjo-fa-riva-u",
       "code": "RIVA-U",
-      "name": "백조씽크 수전 RIVA-U 수전",
+      "name": "백조씽크 RIVA-U 주방 수전",
       "series": "주방 수전 (FAUCET)",
       "productKind": "수전",
       "image": "/images/materials/baekjo/FA-RIVA-U.webp",
@@ -322,7 +322,7 @@
     {
       "id": "baekjo-fa-riva-497",
       "code": "RIVA 497",
-      "name": "백조씽크 수전 RIVA 497 수전",
+      "name": "백조씽크 RIVA 497 주방 수전",
       "series": "주방 수전 (FAUCET)",
       "productKind": "수전",
       "image": "/images/materials/baekjo/FA-RIVA-497.webp",
@@ -331,7 +331,7 @@
     {
       "id": "baekjo-fa-horn-545",
       "code": "HORN 545",
-      "name": "백조씽크 수전 HORN 545 수전",
+      "name": "백조씽크 HORN 545 주방 수전",
       "series": "주방 수전 (FAUCET)",
       "productKind": "수전",
       "image": "/images/materials/baekjo/FA-HORN-545.webp",
@@ -340,7 +340,7 @@
     {
       "id": "baekjo-fa-seven",
       "code": "SEVEN",
-      "name": "백조씽크 수전 SEVEN 수전",
+      "name": "백조씽크 SEVEN 주방 수전",
       "series": "주방 수전 (FAUCET)",
       "productKind": "수전",
       "image": "/images/materials/baekjo/FA-SEVEN.webp",
@@ -349,7 +349,7 @@
     {
       "id": "baekjo-fa-slim-u",
       "code": "SLIM-U",
-      "name": "백조씽크 수전 SLIM-U 수전",
+      "name": "백조씽크 SLIM-U 주방 수전",
       "series": "주방 수전 (FAUCET)",
       "productKind": "수전",
       "image": "/images/materials/baekjo/FA-SLIM-U.webp",
@@ -358,7 +358,7 @@
     {
       "id": "baekjo-fa-slim-v",
       "code": "SLIM-V",
-      "name": "백조씽크 수전 SLIM-V 수전",
+      "name": "백조씽크 SLIM-V 주방 수전",
       "series": "주방 수전 (FAUCET)",
       "productKind": "수전",
       "image": "/images/materials/baekjo/FA-SLIM-V.webp",
@@ -367,7 +367,7 @@
     {
       "id": "baekjo-fa-horn-d",
       "code": "HORN-D",
-      "name": "백조씽크 수전 HORN-D 수전",
+      "name": "백조씽크 HORN-D 주방 수전",
       "series": "주방 수전 (FAUCET)",
       "productKind": "수전",
       "image": "/images/materials/baekjo/FA-HORN-D.webp",
@@ -376,7 +376,7 @@
     {
       "id": "baekjo-fa-foss-d",
       "code": "FOSS-D",
-      "name": "백조씽크 수전 FOSS-D 수전",
+      "name": "백조씽크 FOSS-D 주방 수전",
       "series": "주방 수전 (FAUCET)",
       "productKind": "수전",
       "image": "/images/materials/baekjo/FA-FOSS-D.webp",
@@ -385,7 +385,7 @@
     {
       "id": "baekjo-fa-arc-u",
       "code": "ARC-U",
-      "name": "백조씽크 수전 ARC-U 수전",
+      "name": "백조씽크 ARC-U 주방 수전",
       "series": "주방 수전 (FAUCET)",
       "productKind": "수전",
       "image": "/images/materials/baekjo/FA-ARC-U.webp",
@@ -394,7 +394,7 @@
     {
       "id": "baekjo-fa-arc-d",
       "code": "ARC-D",
-      "name": "백조씽크 수전 ARC-D 수전",
+      "name": "백조씽크 ARC-D 주방 수전",
       "series": "주방 수전 (FAUCET)",
       "productKind": "수전",
       "image": "/images/materials/baekjo/FA-ARC-D.webp",
@@ -403,7 +403,7 @@
     {
       "id": "baekjo-fa-foss-z",
       "code": "FOSS-Z",
-      "name": "백조씽크 수전 FOSS-Z 수전",
+      "name": "백조씽크 FOSS-Z 주방 수전",
       "series": "주방 수전 (FAUCET)",
       "productKind": "수전",
       "image": "/images/materials/baekjo/FA-FOSS-Z.webp",
@@ -412,7 +412,7 @@
     {
       "id": "baekjo-fa-bf-b1000",
       "code": "BF-B1000",
-      "name": "백조씽크 수전 BF-B1000 수전",
+      "name": "백조씽크 BF-B1000 주방 수전",
       "series": "주방 수전 (FAUCET)",
       "productKind": "수전",
       "image": "/images/materials/baekjo/FA-BF-B1000.webp",
@@ -421,7 +421,7 @@
     {
       "id": "baekjo-fa-bf-b4000",
       "code": "BF-B4000",
-      "name": "백조씽크 수전 BF-B4000 수전",
+      "name": "백조씽크 BF-B4000 주방 수전",
       "series": "주방 수전 (FAUCET)",
       "productKind": "수전",
       "image": "/images/materials/baekjo/FA-BF-B4000.webp",
@@ -430,7 +430,7 @@
     {
       "id": "baekjo-fa-lynn-313",
       "code": "LYNN 313",
-      "name": "백조씽크 수전 LYNN 313 수전",
+      "name": "백조씽크 LYNN 313 주방 수전",
       "series": "주방 수전 (FAUCET)",
       "productKind": "수전",
       "image": "/images/materials/baekjo/FA-LYNN-313.webp",
@@ -439,7 +439,7 @@
     {
       "id": "baekjo-fa-edlyn-354",
       "code": "EDLYN 354",
-      "name": "백조씽크 수전 EDLYN 354 수전",
+      "name": "백조씽크 EDLYN 354 주방 수전",
       "series": "주방 수전 (FAUCET)",
       "productKind": "수전",
       "image": "/images/materials/baekjo/FA-EDLYN-354.webp",
@@ -448,7 +448,7 @@
     {
       "id": "baekjo-fa-kai-553",
       "code": "KAI 553",
-      "name": "백조씽크 수전 KAI 553 수전",
+      "name": "백조씽크 KAI 553 주방 수전",
       "series": "주방 수전 (FAUCET)",
       "productKind": "수전",
       "image": "/images/materials/baekjo/FA-KAI-553.webp",
@@ -457,7 +457,7 @@
     {
       "id": "baekjo-fa-doris-645",
       "code": "DORIS 645",
-      "name": "백조씽크 수전 DORIS 645 수전",
+      "name": "백조씽크 DORIS 645 주방 수전",
       "series": "주방 수전 (FAUCET)",
       "productKind": "수전",
       "image": "/images/materials/baekjo/FA-DORIS-645.webp",
@@ -466,7 +466,7 @@
     {
       "id": "baekjo-fa-brooks-420",
       "code": "BROOKS 420",
-      "name": "백조씽크 수전 BROOKS 420 수전",
+      "name": "백조씽크 BROOKS 420 주방 수전",
       "series": "주방 수전 (FAUCET)",
       "productKind": "수전",
       "image": "/images/materials/baekjo/FA-BROOKS-420.webp",
@@ -475,7 +475,7 @@
     {
       "id": "baekjo-fa-seio-402",
       "code": "SEIO 402",
-      "name": "백조씽크 수전 SEIO 402 수전",
+      "name": "백조씽크 SEIO 402 주방 수전",
       "series": "주방 수전 (FAUCET)",
       "productKind": "수전",
       "image": "/images/materials/baekjo/FA-SEIO-402.webp",
@@ -484,7 +484,7 @@
     {
       "id": "baekjo-fa-ino-327",
       "code": "INO 327",
-      "name": "백조씽크 수전 INO 327 수전",
+      "name": "백조씽크 INO 327 주방 수전",
       "series": "주방 수전 (FAUCET)",
       "productKind": "수전",
       "image": "/images/materials/baekjo/FA-INO-327.webp",
@@ -493,7 +493,7 @@
     {
       "id": "baekjo-fa-ino-u-368",
       "code": "INO-U 368",
-      "name": "백조씽크 수전 INO-U 368 수전",
+      "name": "백조씽크 INO-U 368 주방 수전",
       "series": "주방 수전 (FAUCET)",
       "productKind": "수전",
       "image": "/images/materials/baekjo/FA-INO-U-368.webp",
@@ -502,7 +502,7 @@
     {
       "id": "baekjo-fa-ford-290",
       "code": "FORD 290",
-      "name": "백조씽크 수전 FORD 290 수전",
+      "name": "백조씽크 FORD 290 주방 수전",
       "series": "주방 수전 (FAUCET)",
       "productKind": "수전",
       "image": "/images/materials/baekjo/FA-FORD-290.webp",
@@ -511,7 +511,7 @@
     {
       "id": "baekjo-fa-galice-277",
       "code": "GALICE 277",
-      "name": "백조씽크 수전 GALICE 277 수전",
+      "name": "백조씽크 GALICE 277 주방 수전",
       "series": "주방 수전 (FAUCET)",
       "productKind": "수전",
       "image": "/images/materials/baekjo/FA-GALICE-277.webp",
@@ -520,7 +520,7 @@
     {
       "id": "baekjo-fa-nile-500-nile-500-s",
       "code": "NILE 500 / NILE 500-S",
-      "name": "백조씽크 수전 NILE 500 / NILE 500-S 수전",
+      "name": "백조씽크 NILE 500 / NILE 500-S 주방 수전",
       "series": "주방 수전 (FAUCET)",
       "productKind": "수전",
       "image": "/images/materials/baekjo/FA-NILE-500-NILE-500-S.webp",
@@ -529,7 +529,7 @@
     {
       "id": "baekjo-fa-mili",
       "code": "MILI",
-      "name": "백조씽크 수전 MILI 수전",
+      "name": "백조씽크 MILI 주방 수전",
       "series": "주방 수전 (FAUCET)",
       "productKind": "수전",
       "image": "/images/materials/baekjo/FA-MILI.webp",
@@ -538,7 +538,7 @@
     {
       "id": "baekjo-fa-mila",
       "code": "MILA",
-      "name": "백조씽크 수전 MILA 수전",
+      "name": "백조씽크 MILA 주방 수전",
       "series": "주방 수전 (FAUCET)",
       "productKind": "수전",
       "image": "/images/materials/baekjo/FA-MILA.webp",
@@ -547,7 +547,7 @@
     {
       "id": "baekjo-fa-mida",
       "code": "MIDA",
-      "name": "백조씽크 수전 MIDA 수전",
+      "name": "백조씽크 MIDA 주방 수전",
       "series": "주방 수전 (FAUCET)",
       "productKind": "수전",
       "image": "/images/materials/baekjo/FA-MIDA.webp",
@@ -556,7 +556,7 @@
     {
       "id": "baekjo-fa-catris-s-flexo",
       "code": "CATRIS-S Flexo",
-      "name": "백조씽크 수전 CATRIS-S Flexo 수전",
+      "name": "백조씽크 CATRIS-S Flexo 주방 수전",
       "series": "주방 수전 (FAUCET)",
       "productKind": "수전",
       "image": "/images/materials/baekjo/FA-CATRIS-S-FLEXO.webp",
@@ -565,7 +565,7 @@
     {
       "id": "baekjo-fa-catris-s",
       "code": "CATRIS-S",
-      "name": "백조씽크 수전 CATRIS-S 수전",
+      "name": "백조씽크 CATRIS-S 주방 수전",
       "series": "주방 수전 (FAUCET)",
       "productKind": "수전",
       "image": "/images/materials/baekjo/FA-CATRIS-S.webp",
@@ -574,7 +574,7 @@
     {
       "id": "baekjo-fa-mida-s",
       "code": "MIDA-S",
-      "name": "백조씽크 수전 MIDA-S 수전",
+      "name": "백조씽크 MIDA-S 주방 수전",
       "series": "주방 수전 (FAUCET)",
       "productKind": "수전",
       "image": "/images/materials/baekjo/FA-MIDA-S.webp",
@@ -583,7 +583,7 @@
     {
       "id": "baekjo-fa-linus-s",
       "code": "LINUS-S",
-      "name": "백조씽크 수전 LINUS-S 수전",
+      "name": "백조씽크 LINUS-S 주방 수전",
       "series": "주방 수전 (FAUCET)",
       "productKind": "수전",
       "image": "/images/materials/baekjo/FA-LINUS-S.webp",
@@ -592,7 +592,7 @@
     {
       "id": "baekjo-fa-mila-s",
       "code": "MILA-S",
-      "name": "백조씽크 수전 MILA-S 수전",
+      "name": "백조씽크 MILA-S 주방 수전",
       "series": "주방 수전 (FAUCET)",
       "productKind": "수전",
       "image": "/images/materials/baekjo/FA-MILA-S.webp",
