@@ -43,6 +43,10 @@ from services.knowledge_hub import (
     read_knowledge_doc,
     search_knowledge_hub,
 )
+from services.self_evolution_engine import (
+    get_self_evolution_status,
+    run_self_evolution_cycle,
+)
 from services.project_sync import build_3channel_roi_matrix, load_homepage_projects
 from services.shorts_bridge import SAFETY_STATE_PATH as _BRIDGE_SAFETY_PATH, preflight_shorts_environment
 
@@ -1091,3 +1095,25 @@ def read_center_knowledge_doc(rel_path: str = Query(...)):
     if not doc:
         raise HTTPException(status_code=404, detail="지식 문서를 찾을 수 없거나 허용되지 않은 경로입니다.")
     return doc
+
+
+# ============================================================
+# 7. Autonomous Self-Evolution (Self-Diagnosis + Auto-Heal + Learning)
+# ============================================================
+class SelfEvolutionRunRequest(BaseModel):
+    probe_ai: bool = True
+    trigger: str = "manual"
+
+
+@router.get("/evolution/status")
+def get_center_evolution_status(limit: int = Query(8, ge=1, le=25)):
+    return get_self_evolution_status(limit=limit)
+
+
+@router.post("/evolution/run")
+def run_center_evolution_now(req: Optional[SelfEvolutionRunRequest] = None):
+    body = req or SelfEvolutionRunRequest()
+    return run_self_evolution_cycle(
+        trigger=body.trigger or "manual",
+        probe_ai=bool(body.probe_ai),
+    )

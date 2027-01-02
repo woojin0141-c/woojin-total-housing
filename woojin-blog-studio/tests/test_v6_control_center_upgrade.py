@@ -114,3 +114,17 @@ def test_v6_control_center_endpoints_and_insilvan_hygiene(monkeypatch):
         assert sc["version"] == "6.0.0"
         assert sc["total"] == 8
         assert "knowledgeHub" in sc
+
+        # Self-Evolution 4-stage cycle + status persistence
+        r_ev_run = client.post("/api/center/evolution/run", json={"probe_ai": False, "trigger": "pytest"})
+        assert r_ev_run.status_code == 200
+        ev = r_ev_run.json()
+        assert ev["ok"] is True
+        assert ev["cycleNo"] >= 1
+        assert ev["evolutionScore"] >= 50
+        assert len(ev["healedActions"]) >= 2
+
+        r_ev_st = client.get("/api/center/evolution/status")
+        assert r_ev_st.status_code == 200
+        assert r_ev_st.json()["cycleNo"] == ev["cycleNo"]
+        assert "selfEvolutionCard" in r_html.text

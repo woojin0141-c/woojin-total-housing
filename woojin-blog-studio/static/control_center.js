@@ -304,6 +304,9 @@ function quickWeeklyReport() {
 
 // ---------- MENU 1: HOME COMMAND CENTER ----------
 async function loadHomeSummary(probeLive = false) {
+  if (typeof loadSelfEvolutionStatus === "function") {
+    loadSelfEvolutionStatus();
+  }
   const grid = document.getElementById("homeLightsGrid");
   const recGrid = document.getElementById("homeRecommendationsGrid");
   if (!grid || !recGrid) return;
@@ -1432,5 +1435,106 @@ async function openKnowledgeDocViewer(relPath) {
     box.scrollIntoView({ behavior: "smooth", block: "nearest" });
   } catch (e) {
     pre.textContent = "문서 열람 오류: " + (e.message || e);
+  }
+}
+
+async function loadSelfEvolutionStatus() {
+  const badge = document.getElementById("evoScoreBadge");
+  const sumEl = document.getElementById("evoSummaryLine");
+  const grid = document.getElementById("evoDetailsGrid");
+  if (!badge && !sumEl) return;
+  try {
+    const res = await fetch("/api/center/evolution/status?limit=5");
+    if (!res.ok) return;
+    const d = await res.json();
+    _renderSelfEvolutionUi(d);
+  } catch (e) {
+    console.error("Evolution status load error:", e);
+  }
+}
+
+function _renderSelfEvolutionUi(d) {
+  const badge = document.getElementById("evoScoreBadge");
+  const sumEl = document.getElementById("evoSummaryLine");
+  const grid = document.getElementById("evoDetailsGrid");
+  const score = Number(d.evolutionScore || 0);
+  const cyc = Number(d.cycleNo || 0);
+  if (badge) {
+    badge.className = `badge ${score >= 85 ? "badge-GREEN" : score >= 60 ? "badge-WARN" : "badge"}`;
+    badge.textContent = cyc > 0 ? `진화 #${cyc} · ${score}점/100` : "첫 사이클 대기";
+  }
+  if (sumEl) {
+    sumEl.textContent = d.summary || "자가개발 대기 중";
+  }
+  if (!grid) return;
+  const healed = d.healedActions || [];
+  const actions = d.evolutionActions || [];
+  if (!healed.length && !actions.length) {
+    grid.style.display = "none";
+    return;
+  }
+  grid.style.display = "grid";
+  const healedHtml = healed.length
+    ? healed.map((h) => `<div style="font-size:12px; margin-bottom:4px;">✅ ${escapeHtml(h)}</div>`).join("")
+    : `<div class="text-muted" style="font-size:12px;">자동 복구 이력 없음</div>`;
+  const actHtml = actions
+    .map((a) => {
+      const bCls = a.priority === "HIGH" ? "badge-RED" : a.priority === "MEDIUM" ? "badge-WARN" : "badge-GREEN";
+      const navJs = a.targetMenu
+        ? `onclick="switchMenu('${escapeHtml(a.targetMenu)}'${a.targetTab ? `, '${escapeHtml(a.targetTab)}'` : ""})"`
+        : "";
+      return `
+        <div ${navJs} style="cursor:pointer; padding:6px 8px; margin-bottom:6px; border:1px solid #e2e8f0; border-radius:6px; background:#fff;">
+          <div style="display:flex; gap:6px; align-items:center; margin-bottom:2px;">
+            <span class="badge ${bCls}" style="font-size:10px;">${escapeHtml(a.priority || "INFO")}</span>
+            <strong style="font-size:12px;">${escapeHtml(a.title || "")}</strong>
+          </div>
+          <div class="text-muted" style="font-size:11.5px;">${escapeHtml(a.detail || "")}</div>
+        </div>
+      `;
+    })
+    .join("");
+  grid.innerHTML = `
+    <div style="background:#ffffff; border:1px solid #e5e3dd; border-radius:8px; padding:10px;">
+      <div style="font-weight:700; font-size:12.5px; margin-bottom:6px;">🛠️ 최근 자동 복구 · 최적화 완료 (${healed.length}건)</div>
+      ${healedHtml}
+    </div>
+    <div style="background:#ffffff; border:1px solid #e5e3dd; border-radius:8px; padding:10px;">
+      <div style="font-weight:700; font-size:12.5px; margin-bottom:6px;">🚀 자가진화 추천 과제 (클릭 시 바로 이동)</div>
+      ${actHtml}
+    </div>
+  `;
+}
+
+async function runSelfEvolutionNow() {
+  switchMenu("menu-home");
+  const b1 = document.getElementById("btnRunSelfEvolutionTop");
+  const b2 = document.getElementById("btnRunSelfEvolutionCard");
+  if (b1) b1.disabled = true;
+  if (b2) {
+    b2.disabled = true;
+    b2.textContent = "🧬 자가진단 · 자가복구 · 자가학습 실행 중...";
+  }
+  showGlobalBanner("🧬 4단계 자율 자가개발 사이클(진단 → 자가복구 → 크로스채널 학습 → 진화과제 도출)을 실행 중입니다...", "yellow");
+  try {
+    const res = await fetch("/api/center/evolution/run", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ probe_ai: true, trigger: "manual_ui" }),
+    });
+    const d = await res.json();
+    if (!res.ok || !d.ok) {
+      throw new Error(d.detail || "자가개발 실행 실패");
+    }
+    _renderSelfEvolutionUi(d);
+    showGlobalBanner(`✅ ${d.summary}`, "green");
+  } catch (err) {
+    showGlobalBanner(`✖ 자가개발 실행 오류: ${err.message || err}`, "red");
+  } finally {
+    if (b1) b1.disabled = false;
+    if (b2) {
+      b2.disabled = false;
+      b2.textContent = "🚀 지금 자가개발 1사이클 실행";
+    }
   }
 }

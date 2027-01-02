@@ -257,10 +257,10 @@ def job_facebook_daily_premium_draft(db_path: Optional[str] = None) -> Dict[str,
     auto-publish via official Meta Graph API ONLY when META_FB_AUTO_PUBLISH=true.
     """
     try:
-        from services.project_sync import list_projects
+        from services.project_sync import load_homepage_projects
         from routers.ai_hybrid_router import FacebookDraftRequest, api_ai_facebook_draft
 
-        projects = list_projects()
+        projects = (load_homepage_projects() or {}).get("projects") or []
         # Prioritize recent (2025/2026+) large/high-end projects, deprioritize older ones
         def _rank(p: Dict[str, Any]):
             date_s = str(p.get("completedDate") or "2020-01")
@@ -444,7 +444,32 @@ def create_sns_scheduler(db_path: Optional[str] = None) -> BackgroundScheduler:
         max_instances=1,
         coalesce=True,
     )
+    sched.add_job(
+        job_autonomous_self_evolution_cycle,
+        trigger="cron",
+        hour="*/6",
+        minute=41,
+        kwargs={"db_path": db_path},
+        id="autonomous_self_evolution_6h",
+        name="6-Hour Autonomous Self-Diagnosis, Auto-Heal & Evolution Cycle (:41 KST)",
+        replace_existing=True,
+        max_instances=1,
+        coalesce=True,
+    )
     return sched
+
+
+def job_autonomous_self_evolution_cycle(db_path: Optional[str] = None) -> Dict[str, Any]:
+    """Every 6 hours (:41 KST): run full 4-stage self-diagnosis, auto-heal, learning & evolution cycle."""
+    try:
+        from services.self_evolution_engine import run_self_evolution_cycle
+
+        res = run_self_evolution_cycle(trigger="scheduled_6h", probe_ai=True, db_path=db_path)
+        logger.info("[SNS Scheduler] autonomous self-evolution cycle: %s", res.get("summary", ""))
+        return res
+    except Exception as exc:
+        logger.warning("[SNS Scheduler] autonomous self-evolution cycle failed: %s", exc)
+        return {"ok": False, "error": str(exc)}
 
 
 def job_daily_self_learning_cycle(db_path: Optional[str] = None) -> Dict[str, Any]:

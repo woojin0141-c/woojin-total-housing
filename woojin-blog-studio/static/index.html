@@ -158,12 +158,26 @@
                 </div>
                 <div class="no-print" style="display:flex; gap:8px; flex-wrap:wrap;">
                   <button class="btn btn-sm" onclick="runSystemSelfCheck()">🩺 시스템 자가진단</button>
+                  <button id="btnRunSelfEvolutionTop" class="btn btn-ai btn-sm" onclick="runSelfEvolutionNow()">🧬 자가개발 · 자가복구 실행</button>
                   <button class="btn btn-sm" onclick="loadHomeSummary(true)">실시간 상태 점검</button>
                   <button class="btn btn-primary btn-sm" onclick="quickSyncAll()">전체 새로고침</button>
                 </div>
               </div>
 
               <div id="selfCheckPanel" class="card mb-12 no-print" style="display:none;"></div>
+
+              <!-- 🧬 Autonomous Self-Evolution Center (v6.1) -->
+              <div id="selfEvolutionCard" class="card card-surface mb-12 no-print" style="border:1px solid #cbd5e1;">
+                <div class="card-title" style="flex-wrap:wrap; gap:8px;">
+                  <span>🧬 자율 자가개발 · 자가복구 · 자가진화 엔진 (6시간마다 자동 진화)</span>
+                  <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+                    <span id="evoScoreBadge" class="badge badge-GREEN">진화 점수 확인 중...</span>
+                    <button type="button" id="btnRunSelfEvolutionCard" class="btn btn-primary btn-sm" onclick="runSelfEvolutionNow()">🚀 지금 자가개발 1사이클 실행</button>
+                  </div>
+                </div>
+                <div id="evoSummaryLine" class="text-muted mb-8" style="font-size:12.5px;">자가진화 이력을 불러오는 중입니다...</div>
+                <div id="evoDetailsGrid" class="grid grid-2" style="gap:10px; display:none;"></div>
+              </div>
 
               <!-- Top 6 Traffic-Light Cards -->
               <div id="homeLightsGrid" class="grid grid-3 mb-12">
@@ -2564,7 +2578,7 @@
   <script src="/static/shorts_v6_director.js?v=6.0.0"></script>
   <script src="/static/studio_3d_tab.js?v=5.1.0"></script>
   <script src="/static/ai_writing_studio.js?v=5.3.0"></script>
-  <script src="/static/control_center.js?v=6.0.0"></script>
+  <script src="/static/control_center.js?v=6.1.0"></script>
   <script src="/static/wizard_panel.js?v=5.1.4"></script>
   <script src="/static/oneclick_hub.js?v=5.2.0"></script>
   <script src="/static/v5_simple_mode.js?v=5.1.6"></script>
