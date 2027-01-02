@@ -61,6 +61,19 @@ def resolve_blender_exe() -> Path | None:
     return None
 
 
+def _get_ffmpeg_exe() -> str:
+    found = shutil.which("ffmpeg")
+    if found:
+        return found
+    try:
+        import imageio_ffmpeg
+        return imageio_ffmpeg.get_ffmpeg_exe()
+    except Exception as exc:
+        raise FileNotFoundError(
+            "FFmpeg를 찾을 수 없습니다. `sudo apt-get install -y ffmpeg` 또는 `pip install imageio-ffmpeg`를 실행해 주세요."
+        ) from exc
+
+
 BLENDER_EXE = resolve_blender_exe()
 OMNI_GEN_PY = Path.home() / ".gemini" / "config" / "plugins" / "gemini-api" / "skills" / "gemini-omni-flash-api" / "scripts" / "video" / "generate_video.py"
 
@@ -163,10 +176,9 @@ def main() -> int:
             "--", "--mode", "full", "--fps", "24", "--duration", dur_str,
             "--width", "720", "--height", "1280", "--samples", "20", "--out-dir", str(frames_dir),
         ], check=True)
-        import imageio_ffmpeg
         raw_mp4.parent.mkdir(parents=True, exist_ok=True)
         subprocess.run([
-            imageio_ffmpeg.get_ffmpeg_exe(), "-y", "-hide_banner", "-loglevel", "error",
+            _get_ffmpeg_exe(), "-y", "-hide_banner", "-loglevel", "error",
             "-framerate", "24", "-i", str(frames_dir / "frame_%04d.jpg"),
             "-c:v", "libx264", "-preset", "medium", "-crf", "16", "-pix_fmt", "yuv420p", "-movflags", "+faststart",
             str(raw_mp4),
@@ -177,7 +189,12 @@ def main() -> int:
     # 2) Gemini Omni 1.2 Flash 1080p V2V photoreal re-skin (reuses cached V2V unless --force-omni)
     omni_mp4: Path = cfg["omni_mp4"]
     if args.force_omni or not omni_mp4.exists() or omni_mp4.stat().st_size < 100_000:
-        assert OMNI_GEN_PY.exists(), f"Omni script missing: {OMNI_GEN_PY}"
+        if not OMNI_GEN_PY.exists():
+            raise FileNotFoundError(
+                f"Gemini Omni V2V 스킬 스크립트가 이 환경에 설치되어 있지 않습니다: {OMNI_GEN_PY}\n"
+                "해결: (1) GPU·Omni 플러그인이 설치된 로컬 PC 통합관리센터에서 실행하거나, "
+                "(2) API 비용 0원 순수 Blender 3D 모드(`physics_ab_3d_loop`)를 선택해 주세요."
+            )
         print(f"[2/3] Running Gemini Omni 1.2 Flash 1080p V2V -> {omni_mp4}")
         subprocess.run([
             sys.executable, str(OMNI_GEN_PY), cfg["omni_prompt"],

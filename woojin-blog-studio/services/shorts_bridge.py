@@ -35,7 +35,11 @@ KST = dt.timezone(dt.timedelta(hours=9))
 PT = dt.timezone(dt.timedelta(hours=-8))
 
 SHORTS_PIPELINE_DIR = Path(REPO_DIR) / "shorts-pipeline"
-SHORTS_VENV_PYTHON = SHORTS_PIPELINE_DIR / ".venv" / "Scripts" / "python.exe"
+SHORTS_VENV_PYTHON = (
+    SHORTS_PIPELINE_DIR / ".venv" / "Scripts" / "python.exe"
+    if os.name == "nt"
+    else SHORTS_PIPELINE_DIR / ".venv" / "bin" / "python"
+)
 SHORTS_OUTPUT_DIR = SHORTS_PIPELINE_DIR / "output"
 SHORTS_PREVIEWS_DIR = SHORTS_PIPELINE_DIR / "preview_clips"
 SHORTS_JOBS_DIR = SHORTS_OUTPUT_DIR / "_studio_jobs"
@@ -645,6 +649,31 @@ def _resolve_shorts_python() -> str:
     if SHORTS_VENV_PYTHON.exists():
         return str(SHORTS_VENV_PYTHON)
     return sys.executable
+
+
+def _resolve_blender_exe() -> Optional[Path]:
+    for env_key in ("BLENDER_EXE", "BLENDER_BIN"):
+        val = (os.environ.get(env_key) or "").strip()
+        if val and Path(val).is_file():
+            return Path(val)
+    found = shutil.which("blender")
+    if found and Path(found).is_file():
+        return Path(found)
+    cands: List[Path] = []
+    if os.name == "nt":
+        pf = Path(os.environ.get("PROGRAMFILES", r"C:\Program Files")) / "Blender Foundation"
+        if pf.is_dir():
+            for d in sorted(pf.glob("Blender*"), reverse=True):
+                cands.append(d / "blender.exe")
+        la = os.environ.get("LOCALAPPDATA", "")
+        if la:
+            cands.append(Path(la) / "Programs" / "Blender" / "blender-5.3.1-windows-x64" / "blender.exe")
+    else:
+        cands.extend([Path("/usr/bin/blender"), Path("/usr/local/bin/blender"), Path("/snap/bin/blender"), Path("/opt/blender/blender")])
+    for c in cands:
+        if c.is_file():
+            return c
+    return None
 
 
 def _detect_ffmpeg() -> Dict[str, Any]:
@@ -1518,12 +1547,12 @@ def list_3d_studio_catalog() -> Dict[str, Any]:
     ]
     formats_3d.sort(key=lambda x: x.get("benchmarkViews", 0), reverse=True)
 
-    blender_exe = Path(os.environ.get("LOCALAPPDATA", "")) / "Programs" / "Blender" / "blender-5.3.1-windows-x64" / "blender.exe"
+    blender_exe = _resolve_blender_exe()
 
     return {
         "ok": True,
-        "blenderInstalled": blender_exe.is_file(),
-        "blenderPath": str(blender_exe),
+        "blenderInstalled": bool(blender_exe and blender_exe.is_file()),
+        "blenderPath": str(blender_exe) if blender_exe else "",
         "formats": formats_3d,
         "videos": videos_3d,
         "videoCount": len(videos_3d),
