@@ -401,8 +401,13 @@ def render_storyboard(storyboard_path: Path, out_dir: Path) -> dict[str, Any]:
     print(f"[Shorts Studio v6] 스토리보드 렌더링 시작: {title} ({len(cuts)}컷 · voice={voice_id} · pace={pace_id})")
 
     try:
-        # 1) Cover image from Cut #1 (or designated coverPhotoPath)
-        first_photo = Path(sb.get("coverPhotoPath") or cuts[0]["photoPath"])
+        # 1) Cover image: always prefer a gorgeous finished (non-before) photo over demolition rubble
+        raw_cov = Path(sb.get("coverPhotoPath") or cuts[0]["photoPath"])
+        if "before" in raw_cov.name.lower():
+            non_before = next((Path(c["photoPath"]) for c in cuts if "before" not in Path(c["photoPath"]).name.lower()), raw_cov)
+            first_photo = non_before
+        else:
+            first_photo = raw_cov
         cover_out = out_dir / "cover.png"
         _render_cover(first_photo, cover_out, title=title, subtitle=subtitle)
         print(f"[1/4] 커버 이미지 생성 완료: {cover_out.name}")
