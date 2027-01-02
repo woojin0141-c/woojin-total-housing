@@ -604,6 +604,9 @@ def _load_live_woojin_views_by_format() -> Dict[str, int]:
 
 def get_enriched_shorts_formats() -> List[Dict[str, Any]]:
     live_map = _load_live_format_stats_map()
+    pf = preflight_shorts_environment()
+    omni_ok = bool(pf.get("omniV2vAvailable"))
+    bl_ok = bool(pf.get("blenderInstalled"))
     items: List[Dict[str, Any]] = []
     for f in SHORTS_FORMATS:
         it = dict(f)
@@ -621,6 +624,29 @@ def get_enriched_shorts_formats() -> List[Dict[str, Any]]:
         it["liveViewsRank"] = int(lm.get("liveViewsRank") or 0)
         prev_p = SHORTS_PREVIEWS_DIR / f"{f['id']}.mp4"
         it["previewUrl"] = f"/api/shorts/style-preview/{f['id']}" if prev_p.exists() else ""
+
+        fid = f["id"]
+        if fid == "physics_ab_3d_loop":
+            it["serverReady"] = bl_ok
+            it["compatBadge"] = "🧊 3D 즉시 가능" if bl_ok else "⚠️ Blender 필요"
+            it["compatNote"] = "토큰 0원 순수 Blender 3D 물리 루프 (서버·PC 모두 가능)" if bl_ok else "Blender 설치 필요"
+        elif fid in ("blender3d_real_100x", "formatB_3d_hybrid", "volka_15s_3d_asmr"):
+            if bl_ok and omni_ok:
+                it["serverReady"] = True
+                it["compatBadge"] = "⚡ 3D+Omni 가능"
+                it["compatNote"] = "Blender + Gemini Omni V2V 환경 준비됨 (전용 프리셋 현장 지원)"
+            else:
+                it["serverReady"] = False
+                it["compatBadge"] = "🔄 실사 자동전환"
+                it["compatNote"] = "현재 서버에 Omni V2V 미설치 → 선택 시 현장 실사 숏츠로 자동 전환됩니다"
+        elif fid == "blueprint_3d_loop":
+            it["serverReady"] = bl_ok
+            it["compatBadge"] = "🧊 순수 3D" if bl_ok else "🔄 실사 자동전환"
+            it["compatNote"] = "순수 Blender 3D 도면 루프" if bl_ok else "Blender 미설치 시 실사 숏츠로 전환"
+        else:
+            it["serverReady"] = True
+            it["compatBadge"] = "⚡ 즉시 제작"
+            it["compatNote"] = "현재 환경에서 선택한 현장 사진으로 바로 렌더링됩니다"
         items.append(it)
     items.sort(key=lambda x: int(x.get("benchmarkViews", 0)), reverse=True)
     for idx, it in enumerate(items, start=1):
@@ -939,6 +965,7 @@ def get_shorts_status() -> Dict[str, Any]:
             "detail": str(item.get("detail") or "-"),
         })
 
+    preflight_info = preflight_shorts_environment()
     return {
         "ok": True,
         "environment": {
@@ -947,6 +974,11 @@ def get_shorts_status() -> Dict[str, Any]:
             "venvReady": SHORTS_VENV_PYTHON.exists(),
             "ffmpegAvailable": ffmpeg_info["available"],
             "ffmpegPath": ffmpeg_info["path"],
+            "blenderInstalled": preflight_info["blenderInstalled"],
+            "blenderPath": preflight_info["blenderPath"],
+            "omniV2vAvailable": preflight_info["omniV2vAvailable"],
+            "supported3dPresets": preflight_info["supported3dPresets"],
+            "isLinuxServer": os.name != "nt",
             "autopilotScriptReady": autopilot_script_exists,
             "uploaderScriptReady": uploader_script_exists,
             "youtubeSecretsPresent": client_secrets_exists,
@@ -1721,7 +1753,21 @@ def start_shorts_render_job(
 
     routed_from = ""
     route_reason = ""
+    auto_selected_project = False
     effective_format_id = format_id or "insilvan_vlog"
+
+    # Auto-pick the #1 recommended non-cooldown project when single mode omits project_slug
+    if mode not in ("random_pack", "views_rank_pack") and not project_slug and effective_format_id != "physics_ab_3d_loop":
+        try:
+            proj_catalog = list_shorts_projects().get("projects") or []
+            cand = next((p for p in proj_catalog if not p.get("cooldownBlocked") and int(p.get("photoCount") or 0) > 0), None)
+            if not cand and proj_catalog:
+                cand = proj_catalog[0]
+            if cand and cand.get("slug"):
+                project_slug = str(cand["slug"])
+                auto_selected_project = True
+        except Exception:
+            pass
 
     if mode in ("random_pack", "views_rank_pack"):
         eff_count = max(1, min(3, int(count or 3)))
@@ -1738,24 +1784,67 @@ def start_shorts_render_job(
         ]
         if auto_upload:
             cmd.append("--auto-upload")
-    elif format_id == "blender3d_real_100x":
-        # Pre-flight check: require BOTH matching 3D preset AND local Omni V2V environment.
+    elif effective_format_id == "physics_ab_3d_loop":
+        preflight = preflight_shorts_environment()
+        if preflight["blenderInstalled"]:
+            _, _, v_name = (voice_id or "gemini:Charon").partition(":")
+            return start_3d_physics_render_job(
+                template_key="sample1",
+                voice_name=v_name if v_name in ("Charon", "Kore", "Aoede") else "Charon",
+                fast_2x=True,
+                dry_run=dry_run,
+            )
+        if not project_slug:
+            raise ValueError("렌더링할 홈페이지 시공 사례(project_slug)를 선택해 주세요.")
+        routed_from = "physics_ab_3d_loop"
+        effective_format_id = "insilvan_vlog"
+        route_reason = "Blender 미설치 → 선택한 현장의 실제 사진 숏츠(insilvan_vlog)로 자동 전환"
+        v_engine, _, v_name = (voice_id or "gemini:Kore").partition(":")
+        cmd = [
+            py_exe,
+            "-u",
+            str(script_path),
+            "--mode", "full",
+            "--count", "1",
+            "--format", effective_format_id,
+            "--slug", project_slug,
+            "--video-pace", pace_id or "standard",
+            "--voice-emotion", emotion_id or "auto",
+        ]
+        if v_engine == "gemini":
+            cmd += ["--voice-engine", "gemini", "--gemini-voice", v_name or "Kore"]
+        elif v_engine == "qwen":
+            cmd += ["--voice-engine", "qwen", "--voice-profile", v_name or "ceo_main"]
+        else:
+            cmd += ["--voice-engine", "auto"]
+        if auto_upload:
+            cmd.append("--auto-upload")
+    elif effective_format_id in ("blender3d_real_100x", "formatB_3d_hybrid", "volka_15s_3d_asmr"):
+        # Pre-flight check: require BOTH matching 3D preset (for blender3d_real_100x) AND local Omni V2V environment.
         # Otherwise, cleanly auto-route to the selected project's real-photo Shorts renderer
         # instead of silently rendering the wrong site or crashing mid-job!
         preflight = preflight_shorts_environment()
         matched_preset = _match_3d_hybrid_preset(project_slug)
-        if not preflight["omniV2vAvailable"] or not preflight["blenderInstalled"] or not matched_preset:
+        can_run_hybrid = bool(
+            effective_format_id == "blender3d_real_100x"
+            and preflight["omniV2vAvailable"]
+            and preflight["blenderInstalled"]
+            and matched_preset
+        )
+        if not can_run_hybrid:
             if not project_slug:
                 raise ValueError("렌더링할 홈페이지 시공 사례(project_slug)를 선택해 주세요.")
-            routed_from = "blender3d_real_100x"
+            routed_from = effective_format_id
             effective_format_id = "insilvan_vlog"
             reasons: List[str] = []
-            if not matched_preset:
+            if routed_from == "blender3d_real_100x" and not matched_preset:
                 reasons.append(f"선택 현장({project_slug}) 전용 3D 프리셋 없음")
             if not preflight["omniV2vAvailable"]:
-                reasons.append("현재 환경에 Gemini Omni V2V 미설치")
+                reasons.append("현재 서버에 Gemini Omni V2V 미설치")
             if not preflight["blenderInstalled"]:
                 reasons.append("Blender 미설치")
+            if not reasons:
+                reasons.append("서버 빠른 실사 렌더링 우선 적용")
             route_reason = f"{' · '.join(reasons)} → 선택한 현장의 실제 사진 숏츠({effective_format_id})로 자동 전환"
             v_engine, _, v_name = (voice_id or "gemini:Kore").partition(":")
             cmd = [
@@ -1802,7 +1891,7 @@ def start_shorts_render_job(
             str(script_path),
             "--mode", "full",
             "--count", "1",
-            "--format", format_id or "insilvan_vlog",
+            "--format", effective_format_id,
             "--slug", project_slug,
             "--video-pace", pace_id or "standard",
             "--voice-emotion", emotion_id or "auto",
@@ -1823,6 +1912,7 @@ def start_shorts_render_job(
         "autoUpload": bool(auto_upload),
         "platformTarget": pt,
         "projectSlug": project_slug,
+        "autoSelectedProject": auto_selected_project,
         "formatId": effective_format_id,
         "requestedFormatId": format_id,
         "routedFrom": routed_from,
@@ -1836,7 +1926,8 @@ def start_shorts_render_job(
         "command": " ".join(cmd),
         "qualityGate": gate_preview,
         "logs": [
-            f"[통합관리센터 v4.1] 숏츠 생성 작업 시작 (mode={mode}, auto_upload={bool(auto_upload)}, slug={project_slug or mode}, format={effective_format_id}, platform_target={pt})",
+            f"[통합관리센터 v5.1] 숏츠 생성 작업 시작 (mode={mode}, auto_upload={bool(auto_upload)}, slug={project_slug or mode}, format={effective_format_id}, platform_target={pt})",
+            *([f"[자동 현장 선택] 미지정 요청 → 추천 1순위 현장({project_slug}) 자동 선택"] if auto_selected_project else []),
             *([f"[자동 라우팅] {route_reason}"] if route_reason else []),
             f"[실행 명령] {' '.join(cmd)}",
         ],

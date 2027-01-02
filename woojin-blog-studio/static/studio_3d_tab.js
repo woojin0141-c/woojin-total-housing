@@ -42,13 +42,21 @@ function render3dStudioAll() {
   const statusEl = document.getElementById("studio3dStatusBar");
   if (statusEl) {
     const blBadge = d.blenderInstalled
-      ? '<span class="badge badge-green">Blender 5.3.1 준비됨</span>'
-      : '<span class="badge badge-red">Blender 미설치</span>';
+      ? `<span class="badge badge-GREEN" title="${_3dEsc(d.blenderPath || "")}">✔ Blender 3D 준비됨</span>`
+      : '<span class="badge badge-RED">✖ Blender 미설치</span>';
+    const omniBadge = d.omniV2vAvailable
+      ? '<span class="badge badge-GREEN">✔ Omni V2V 준비됨</span>'
+      : '<span class="badge badge-WARN" title="클라우드 서버에서는 토큰 0원 순수 Blender 3D(15번) 즉시 제작 가능">☁️ 순수 3D 서버 모드</span>';
     statusEl.innerHTML =
-      `${blBadge} ` +
+      `${blBadge} ${omniBadge} ` +
       `<span class="badge">3D 전용 포맷 ${d.formats?.length || 0}종</span> ` +
       `<span class="badge badge-blue">제작된 3D 영상 ${d.videoCount || 0}편</span> ` +
-      `<span class="text-muted" style="font-size:12px;">15번 BuildPedia형·11번 도면형은 API 비용 0원 순수 Blender 3D로 대량 생산 가능</span>`;
+      `<span class="text-muted" style="font-size:12px;">15번 BuildPedia 물리 A/B 루프는 API 비용 0원 순수 Blender 3D로 서버·PC 모두 즉시 제작 가능</span>`;
+  }
+  const renderBtn = document.getElementById("local3dRenderBtn");
+  if (renderBtn && !d.blenderInstalled) {
+    renderBtn.disabled = true;
+    renderBtn.title = "Blender가 설치되어 있지 않아 3D 렌더링을 실행할 수 없습니다.";
   }
 
   // 2. Brand rules
@@ -275,10 +283,13 @@ async function pollLocal3dJob(jobId) {
   try {
     const res = await fetch("/api/shorts/jobs/" + encodeURIComponent(jobId));
     if (!res.ok) return;
-    const job = await res.json();
-    if (badge) badge.textContent = `${job.status} (${job.progressPct || 0}%)`;
+    const payload = await res.json();
+    const job = payload.job || payload;
+    const stMap = { queued: "⏳ 대기", running: "🔄 렌더링 중", done: "🟢 완료", failed: "🔴 실패" };
+    if (badge) badge.textContent = `${stMap[job.status] || job.status} (${Number(job.progressPct || 0)}%)`;
     if (logEl && Array.isArray(job.logs)) {
-      logEl.textContent = job.logs.slice(-10).join("\n");
+      logEl.textContent = job.logs.slice(-12).join("\n");
+      logEl.scrollTop = logEl.scrollHeight;
     }
     if (job.status === "done" || job.status === "failed") {
       if (_local3dPollTimer) {
@@ -287,7 +298,12 @@ async function pollLocal3dJob(jobId) {
       }
       if (btn) btn.disabled = false;
       if (job.status === "done") {
+        if (typeof showGlobalBanner === "function") {
+          showGlobalBanner("✅ 3D 물리 영상 렌더링 완료! 아래 보관함에서 바로 재생해 보세요.", "green");
+        }
         load3dStudioTab(true);
+      } else if (typeof showGlobalBanner === "function") {
+        showGlobalBanner("🔴 3D 렌더링 실패 — 로그를 확인해 주세요.", "red");
       }
     }
   } catch (_e) {}

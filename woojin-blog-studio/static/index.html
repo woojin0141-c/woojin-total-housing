@@ -325,7 +325,7 @@
                 <button class="nav-tab" data-tab="tab3" onclick="switchTab('tab3')">발행 전 1분 검사</button>
                 <button class="nav-tab" data-tab="tab4" onclick="switchTab('tab4')">키워드 발굴</button>
                 <button class="nav-tab" data-tab="tab6" onclick="switchTab('tab6')">유튜브 @인실반</button>
-                <button class="nav-tab" data-tab="tab7" onclick="switchTab('tab7')">인스타 @woojin_totalhousing</button>
+                <button class="nav-tab" data-tab="tab7" onclick="switchTab('tab7')">인스타 @dddd.toon</button>
                 <button class="nav-tab" data-tab="tab10" onclick="switchTab('tab10')">페이스북 인테리어실무반</button>
                 <button class="nav-tab" data-tab="tab8" onclick="switchTab('tab8')">3채널 현장 ROI</button>
                 <button class="nav-tab" data-tab="tab9" onclick="switchTab('tab9')">🎬 숏츠 제작·오토파일럿</button>
@@ -1298,7 +1298,7 @@
               <section id="tab7" class="tab-panel">
                 <div class="section-header">
                   <div>
-                    <h1 class="section-title">📸 인스타그램 채널 진단 (@woojin_totalhousing)</h1>
+                    <h1 class="section-title">📸 인스타그램 채널 진단 (@dddd.toon)</h1>
                     <p class="section-desc">저장·공유 참여율, 릴스 3초 이탈률 신호등, 발행 전 5태그·우진 7대 오타 사전 검사를 한 번에 제공합니다.</p>
                   </div>
                   <div class="no-print" style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
@@ -1591,7 +1591,7 @@
                     <div id="roiKpiYtEng" class="kpi-meta">실질 시청수 -</div>
                   </div>
                   <div class="card">
-                    <div class="card-title">인스타 (@woojin_totalhousing) · 문의 댓글</div>
+                    <div class="card-title">인스타 (@dddd.toon) · 문의 댓글</div>
                     <div id="roiKpiIg" class="kpi-num">--</div>
                     <div id="roiKpiInq" class="kpi-meta">도달·저장·공유 / 문의 댓글 -</div>
                   </div>
@@ -1679,55 +1679,40 @@
                   </div>
                 </div>
 
-                <!-- 1.5 Visual 12-Format Gallery (Ranked by Views + 3-Way Platform Classification + 2.8s Live Looping Video Previews!) -->
-                <div id="shortsStyleGalleryCard" class="card card-strong mb-12">
-                  <div class="card-title">
-                    <span>🎬 12대 숏츠 스타일 갤러리 (3대 채널 분류 · 조회수 순 · 2.8초 실시간 미리보기)</span>
-                    <div class="no-print" style="display:flex; gap:6px; flex-wrap:wrap;">
-                      <button type="button" id="btnShortsSortBench" class="pill-btn active" onclick="setShortsStyleSort('benchmark')">🔥 벤치마크 조회수 순</button>
-                      <button type="button" id="btnShortsSortWoojin" class="pill-btn" onclick="setShortsStyleSort('woojin')">📈 우리 @인실반 조회수 순</button>
-                      <button type="button" id="btnShortsViewToggle" class="pill-btn" onclick="toggleShortsStyleView()">📊 12대 비교표 보기</button>
-                    </div>
-                  </div>
-                  <div class="toolbar no-print" style="margin-bottom:10px;">
-                    <button type="button" id="btnShortsPfAll" class="pill-btn active" data-shorts-pf="all" onclick="setShortsPlatformFilter('all')">전체 (12)</button>
-                    <button type="button" id="btnShortsPfIg" class="pill-btn" data-shorts-pf="instagram" onclick="setShortsPlatformFilter('instagram')">📸 인스타 적합 (3)</button>
-                    <button type="button" id="btnShortsPfYt" class="pill-btn" data-shorts-pf="youtube" onclick="setShortsPlatformFilter('youtube')">📺 유튜브 적합 (4)</button>
-                    <button type="button" id="btnShortsPfBoth" class="pill-btn" data-shorts-pf="both" onclick="setShortsPlatformFilter('both')">🔥 둘 다 적합 (5)</button>
-                    <span id="shortsPlatformMixNote" class="text-muted" style="margin-left:auto;">자동 3편 기본: 📸 인스타1 + 📺 유튜브1 + 🔥 모두1 균형</span>
-                  </div>
-                  <div class="text-muted mb-12">카드를 클릭하면 해당 포맷의 <strong>추천 목소리·감정·속도·영상방식</strong>이 아래 제작 패널에 자동 세팅됩니다. (🔍 버튼으로 크게 보기)</div>
-                  <div id="shortsStyleCardsGrid" class="shorts-style-grid"></div>
-                  <div id="shortsStyleTableWrap" class="table-wrap" style="display:none; max-height:460px; overflow-y:auto;">
-                    <table>
-                      <thead>
-                        <tr>
-                          <th>순위</th>
-                          <th>2초 미리보기</th>
-                          <th>포맷명</th>
-                          <th>조회수 분석</th>
-                          <th>채널 적합도</th>
-                          <th>업그레이드 &amp; 추천 용도</th>
-                        </tr>
-                      </thead>
-                      <tbody id="shortsStyleTableTbody"></tbody>
-                    </table>
-                  </div>
+                <!-- 1.2 Live Server/PC Environment Readiness Pill Bar -->
+                <div id="shortsEnvPillsBar" class="card card-surface mb-12" style="padding:10px 14px; display:flex; align-items:center; gap:8px; flex-wrap:wrap; font-size:12.5px;">
+                  <strong>🖥️ 제작 환경 상태:</strong>
+                  <span class="text-muted">FFmpeg · Blender · Omni V2V · 유튜브 토큰 점검 중...</span>
                 </div>
 
-                <!-- 2. One-Click Production Panel -->
+                <!-- 1.5 One-Click Production Panel (Moved to Top for Zero-Scroll Creation!) -->
                 <div id="shortsCreatePanel" class="card card-strong mb-12">
                   <div class="card-title">
-                    <span>① 원클릭 숏츠 제작 패널 (블로그 🟢 1위 · 유튜브 미제작 현장 최상단 강조)</span>
+                    <span>① 초간단 3단계 숏츠 제작 (현장 선택 → 스타일 선택 → 1클릭 제작)</span>
                     <div class="no-print" style="display:flex; gap:6px; flex-wrap:wrap;">
-                      <button id="btnShortsFetchHooks" class="btn btn-ai btn-sm" onclick="fetchGeminiHooksForShorts()">✨ Gemini 후킹 제목 3안 불러오기</button>
-                      <button class="btn btn-sm" onclick="runShortsQualityGatePreview()">🛡️ 품질·중복 통합 검사</button>
+                      <button id="btnShortsFetchHooks" class="btn btn-ai btn-sm" onclick="fetchGeminiHooksForShorts()">✨ AI 후킹 제목 3안</button>
+                      <button class="btn btn-sm" onclick="runShortsQualityGatePreview()">🛡️ 품질·중복 검사</button>
                       <button type="button" class="btn btn-sm" onclick="copyShortsAntigravityPrompt()">📋 안티 요청문 복사</button>
                     </div>
                   </div>
 
+                  <!-- 1-Click Quick Preset Bar -->
+                  <div id="shortsQuickPresetsBar" class="no-print mb-12" style="padding:10px 12px; background:#f8f7f4; border:1px solid #e5e3dd; border-radius:8px;">
+                    <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; margin-bottom:8px;">
+                      <strong style="font-size:13px;">⚡ 1클릭 바로 제작 (설정 고민 없이 바로 렌더링)</strong>
+                      <span class="text-muted" style="font-size:11.5px;">클릭 시 추천 현장·스타일·목소리가 자동 세팅되고 바로 제작을 시작합니다 (업로드 전 검수)</span>
+                    </div>
+                    <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                      <button type="button" class="btn btn-primary btn-sm" onclick="quickOneClickShortsPreset('recommended_vlog')">⚡ 추천 현장 1편 바로 제작</button>
+                      <button type="button" class="btn btn-sm" onclick="quickOneClickShortsPreset('fast_list_tips')">🔥 초고속 꿀템 리스트 (58만형)</button>
+                      <button type="button" class="btn btn-sm" onclick="quickOneClickShortsPreset('regret_top2')">😤 구축 후회 TOP 2 (902만형)</button>
+                      <button type="button" class="btn btn-sm" onclick="quickOneClickShortsPreset('luxury_macro_16s')">✨ 16초 하이엔드 무자막 (987만형)</button>
+                      <button type="button" class="btn btn-sm" onclick="quickOneClickShortsPreset('physics_3d_loop')">🧊 토큰 0원 3D 물리 루프</button>
+                    </div>
+                  </div>
+
                   <div class="toolbar no-print" style="margin-bottom:10px;">
-                    <button type="button" class="pill-btn active" data-shorts-src="site" onclick="setShortsSourceTab('site', this)">🏠 우리 시공 현장 (51건+)</button>
+                    <button type="button" class="pill-btn active" data-shorts-src="site" onclick="setShortsSourceTab('site', this)">🏠 1단계: 우리 시공 현장 (51건+)</button>
                     <button type="button" class="pill-btn" data-shorts-src="hiroom" onclick="setShortsSourceTab('hiroom', this)">📝 공감·하자경고·썰 주제</button>
                     <button type="button" class="pill-btn" data-shorts-src="detail3d" onclick="setShortsSourceTab('detail3d', this)">📐 3D 시공 단면 주제</button>
                   </div>
@@ -1735,7 +1720,7 @@
                   <div class="grid grid-2 mb-12">
                     <div>
                       <div id="shortsSrcSiteBox">
-                        <label class="field-label">시공 현장 선택 (홈페이지 51건+ 자동 연동)</label>
+                        <label class="field-label">1단계 · 시공 현장 선택 (비워두면 추천 1순위 자동 선택)</label>
                         <select id="shortsProjectSelect" onchange="onShortsProjectSelected()"></select>
                         <div id="shortsSelectedProjectInfo" class="text-muted" style="margin-top:6px;">현장을 선택하면 상세 정보가 표시됩니다.</div>
                       </div>
@@ -1752,13 +1737,22 @@
                     </div>
                     <div class="grid grid-2" style="gap:8px;">
                       <div>
-                        <label class="field-label">영상 포맷 (12종)</label>
+                        <label class="field-label">2단계 · 영상 스타일 선택</label>
                         <select id="shortsFormatSelect" onchange="onShortsFormatSelectChanged()"></select>
                       </div>
                       <div>
-                        <label class="field-label">목소리</label>
+                        <label class="field-label">목소리 선택</label>
                         <select id="shortsVoiceSelect"></select>
                       </div>
+                      <div id="shortsTabFormatCompatHint" style="grid-column: 1 / -1; font-size:12px; padding:6px 10px; border-radius:6px; background:#f8fafc; border:1px solid #e2e8f0; color:#334155;">
+                        ⚡ 선택한 스타일의 서버 호환 상태가 여기에 표시됩니다.
+                      </div>
+                    </div>
+                  </div>
+
+                  <details id="shortsAdvancedDetails" class="mb-12" style="border:1px solid #e5e3dd; border-radius:8px; padding:8px 12px; background:#fafaf8;">
+                    <summary style="cursor:pointer; font-weight:700; font-size:13px; color:#334155;">⚙️ 세부 옵션 열기 (목소리 감정 · 영상 속도 · 렌더링 방식 · 제목/설명란 직접 수정)</summary>
+                    <div class="grid grid-3 mt-12 mb-12" style="gap:8px;">
                       <div>
                         <label class="field-label">목소리 감정 · 말투</label>
                         <select id="shortsEmotionSelect"></select>
@@ -1767,31 +1761,32 @@
                         <label class="field-label">영상 속도 · 호흡</label>
                         <select id="shortsPaceSelect"></select>
                       </div>
-                      <div style="grid-column: 1 / -1;">
+                      <div>
                         <label class="field-label">영상 렌더링 방식</label>
                         <select id="shortsEngineSelect"></select>
                       </div>
                     </div>
-                  </div>
+                    <div class="grid grid-2">
+                      <div>
+                        <label class="field-label">쇼츠 제목 (40자 이내 추천 · 7대 오타 자동 검증)</label>
+                        <input id="shortsTitleInput" type="text" placeholder="예: 부산 명지 34평 무몰딩 리모델링 전후 디테일 #shorts" />
+                      </div>
+                      <div>
+                        <label class="field-label">설명란 초안 (저장/업로드 시 공식 UTM·051-311-0141·영업시간 자동 부착)</label>
+                        <textarea id="shortsDescInput" rows="3" placeholder="영상 핵심 내용과 #해시태그(최대 5개)를 입력하세요."></textarea>
+                      </div>
+                    </div>
+                  </details>
 
                   <div id="shortsHooksSuggestBox" class="mb-12" style="display:none;"></div>
-
-                  <div class="grid grid-2 mb-12">
-                    <div>
-                      <label class="field-label">쇼츠 제목 (40자 이내 추천 · 7대 오타 자동 검증)</label>
-                      <input id="shortsTitleInput" type="text" placeholder="예: 부산 명지 34평 무몰딩 리모델링 전후 디테일 #shorts" />
-                    </div>
-                    <div>
-                      <label class="field-label">설명란 초안 (저장/업로드 시 공식 UTM·051-311-0141·영업시간 자동 부착)</label>
-                      <textarea id="shortsDescInput" rows="3" placeholder="영상 핵심 내용과 #해시태그(최대 5개)를 입력하세요."></textarea>
-                    </div>
-                  </div>
-
                   <div id="shortsGatePreviewBox" class="mb-12" style="display:none;"></div>
 
-                  <div class="flex-between no-print">
-                    <span class="text-muted">※ 조회수순 3편은 1편 즉시 API 비공개 예약 + 2·3편 3시간 안전 간격 자동 큐(규칙 v2026.12)로 발행됩니다.</span>
+                  <div class="flex-between no-print" style="gap:10px; flex-wrap:wrap; padding-top:8px; border-top:1px solid #e5e3dd;">
                     <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+                      <button id="btnShortsRunRender" class="btn btn-primary" onclick="runShortsRender('single', false)">🎬 3단계 · 선택한 1편 즉시 제작 (검수용)</button>
+                      <button class="btn btn-ai btn-sm" onclick="runLongform5MinRender('더룸')">🎞️ 5분 롱폼(16:9) 생성</button>
+                    </div>
+                    <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
                       <select id="shortsAutopilotPlatformTarget" class="status-select" title="자동 3편 일괄 생성 채널 편성">
                         <option value="all" selected>🏆 전체 조회수 TOP 3 순위순</option>
                         <option value="balanced">🎯 3채널 균형 (인스타1+유튜브1+모두1)</option>
@@ -1799,11 +1794,44 @@
                         <option value="youtube">📺 유튜브 적합 위주 생성</option>
                         <option value="both">🔥 둘 다 적합 위주 생성</option>
                       </select>
-                      <button class="btn btn-primary btn-sm" onclick="runShortsRender('views_rank_pack', true)">🔥 조회수순 3편 생성 + API 안전 예약</button>
-                      <button class="btn btn-ai btn-sm" onclick="runLongform5MinRender('더룸')">🎞️ 5분 롱폼(16:9) 생성</button>
                       <button class="btn btn-sm" onclick="runShortsRender('random_pack', false)">🎲 랜덤 3편 생성</button>
-                      <button id="btnShortsRunRender" class="btn btn-sm" onclick="runShortsRender('single', false)">🎬 선택 1편 생성</button>
+                      <button class="btn btn-sm" onclick="runShortsRender('views_rank_pack', true)">🔥 조회수순 3편 + API 예약</button>
                     </div>
+                  </div>
+                </div>
+
+                <!-- 1.8 Visual Style Gallery (Ranked by Views + 3-Way Platform Classification + 2.8s Live Looping Video Previews!) -->
+                <div id="shortsStyleGalleryCard" class="card mb-12">
+                  <div class="card-title">
+                    <span id="shortsStyleGalleryHeading">🎬 전체 숏츠 스타일 갤러리 (3대 채널 분류 · 조회수 순 · 2.8초 실시간 미리보기)</span>
+                    <div class="no-print" style="display:flex; gap:6px; flex-wrap:wrap;">
+                      <button type="button" id="btnShortsSortBench" class="pill-btn active" onclick="setShortsStyleSort('benchmark')">🔥 벤치마크 조회수 순</button>
+                      <button type="button" id="btnShortsSortWoojin" class="pill-btn" onclick="setShortsStyleSort('woojin')">📈 우리 @인실반 조회수 순</button>
+                      <button type="button" id="btnShortsViewToggle" class="pill-btn" onclick="toggleShortsStyleView()">📊 비교표 보기</button>
+                    </div>
+                  </div>
+                  <div class="toolbar no-print" style="margin-bottom:10px;">
+                    <button type="button" id="btnShortsPfAll" class="pill-btn active" data-shorts-pf="all" onclick="setShortsPlatformFilter('all')">전체</button>
+                    <button type="button" id="btnShortsPfIg" class="pill-btn" data-shorts-pf="instagram" onclick="setShortsPlatformFilter('instagram')">📸 인스타 적합</button>
+                    <button type="button" id="btnShortsPfYt" class="pill-btn" data-shorts-pf="youtube" onclick="setShortsPlatformFilter('youtube')">📺 유튜브 적합</button>
+                    <button type="button" id="btnShortsPfBoth" class="pill-btn" data-shorts-pf="both" onclick="setShortsPlatformFilter('both')">🔥 둘 다 적합</button>
+                    <span id="shortsPlatformMixNote" class="text-muted" style="margin-left:auto;">카드를 클릭하면 위 제작 패널에 추천 설정이 자동 입력됩니다.</span>
+                  </div>
+                  <div id="shortsStyleCardsGrid" class="shorts-style-grid"></div>
+                  <div id="shortsStyleTableWrap" class="table-wrap" style="display:none; max-height:460px; overflow-y:auto;">
+                    <table>
+                      <thead>
+                        <tr>
+                          <th>순위</th>
+                          <th>2초 미리보기</th>
+                          <th>포맷명</th>
+                          <th>조회수 분석</th>
+                          <th>채널 적합도</th>
+                          <th>업그레이드 &amp; 추천 용도</th>
+                        </tr>
+                      </thead>
+                      <tbody id="shortsStyleTableTbody"></tbody>
+                    </table>
                   </div>
                 </div>
 
@@ -1866,6 +1894,7 @@
                 <div class="grid grid-2 mb-12">
                   <div class="card">
                     <div class="card-title"><span>④ 실시간 렌더링 · 업로드 작업 로그</span><span class="badge">백그라운드 실행</span></div>
+                    <div id="shortsJobRouteNotice" class="alert alert-yellow mb-12" style="display:none; font-size:12.5px;"></div>
                     <div id="shortsJobStatusBox" class="text-muted mb-12">진행 중인 작업이 없습니다.</div>
                     <div class="progress-track mb-12"><div id="shortsJobProgressFill" class="progress-fill" style="width:0%;"></div></div>
                     <pre id="shortsJobLogsPre" class="code-block" style="max-height:220px; overflow-y:auto;">[대기] 숏츠 생성 또는 단건 안전 업로드를 실행하면 실시간 로그가 출력됩니다.</pre>
@@ -2353,8 +2382,8 @@
 
   <script src="/static/app.js?v=5.0.3"></script>
   <script src="/static/sns_tabs.js?v=5.0.1"></script>
-  <script src="/static/shorts_tab.js?v=5.0.0"></script>
-  <script src="/static/studio_3d_tab.js?v=5.0.1"></script>
+  <script src="/static/shorts_tab.js?v=5.1.0"></script>
+  <script src="/static/studio_3d_tab.js?v=5.1.0"></script>
   <script src="/static/ai_writing_studio.js?v=5.3.0"></script>
   <script src="/static/control_center.js?v=5.0.1"></script>
   <script src="/static/wizard_panel.js?v=5.1.4"></script>

@@ -21,7 +21,7 @@ const shortsState = {
   engines: [],
   hiroomTopics: [],
   detail3dTopics: [],
-  selectedFormatId: "formatB_3d_hybrid",
+  selectedFormatId: "insilvan_vlog",
   styleSortMode: "benchmark",
   platformFilter: "all",
   styleTableMode: false,
@@ -106,6 +106,27 @@ async function loadShortsStatus() {
       envBadge.textContent = sf.youtubeStatus === "active" ? "안전 가동" : sf.youtubeStatus || "점검";
     }
 
+    // 3.5 Live Environment Pill Bar (FFmpeg / Blender / Omni V2V / YouTube Token)
+    const pillsBar = document.getElementById("shortsEnvPillsBar");
+    if (pillsBar) {
+      const ffPill = env.ffmpegAvailable
+        ? `<span class="badge badge-GREEN" title="${escapeHtml(env.ffmpegPath || "")}">✔ FFmpeg 준비</span>`
+        : `<span class="badge badge-RED">✖ FFmpeg 없음</span>`;
+      const blPill = env.blenderInstalled
+        ? `<span class="badge badge-GREEN" title="${escapeHtml(env.blenderPath || "")}">✔ Blender 3D 준비</span>`
+        : `<span class="badge badge-WARN">⚠ Blender 미설치</span>`;
+      const omniPill = env.omniV2vAvailable
+        ? `<span class="badge badge-GREEN">✔ Omni V2V 준비</span>`
+        : `<span class="badge badge-WARN" title="클라우드 서버에는 Omni V2V가 없으므로 3D 하이브리드 선택 시 현장 실사 숏츠로 자동 전환됩니다">🔄 서버 실사 우선 (Omni 자동전환)</span>`;
+      const ytPill = env.youtubeUploadTokenPresent
+        ? `<span class="badge badge-GREEN">✔ 유튜브 API 토큰 정상</span>`
+        : `<span class="badge badge-WARN">⚠ 유튜브 인증 필요</span>`;
+      const hostTag = env.isLinuxServer
+        ? `<span class="text-muted" style="margin-left:auto;">☁️ 클라우드 서버 모드 (24시간 가동)</span>`
+        : `<span class="text-muted" style="margin-left:auto;">💻 로컬 PC 모드</span>`;
+      pillsBar.innerHTML = `<strong>🖥️ 제작 환경:</strong> ${ffPill} ${blPill} ${omniPill} ${ytPill} ${hostTag}`;
+    }
+
     // 4. Quota card
     const qVal = document.getElementById("shortsKpiQuota");
     const qSub = document.getElementById("shortsKpiQuotaSub");
@@ -146,13 +167,27 @@ async function loadShortsStatus() {
       if (el) el.textContent = txt;
     });
 
-    _populateSelectOptions("shortsFormatSelect", shortsState.formats, (x) => `[${x.rank}위 · ${x.badge}] ${x.num} ${x.name} (${x.duration})`, "id");
+    const galHeading = document.getElementById("shortsStyleGalleryHeading");
+    if (galHeading && shortsState.formats.length) {
+      galHeading.textContent = `🎬 ${shortsState.formats.length}대 숏츠 스타일 갤러리 (3대 채널 분류 · 조회수 순 · 2.8초 실시간 미리보기)`;
+    }
+
+    _populateSelectOptions("shortsFormatSelect", shortsState.formats, (x) => `[${x.compatBadge || "⚡ 즉시"}] ${x.num} ${x.name} (${x.duration})`, "id");
     _populateSelectOptions("shortsVoiceSelect", shortsState.voices, (x) => x.name, "id");
     _populateSelectOptions("shortsEmotionSelect", shortsState.emotions, (x) => x.name, "id");
     _populateSelectOptions("shortsPaceSelect", shortsState.paces, (x) => x.name, "id");
     _populateSelectOptions("shortsEngineSelect", shortsState.engines, (x) => x.name, "id");
     _populateSelectOptions("shortsHiroomSelect", shortsState.hiroomTopics, (x) => x.title, "id");
     _populateSelectOptions("shortsDetail3dSelect", shortsState.detail3dTopics, (x) => x.title, "id");
+
+    // Ensure safe default format (insilvan_vlog) is selected on initial load instead of 3D-only rank 1
+    const fmtSel = document.getElementById("shortsFormatSelect");
+    if (fmtSel && !fmtSel.dataset.userTouched) {
+      if (shortsState.formats.some((x) => x.id === shortsState.selectedFormatId)) {
+        fmtSel.value = shortsState.selectedFormatId;
+      }
+      _updateShortsFormatCompatHint(fmtSel.value);
+    }
     renderShortsStyleGallery();
 
     // Quality Gate & Safety Audit Log Table
@@ -260,6 +295,8 @@ function renderShortsStyleGallery() {
       const isSel = f.id === shortsState.selectedFormatId;
       const woojinStr = Number(f.woojinViews || 0) > 0 ? ` · 우리 ${Number(f.woojinViews).toLocaleString()}회` : "";
       const chCls = _platformBadgeClass(f.platformFit);
+      const compatCls = f.serverReady ? "badge-GREEN" : "badge-WARN";
+      const compatTag = f.compatBadge ? `<span class="badge ${compatCls}" title="${escapeHtml(f.compatNote || "")}">${escapeHtml(f.compatBadge)}</span>` : "";
       const apTag = f.autopilot ? `<span class="badge badge-WHITE">자동생성</span>` : "";
       const vidHtml = f.previewUrl
         ? `<video src="${safeUrl(f.previewUrl)}" autoplay muted loop playsinline preload="metadata"></video>`
@@ -275,6 +312,7 @@ function renderShortsStyleGallery() {
               <span class="badge badge-WARN">${escapeHtml(_rankMedalLabel(dispRank))}</span>
               <span class="badge">${escapeHtml(f.num)}</span>
               <span class="badge ${chCls}">${escapeHtml(f.badge)}</span>
+              ${compatTag}
               ${apTag}
             </div>
             <div class="shorts-style-title">${escapeHtml(f.name)}</div>
@@ -311,10 +349,28 @@ function renderShortsStyleGallery() {
   }
 }
 
+function _updateShortsFormatCompatHint(formatId) {
+  const hint = document.getElementById("shortsTabFormatCompatHint");
+  if (!hint) return;
+  const f = shortsState.formats.find((x) => x.id === formatId);
+  if (!f) {
+    hint.textContent = "⚡ 선택한 스타일의 서버 호환 상태가 여기에 표시됩니다.";
+    return;
+  }
+  const badge = f.compatBadge || "⚡ 즉시 제작";
+  const note = f.compatNote || f.summary || "";
+  hint.style.background = f.serverReady ? "#f0fdf4" : "#fffbeb";
+  hint.style.borderColor = f.serverReady ? "#bbf7d0" : "#fde68a";
+  hint.style.color = f.serverReady ? "#166534" : "#92400e";
+  hint.textContent = `${badge} — ${note}`;
+}
+
 function selectShortsStyleCard(formatId) {
   const f = shortsState.formats.find((x) => x.id === formatId);
   if (!f) return;
   shortsState.selectedFormatId = f.id;
+  const fmtSel = document.getElementById("shortsFormatSelect");
+  if (fmtSel) fmtSel.dataset.userTouched = "1";
   const setVal = (id, val) => {
     const el = document.getElementById(id);
     if (el && val) el.value = val;
@@ -328,8 +384,77 @@ function selectShortsStyleCard(formatId) {
     const btn = document.querySelector(`[data-shorts-src="${f.defaultSource}"]`);
     setShortsSourceTab(f.defaultSource, btn);
   }
+  _updateShortsFormatCompatHint(f.id);
   renderShortsStyleGallery();
   showGlobalBanner(`🎬 [${f.num} ${f.name}] 스타일과 추천 목소리·감정·속도가 자동 세팅되었습니다.`, "green");
+  const panel = document.getElementById("shortsCreatePanel");
+  if (panel) panel.scrollIntoView({ behavior: "smooth", block: "nearest" });
+}
+
+async function quickOneClickShortsPreset(presetKey) {
+  if (presetKey === "physics_3d_loop") {
+    if (typeof switchTab === "function") switchTab("tab13");
+    if (typeof load3dStudioTab === "function") load3dStudioTab(true);
+    showGlobalBanner("🧊 3D 영상 스튜디오로 이동했습니다. [🚀 토큰 0원 로컬 3D 렌더링 시작]을 누르면 바로 제작됩니다.", "green");
+    return;
+  }
+  const presets = {
+    recommended_vlog: {
+      label: "⚡ 추천 현장 1편 바로 제작 (인실반 브이로그)",
+      formatId: "insilvan_vlog",
+      voiceId: "gemini:Kore",
+      emotionId: "bright_vlog",
+      paceId: "snappy",
+    },
+    fast_list_tips: {
+      label: "🔥 초고속 꿀템 리스트 (58만형)",
+      formatId: "fast_list_tips",
+      voiceId: "gemini:Kore",
+      emotionId: "bright_vlog",
+      paceId: "turbo",
+    },
+    regret_top2: {
+      label: "😤 구축 후회 TOP 2 (902만형)",
+      formatId: "regret_top2_hook",
+      voiceId: "gemini:Kore",
+      emotionId: "empathy_advice",
+      paceId: "snappy",
+    },
+    luxury_macro_16s: {
+      label: "✨ 16초 하이엔드 무자막 (987만형)",
+      formatId: "luxury_detail_macro_16s",
+      voiceId: "none:bgm",
+      emotionId: "luxury_architect",
+      paceId: "snappy",
+    },
+  };
+  const p = presets[presetKey];
+  if (!p) return;
+
+  // Ensure a non-cooldown recommended project is selected
+  const sel = document.getElementById("shortsProjectSelect");
+  if (sel) {
+    const curSlug = (sel.value || "").trim();
+    const curProj = shortsState.projects.find((x) => x.slug === curSlug);
+    if (!curSlug || (curProj && curProj.cooldownBlocked)) {
+      const best = shortsState.projects.find((x) => !x.cooldownBlocked && Number(x.photoCount || 0) > 0) || shortsState.projects[0];
+      if (best) {
+        sel.value = best.slug;
+        onShortsProjectSelected();
+      }
+    }
+  }
+  const setVal = (id, val) => { const el = document.getElementById(id); if (el && val) el.value = val; };
+  shortsState.selectedFormatId = p.formatId;
+  setVal("shortsFormatSelect", p.formatId);
+  setVal("shortsVoiceSelect", p.voiceId);
+  setVal("shortsEmotionSelect", p.emotionId);
+  setVal("shortsPaceSelect", p.paceId);
+  setShortsSourceTab("site", document.querySelector('[data-shorts-src="site"]'));
+  _updateShortsFormatCompatHint(p.formatId);
+  renderShortsStyleGallery();
+
+  await runShortsRender("single", false);
 }
 
 function onShortsFormatSelectChanged() {
@@ -632,10 +757,17 @@ async function runShortsRender(mode = "single", autoUpload = false) {
   const custom_title = (document.getElementById("shortsTitleInput")?.value || "").trim();
   const custom_description = (document.getElementById("shortsDescInput")?.value || "").trim();
 
-  if (mode === "single" && !slug) {
-    alert("먼저 숏츠를 생성할 시공 현장을 선택해 주세요.");
-    return;
+  if (mode === "single" && !slug && format_id !== "physics_ab_3d_loop") {
+    const best = shortsState.projects.find((x) => !x.cooldownBlocked && Number(x.photoCount || 0) > 0) || shortsState.projects[0];
+    if (best) {
+      const sel = document.getElementById("shortsProjectSelect");
+      if (sel) {
+        sel.value = best.slug;
+        onShortsProjectSelected();
+      }
+    }
   }
+  const effSlug = (document.getElementById("shortsProjectSelect")?.value || slug || "").trim();
   const targetDescMap = {
     all: "🏆 @인실반 실측 조회수 TOP 3 포맷 순",
     balanced: "3채널 균형 편성 (📸 인스타 1편 + 📺 유튜브 1편 + 🔥 모두 1편)",
@@ -647,14 +779,14 @@ async function runShortsRender(mode = "single", autoUpload = false) {
     ? `[${targetDescMap[platform_target] || platform_target}] 조회수순 3편 생성 + 공식 API 안전 예약(1편 즉시 비공개 예약 · 2~3편 3시간 간격 자동 큐)을 실행할까요?`
     : mode === "random_pack"
     ? `[${targetDescMap[platform_target] || platform_target}] 서로 다른 3개 현장 자동 생성을 백그라운드로 시작할까요?`
-    : `선택한 현장(${slug})의 쇼츠 영상 렌더링을 백그라운드로 시작할까요?`;
+    : `선택한 현장(${effSlug || "추천 1순위 자동"}) × [${format_id}] 쇼츠 렌더링을 시작할까요?`;
   if (!confirm(msg)) return;
 
   const res = await fetch("/api/shorts/render", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
-      project_slug: slug,
+      project_slug: effSlug,
       format_id,
       voice_id,
       emotion_id,
@@ -674,8 +806,14 @@ async function runShortsRender(mode = "single", autoUpload = false) {
     return;
   }
   shortsState.activeJobId = d.job.jobId;
-  showGlobalBanner(`🎬 숏츠 생성 작업(${d.job.jobId})을 백그라운드에서 시작했습니다. 아래 로그에서 진행률을 확인하세요.`, "green");
+  if (d.job.routedFrom && d.job.routeReason) {
+    showGlobalBanner(`🔄 [자동 전환] ${d.job.routeReason} (작업 ${d.job.jobId} 시작됨)`, "yellow");
+  } else {
+    showGlobalBanner(`🎬 숏츠 생성 작업(${d.job.jobId})을 시작했습니다. 완료 시 미리보기 플레이어에 자동 표시됩니다.`, "green");
+  }
   renderActiveJobPanel(d.job);
+  const logBox = document.getElementById("shortsJobStatusBox");
+  if (logBox) logBox.scrollIntoView({ behavior: "smooth", block: "nearest" });
   pollShortsJob(d.job.jobId);
   loadShortsStatus();
 }
@@ -1057,9 +1195,21 @@ function renderActiveJobPanel(job) {
   const box = document.getElementById("shortsJobStatusBox");
   const fill = document.getElementById("shortsJobProgressFill");
   const logPre = document.getElementById("shortsJobLogsPre");
+  const routeNotice = document.getElementById("shortsJobRouteNotice");
   if (!box || !logPre) return;
   const stMap = { running: "🔄 진행 중", done: "🟢 완료", failed: "🔴 실패", queued: "⏳ 대기" };
   box.textContent = `[${job.jobId}] ${stMap[job.status] || job.status} · 진행률 ${Number(job.progressPct || 0)}% · 시작 ${job.createdAt || "-"}`;
+  if (routeNotice) {
+    if (job.routedFrom && job.routeReason) {
+      routeNotice.style.display = "block";
+      routeNotice.textContent = `🔄 자동 전환 안내: ${job.routeReason}`;
+    } else if (job.autoSelectedProject && job.projectSlug) {
+      routeNotice.style.display = "block";
+      routeNotice.textContent = `🎯 추천 1순위 현장(${job.projectSlug})이 자동 선택되어 제작 중입니다.`;
+    } else {
+      routeNotice.style.display = "none";
+    }
+  }
   if (fill) fill.style.width = `${Math.max(5, Math.min(100, Number(job.progressPct || 0)))}%`;
   logPre.textContent = (job.logs || []).join("\n") || "로그 대기 중...";
   logPre.scrollTop = logPre.scrollHeight;
@@ -1077,6 +1227,14 @@ async function pollShortsJob(jobId) {
       shortsState.pollTimer = setTimeout(() => pollShortsJob(jobId), 2500);
     } else {
       await Promise.all([loadShortsOutputs(), loadShortsStatus(), loadShortsViewerReactions()]);
+      if (d.job.status === "done") {
+        showGlobalBanner(`✅ 숏츠 제작 완료! (${jobId}) 아래 미리보기 플레이어에서 바로 확인하세요.`, "green");
+        if (shortsState.outputs.length) {
+          selectShortsOutputPreview(shortsState.outputs[0].outputId, true);
+        }
+      } else if (d.job.status === "failed") {
+        showGlobalBanner(`🔴 숏츠 제작 실패 (${jobId}) — 아래 작업 로그에서 원인을 확인해 주세요.`, "red");
+      }
     }
   } catch (_) {}
 }
