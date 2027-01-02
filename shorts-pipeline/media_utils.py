@@ -29,24 +29,46 @@ WIDTH = 1080
 HEIGHT = 1920
 FPS = 30
 
-# 2026 High-View Korean Shorts Font Hierarchy
+# 2026 High-View Korean Shorts Font Hierarchy (Windows + Linux cross-platform)
+_SHORTS_FONTS_DIR = Path(__file__).resolve().parent / "fonts"
+_LINUX_BOLD_FONT_FALLBACKS = [
+    "/usr/share/fonts/truetype/nanum/NanumGothicBold.ttf",
+    "/usr/share/fonts/truetype/nanum/NanumBarunGothicBold.ttf",
+    "/usr/share/fonts/truetype/nanum/NanumSquareB.ttf",
+    "/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc",
+    "/usr/share/fonts/truetype/nanum/NanumGothic.ttf",
+    str(_SHORTS_FONTS_DIR / "SingleDay-Regular.ttf"),
+    "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+]
+_LINUX_REGULAR_FONT_FALLBACKS = [
+    "/usr/share/fonts/truetype/nanum/NanumGothic.ttf",
+    "/usr/share/fonts/truetype/nanum/NanumBarunGothic.ttf",
+    "/usr/share/fonts/truetype/nanum/NanumGothicBold.ttf",
+    "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc",
+    str(_SHORTS_FONTS_DIR / "SingleDay-Regular.ttf"),
+    "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+]
+
 FONT_TREND_HOOK_CANDIDATES = [
     r"C:\Windows\Fonts\GmarketSansTTFBold.ttf",
     r"C:\Windows\Fonts\NotoSansKR-Black.ttf",
     r"C:\Windows\Fonts\Pretendard-Bold.ttf",
     r"C:\Windows\Fonts\malgunbd.ttf",
+    *_LINUX_BOLD_FONT_FALLBACKS,
 ]
 FONT_BOLD_CANDIDATES = [
     r"C:\Windows\Fonts\Pretendard-Bold.ttf",
     r"C:\Windows\Fonts\GmarketSansTTFBold.ttf",
     r"C:\Windows\Fonts\NotoSansKR-ExtraBold.ttf",
     r"C:\Windows\Fonts\malgunbd.ttf",
+    *_LINUX_BOLD_FONT_FALLBACKS,
 ]
 FONT_REGULAR_CANDIDATES = [
     r"C:\Windows\Fonts\Pretendard-Regular.ttf",
     r"C:\Windows\Fonts\GmarketSansTTFMedium.ttf",
     r"C:\Windows\Fonts\NotoSansKR-Medium.ttf",
     r"C:\Windows\Fonts\malgun.ttf",
+    *_LINUX_REGULAR_FONT_FALLBACKS,
 ]
 
 # Keywords automatically highlighted in vibrant Trend Yellow (#FFE047) inside ASS captions
@@ -70,8 +92,11 @@ def get_ffmpeg_exe() -> str:
 
 def pick_font(candidates: list[str]) -> str:
     for p in candidates:
-        if os.path.exists(p):
+        if p and os.path.exists(p):
             return p
+    for fb in (*_LINUX_BOLD_FONT_FALLBACKS, *_LINUX_REGULAR_FONT_FALLBACKS, r"C:\Windows\Fonts\malgunbd.ttf"):
+        if fb and os.path.exists(fb):
+            return fb
     return r"C:\Windows\Fonts\malgunbd.ttf"
 
 
