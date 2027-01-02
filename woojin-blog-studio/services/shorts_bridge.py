@@ -676,6 +676,37 @@ def _resolve_blender_exe() -> Optional[Path]:
     return None
 
 
+OMNI_GEN_PY = Path.home() / ".gemini" / "config" / "plugins" / "gemini-api" / "skills" / "gemini-omni-flash-api" / "scripts" / "video" / "generate_video.py"
+SUPPORTED_3D_HYBRID_PRESETS = {
+    "ep03_pa38_hwamyeong": ("hwamyeong", "pa38", "kolon-45py", "화명"),
+    "ep04_hiddendoor_hakjang": ("hakjang", "muhak", "hiddendoor", "히든도어"),
+}
+
+
+def _match_3d_hybrid_preset(project_slug: str) -> Optional[str]:
+    s = (project_slug or "").strip().lower()
+    if not s:
+        return None
+    for preset_key, keywords in SUPPORTED_3D_HYBRID_PRESETS.items():
+        if any(k in s for k in keywords):
+            return preset_key
+    return None
+
+
+def preflight_shorts_environment() -> Dict[str, Any]:
+    """Quick pre-flight capability check so UI/API never spawns a doomed render job."""
+    blender_exe = _resolve_blender_exe()
+    ff = _detect_ffmpeg()
+    return {
+        "blenderInstalled": bool(blender_exe and blender_exe.is_file()),
+        "blenderPath": str(blender_exe) if blender_exe else "",
+        "omniV2vAvailable": OMNI_GEN_PY.is_file(),
+        "ffmpegAvailable": bool(ff.get("available")),
+        "ffmpegPath": str(ff.get("path") or ""),
+        "supported3dPresets": list(SUPPORTED_3D_HYBRID_PRESETS.keys()),
+    }
+
+
 def _detect_ffmpeg() -> Dict[str, Any]:
     candidates: List[str] = []
     which_ff = shutil.which("ffmpeg")
@@ -1547,12 +1578,14 @@ def list_3d_studio_catalog() -> Dict[str, Any]:
     ]
     formats_3d.sort(key=lambda x: x.get("benchmarkViews", 0), reverse=True)
 
-    blender_exe = _resolve_blender_exe()
+    preflight = preflight_shorts_environment()
 
     return {
         "ok": True,
-        "blenderInstalled": bool(blender_exe and blender_exe.is_file()),
-        "blenderPath": str(blender_exe) if blender_exe else "",
+        "blenderInstalled": preflight["blenderInstalled"],
+        "blenderPath": preflight["blenderPath"],
+        "omniV2vAvailable": preflight["omniV2vAvailable"],
+        "supported3dPresets": preflight["supported3dPresets"],
         "formats": formats_3d,
         "videos": videos_3d,
         "videoCount": len(videos_3d),
@@ -1686,6 +1719,10 @@ def start_shorts_render_job(
             record_audit=True,
         )
 
+    routed_from = ""
+    route_reason = ""
+    effective_format_id = format_id or "insilvan_vlog"
+
     if mode in ("random_pack", "views_rank_pack"):
         eff_count = max(1, min(3, int(count or 3)))
         sel_mode = "ranking" if mode == "views_rank_pack" else "studio_random"
@@ -1702,20 +1739,59 @@ def start_shorts_render_job(
         if auto_upload:
             cmd.append("--auto-upload")
     elif format_id == "blender3d_real_100x":
-        # 2026-12-29 Golden Standard: Blender 5.3.1 OPTIX rigid 3D + Omni 1080p V2V + 0.000px real-site 1.00x
-        # Strictly review-first (NEVER auto-uploads without explicit user approval!)
-        script_path = SHORTS_PIPELINE_DIR / "run_blender3d_omni_hybrid.py"
-        v_engine, _, v_name = (voice_id or "gemini:Charon").partition(":")
-        cmd = [
-            py_exe,
-            "-u",
-            str(script_path),
-            "--slug", project_slug or "busan-bukgu-hwamyeong-kolon-45py",
-            "--video-pace", pace_id or "standard",
-            "--voice-emotion", emotion_id or "luxury_architect",
-            "--voice-engine", v_engine or "gemini",
-            "--gemini-voice", v_name or "Charon",
-        ]
+        # Pre-flight check: require BOTH matching 3D preset AND local Omni V2V environment.
+        # Otherwise, cleanly auto-route to the selected project's real-photo Shorts renderer
+        # instead of silently rendering the wrong site or crashing mid-job!
+        preflight = preflight_shorts_environment()
+        matched_preset = _match_3d_hybrid_preset(project_slug)
+        if not preflight["omniV2vAvailable"] or not preflight["blenderInstalled"] or not matched_preset:
+            if not project_slug:
+                raise ValueError("렌더링할 홈페이지 시공 사례(project_slug)를 선택해 주세요.")
+            routed_from = "blender3d_real_100x"
+            effective_format_id = "insilvan_vlog"
+            reasons: List[str] = []
+            if not matched_preset:
+                reasons.append(f"선택 현장({project_slug}) 전용 3D 프리셋 없음")
+            if not preflight["omniV2vAvailable"]:
+                reasons.append("현재 환경에 Gemini Omni V2V 미설치")
+            if not preflight["blenderInstalled"]:
+                reasons.append("Blender 미설치")
+            route_reason = f"{' · '.join(reasons)} → 선택한 현장의 실제 사진 숏츠({effective_format_id})로 자동 전환"
+            v_engine, _, v_name = (voice_id or "gemini:Kore").partition(":")
+            cmd = [
+                py_exe,
+                "-u",
+                str(script_path),
+                "--mode", "full",
+                "--count", "1",
+                "--format", effective_format_id,
+                "--slug", project_slug,
+                "--video-pace", pace_id or "standard",
+                "--voice-emotion", emotion_id or "auto",
+            ]
+            if v_engine == "gemini":
+                cmd += ["--voice-engine", "gemini", "--gemini-voice", v_name or "Kore"]
+            elif v_engine == "qwen":
+                cmd += ["--voice-engine", "qwen", "--voice-profile", v_name or "ceo_main"]
+            else:
+                cmd += ["--voice-engine", "auto"]
+            if auto_upload:
+                cmd.append("--auto-upload")
+        else:
+            # 2026-12-29 Golden Standard: Blender rigid 3D + Omni 1080p V2V + 0.000px real-site 1.00x
+            script_path = SHORTS_PIPELINE_DIR / "run_blender3d_omni_hybrid.py"
+            v_engine, _, v_name = (voice_id or "gemini:Charon").partition(":")
+            cmd = [
+                py_exe,
+                "-u",
+                str(script_path),
+                "--preset", matched_preset,
+                "--slug", project_slug,
+                "--video-pace", pace_id or "standard",
+                "--voice-emotion", emotion_id or "luxury_architect",
+                "--voice-engine", v_engine or "gemini",
+                "--gemini-voice", v_name or "Charon",
+            ]
     else:
         if not project_slug:
             raise ValueError("렌더링할 홈페이지 시공 사례(project_slug)를 선택해 주세요.")
@@ -1747,7 +1823,10 @@ def start_shorts_render_job(
         "autoUpload": bool(auto_upload),
         "platformTarget": pt,
         "projectSlug": project_slug,
-        "formatId": format_id,
+        "formatId": effective_format_id,
+        "requestedFormatId": format_id,
+        "routedFrom": routed_from,
+        "routeReason": route_reason,
         "voiceId": voice_id,
         "paceId": pace_id,
         "status": "done" if dry_run else "running",
@@ -1757,7 +1836,8 @@ def start_shorts_render_job(
         "command": " ".join(cmd),
         "qualityGate": gate_preview,
         "logs": [
-            f"[통합관리센터 v4.1] 숏츠 생성 작업 시작 (mode={mode}, auto_upload={bool(auto_upload)}, slug={project_slug or mode}, format={format_id}, platform_target={pt})",
+            f"[통합관리센터 v4.1] 숏츠 생성 작업 시작 (mode={mode}, auto_upload={bool(auto_upload)}, slug={project_slug or mode}, format={effective_format_id}, platform_target={pt})",
+            *([f"[자동 라우팅] {route_reason}"] if route_reason else []),
             f"[실행 명령] {' '.join(cmd)}",
         ],
     }

@@ -122,14 +122,16 @@ PRESETS = {
 }
 
 
-def resolve_preset(preset: str = "", slug: str = "") -> str:
+def resolve_preset(preset: str = "", slug: str = "") -> str | None:
     p = (preset or "").strip().lower()
     if p in PRESETS:
         return p
     s = (slug or "").strip().lower()
-    if any(k in s for k in ("hakjang", "muhak", "hiddendoor", "hidden", "elcru")):
+    if any(k in s for k in ("hakjang", "muhak", "hiddendoor", "히든도어")):
         return "ep04_hiddendoor_hakjang"
-    return "ep03_pa38_hwamyeong"
+    if any(k in s for k in ("hwamyeong", "pa38", "kolon-45py", "화명")):
+        return "ep03_pa38_hwamyeong"
+    return None
 
 
 def main() -> int:
@@ -151,6 +153,12 @@ def main() -> int:
         os.environ["GEMINI_API_KEY"] = os.environ["GOOGLE_API_KEY"]
 
     preset_key = resolve_preset(args.preset, args.slug)
+    if not preset_key:
+        raise ValueError(
+            f"선택한 현장(slug='{args.slug}') 전용 3D 하이브리드 프리셋이 없습니다. "
+            f"지원 프리셋: {', '.join(PRESETS.keys())} "
+            "(다른 현장은 통합관리센터의 일반 숏츠 포맷 또는 순수 3D physics_ab_3d_loop 모드를 사용해 주세요.)"
+        )
     cfg = PRESETS[preset_key]
     print(f"[BLENDER3D_REAL_100X] preset={preset_key} | {cfg['name']} | pace={args.video_pace} | voice={args.gemini_voice}")
 
