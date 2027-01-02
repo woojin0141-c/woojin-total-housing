@@ -1679,14 +1679,157 @@
                   </div>
                 </div>
 
+                <!-- ==================== SHORTS DIRECTOR STUDIO v6.0 (TOP WORKBENCH) ==================== -->
+                <div id="v6DirectorWorkbench" class="card card-strong mb-12" style="border:2px solid #1e293b; background:#ffffff;">
+                  <div class="card-title" style="flex-wrap:wrap; gap:8px;">
+                    <span>🎬 우진 숏츠 디렉터 스튜디오 v6.0 (원하는 현장 · 자유주제 · 컷별 사진 확인 후 고속 제작)</span>
+                    <span id="v6SitesSummary" class="badge badge-GREEN">51개 현장 실사 사진 연동 중...</span>
+                  </div>
+
+                  <!-- Step 0: 3 Clear Modes -->
+                  <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px;">
+                    <button type="button" class="btn btn-primary btn-sm" data-v6-mode="site" onclick="setV6DirectorMode('site')">🏠 시공 현장 선택 제작</button>
+                    <button type="button" class="btn btn-sm" data-v6-mode="free_topic" onclick="setV6DirectorMode('free_topic')">✍️ 자유주제 · 꿀팁 · 썰 제작</button>
+                    <button type="button" class="btn btn-sm" data-v6-mode="3d" onclick="setV6DirectorMode('3d')">🧊 3D 시공·물리 영상 (토큰 0원)</button>
+                  </div>
+
+                  <!-- Mode A: Visual Site Picker -->
+                  <div id="v6ModeSiteBox" class="mb-12">
+                    <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-bottom:8px;">
+                      <input id="v6SiteSearchInput" type="text" placeholder="🔍 원하는 현장명·지역·평형 검색 (예: 화명, 학장, 울산, 명지, 욕실...)" oninput="filterV6Sites()" style="flex:1; min-width:220px;" />
+                      <button type="button" class="btn btn-sm" onclick="initShortsV6Director(true)">🔄 현장 목록 새로고침</button>
+                    </div>
+                    <div id="v6SelectedSiteBanner" style="display:none; align-items:center; gap:10px; padding:8px 12px; margin-bottom:8px; background:#eff6ff; border:1px solid #93c5fd; border-radius:8px;"></div>
+                    <div id="v6SitesGrid" style="display:grid; grid-template-columns:repeat(auto-fill, minmax(240px, 1fr)); gap:8px; max-height:250px; overflow-y:auto; padding:4px; border:1px solid #e5e3dd; border-radius:8px; background:#fafaf8;"></div>
+                  </div>
+
+                  <!-- Mode B: Real Free-Topic Creator -->
+                  <div id="v6ModeFreeTopicBox" class="mb-12" style="display:none; padding:12px; background:#f8fafc; border:1px solid #cbd5e1; border-radius:8px;">
+                    <label class="field-label" style="font-size:13px;">✍️ 만들고 싶은 숏츠 주제를 자유롭게 입력하세요 (우진 51개 현장 600+장 실사 사진 자동 매칭)</label>
+                    <input id="v6FreeTopicInput" type="text" placeholder="예: 구축 아파트 욕실 리모델링 후회 TOP 5 / 인테리어 필름 시공 전 꼭 체크할 3가지" style="width:100%; font-size:14px; padding:10px; margin-bottom:8px;" />
+                    <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+                      <span class="text-muted" style="font-size:11.5px;">추천 주제 1클릭:</span>
+                      <button type="button" class="btn btn-sm" onclick="applyV6FreeTopicChip('구축 아파트 욕실 리모델링 안 하고 후회하는 TOP 5')">🛁 욕실 후회 TOP 5</button>
+                      <button type="button" class="btn btn-sm" onclick="applyV6FreeTopicChip('30평대 주방 리모델링 수납·동선 꿀팁 5가지')">🍳 주방 수납 꿀팁</button>
+                      <button type="button" class="btn btn-sm" onclick="applyV6FreeTopicChip('인테리어 업자들이 자기 집엔 절대 안 하는 시공 4가지')">🔥 업자 비밀 썰</button>
+                      <button type="button" class="btn btn-sm" onclick="applyV6FreeTopicChip('신축 아파트 입주 전 꼭 챙겨야 할 맞춤가구·필름 포인트')">🏢 신축 입주 필수</button>
+                      <button type="button" class="btn btn-sm" onclick="applyV6FreeTopicChip('구축 아파트가 5배 넓어 보이는 무몰딩·라인조명·9mm 문선 디테일')">✨ 하이엔드 디테일</button>
+                    </div>
+                  </div>
+
+                  <!-- Style / Voice / Pace / Cuts Controls -->
+                  <div class="grid grid-4 mb-12" style="gap:8px;">
+                    <div>
+                      <label class="field-label">영상 스타일</label>
+                      <select id="v6FormatSelect">
+                        <option value="insilvan_vlog" selected>📱 인실반 브이로그 (친근·저장률 1위)</option>
+                        <option value="fast_list_tips">🔥 초고속 꿀템 리스트 (58만형)</option>
+                        <option value="regret_top2_hook">😤 구축 후회·하자경고 (902만형)</option>
+                        <option value="viral_story_letterbox">⚡ 썰·업계비밀 직설형 (105만형)</option>
+                        <option value="luxury_hometour">✨ 무자막 하이엔드 홈투어 (BGM 전용)</option>
+                        <option value="material_lookbook">🎨 12초 자재 모음 룩북 (캡처용)</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label class="field-label">목소리 (TTS)</label>
+                      <select id="v6VoiceSelect">
+                        <option value="gemini:Kore" selected>🎙️ 여성 실장 (Kore · 추천)</option>
+                        <option value="gemini:Charon">🎙️ 차분한 건축가 남성 (Charon)</option>
+                        <option value="gemini:Aoede">🎙️ 친근한 여성 (Aoede)</option>
+                        <option value="none:bgm">🎵 무음성 (호텔 라운지 BGM 전용)</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label class="field-label">영상 속도</label>
+                      <select id="v6PaceSelect">
+                        <option value="standard" selected>⚖️ 표준 안정 (1.00×)</option>
+                        <option value="snappy">⚡ 빠르고 경쾌 (1.12×)</option>
+                        <option value="turbo">🚀 초고속 숏폼 (1.22×)</option>
+                        <option value="slow_luxury">🐢 느리고 고급 (0.92×)</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label class="field-label">컷 수 (길이)</label>
+                      <select id="v6CutCountSelect">
+                        <option value="5">5컷 (약 16~18초)</option>
+                        <option value="6" selected>6컷 (약 20~24초 · 추천)</option>
+                        <option value="7">7컷 (약 25~30초)</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:10px;">
+                    <button type="button" id="btnV6PlanStoryboard" class="btn btn-primary" onclick="planV6Storyboard()">✨ 1단계: AI 스토리보드 · 사진 자동 기획 (3초)</button>
+                    <span class="text-muted" style="font-size:12px;">※ 렌더링 전에 <strong>각 컷에 들어갈 사진과 자막을 먼저 눈으로 확인하고 교체</strong>할 수 있습니다!</span>
+                  </div>
+
+                  <div id="v6StoryboardStatus" class="alert mb-12" style="display:none;"></div>
+
+                  <!-- Visual Storyboard Editor (Shown after Step 1) -->
+                  <div id="v6StoryboardEditorWrap" style="display:none; padding:12px; border:1px solid #93c5fd; border-radius:8px; background:#f8fafc;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+                      <strong style="font-size:14px; color:#1e3a8a;">🎞️ 컷별 스토리보드 검수 &amp; 편집 (사진·자막·대사 100% 일치 확인)</strong>
+                      <button type="button" id="btnV6RenderNow" class="btn btn-primary" onclick="renderV6StoryboardNow()">🚀 2단계: 이 스토리보드 그대로 고속 렌더링 (1~2분)</button>
+                    </div>
+                    <div class="grid grid-2 mb-12" style="gap:8px;">
+                      <div>
+                        <label class="field-label">쇼츠 제목 (커버 + 유튜브 업로드 제목)</label>
+                        <input id="v6SbTitleInput" type="text" />
+                      </div>
+                      <div>
+                        <label class="field-label">커버 상단 배지 문구</label>
+                        <input id="v6SbSubtitleInput" type="text" />
+                      </div>
+                    </div>
+                    <div id="v6StoryboardCutsGrid" style="display:grid; grid-template-columns:repeat(auto-fill, minmax(260px, 1fr)); gap:10px; margin-bottom:10px;"></div>
+                    <details style="margin-bottom:10px;">
+                      <summary style="cursor:pointer; font-size:12px; font-weight:700; color:#475569;">📝 유튜브 설명란·해시태그 확인/수정</summary>
+                      <textarea id="v6SbDescInput" rows="4" style="width:100%; margin-top:6px; font-size:12px;"></textarea>
+                    </details>
+                    <div style="display:flex; justify-content:flex-end;">
+                      <button type="button" class="btn btn-primary" onclick="renderV6StoryboardNow()">🚀 이 스토리보드 그대로 고속 렌더링 시작</button>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Photo Swap Modal for v6 Storyboard -->
+                <div id="v6PhotoSwapModal" class="modal-backdrop" style="display:none;" onclick="if(event.target===this) closeV6PhotoSwapModal()">
+                  <div class="modal" style="max-width:860px; max-height:88vh; display:flex; flex-direction:column;">
+                    <div class="modal-head">
+                      <strong id="v6PhotoSwapTitle">🖼️ 컷 사진 교체</strong>
+                      <button type="button" class="btn btn-sm" onclick="closeV6PhotoSwapModal()">닫기</button>
+                    </div>
+                    <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px;">
+                      <select id="v6SwapScopeSelect" onchange="loadV6PhotoSwapResults()" style="font-size:12px;">
+                        <option value="current">현재 선택 현장 사진만</option>
+                        <option value="all">전체 51개 현장 600+장 검색</option>
+                      </select>
+                      <select id="v6SwapRoomFilter" onchange="loadV6PhotoSwapResults()" style="font-size:12px;">
+                        <option value="all">전체 공간</option>
+                        <option value="거실·창호">거실·창호</option>
+                        <option value="주방·싱크대">주방·싱크대</option>
+                        <option value="욕실·화장실">욕실·화장실</option>
+                        <option value="드레스룸·화장대">드레스룸·화장대</option>
+                        <option value="현관·중문">현관·중문</option>
+                        <option value="침실·아이방">침실·아이방</option>
+                        <option value="시공전(BEFORE)">시공전(BEFORE)</option>
+                      </select>
+                      <input id="v6SwapSearchInput" type="text" placeholder="키워드 검색 (예: 포세린, 아치, 붙박이장...)" oninput="loadV6PhotoSwapResults()" style="flex:1; min-width:160px; font-size:12px;" />
+                    </div>
+                    <div id="v6PhotoSwapGrid" style="display:grid; grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); gap:8px; overflow-y:auto; flex:1; padding:4px;"></div>
+                  </div>
+                </div>
+
                 <!-- 1.2 Live Server/PC Environment Readiness Pill Bar -->
                 <div id="shortsEnvPillsBar" class="card card-surface mb-12" style="padding:10px 14px; display:flex; align-items:center; gap:8px; flex-wrap:wrap; font-size:12.5px;">
                   <strong>🖥️ 제작 환경 상태:</strong>
                   <span class="text-muted">FFmpeg · Blender · Omni V2V · 유튜브 토큰 점검 중...</span>
                 </div>
 
-                <!-- 1.5 One-Click Production Panel (Moved to Top for Zero-Scroll Creation!) -->
-                <div id="shortsCreatePanel" class="card card-strong mb-12">
+                <!-- 1.5 Legacy Batch Autopilot & 5-Min Longform Panel (Collapsible so v6 Director stays #1) -->
+                <details class="card mb-12" style="background:#fafaf8;">
+                  <summary style="cursor:pointer; font-weight:700; font-size:13.5px; color:#334155;">🧰 일괄 3편 오토파일럿 · 5분 롱폼(16:9) · 구버전 제작 패널 열기</summary>
+                  <div id="shortsCreatePanel" class="mt-12">
                   <div class="card-title">
                     <span>① 초간단 3단계 숏츠 제작 (현장 선택 → 스타일 선택 → 1클릭 제작)</span>
                     <div class="no-print" style="display:flex; gap:6px; flex-wrap:wrap;">
@@ -1798,7 +1941,8 @@
                       <button class="btn btn-sm" onclick="runShortsRender('views_rank_pack', true)">🔥 조회수순 3편 + API 예약</button>
                     </div>
                   </div>
-                </div>
+                  </div>
+                </details>
 
                 <!-- 1.8 Visual Style Gallery (Ranked by Views + 3-Way Platform Classification + 2.8s Live Looping Video Previews!) -->
                 <div id="shortsStyleGalleryCard" class="card mb-12">
@@ -2382,7 +2526,8 @@
 
   <script src="/static/app.js?v=5.0.3"></script>
   <script src="/static/sns_tabs.js?v=5.0.1"></script>
-  <script src="/static/shorts_tab.js?v=5.1.0"></script>
+  <script src="/static/shorts_tab.js?v=5.1.1"></script>
+  <script src="/static/shorts_v6_director.js?v=6.0.0"></script>
   <script src="/static/studio_3d_tab.js?v=5.1.0"></script>
   <script src="/static/ai_writing_studio.js?v=5.3.0"></script>
   <script src="/static/control_center.js?v=5.0.1"></script>

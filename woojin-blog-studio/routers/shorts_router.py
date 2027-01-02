@@ -5,11 +5,18 @@ and heavy rendering / uploads run asynchronously in background worker threads.
 """
 from __future__ import annotations
 
-from typing import Optional
+from typing import Any, Optional
 
 from fastapi import APIRouter, HTTPException
 from fastapi.responses import FileResponse, PlainTextResponse
 from pydantic import BaseModel
+
+from services.shorts_v6_engine import (
+    build_v6_photo_library,
+    generate_v6_storyboard,
+    resolve_safe_v6_photo_path,
+    start_v6_storyboard_render_job,
+)
 
 from services.shorts_bridge import (
     DuplicateUploadBlockedError,
@@ -310,3 +317,82 @@ def shorts_longform_render_endpoint(req: LongformRenderRequest):
         dry_run=req.dry_run,
     )
     return {"ok": True, "job": job}
+
+
+# ==================== SHORTS DIRECTOR STUDIO v6.0 ROUTES ====================
+class ShortsV6StoryboardRequest(BaseModel):
+    mode: str = "site"  # "site" | "free_topic"
+    project_slug: Optional[str] = ""
+    custom_topic: Optional[str] = ""
+    format_id: Optional[str] = "insilvan_vlog"
+    voice_id: Optional[str] = "gemini:Kore"
+    pace_id: Optional[str] = "standard"
+    cut_count: int = 6
+
+
+class ShortsV6RenderRequest(BaseModel):
+    mode: Optional[str] = "site"
+    slug: Optional[str] = ""
+    formatId: Optional[str] = "insilvan_vlog"
+    voiceId: Optional[str] = "gemini:Kore"
+    paceId: Optional[str] = "standard"
+    title: Optional[str] = ""
+    subtitle: Optional[str] = ""
+    description: Optional[str] = ""
+    cuts: list[dict[str, Any]] = []
+    dry_run: bool = False
+
+
+@router.get("/v6/sites")
+def shorts_v6_sites_endpoint():
+    lib = build_v6_photo_library()
+    return {"ok": True, "siteCount": lib["siteCount"], "photoCount": lib["photoCount"], "sites": lib["sites"]}
+
+
+@router.get("/v6/photo-library")
+def shorts_v6_photo_library_endpoint(q: str = "", room: str = "", slug: str = "", limit: int = 80):
+    lib = build_v6_photo_library()
+    photos = lib["allPhotos"]
+    if slug:
+        photos = [p for p in photos if p["slug"] == slug]
+    if room and room != "all":
+        photos = [p for p in photos if p["roomTag"] == room]
+    if q:
+        ql = q.strip().lower()
+        photos = [p for p in photos if ql in f"{p['siteName']} {p['roomTag']} {p['alt']} {p['section']}".lower()]
+    return {"ok": True, "total": len(photos), "items": photos[: max(1, min(150, limit))]}
+
+
+@router.get("/v6/photo/{slug}/{filename}")
+def shorts_v6_photo_endpoint(slug: str, filename: str):
+    p = resolve_safe_v6_photo_path(slug, filename)
+    if not p:
+        raise HTTPException(status_code=404, detail="사진을 찾을 수 없습니다.")
+    ext = p.suffix.lower()
+    mtype = "image/webp" if ext == ".webp" else ("image/png" if ext == ".png" else "image/jpeg")
+    return FileResponse(str(p), media_type=mtype, filename=p.name)
+
+
+@router.post("/v6/storyboard")
+def shorts_v6_storyboard_endpoint(req: ShortsV6StoryboardRequest):
+    try:
+        return generate_v6_storyboard(
+            mode=req.mode or "site",
+            project_slug=req.project_slug or "",
+            custom_topic=req.custom_topic or "",
+            format_id=req.format_id or "insilvan_vlog",
+            voice_id=req.voice_id or "gemini:Kore",
+            pace_id=req.pace_id or "standard",
+            cut_count=req.cut_count,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+
+@router.post("/v6/render")
+def shorts_v6_render_endpoint(req: ShortsV6RenderRequest):
+    try:
+        job = start_v6_storyboard_render_job(req.model_dump(), dry_run=req.dry_run)
+        return {"ok": True, "job": job}
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))

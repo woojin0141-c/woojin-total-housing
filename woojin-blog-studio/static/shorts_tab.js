@@ -51,6 +51,9 @@ function openShortsStudioForSlug(slug) {
 
 async function loadShortsStudioAll() {
   shortsState.loadedOnce = true;
+  if (typeof initShortsV6Director === "function") {
+    initShortsV6Director();
+  }
   await Promise.all([
     loadShortsStatus(),
     loadShortsProjects(),
