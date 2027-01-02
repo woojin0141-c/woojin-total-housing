@@ -209,7 +209,7 @@ export const GET: APIRoute = () => {
       condition: 'new',
       price: '45000 KRW',
       link: `${materialsUrl}`,
-      image_link: `${baseUrl}/images/projects/busan-gangseo-nakdong-art-center-public/cover.webp`,
+      image_link: `${baseUrl}/images/materials/film/bodak-wall.webp`,
       brand: '현대L&C',
       google_product_category: 'Hardware > Building Materials > Wall Paneling',
       item_group_id: 'WJ-BODAQWALL',
