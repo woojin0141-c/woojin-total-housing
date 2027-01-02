@@ -51,6 +51,8 @@ GEO_2027_BEST_PRACTICES: List[Dict[str, str]] = [
 
 
 def _classify_md_category(rel_path: str, title: str) -> str:
+    if rel_path.startswith("src/content/projects/"):
+        return "시공 사례"
     s = f"{rel_path} {title}".lower()
     if any(k in s for k in ("safety", "agents.md", "rule", "security", "hardening", "launch-checklist")):
         return "브랜드·운영원칙"
@@ -62,8 +64,6 @@ def _classify_md_category(rel_path: str, title: str) -> str:
         return "견적·자재 스펙"
     if any(k in s for k in ("ad_research", "c2_ad", "smartstore", "soomgo", "post_")):
         return "광고·채널 전략"
-    if rel_path.startswith("src/content/projects/"):
-        return "시공 사례"
     return "시스템·자동화"
 
 
@@ -145,8 +145,9 @@ def build_knowledge_index(force: bool = False) -> Dict[str, Any]:
         "snsSafetyRules": (Path(REPO_DIR) / ".agents" / "rules" / "sns-upload-safety.md").is_file(),
         "agentsGuide": (Path(REPO_DIR) / "AGENTS.md").is_file(),
         "staffQuickGuide": (Path(STUDIO_DIR) / "docs" / "STAFF_QUICK_GUIDE.md").is_file(),
-        "llmsTxt": (Path(REPO_DIR) / "public" / "llms.txt").is_file(),
-        "robotsTxt": (Path(REPO_DIR) / "public" / "robots.txt").is_file(),
+        "llmsTxt": (Path(REPO_DIR) / "public" / "llms.txt").is_file() or (Path(REPO_DIR) / "src" / "pages" / "llms.txt.ts").is_file(),
+        "llmsFullTxt": (Path(REPO_DIR) / "src" / "pages" / "llms-full.txt.ts").is_file(),
+        "robotsTxt": (Path(REPO_DIR) / "public" / "robots.txt").is_file() or (Path(REPO_DIR) / "src" / "pages" / "robots.txt.ts").is_file(),
     }
 
     idx = {
