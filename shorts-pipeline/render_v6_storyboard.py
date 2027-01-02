@@ -256,16 +256,22 @@ def _synth_cut_voice(
         return 0.0
 
     v_engine, _, v_name = voice_id.partition(":")
-    # 1) Try Gemini TTS if requested and GEMINI_API_KEY is available
-    if v_engine == "gemini" and os.environ.get("GEMINI_API_KEY"):
+    # 1) Try Gemini TTS if requested
+    if v_engine == "gemini":
         try:
-            from gemini_tts import synthesize_gemini_tts_wav
-            raw_wav = tmp_dir / f"v_gem_{idx:02d}.wav"
-            synthesize_gemini_tts_wav(clean_txt, raw_wav, voice_name=v_name or "Kore")
-            if raw_wav.exists() and raw_wav.stat().st_size > 1000:
-                af = f"aresample=48000,atempo={min(1.35, max(0.85, pace_factor)):.3f},apad=pad_dur=0.14"
-                run_ffmpeg(["-i", str(raw_wav), "-af", af, "-ac", "2", "-ar", "48000", str(out_wav)], desc=f"gem_norm_{idx}")
-                return _probe_wav_duration(out_wav)
+            import gemini_tts as _gtts
+            _gtts._load_env()
+            if os.environ.get("GEMINI_API_KEY"):
+                raw_wav = tmp_dir / f"v_gem_{idx:02d}.wav"
+                _gtts._call_gemini_tts_rest(
+                    prompt_text=clean_txt,
+                    voice_name=v_name or "Kore",
+                    out_wav=raw_wav,
+                )
+                if raw_wav.exists() and raw_wav.stat().st_size > 1000:
+                    af = f"aresample=48000,atempo={min(1.35, max(0.85, pace_factor)):.3f},apad=pad_dur=0.14"
+                    run_ffmpeg(["-i", str(raw_wav), "-af", af, "-ac", "2", "-ar", "48000", str(out_wav)], desc=f"gem_norm_{idx}")
+                    return _probe_wav_duration(out_wav)
         except Exception as exc:
             print(f"  [TTS 폴백] 컷 {idx+1} Gemini TTS 불가 ({str(exc)[:80]}) → edge-tts 자동 전환")
 

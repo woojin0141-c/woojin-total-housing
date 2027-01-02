@@ -36,11 +36,13 @@ from services.shorts_bridge import (
 
 PROJECTS_MD_DIR = Path(REPO_DIR) / "src" / "content" / "projects"
 
-# Strict priority order prevents misclassification (e.g., "대리석 상판 화장대" -> 드레스룸·화장대, NOT 주방!)
+# Strict priority order prevents misclassification:
+# - "대리석 상판 화장대" -> 드레스룸·화장대 (NOT 주방)
+# - "주방 수전 · 사각 스테인리스 싱크볼" -> 주방·싱크대 (NOT 욕실)
 ROOM_CLASSIFICATION_RULES: List[tuple[str, tuple[str, ...]]] = [
-    ("욕실·화장실", ("욕실", "화장실", "샤워", "변기", "세면대", "조적욕조", "욕조", "젠다이", "휴젠뜨", "파티션", "수전", "타일")),
     ("드레스룸·화장대", ("드레스룸", "화장대", "파우더룸", "붙박이장", "시스템장", "덴버", "옷장", "스타일러")),
-    ("주방·싱크대", ("주방", "싱크대", "씽크", "아일랜드", "냉장고장", "후드", "인덕션", "식탁", "키친", "보조주방", "팬트리")),
+    ("주방·싱크대", ("주방", "싱크대", "싱크볼", "씽크", "아일랜드", "냉장고장", "후드", "인덕션", "식탁", "키친", "보조주방", "팬트리")),
+    ("욕실·화장실", ("욕실", "화장실", "샤워", "변기", "세면대", "조적욕조", "욕조", "젠다이", "휴젠뜨", "파티션", "비데")),
     ("현관·중문", ("현관", "중문", "신발장", "디딤석", "현관문", "전실")),
     ("거실·창호", ("거실", "아트월", "실링팬", "소파", "창호", "샷시", "샤시", "발코니", "베란다", "라인조명", "무몰딩", "우물천장", "복도", "히든도어")),
     ("침실·아이방", ("안방", "작은방", "아이방", "침실", "서재", "더룸", "침대", "책상", "커튼")),
@@ -273,6 +275,19 @@ def _select_candidate_photos_for_topic(topic: str, all_photos: List[Dict[str, An
     return picked
 
 
+def _read_gemini_api_key() -> str:
+    key = (os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY") or "").strip()
+    if key:
+        return key
+    env_p = Path(REPO_DIR) / "woojin-blog-studio" / ".env"
+    if env_p.is_file():
+        for ln in env_p.read_text(encoding="utf-8", errors="ignore").splitlines():
+            s = ln.strip()
+            if s.startswith("GEMINI_API_KEY="):
+                return s.split("=", 1)[1].strip().strip('"').strip("'")
+    return ""
+
+
 def _call_gemini_storyboard(
     *,
     mode: str,
@@ -282,8 +297,8 @@ def _call_gemini_storyboard(
     format_id: str,
     cut_count: int,
 ) -> Optional[Dict[str, Any]]:
-    """Ask Gemini to create a 100%-photo-matched cut-by-cut storyboard JSON."""
-    api_key = (os.environ.get("GEMINI_API_KEY") or "").strip()
+    """Ask Gemini (gemini-helium) to create a 100%-photo-matched cut-by-cut storyboard JSON."""
+    api_key = _read_gemini_api_key()
     if not api_key:
         return None
     try:
@@ -333,17 +348,21 @@ def _call_gemini_storyboard(
 
     try:
         client = genai.Client(api_key=api_key)
-        resp = client.models.generate_content(
-            model="gemini-2.5-flash",
-            contents=prompt,
-            config=types.GenerateContentConfig(response_mime_type="application/json"),
-        )
-        raw = (resp.text or "").strip()
-        if raw.startswith("```"):
-            raw = re.sub(r"^```(?:json)?\s*|\s*```$", "", raw, flags=re.DOTALL).strip()
-        data = json.loads(raw)
-        if isinstance(data, dict) and isinstance(data.get("cuts"), list) and data["cuts"]:
-            return data
+        for model_name in ("gemini-helium", "gemini-2.5-flash"):
+            try:
+                resp = client.models.generate_content(
+                    model=model_name,
+                    contents=prompt,
+                    config=types.GenerateContentConfig(response_mime_type="application/json"),
+                )
+                raw = (resp.text or "").strip()
+                if raw.startswith("```"):
+                    raw = re.sub(r"^```(?:json)?\s*|\s*```$", "", raw, flags=re.DOTALL).strip()
+                data = json.loads(raw)
+                if isinstance(data, dict) and isinstance(data.get("cuts"), list) and data["cuts"]:
+                    return data
+            except Exception:
+                continue
     except Exception:
         return None
     return None
