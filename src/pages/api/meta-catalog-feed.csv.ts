@@ -65,6 +65,7 @@ interface BaekjoEntry {
   code: string;
   name: string;
   series: string;
+  productKind?: string;
   image: string;
   priceRef: number;
 }
@@ -473,16 +474,23 @@ export const GET: APIRoute = () => {
     };
   });
 
-  // 4. LX하우시스 지인 (디아망 139 · 베스띠 135 · 에디톤 18 = 총 292종 공식 전 컬러)
+  // 4. LX하우시스 지인 전체 공식 라인업 724종 (디아망·베스띠·휘앙세·방염벽지·에디톤·강마루·시트바닥재·숨타일·하우스타일)
+  const lxGroupMap: Record<string, string> = {
+    '디아망': 'WJ-LX-DIAMANT-ALL',
+    '베스띠': 'WJ-LX-BESTI-ALL',
+    '휘앙세 합지': 'WJ-LX-WHIANGSE-ALL',
+    '방염벽지': 'WJ-LX-FLAMEWALL-ALL',
+    '숨타일': 'WJ-LX-SUMTILE-ALL',
+    '에디톤 월': 'WJ-LX-EDITONEWALL-ALL',
+    '에디톤': 'WJ-LX-EDITONE-ALL',
+    '강마루': 'WJ-LX-GANGMARU-ALL',
+    '시트 바닥재': 'WJ-LX-SHEET-ALL',
+    '하우스 데코타일': 'WJ-LX-HOUSETILE-ALL',
+  };
   const lxRows: MetaCatalogRow[] = (lxZinAll.items as LxZinEntry[]).map((entry) => {
     const cleanId = entry.code.replace(/[^A-Za-z0-9_-]+/g, '-').replace(/^-|-$/g, '').toUpperCase();
     const isFloor = entry.category === 'flooring';
-    const groupId =
-      entry.group === '디아망'
-        ? 'WJ-LX-DIAMANT-ALL'
-        : entry.group === '베스띠'
-          ? 'WJ-LX-BESTI-ALL'
-          : 'WJ-LX-EDITONE-ALL';
+    const groupId = lxGroupMap[entry.group] || 'WJ-LX-ALL';
     return {
       id: `WJ-LX-${cleanId}`,
       title: `${entry.brand} ${entry.name} ${entry.code} (${entry.unitLabel})`,
@@ -499,29 +507,39 @@ export const GET: APIRoute = () => {
       item_group_id: groupId,
       product_type: isFloor
         ? `건자재 > 바닥재 > LX지인 ${entry.group}`
-        : `건자재 > 벽지 > LX지인 ${entry.group}`,
+        : `건자재 > 벽지·벽장재 > LX지인 ${entry.group}`,
       custom_label_0: `LX-${entry.group}`,
-      custom_label_1: '부산사상구쇼룸직영시공',
+      custom_label_1: entry.group === '방염벽지' ? '소방법방염필증지원' : '부산사상구쇼룸직영시공',
     };
   });
 
-  // 5. 백조씽크 깜포르테 공식 전 모델 26종
+  // 5. 백조씽크 공식 전 라인업 104종 (깜포르테 26 · 콰이어트 5 · 주방수전 38 · 프리미엄 싱크볼 35)
   const baekjoRows: MetaCatalogRow[] = (baekjoAll.items as BaekjoEntry[]).map((entry) => {
     const cleanId = entry.code.replace(/[^A-Za-z0-9_-]+/g, '-').replace(/^-|-$/g, '').toUpperCase();
+    const isFaucet = entry.productKind === '수전' || String(entry.series || '').includes('수전');
+    const groupId = isFaucet
+      ? 'WJ-BAEKJO-FAUCET-ALL'
+      : String(entry.series || '').includes('깜포르테')
+        ? 'WJ-BAEKJO-CALMFORTE-ALL'
+        : String(entry.series || '').includes('콰이어트')
+          ? 'WJ-BAEKJO-QUIET-ALL'
+          : 'WJ-BAEKJO-PREMIUM-ALL';
     return {
       id: `WJ-BAEKJO-${cleanId}`,
-      title: `${entry.name} (${entry.code}) SUS 304 엠보 사각 싱크볼`,
-      description: `백조씽크 정품 ${entry.name} (${entry.code}). 스크래치·물때에 강한 SUS 304 엠보 사각 싱크볼. 부산 사상구 강변대로 570 엄궁동 D동 7호 우진토탈하우징 주방 리모델링 직영 시공 및 자재 공급 상담 (051-311-0141).`,
+      title: `${entry.name} (${entry.code})`,
+      description: `백조씽크 정품 ${entry.name} (${entry.series}, ${entry.code}). 부산 사상구 강변대로 570 엄궁동 D동 7호 우진토탈하우징 주방 리모델링 직영 시공 및 정품 자재 공급 상담 (051-311-0141).`,
       availability: 'in stock',
       condition: 'new',
       price: `${entry.priceRef} KRW`,
       link: `${proposalUrl}?q=${encodeURIComponent(entry.code)}`,
       image_link: `${baseUrl}${entry.image}`,
       brand: '백조씽크 (BAEKJO)',
-      google_product_category: 'Hardware > Plumbing > Plumbing Fixtures > Sinks > Kitchen & Utility Sinks',
-      item_group_id: 'WJ-BAEKJO-CALMFORTE-ALL',
-      product_type: '건자재 > 주방 싱크볼 > 백조씽크 깜포르테',
-      custom_label_0: '백조씽크깜포르테',
+      google_product_category: isFaucet
+        ? 'Hardware > Plumbing > Plumbing Fixtures > Faucets'
+        : 'Hardware > Plumbing > Plumbing Fixtures > Sinks > Kitchen & Utility Sinks',
+      item_group_id: groupId,
+      product_type: isFaucet ? '건자재 > 주방 수전 > 백조씽크' : `건자재 > 주방 싱크볼 > 백조씽크 ${entry.series}`,
+      custom_label_0: `백조씽크-${entry.series}`,
       custom_label_1: '주방리모델링직영시공',
     };
   });

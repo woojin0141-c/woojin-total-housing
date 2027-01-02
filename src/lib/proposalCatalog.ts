@@ -1532,7 +1532,7 @@ export function getProposalCatalog(): ProposalCatalogItem[] {
     .map((lx: any) => ({
       id: String(lx.id),
       kind: 'material' as const,
-      category: (lx.category === 'flooring' ? 'flooring' : 'wallpaper') as ProposalCategoryId,
+      category: (lx.category === 'flooring' ? 'flooring' : lx.category === 'tile' ? 'tile' : 'wallpaper') as ProposalCategoryId,
       categoryLabel: lx.group === '에디톤' ? '에디톤 마루·스톤' : `LX ${lx.group || '벽지'}`,
       subCategory: `LX ${lx.series || lx.group}`,
       brand: String(lx.brand || 'LX하우시스 지인'),
@@ -1543,29 +1543,32 @@ export function getProposalCatalog(): ProposalCatalogItem[] {
       image: String(lx.image || ''),
       defaultSpaces: lx.category === 'flooring' ? ['거실', '주방', '안방 · 침실'] : ['거실', '안방 · 침실', '작은방 · 아이방'],
       showroomFloor: '2F 쇼룸' as const,
-      flameType: 'na' as FlameRatingType,
-      note: '2F 쇼룸 실물 샘플북 비교 및 직영 시공',
+      flameType: (lx.flameType || 'na') as FlameRatingType,
+      note: lx.flameType === 'flame' ? '상가·관공서 소방법 대응 방염벽지 · 성적서 지원' : '2F 쇼룸 실물 샘플북 비교 및 직영 시공',
     }));
 
   const baekjoDynamic: ProposalCatalogItem[] = (baekjoAll.items || [])
     .filter((bk: any) => !existingCodes.has(String(bk.code || '').toUpperCase()))
-    .map((bk: any) => ({
-      id: String(bk.id),
-      kind: 'product' as const,
-      category: 'kitchen' as const,
-      categoryLabel: '싱크볼',
-      subCategory: '백조씽크 깜포르테',
-      brand: '백조씽크 (BAEKJO)',
-      name: String(bk.name || bk.code),
-      modelCode: String(bk.code),
-      spec: 'SUS 304 엠보 사각 싱크볼 · 스크래치·물때 방지',
-      swatchColor: '#C8CACD',
-      image: String(bk.image || ''),
-      defaultSpaces: ['주방'],
-      showroomFloor: '2F 쇼룸' as const,
-      flameType: 'na' as FlameRatingType,
-      note: '백조씽크 공식 깜포르테 라인업 · 주방 직영 시공 연계',
-    }));
+    .map((bk: any) => {
+      const isFaucet = bk.productKind === '수전' || String(bk.series || '').includes('수전');
+      return {
+        id: String(bk.id),
+        kind: 'product' as const,
+        category: 'kitchen' as const,
+        categoryLabel: isFaucet ? '주방 수전' : '싱크볼',
+        subCategory: `백조씽크 ${bk.series || '깜포르테'}`,
+        brand: '백조씽크 (BAEKJO)',
+        name: String(bk.name || bk.code),
+        modelCode: String(bk.code),
+        spec: isFaucet ? '주방 거위목·코브라 정품 수전 · 직영 시공 연계' : 'SUS 304 정품 사각/저소음 싱크볼 · 스크래치·물때 방지',
+        swatchColor: '#C8CACD',
+        image: String(bk.image || ''),
+        defaultSpaces: ['주방'],
+        showroomFloor: '2F 쇼룸' as const,
+        flameType: 'na' as FlameRatingType,
+        note: `백조씽크 공식 ${bk.series || '깜포르테'} 라인업 · 주방 직영 시공 연계`,
+      };
+    });
 
   const merged = [...RAW_PROPOSAL_ITEMS, ...bodaqDynamic, ...younglimDynamic, ...lxDynamic, ...baekjoDynamic];
 
